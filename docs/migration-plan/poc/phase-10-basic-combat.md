@@ -1439,7 +1439,7 @@ New `Ammo` physical item type (extends `PhysicalItem` directly, not `EquippableI
 
 `Ammo` items contribute themselves into a new derived array, `system.attacks.ammoOptions`, on the carrying actor — via the same no-backing-document "item contribution" route `PhysicalItem`/`EquippableItem` already use for carried-weight/equipped-status contributions (`ItemDnd35e.getContributedActorChanges()`; conceptually the same "item announces something about itself to its holder" shape as `Container`'s containment-AE pattern, just without a persisted AE document). `Ammo.getContributedActorChanges()` pushes a `system.attacks.ammoOptions` entry (`{ itemUuid, name, ammoType, quantity }`) for itself whenever it's eligible:
 
-- **Eligible (consumer still pending)**: `isCarried === true` AND (`containerUuid === null` — carried loose, not in any container — OR the container at `containerUuid` has `system.containerType === 'quiver'`).
+- **Eligible (consumer still pending)**: unbroken ammo with nonzero quantity and `isCarried === true`, either loose (`containerUuid === null`) or in an unbroken, carried quiver with nonzero quantity on the same actor. An unresolved container produces a preparation warning and is not treated as loose.
 - **Not eligible**: carried but nested inside a non-quiver container (a locked chest, an unrestricted backpack) — not quick-access enough to draw from mid-combat. Must be moved out (or into a Quiver) first.
 
 ### Ammo selection in the Attack Roll Dialog
