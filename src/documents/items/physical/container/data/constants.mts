@@ -9,11 +9,11 @@ const CONTAINER_TYPES = new Set([
   PURSE_CONTAINER,
 ] as const);
 type ContainerTypeOption = SetElement<typeof CONTAINER_TYPES>;
-const CONTAINER_TYPE: Record<string, ContainerTypeOption> = {
+const CONTAINER_TYPE = {
   BAG: BAG_CONTAINER,
   QUIVER: QUIVER_CONTAINER,
   PURSE: PURSE_CONTAINER,
-};
+} as const;
 const CONTAINER_TYPE_LOCALIZED: Record<ContainerTypeOption, string> = {
   [BAG_CONTAINER]: 'dnd35e.CONTAINER.Bag',
   [QUIVER_CONTAINER]: 'dnd35e.CONTAINER.Quiver',
