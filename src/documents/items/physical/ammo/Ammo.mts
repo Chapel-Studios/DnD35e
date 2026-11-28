@@ -1,8 +1,11 @@
 import { fromUuidSync } from '@client/utils/_module.mjs';
+import { fromUuidSync } from '@client/utils/_module.mjs';
 import { EFFECT_CHANGE_PHASE, EFFECT_CHANGE_TARGET, EFFECT_CHANGE_TYPE } from '@effects/baseActiveEffect/data/constants.mjs';
 import type { AmmoItemType } from '@items/itemTypes.mjs';
 
 import type { Container } from '../container/Container.mjs';
+import type { Container } from '../container/Container.mjs';
+import { CONTAINER_TYPE } from '../container/data/constants.mjs';
 import { CONTAINER_TYPE } from '../container/data/constants.mjs';
 import { PhysicalItem, type PhysicalItemSourceProps } from '../physicalItem/PhysicalItem.mjs';
 import type { AmmoSystemData, AmmoSystemSource } from './data/AmmoSystemData.mjs';
