@@ -3,15 +3,19 @@ vi.mock('@items/physical/physicalItem/PhysicalItem.mjs', () => ({
     getContributedActorChanges() {
       return [{ key: 'system.inventoryValue', value: 5 }];
     }
+    _onCreate() {}
+    async _onUpdate() {}
+    _onDelete() {}
   },
 }));
 
 import { EFFECT_CHANGE_PHASE } from '@effects/baseActiveEffect/data/constants.mjs';
 import { containerItemType } from '@items/itemTypes.mjs';
 import { Ammo } from '@items/physical/ammo/Ammo.mjs';
+import { AmmoTypeCache } from '@items/physical/ammo/logic/AmmoTypeCache.mjs';
 import type { ContainerTypeOption } from '@items/physical/container/data/constants.mjs';
 import { CONTAINER_TYPE } from '@items/physical/container/data/constants.mjs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const quiver = {
   uuid: 'Actor.hero.Item.quiver',
@@ -29,6 +33,7 @@ function makeAmmo() {
   const ammo: Ammo = Object.assign(Object.create(Ammo.prototype) as Ammo, {
     uuid: 'Actor.hero.Item.arrows',
     name: 'Arrows',
+    _source: { name: 'Arrow' },
     _preparationWarnings: [],
     actor: { items, _preparationWarnings: [] },
     system: {
@@ -59,11 +64,66 @@ describe('ammo actor contributions', () => {
     expect(ammo.getContributedActorChanges(EFFECT_CHANGE_PHASE.INITIAL)).toEqual([inheritedChange]);
   });
 
+  class TestAmmo extends Ammo {
+    createForTest(data: { name?: string; system?: { isBaseAmmoType?: boolean } }) {
+      this._onCreate(data as DeepPartial<this['_source']>, {}, 'gm');
+    }
+
+    updateForTest(data: { name?: string; system?: { isBaseAmmoType?: boolean } }) {
+      return this._onUpdate(data as DeepPartial<this['_source']>, {}, 'gm');
+    }
+
+    deleteForTest() {
+      this._onDelete({}, 'gm');
+    }
+  }
+
+  describe('ammo base-name lifecycle', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it('invalidates for compendium base creation, rename, flag changes and deletion', async () => {
+      const invalidate = vi.spyOn(AmmoTypeCache, 'invalidate');
+      const ammo = Object.assign(Object.create(TestAmmo.prototype) as TestAmmo, {
+        pack: 'dnd35e.weapons',
+        system: { isBaseAmmoType: true },
+      });
+      ammo.createForTest({ system: { isBaseAmmoType: true } });
+      await ammo.updateForTest({ name: 'Renamed Arrow' });
+      await ammo.updateForTest({ system: { isBaseAmmoType: false } });
+      ammo.deleteForTest();
+      expect(invalidate).toHaveBeenCalledTimes(4);
+    });
+
+    it('does not invalidate for a world item or an unrelated update', async () => {
+      const invalidate = vi.spyOn(AmmoTypeCache, 'invalidate');
+      const worldAmmo = Object.assign(Object.create(TestAmmo.prototype) as TestAmmo, {
+        pack: null,
+        system: { isBaseAmmoType: true },
+      });
+      await worldAmmo.updateForTest({ name: 'Arrow' });
+      const variant = Object.assign(Object.create(TestAmmo.prototype) as TestAmmo, {
+        pack: 'dnd35e.weapons',
+        system: { isBaseAmmoType: false },
+      });
+      await variant.updateForTest({ name: 'Silver Arrow' });
+      variant.deleteForTest();
+      expect(invalidate).not.toHaveBeenCalled();
+    });
+  });
+
   it('contributes ammo carried inside a usable quiver', () => {
     const { ammo, items } = makeAmmo();
     ammo.system.containerUuid = quiver.uuid;
     items.push(quiver);
     expect(ammo.getContributedActorChanges(EFFECT_CHANGE_PHASE.POST)).toHaveLength(2);
+  });
+
+  it('uses the base item source name instead of its displayed name for base ammo', () => {
+    const { ammo } = makeAmmo();
+    ammo.system.isBaseAmmoType = true;
+    expect(ammo.getContributedActorChanges(EFFECT_CHANGE_PHASE.POST)).toContainEqual(
+      expect.objectContaining({ value: expect.objectContaining({ ammoType: 'Arrow' }) })
+    );
   });
 
   it.each([

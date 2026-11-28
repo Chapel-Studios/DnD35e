@@ -15,13 +15,13 @@
     ...BaseInventoryItemRowPropDefaults,
   });
 
-  const { ammoTypeLabel } = props.itemStore.documentGetters;
+  const { ammoType } = props.itemStore.documentGetters;
 </script>
 
 <template>
   <InventoryItemRow
     v-bind="props"
-    :type-label="ammoTypeLabel"
+    :type-label="ammoType"
     empty-icon="fas fa-box-open"
   >
   </InventoryItemRow>

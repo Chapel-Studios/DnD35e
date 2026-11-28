@@ -1,16 +1,51 @@
-<template>
-  <ComboBoxFormGroup
-    :options="options"
-    field-path="system.ammoType"
-  />
-</template>
-
 <script setup lang="ts">
-  import { AMMO_TYPE_LOCALIZED, AMMO_TYPES } from '@items/physical/ammo/index.mjs';
-  import { ComboBoxFormGroup } from '@vc/fields/index.mjs';
+  import { DocumentSheetStoreSymbol } from '@documents/document/index.mjs';
+  import type { CheckBoxFormGroupProps, SelectFormGroupProps, SelectOption } from '@vc/fields/formGroups/types.mjs';
+  import { CheckBoxFormGroup, FormGroupSection, SelectFormGroup } from '@vc/fields/index.mjs';
+  import { computed, inject } from 'vue';
 
-  const options = Array.from(AMMO_TYPES, value => ({
-    value,
-    label: AMMO_TYPE_LOCALIZED[value],
+  import type { AmmoStore } from '../AmmoStore.mjs';
+  import { useAmmoTypeNames } from '../useAmmoTypeNames.mjs';
+
+  const {
+    documentGetters: { isBaseAmmoType, getIsFieldEditable },
+    documentActions: { getViewAwareFieldUpdater },
+  } = inject(DocumentSheetStoreSymbol) as AmmoStore;
+
+  const typeUpdater = getViewAwareFieldUpdater('system.ammoType');
+  const isBaseUpdater = getViewAwareFieldUpdater('system.isBaseAmmoType');
+  const isBaseEditable = getIsFieldEditable('system.isBaseAmmoType');
+  const isBaseProps: CheckBoxFormGroupProps = {
+    fieldPath: 'system.isBaseAmmoType',
+    onUpdate: newValue => {
+      if (newValue) void typeUpdater('');
+      void isBaseUpdater(newValue);
+    },
+  };
+  const names = useAmmoTypeNames();
+  const typeProps = computed<SelectFormGroupProps<string>>(() => ({
+    fieldPath: 'system.ammoType',
+    readOnly: !isBaseEditable.value,
+    options: [
+      { label: 'dnd35e.COMMON.None', value: '' },
+      ...[...names.value].map(name => ({ label: name, value: name } as SelectOption<string>)),
+    ],
   }));
 </script>
+
+<template>
+  <FormGroupSection
+    label="dnd35e.AMMO.FIELDS.ammoType.label"
+    field-path="system.isBaseAmmoType"
+    class="ammo-type"
+  >
+    <CheckBoxFormGroup v-bind="isBaseProps" hide-field-controls />
+    <SelectFormGroup v-if="!isBaseAmmoType" v-bind="typeProps" hide-field-controls />
+  </FormGroupSection>
+</template>
+
+<style lang="scss" scoped>
+  .ammo-type {
+    grid-column: span 2;
+  }
+</style>

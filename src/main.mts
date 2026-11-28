@@ -7,6 +7,7 @@ import { registerActors } from '@documents/actors/registration.mjs';
 import { registerCombat } from '@documents/combat/registration.mjs';
 import { registerScenes } from '@documents/scene/registration.mjs';
 import { preLocalizeConfig } from '@helpers/localization/preLocalizeConfig.mjs';
+import { AmmoTypeCache } from '@items/physical/ammo/logic/AmmoTypeCache.mjs';
 import { BaseWeaponNameCache } from '@items/physical/weapon/logic/BaseWeaponNameCache.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import { D20Roll, DamageRoll, registerChatCardActions } from '@source/dice/index.mjs';
@@ -40,6 +41,7 @@ Hooks.once('init', () => {
       ActiveEffect: {},
     },
     baseWeaponNameCache: BaseWeaponNameCache,
+    ammoTypeCache: AmmoTypeCache,
   };
 });
 
@@ -81,7 +83,10 @@ Hooks.once('ready', async () => {
     reinitializeSharedVision();
   });
 
-  await BaseWeaponNameCache.getNames();
+  await Promise.all([
+    BaseWeaponNameCache.getNames(),
+    AmmoTypeCache.getNames(),
+  ]);
 
   try {
     const resp = await fetch(`systems/${game.system.id}/build-warnings.json`).catch(() => null);

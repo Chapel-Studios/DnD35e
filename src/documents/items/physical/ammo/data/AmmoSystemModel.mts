@@ -18,6 +18,7 @@ class AmmoSystemModel extends PhysicalItemSystemModel {
     ];
 
     schema.isAlwaysRecoverable = requiredBooleanField(false);
+    schema.isBaseAmmoType = useDnd35eField(requiredBooleanField(false));
     schema.ammoType = useDnd35eField(
       requiredNullableStringField(),
       { 

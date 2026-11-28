@@ -13,6 +13,7 @@ import type { ActiveEffectConfigStore } from '@effects/baseActiveEffect/index.mj
 import type { ItemSheetStore } from '@items/baseItem/index.mjs';
 import { ItemDnd35e } from '@items/baseItem/index.mjs';
 import type { ItemType } from '@items/itemTypes.mjs';
+import type { AmmoTypeCache } from '@items/physical/ammo/logic/AmmoTypeCache.mjs';
 import type { BaseWeaponNameCache } from '@items/physical/weapon/logic/BaseWeaponNameCache.mjs';
 
 import type { CanvasDnd35e } from './canvas/CanvasDnd35e.mjs';
@@ -45,6 +46,7 @@ type GameDnd35e = Omit<Game<
       ActiveEffect: Record<string, ActiveEffectConfigStore>;
     };
     baseWeaponNameCache: typeof BaseWeaponNameCache;
+    ammoTypeCache: typeof AmmoTypeCache;
   }
 };
 

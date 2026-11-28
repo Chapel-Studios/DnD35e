@@ -324,7 +324,7 @@ test('GM edits independent subtype lists and clears removed types even after a b
     name: 'Independent filters',
     system: {
       allowedItemTypes: ['weapon', 'ammo', 'container'],
-      allowedItemSubtypes: { weapon: ['bag', staleName], ammo: ['arrow'], container: ['bag'] },
+      allowedItemSubtypes: { weapon: ['bag', staleName], ammo: ['Arrow'], container: ['bag'] },
     },
   });
   const sheet = page.locator(await openDocumentSheet(page, container));
@@ -338,17 +338,17 @@ test('GM edits independent subtype lists and clears removed types even after a b
   await containers.locator('input[value="bag"]').uncheck();
   await expect.poll(() => readFilters(page, container)).toEqual({
     types: ['weapon', 'ammo', 'container'],
-    subtypes: { weapon: ['bag', staleName], ammo: ['arrow'], container: [] },
+    subtypes: { weapon: ['bag', staleName], ammo: ['Arrow'], container: [] },
   });
   await containers.locator('input[value="bag"]').check();
   await expect.poll(() => readFilters(page, container)).toEqual({
     types: ['weapon', 'ammo', 'container'],
-    subtypes: { weapon: ['bag', staleName], ammo: ['arrow'], container: ['bag'] },
+    subtypes: { weapon: ['bag', staleName], ammo: ['Arrow'], container: ['bag'] },
   });
   await types.locator('input[value="container"]').uncheck();
   await expect.poll(() => readFilters(page, container)).toEqual({
     types: ['weapon', 'ammo'],
-    subtypes: { weapon: ['bag', staleName], ammo: ['arrow'], container: null },
+    subtypes: { weapon: ['bag', staleName], ammo: ['Arrow'], container: null },
   });
   await expect(weapons.locator('input[value="bag"]')).toBeChecked();
 
@@ -362,10 +362,10 @@ test('GM edits independent subtype lists and clears removed types even after a b
   await types.locator('input[value="weapon"]').uncheck();
   await expect.poll(() => readFilters(page, container)).toEqual({
     types: ['ammo'],
-    subtypes: { weapon: null, ammo: ['arrow'], container: null },
+    subtypes: { weapon: null, ammo: ['Arrow'], container: null },
   });
-  const arrow = await createItem(page, 'ammo', { system: { ammoType: 'arrow' } });
-  const bolt = await createItem(page, 'ammo', { system: { ammoType: 'bolt' } });
+  const arrow = await createItem(page, 'ammo', { system: { ammoType: 'Arrow' } });
+  const bolt = await createItem(page, 'ammo', { system: { ammoType: 'Bolt' } });
   const ordinaryWeapon = await createItem(page, 'weapon', { system: { weaponBaseType: 'bag' } });
   expect(await page.evaluate(async ({ container, candidates }) => {
     const bag = await fromUuid<Container>(container);
@@ -524,7 +524,7 @@ test('GM and owner see type-specific masked subtype selections without exposing 
     name: 'Masked filter fixture', ownership: { default: 3 },
     system: {
       allowedItemTypes: ['weapon', 'ammo'],
-      allowedItemSubtypes: { weapon: [baseName], ammo: ['arrow'] },
+      allowedItemSubtypes: { weapon: [baseName], ammo: ['Arrow'] },
     },
   });
   const original = await readFilters(page, container);
@@ -532,19 +532,19 @@ test('GM and owner see type-specific masked subtype selections without exposing 
     name: 'Masked container filters', type: 'secret', disabled: false,
     changes: [
       { key: 'system.allowedItemTypes', value: ['ammo'], type: 'mask', target: 'item', priority: 10, phase: 'initial' },
-      { key: 'system.allowedItemSubtypes.ammo', value: ['bolt'], type: 'mask', target: 'item', priority: 10, phase: 'initial' },
+      { key: 'system.allowedItemSubtypes.ammo', value: ['Bolt'], type: 'mask', target: 'item', priority: 10, phase: 'initial' },
     ],
   });
   const masked = {
-    types: ['ammo'], subtypes: { weapon: [baseName], ammo: ['bolt'], container: [] },
+    types: ['ammo'], subtypes: { weapon: [baseName], ammo: ['Bolt'], container: [] },
   };
   const unmasked = {
-    types: ['weapon', 'ammo'], subtypes: { weapon: [baseName], ammo: ['arrow'], container: [] },
+    types: ['weapon', 'ammo'], subtypes: { weapon: [baseName], ammo: ['Arrow'], container: [] },
   };
   const sheet = page.locator(await openDocumentSheet(page, container));
   await dismissOverlays(page);
   const ammoField = sheet.locator('[data-field-path="system.allowedItemSubtypes.ammo"]');
-  await expect(ammoField.locator('input[value="arrow"]')).toBeChecked();
+  await expect(ammoField.locator('input[value="Arrow"]')).toBeChecked();
   await sheet.locator('.view-mode-btn').filter({ has: page.locator('i.fa-dice-d20') }).click();
   await expect.poll(() => readViewedFilters(page, container)).toEqual(masked);
   await expect(sheet.locator('[data-field-path="system.allowedItemSubtypes.weapon"]')).toHaveCount(0);
@@ -561,8 +561,8 @@ test('GM and owner see type-specific masked subtype selections without exposing 
     await dismissOverlays(playerPage);
     await playerSheet.locator('.view-mode-btn').filter({ has: playerPage.locator('i.fa-pen-to-square') }).click();
     const playerAmmo = playerSheet.locator('[data-field-path="system.allowedItemSubtypes.ammo"]');
-    await expect(playerAmmo.locator('input[value="bolt"]')).toBeChecked();
-    await expect(playerAmmo.locator('input[value="arrow"]')).not.toBeChecked();
+    await expect(playerAmmo.locator('input[value="Bolt"]')).toBeChecked();
+    await expect(playerAmmo.locator('input[value="Arrow"]')).not.toBeChecked();
     await expect(playerSheet.locator('[data-field-path="system.allowedItemSubtypes.weapon"]')).toHaveCount(0);
   } finally {
     await playerContext.close();

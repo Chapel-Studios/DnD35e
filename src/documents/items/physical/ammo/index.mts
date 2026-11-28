@@ -4,16 +4,11 @@ import type {
 } from './Ammo.mjs';
 import { Ammo } from './Ammo.mjs';
 import {
-  AMMO_TYPE,
-  AMMO_TYPE_LOCALIZED,
-  AMMO_TYPE_SELECT_OPTIONS,
-  AMMO_TYPES,
   AmmoSystemModel,
 } from './data/index.mjs';
 import type {
   AmmoSystemData,
   AmmoSystemSource,
-  AmmoType,
 } from './data/index.mts';
 import {
   ammoDetailsTab,
@@ -35,15 +30,10 @@ export type {
   AmmoStore,
   AmmoSystemData,
   AmmoSystemSource,
-  AmmoType,
   AmmoTyping,
 };
 export {
   Ammo,
-  AMMO_TYPE,
-  AMMO_TYPE_LOCALIZED,
-  AMMO_TYPE_SELECT_OPTIONS,
-  AMMO_TYPES,
   ammoDetailsTab,
   AmmoDetailsVue,
   AmmoSheet,

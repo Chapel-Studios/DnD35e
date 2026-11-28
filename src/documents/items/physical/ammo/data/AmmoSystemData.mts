@@ -2,7 +2,8 @@ import type { ItemSystemData } from '@items/baseItem/index.mjs';
 import type { PhysicalItemSystemData } from '@items/physical/physicalItem/data/index.mjs';
 
 interface AmmoSystemSource {
-  ammoType: string; // not strongly typed to allow for a folksonomy
+  isBaseAmmoType: boolean;
+  ammoType: string;
   isAlwaysRecoverable: boolean;
 }
 

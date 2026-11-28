@@ -1,3 +1,5 @@
+import type { DatabaseCreateCallbackOptions, DatabaseDeleteCallbackOptions } from '@common/abstract/_types.mjs';
+import type { DocumentUpdateCallbackOptions } from '@documents/document/DocumentDnd35e.mjs';
 import { pushPreparationWarningToHosts } from '@documents/document/preparationWarnings.mjs';
 import { EFFECT_CHANGE_PHASE, EFFECT_CHANGE_TARGET, EFFECT_CHANGE_TYPE } from '@effects/baseActiveEffect/data/constants.mjs';
 import type { AmmoItemType } from '@items/itemTypes.mjs';
@@ -7,10 +9,15 @@ import type { Container } from '../container/Container.mjs';
 import { CONTAINER_TYPE } from '../container/data/constants.mjs';
 import { PhysicalItem, type PhysicalItemSourceProps } from '../physicalItem/PhysicalItem.mjs';
 import type { AmmoSystemData, AmmoSystemSource } from './data/AmmoSystemData.mjs';
+import { AmmoTypeCache } from './logic/AmmoTypeCache.mjs';
 
 type AmmoSource = Omit<foundry.documents.ItemSource, 'system'>
   & Omit<PhysicalItemSourceProps, 'system'>
   & { system: AmmoSystemSource; };
+
+function getAmmoType(ammo: Pick<Ammo, '_source' | 'system'>): string {
+  return ammo.system.isBaseAmmoType ? ammo._source.name : ammo.system.ammoType;
+}
 
 class Ammo extends PhysicalItem {
   declare system: AmmoSystemData;
@@ -56,7 +63,7 @@ class Ammo extends PhysicalItem {
       value: {
         itemUuid: this.uuid,
         name: this.name,
-        ammoType: this.system.ammoType,
+        ammoType: getAmmoType(this),
         quantity: this.system.quantity,
       },
       hideFromEffectsTab: true,
@@ -64,9 +71,39 @@ class Ammo extends PhysicalItem {
     
     return changes;
   }
+
+  protected override _onCreate(
+    data: DeepPartial<this['_source']>,
+    options: DatabaseCreateCallbackOptions,
+    userId: string
+  ): void {
+    super._onCreate(data, options, userId);
+    this.invalidateAmmoTypeCacheIfNeeded(data);
+  }
+
+  protected override async _onUpdate(
+    data: DeepPartial<this['_source']>,
+    options: DocumentUpdateCallbackOptions,
+    userId: string
+  ): Promise<void> {
+    await super._onUpdate(data, options, userId);
+    this.invalidateAmmoTypeCacheIfNeeded(data);
+  }
+
+  protected override _onDelete(options: DatabaseDeleteCallbackOptions, userId: string): void {
+    super._onDelete(options, userId);
+    if (this.pack && this.system.isBaseAmmoType) AmmoTypeCache.invalidate();
+  }
+
+  private invalidateAmmoTypeCacheIfNeeded(data: DeepPartial<this['_source']>): void {
+    if (
+      this.pack
+      && (('name' in data && this.system.isBaseAmmoType) || 'isBaseAmmoType' in (data.system ?? {}))
+    ) AmmoTypeCache.invalidate();
+  }
 }
 
 type AmmoType = Ammo;
 
 export type { AmmoSource, AmmoType };
-export { Ammo };
+export { Ammo, getAmmoType };

@@ -8,7 +8,6 @@ import {
 import { CurrencyData } from '@fields/index.mjs';
 import type { FormulaField } from '@helpers/formulae/FormulaField.mjs';
 import { ammoItemType, containerItemType, PHYSICAL_ITEM_TYPES, weaponItemType } from '@items/itemTypes.mjs';
-import { AMMO_TYPES } from '@items/physical/ammo/data/constants.mjs';
 import { PhysicalItemSystemModel } from '@items/physical/physicalItem/data/PhysicalItemSystemModel.mjs';
 
 import { CONTAINER_TYPE, CONTAINER_TYPES } from './constants.mjs';
@@ -48,7 +47,7 @@ class ContainerSystemModel extends PhysicalItemSystemModel {
     schema.allowedItemTypes = useDnd35eField(new SetField(new StringField({ choices: [...PHYSICAL_ITEM_TYPES] }), { required: true, nullable: true, initial: null }));
     schema.allowedItemSubtypes = useDnd35eField(new SchemaField({
       [weaponItemType]: useDnd35eField(new SetField(new StringField(), { required: true, nullable: true, initial: null })),
-      [ammoItemType]: useDnd35eField(new SetField(new StringField({ choices: [...AMMO_TYPES] }), { required: true, nullable: true, initial: null })),
+      [ammoItemType]: useDnd35eField(new SetField(new StringField(), { required: true, nullable: true, initial: null })),
       [containerItemType]: useDnd35eField(new SetField(new StringField({ choices: [...CONTAINER_TYPES] }), { required: true, nullable: true, initial: null })),
     }));
 

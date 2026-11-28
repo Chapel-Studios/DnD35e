@@ -1400,9 +1400,11 @@ Template: `src/dice/templates/resolution-card.hbs`. The `renderChatMessageHTML` 
 ### Ammo item type
 
 
-New `Ammo` physical item type (extends `PhysicalItem` directly, not `EquippableItem` — ammo isn't worn/wielded): stackable `quantity`, `ammoType` (e.g. `arrow`/`bolt`/`bullet`, matched against an action's `range.ammoType`), and `alwaysRecoverable: boolean` (default `false`) — set on ammo that doesn't follow the normal hit-destroys/miss-50% rule (blunt training bolts, a homebrew "returning" enchantment, etc.): every shot fired with it, hit or miss, is tracked as retrievable and comes back in full at recovery time, skipping the d100 roll described below.
+New `Ammo` physical item type (extends `PhysicalItem` directly, not `EquippableItem` — ammo isn't worn/wielded): stackable `quantity`, `ammoType` (a base ammunition name, matched against an action's `range.ammoType`), and `alwaysRecoverable: boolean` (default `false`) — set on ammo that doesn't follow the normal hit-destroys/miss-50% rule (blunt training bolts, a homebrew "returning" enchantment, etc.): every shot fired with it, hit or miss, is tracked as retrievable and comes back in full at recovery time, skipping the d100 roll described below.
 
-**Implemented schema/registration**: the runtime flag is `system.isAlwaysRecoverable`, not `system.alwaysRecoverable`. The Ammo document, schema, sheet, and manifest registration shipped in the preceding ammo branch; actor ammo eligibility, consumption, and recovery remain pending.
+**Implemented schema/registration**: the runtime flag is `system.isAlwaysRecoverable`, not `system.alwaysRecoverable`. The Ammo document, schema, sheet, and manifest registration shipped in the preceding ammo branch; actor ammo contributions are implemented, while selection, consumption, and recovery remain pending.
+
+**Ammo base types**: compendium ammunition marked `system.isBaseAmmoType` defines a type by its source name; other ammunition selects that name in `system.ammoType`. A separate cache supplies live sheet and container-filter options, refreshing on base ammo creation, rename, flag change, or deletion. Actor contributions and container acceptance use the same source-name-or-selection rule.
 
 ### Container item-type filtering, Quiver, and currency toggle
 
@@ -1433,7 +1435,7 @@ New `Ammo` physical item type (extends `PhysicalItem` directly, not `EquippableI
 
 **Contents refresh**: containment AEs are authoritative for membership as well as rollups, including world-item references. They are hidden bookkeeping effects, not editable effect rows. Inventory contents are loaded asynchronously with `getContents()` and published only as resolved Item documents; row stores must never receive compendium index entries. `getContentsSync()` is for already-loaded documents and rejects index entries. Async refreshes ignore superseded results. Explicit contents passed to `InventoryListTable.vue` must not be re-filtered by the source item's `containerUuid`: AE creation refreshes the bag before that source update finishes. Cycle prevention resolves the target and each ancestor asynchronously by UUID, not from the contents list, so a parent cannot be dropped into its descendant. Table drops refresh the hosting document store after insertion, including row-scoped compendium inventories whose cached document was evicted.
 
-**Deviation / pending scope**: the original All/None/Specific `MultiOptionToggle`, independent persisted `isQuiver` flag, and empty-container advisory were not implemented. The current checkbox UI has no None state, so the originally planned `[]` + disabled-currency warning is not applicable yet. This branch does not complete ranged attacks, ammo eligibility, consumption, or recovery.
+**Deviation / pending scope**: the original All/None/Specific `MultiOptionToggle`, independent persisted `isQuiver` flag, and empty-container advisory were not implemented. The current checkbox UI has no None state, so the originally planned `[]` + disabled-currency warning is not applicable yet. This branch does not complete ranged attacks, ammo selection, consumption, or recovery.
 
 ### Ammo eligibility & the item-contribution route
 

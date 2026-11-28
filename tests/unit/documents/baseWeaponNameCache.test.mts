@@ -1,3 +1,4 @@
+import { AmmoTypeCache } from '@items/physical/ammo/logic/AmmoTypeCache.mjs';
 import { BaseWeaponNameCache } from '@items/physical/weapon/logic/BaseWeaponNameCache.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +9,7 @@ describe('BaseWeaponNameCache', () => {
 
   beforeEach(() => {
     BaseWeaponNameCache.invalidate();
+    AmmoTypeCache.invalidate();
     getIndex.mockReset();
     vi.stubGlobal('game', {
       ...game,
@@ -58,5 +60,22 @@ describe('BaseWeaponNameCache', () => {
     expect(await BaseWeaponNameCache.getNames()).toBe(current);
     expect(current).toEqual(new Set(['Renamed Axe']));
     expect(getIndex).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps ammo and weapon type caches independent', async () => {
+    getIndex.mockResolvedValue([
+      baseEntry('Longbow'),
+      { name: 'Arrow', system: { isBaseAmmoType: true } },
+      { name: 'Silver Arrow', system: { isBaseAmmoType: false } },
+      { name: 'Arrow', system: { isBaseAmmoType: true } },
+    ]);
+
+    expect(await AmmoTypeCache.getNames()).toEqual(new Set(['Arrow']));
+    expect(await BaseWeaponNameCache.getNames()).toEqual(new Set(['Longbow']));
+    AmmoTypeCache.invalidate();
+    await AmmoTypeCache.getNames();
+    await BaseWeaponNameCache.getNames();
+    expect(getIndex).toHaveBeenCalledTimes(3);
+    expect(getIndex).toHaveBeenCalledWith({ fields: ['system.isBaseAmmoType'] });
   });
 });
