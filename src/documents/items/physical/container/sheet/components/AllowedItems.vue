@@ -9,9 +9,9 @@
     PHYSICAL_ITEM_TYPES,
     weaponItemType,
   } from '@items/itemTypes.mjs';
-  import { AMMO_TYPE_SELECT_OPTIONS } from '@items/physical/ammo/index.mjs';
+  import { useAmmoTypeNames } from '@items/physical/ammo/sheet/useAmmoTypeNames.mjs';
   import { useBaseWeaponNames } from '@items/physical/weapon/sheet/useBaseWeaponNames.mjs';
-  import type { MultiSelectFormGroupProps, SelectOption } from '@vc/fields/formGroups/types.mjs';
+  import type { MultiSelectFormGroupProps } from '@vc/fields/formGroups/types.mjs';
   import { MultiSelectFormGroup } from '@vc/fields/index.mjs';
   import { inject } from 'vue';
 
@@ -24,6 +24,7 @@
   } = inject(DocumentSheetStoreSymbol) as ContainerStore;
 
   const baseWeaponNames = useBaseWeaponNames();
+  const ammoTypeNames = useAmmoTypeNames();
 
   const syncTypesAndSubtypes = async (newValues: ItemType[]) => {
     const update: Record<string, unknown> = {
@@ -55,10 +56,11 @@
 
     if (type === weaponItemType) {
       result.options = [...baseWeaponNames.value]
-        .map(x => ({ label: x, value: x || 'empty' } as SelectOption<string>));
+        .map(x => ({ label: x, value: x || 'empty' }));
     }
     else if (type === ammoItemType) {
-      result.options = [...AMMO_TYPE_SELECT_OPTIONS];
+      result.options = [...ammoTypeNames.value]
+        .map(name => ({ label: name, value: name }));
     }
     else if (type === containerItemType) {
       result.options = [...ContainerTypeSelectOptions];

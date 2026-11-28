@@ -1,5 +1,6 @@
 import { containerItemType, ITEM_TYPES_LOCALIZED, type ItemType,weaponItemType } from '@items/index.mjs';
 import { ammoItemType } from '@items/itemTypes.mjs';
+import { getAmmoType } from '@items/physical/ammo/Ammo.mjs';
 import type { Ammo } from '@items/physical/ammo/index.mjs';
 import type { Container } from '@items/physical/container/index.mjs';
 import type { PhysicalItemLike } from '@items/physical/physicalItem/index.mjs';
@@ -33,7 +34,7 @@ const getItemAllowedMsg = (
       : weapon.system.weaponBaseType;
   }
   else if (item.type === ammoItemType) {
-    subtype = (item as Ammo).system.ammoType;
+    subtype = getAmmoType(item as Ammo);
   }
   else if (item.type === containerItemType) {
     subtype = (item as Container).system.containerType;

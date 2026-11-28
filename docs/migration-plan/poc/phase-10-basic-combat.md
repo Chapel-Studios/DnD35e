@@ -1400,9 +1400,11 @@ Template: `src/dice/templates/resolution-card.hbs`. The `renderChatMessageHTML` 
 ### Ammo item type
 
 
-New `Ammo` physical item type (extends `PhysicalItem` directly, not `EquippableItem` — ammo isn't worn/wielded): stackable `quantity`, `ammoType` (e.g. `arrow`/`bolt`/`bullet`, matched against an action's `range.ammoType`), and `alwaysRecoverable: boolean` (default `false`) — set on ammo that doesn't follow the normal hit-destroys/miss-50% rule (blunt training bolts, a homebrew "returning" enchantment, etc.): every shot fired with it, hit or miss, is tracked as retrievable and comes back in full at recovery time, skipping the d100 roll described below.
+New `Ammo` physical item type (extends `PhysicalItem` directly, not `EquippableItem` — ammo isn't worn/wielded): stackable `quantity`, `ammoType` (a base ammunition name, matched against an action's `range.ammoType`), and `alwaysRecoverable: boolean` (default `false`) — set on ammo that doesn't follow the normal hit-destroys/miss-50% rule (blunt training bolts, a homebrew "returning" enchantment, etc.): every shot fired with it, hit or miss, is tracked as retrievable and comes back in full at recovery time, skipping the d100 roll described below.
 
-**Implemented schema/registration**: the runtime flag is `system.isAlwaysRecoverable`, not `system.alwaysRecoverable`. The Ammo document, schema, sheet, and manifest registration shipped in the preceding ammo branch; actor ammo eligibility, consumption, and recovery remain pending.
+**Implemented schema/registration**: the runtime flag is `system.isAlwaysRecoverable`, not `system.alwaysRecoverable`. The Ammo document, schema, sheet, and manifest registration shipped in the preceding ammo branch; actor ammo contributions are implemented, while selection, consumption, and recovery remain pending.
+
+**Ammo base types**: compendium ammunition marked `system.isBaseAmmoType` defines a type by its source name; other ammunition selects that name in `system.ammoType`. A separate cache supplies live sheet and container-filter options, refreshing on base ammo creation, rename, flag change, or deletion. Actor contributions and container acceptance use the same source-name-or-selection rule.
 
 ### Container item-type filtering, Quiver, and currency toggle
 
@@ -1433,13 +1435,13 @@ New `Ammo` physical item type (extends `PhysicalItem` directly, not `EquippableI
 
 **Contents refresh**: containment AEs are authoritative for membership as well as rollups, including world-item references. They are hidden bookkeeping effects, not editable effect rows. Inventory contents are loaded asynchronously with `getContents()` and published only as resolved Item documents; row stores must never receive compendium index entries. `getContentsSync()` is for already-loaded documents and rejects index entries. Async refreshes ignore superseded results. Explicit contents passed to `InventoryListTable.vue` must not be re-filtered by the source item's `containerUuid`: AE creation refreshes the bag before that source update finishes. Cycle prevention resolves the target and each ancestor asynchronously by UUID, not from the contents list, so a parent cannot be dropped into its descendant. Table drops refresh the hosting document store after insertion, including row-scoped compendium inventories whose cached document was evicted.
 
-**Deviation / pending scope**: the original All/None/Specific `MultiOptionToggle`, independent persisted `isQuiver` flag, and empty-container advisory were not implemented. The current checkbox UI has no None state, so the originally planned `[]` + disabled-currency warning is not applicable yet. This branch does not complete ranged attacks, ammo eligibility, consumption, or recovery.
+**Deviation / pending scope**: the original All/None/Specific `MultiOptionToggle`, independent persisted `isQuiver` flag, and empty-container advisory were not implemented. The current checkbox UI has no None state, so the originally planned `[]` + disabled-currency warning is not applicable yet. This branch does not complete ranged attacks, ammo selection, consumption, or recovery.
 
 ### Ammo eligibility & the item-contribution route
 
 `Ammo` items contribute themselves into a new derived array, `system.attacks.ammoOptions`, on the carrying actor — via the same no-backing-document "item contribution" route `PhysicalItem`/`EquippableItem` already use for carried-weight/equipped-status contributions (`ItemDnd35e.getContributedActorChanges()`; conceptually the same "item announces something about itself to its holder" shape as `Container`'s containment-AE pattern, just without a persisted AE document). `Ammo.getContributedActorChanges()` pushes a `system.attacks.ammoOptions` entry (`{ itemUuid, name, ammoType, quantity }`) for itself whenever it's eligible:
 
-- **Eligible (consumer still pending)**: `isCarried === true` AND (`containerUuid === null` — carried loose, not in any container — OR the container at `containerUuid` has `system.containerType === 'quiver'`).
+- **Eligible (consumer still pending)**: unbroken ammo with nonzero quantity and `isCarried === true`, either loose (`containerUuid === null`) or in an unbroken, carried quiver with nonzero quantity on the same actor. An unresolved container produces a preparation warning and is not treated as loose.
 - **Not eligible**: carried but nested inside a non-quiver container (a locked chest, an unrestricted backpack) — not quick-access enough to draw from mid-combat. Must be moved out (or into a Quiver) first.
 
 ### Ammo selection in the Attack Roll Dialog
@@ -1852,8 +1854,8 @@ All open decisions from the initial spec have been resolved and folded into the 
 - [ ] Add the generic, always-available "Throw" HUD/Actions-tab action (§10.4, moved from Story D since it's a range-increment/ammo-flavored action in its own right): throws whatever's held in a free/freeable hand at a flat −4 attack penalty, 10-ft range increment, crit only on natural 20 (×2 damage) — used only when the thrown item has no real `RangedWeaponAttack` entry with the `thrown` property of its own
 - [x] Add Container classification (`containerType: bag/quiver/purse`), nullable type/subtype allow-lists, and `allowsCurrency`; implement rejection warnings and the type/subtype checkbox UI, container-type selector, and currency visibility/contribution gating. **Deviation**: no persisted `isQuiver` or All/None/Specific toggle; see §10.9 for implemented semantics.
 - [ ] Push the originally planned empty-container advisory (`warning`, `defaultBanner: false`) — blocked on an explicit None state; current empty type selections are unrestricted
-- [ ] Implement `Ammo.getContributedActorChanges()`: push a `system.attacks.ammoOptions` entry (`{ itemUuid, name, ammoType, quantity }`) when the ammo is carried loose or carried inside a container whose `containerType` is `'quiver'`
-- [ ] Add `system.attacks.ammoOptions` derived array field to `CreatureSystemData`
+- [x] Implement `Ammo.getContributedActorChanges()`: push a `system.attacks.ammoOptions` entry (`{ itemUuid, name, ammoType, quantity }`) when the ammo is carried loose or carried inside a container whose `containerType` is `'quiver'`
+- [x] Add `system.attacks.ammoOptions` derived array field to `CreatureSystemData`
 - [ ] Populate the Ammo select field reserved in Story D's dialog: lists `ammoOptions` entries matching the acting action's `range.ammoType`, auto-selecting the sole entry when only one exists
 - [ ] Bug carried from Story D: `createCombatModifiers()` (`WeaponAttack/combatModifiers.mts`) auto-checks `prone` (line ~37) and `highGround` (line ~55) unconditionally for every attack, regardless of melee vs. ranged. SRD's Prone −4 only applies to melee attack rolls (ranged while prone is disallowed instead, except crossbows — §10.7's table, also unenforced); confirm whether High Ground should likewise be gated by attack type before fixing. Needs the acting action's melee/ranged kind threaded into `createCombatModifiers()`.
 - [ ] Implement range-increment penalty (`-2` per increment beyond the first, from existing `rangeIncrement`)

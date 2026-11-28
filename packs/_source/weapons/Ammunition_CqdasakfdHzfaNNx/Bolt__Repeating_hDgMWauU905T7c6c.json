@@ -35,7 +35,8 @@
       "srdEquivalent": 0.2
     },
     "isAlwaysRecoverable": false,
-    "ammoType": "bolt"
+    "isBaseAmmoType": false,
+    "ammoType": "Bolt"
   },
   "effects": [],
   "sort": 0,

@@ -35,7 +35,8 @@
       "srdEquivalent": 0.01
     },
     "isAlwaysRecoverable": false,
-    "ammoType": "bullet"
+    "isBaseAmmoType": true,
+    "ammoType": ""
   },
   "effects": [],
   "sort": 0,

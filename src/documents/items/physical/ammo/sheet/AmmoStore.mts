@@ -17,16 +17,16 @@ const useAmmoStore = (
   });
 
   const document = physicalStore._storeUtils.document;
-  const { getViewAwareFieldValue } = physicalStore.documentGetters;
+  const { getViewAwareFieldValue, name } = physicalStore.documentGetters;
+  const isBaseAmmoType = computed(() => getViewAwareFieldValue<boolean>('system.isBaseAmmoType'));
+  const ammoType = computed(() => isBaseAmmoType.value
+    ? name.value
+    : getViewAwareFieldValue<string>('system.ammoType') ?? '');
 
   const documentGetters = {
     ...physicalStore.documentGetters,
-    ammoType: computed(() => getViewAwareFieldValue<string>('system.ammoType') ?? ''),
-    ammoTypeLabel: computed(() => {
-      const ammoType = getViewAwareFieldValue<string>('system.ammoType') ?? '';
-      const localizationKey = `dnd35e.AMMO.Type.${ammoType.toLocaleLowerCase()}`;
-      return game.i18n.localizeWithFallback(localizationKey, ammoType);
-    }),
+    isBaseAmmoType,
+    ammoType,
     isAlwaysRecoverable: computed(() => document.value.system.isAlwaysRecoverable),
   };
 
@@ -43,8 +43,8 @@ const useAmmoStore = (
 };
 
 interface AmmoGetters extends PhysicalItemGetters {
+  isBaseAmmoType: ComputedRef<boolean>;
   ammoType: ComputedRef<string>;
-  ammoTypeLabel: ComputedRef<string>;
   isAlwaysRecoverable: ComputedRef<boolean>;
 }
 

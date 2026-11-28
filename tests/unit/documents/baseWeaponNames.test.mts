@@ -103,4 +103,24 @@ describe('live base weapon names', () => {
     await flushPromises();
     expect([...names.value]).toEqual(['Recovered Axe']);
   });
+
+  it('refreshes ammo selectors when the ammo cache is invalidated', async () => {
+    AmmoTypeCache.invalidate();
+    getIndex.mockResolvedValueOnce([{ name: 'Arrow', system: { isBaseAmmoType: true } }]);
+    const scope = effectScope();
+    scopes.push(scope);
+    const names = scope.run(useAmmoTypeNames)!;
+    await flushPromises();
+    expect([...names.value]).toEqual(['Arrow']);
+
+    getIndex.mockResolvedValueOnce([{ name: 'Bolt', system: { isBaseAmmoType: true } }]);
+    AmmoTypeCache.invalidate();
+    await flushPromises();
+    expect([...names.value]).toEqual(['Bolt']);
+    scope.stop();
+    AmmoTypeCache.invalidate();
+    expect(getIndex).toHaveBeenCalledTimes(2);
+  });
 });
+import { AmmoTypeCache } from '@items/physical/ammo/logic/AmmoTypeCache.mjs';
+import { useAmmoTypeNames } from '@items/physical/ammo/sheet/useAmmoTypeNames.mjs';

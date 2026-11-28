@@ -187,6 +187,22 @@ describe('Container contents preparation and acceptance', () => {
     expect(container.canAddItemToContents(ammo)).toBe(true);
   });
 
+  it('matches base ammunition by source name and variants by selected ammo type', () => {
+    const { container, model } = makeContainer();
+    model.allowedItemSubtypes.ammo = new Set(['Arrow']);
+    const ammo = Object.assign(makeItem(), {
+      type: ammoItemType,
+      _source: { name: 'Arrow' },
+      system: { ...makeItem().system, isBaseAmmoType: true, ammoType: '' },
+    });
+    expect(container.canAddItemToContents(ammo)).toBe(true);
+    ammo.system.isBaseAmmoType = false;
+    ammo.system.ammoType = 'Bolt';
+    expect(container.canAddItemToContents(ammo)).toBe(false);
+    ammo.system.ammoType = 'Arrow';
+    expect(container.canAddItemToContents(ammo)).toBe(true);
+  });
+
   it('does not count an already-contained item twice when checking capacity', () => {
     const { container, model } = makeContainer();
     model.contentsWeight = 10;

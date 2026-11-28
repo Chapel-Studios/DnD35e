@@ -90,17 +90,14 @@
       }
     },
     "AMMO": {
-      "Type": {
-        "arrow": "Arrow",
-        "bolt": "Bolt",
-        "bullet": "Bullet",
-        "shuriken": "Shuriken",
-        "dart": "Dart"
-      },
       "FIELDS": {
+        "isBaseAmmoType": {
+          "label": "Is Base Type",
+          "hint": "Whether this ammunition defines a base type."
+        },
         "ammoType": {
           "label": "Ammo Type",
-          "hint": "The type of ammunition."
+          "hint": "The base type of ammunition."
         },
         "isAlwaysRecoverable": {
           "label": "Always Recoverable",
