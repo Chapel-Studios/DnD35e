@@ -38,6 +38,7 @@ function useRollDialogStore<TData extends RollDialogData, TResult extends RollDi
     },
     app: {
       title: computed(() => context.data.title),
+      warnings: computed(() => context.data.warnings ?? []),
       rollMode: computed({
         get: () => rollMode.value,
         set: (value: RollMode) => { rollMode.value = value; },
@@ -59,6 +60,7 @@ type RollDialogStoreActor = {
 
 type RollDialogStoreApp = {
   title: ComputedRef<string>;
+  warnings: ComputedRef<readonly string[]>;
   rollMode: WritableComputedRef<RollMode>
   familiarSchema: ComputedRef<FamiliarSchema>;
   formulaContext: ComputedRef<Record<string, DocumentContext>>;

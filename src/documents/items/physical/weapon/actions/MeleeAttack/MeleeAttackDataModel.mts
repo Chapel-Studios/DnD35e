@@ -78,7 +78,7 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
     return superResult;
   }
 
-  protected override async _executeCheck(context: UseWeaponAttackContext): Promise<WeaponAttackActionResult> {
+  protected override async _executeCheck(context: UseWeaponAttackContext, warnings: readonly string[] = []): Promise<WeaponAttackActionResult> {
     const actor = participantActor(context.actor);
 
     // This has to happen here instead of in PrepareActionContext because we need instance data
@@ -94,7 +94,7 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
       context.attackAbility = DEX;
     }
 
-    const superResult = await super._executeCheck(context);
+    const superResult = await super._executeCheck(context, warnings);
     if (superResult.cancelled) return superResult;
 
     return superResult;

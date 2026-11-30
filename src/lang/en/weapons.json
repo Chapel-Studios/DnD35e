@@ -152,7 +152,7 @@
         "rangePenalty": "Range Penalty",
         "rangeNotCalculated": "Range could not be calculated without placed attacker and target tokens. Apply any range penalty using the situational modifier.",
         "strRatingPenalty": "STR Rating Penalty",
-        "outOfRange": "Cannot complete action: target is out of range",
+        "outOfRange": "Target is beyond the weapon's maximum range.",
         "cannotUseProne": "Cannot use while prone",
         "Fields": {
           "name": {

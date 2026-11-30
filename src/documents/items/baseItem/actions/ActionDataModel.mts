@@ -381,7 +381,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
     return result;
   }
 
-  protected abstract _executeCheck(context: UseActionContext): Promise<TResult>;
+  protected abstract _executeCheck(context: UseActionContext, warnings?: readonly string[]): Promise<TResult>;
 
   /**
    * Public entry point the execution engine calls — should never be overwritten by subclasses.
@@ -390,7 +390,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
     const preCheckResult = this._canExecute(context);
     if (preCheckResult.cancelled) return preCheckResult;
 
-    const result = await this._executeCheck(context);
+    const result = await this._executeCheck(context, preCheckResult.warnings);
     result.warnings = [
       ...preCheckResult.warnings,
       ...result.warnings,

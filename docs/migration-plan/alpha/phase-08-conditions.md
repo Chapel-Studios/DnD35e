@@ -10,6 +10,8 @@
 
 ## 8.1 Why Prone in POC
 
+**Scope update**: [poc.10 Story P](../poc/phase-10-basic-combat.md#story-p--weapon-based-trip-and-action-chains) now plans weapon-based trip. Its detailed action-chain design remains open; other trip variants and further condition work remain in alpha.
+
 The POC includes the Trip combat maneuver (Phase 8, §7.7). For trip to be meaningful, the Prone condition must exist and affect combat stats. This phase proves the full pipeline:
 
 ```

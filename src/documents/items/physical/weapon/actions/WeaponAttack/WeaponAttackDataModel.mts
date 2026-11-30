@@ -172,7 +172,8 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     damageRoll: WeaponDamageRollBreakdownData,
     resolvedName: string | null,
     weaponNonLethalDefault: boolean,
-    nonLethalNoPenalty: boolean
+    nonLethalNoPenalty: boolean,
+    warnings: readonly string[] = []
   ): Promise<AttackRollDialogResult | null> {
     const combatModifierToggles = this._getCombatModifiers(context.actor, targetToken, weaponNonLethalDefault, nonLethalNoPenalty);
     
@@ -191,6 +192,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       attackRoll,
       damageRoll,
       combatModifierToggles,
+      warnings,
     };
 
     const formulaContexts = FormulaData.buildFamiliarSchema(formulaContext, [], buildAttackerSelfAlias());
@@ -453,7 +455,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     };
   }
 
-  protected override async _executeCheck(context: UseWeaponAttackContext): Promise<WeaponAttackActionResult> {
+  protected override async _executeCheck(context: UseWeaponAttackContext, warnings: readonly string[] = []): Promise<WeaponAttackActionResult> {
     const cancelled: WeaponAttackActionResult = { cancelled: true, reason: '', warnings: [] };
     
     const item = this.item;
@@ -489,7 +491,8 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       resolvedName,
       nonLethalDefault,
       this.properties?.has(WEAPON_PROPERTY.NON_LETHAL_NO_PENALTY)
-        ?? false
+        ?? false,
+      warnings
     );
     if (!dialog) return { ...cancelled, reason: 'dialogCancelled' };
 
@@ -554,7 +557,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       targets: targetRows,
       actionEconomySpent: null,
       modifierList: dialog.attackModifiers,
-      warnings: this._buildWieldModeWarnings(context, item),
+      warnings: [...new Set([...warnings, ...this._buildWieldModeWarnings(context, item)])],
     };
     const attackMessage = await buildAttackCard(
       actor,
@@ -631,6 +634,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       formula: damageModifiers ? getModifiersFormula(damageModifiers) : flags.expectedDamageFormula,
       modifierList: damageModifiers ?? flags.expectedDamageModifierList,
     });
+    dialogData.warnings = flags.warnings;
     const formulaContext = buildDocumentDataMap(dialogData.actor, { attacker: dialogData.attacker });
     const schema = FormulaData.buildFamiliarSchema(formulaContext, [], {
       term: 'defender', label: game.i18n.localize('dnd35e.Formula.Context.Defender'),

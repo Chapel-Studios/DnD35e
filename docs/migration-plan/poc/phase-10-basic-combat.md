@@ -4,7 +4,7 @@
 
 > **Milestone**: POC  
 > **Dependencies**: poc.6, poc.7, poc.9  
-> **Goal**: The combat tracker is functional. A character can take moves, 5-foot steps, withdraws, charges, melee attacks (including manual full attacks and two-weapon fighting), and ranged/thrown attacks with ammo — proving the full manual action-economy loop. Charge (a movement action, not a combat maneuver itself) is implemented in full (movement + mandatory attack) this phase, proving out the movement-linked-attack machinery alpha.3's actual combat maneuvers will need; automated/progressive full-attack UX and the combat maneuvers themselves (bull rush, grapple, trip, etc.) stay deferred to alpha.3.
+> **Goal**: The combat tracker is functional. A character can take moves, 5-foot steps, withdraws, charges, melee attacks (including manual full attacks and two-weapon fighting), and ranged/thrown attacks with ammo — proving the full manual action-economy loop. Charge and weapon-based trip are in scope; other combat maneuvers and automated/progressive full-attack UX remain deferred to alpha.3.
 
 ---
 
@@ -30,7 +30,7 @@
 
 ## Overview & Scope
 
-Phase 10 is the proof that a full manual combat exchange works end-to-end. It sits between the actor/roll foundation (poc.6/poc.7) and the full Action System (alpha.3). Most of alpha.3's originally-planned scope has been pulled forward into poc.10 — Charge (a movement action, not a combat maneuver) is fully implemented here (not just its attack-roll half), serving as an early proof-of-concept for the movement+attack linkage alpha.3's combat maneuvers will reuse; the maneuvers themselves (bull rush, grapple, trip, disarm, etc.) and fully-automated/progressive full-attack UX stay deferred.
+Phase 10 is the proof that a full manual combat exchange works end-to-end. It sits between the actor/roll foundation (poc.6/poc.7) and the full Action System (alpha.3). Charge is implemented here; weapon-based trip and reusable bonus-round sequencing are planned in Stories P and O respectively. Other combat maneuvers and fully-automated/progressive full-attack UX stay deferred to alpha.3.
 
 ### What Phase 6 already provides
 - Actor HP, `DocumentEventEmitter`, `takeDamage`/`dying`/`death` event cascade
@@ -69,14 +69,15 @@ Phase 10 is the proof that a full manual combat exchange works end-to-end. It si
 - `buildAttackCard()` chat card, mirroring `buildSaveCard()`'s precompiled-Handlebars pattern
 - Story J: typed damage components via a new `$typed(damageType, formula)` formula function — a weapon/AE can express multiple typed damage components (e.g. a flaming longsword's slashing base + fire bonus), displayed consistently across the weapon sheet, attack action editor, and damage roll. No DR/resistance mechanic attached yet — that lands in alpha alongside the Black Dragon's build (see Story J below for the rescope).
 - New `Ammo` item type + equippable Quiver support; ranged/thrown actions consume ammo
-- Attacks of Opportunity: automatic detection of provoking actions taken in a threatened square, with asymmetric player/GM visibility; threatened-square highlighting on token selection
-- Token HUD bottom row (new, alongside Foundry's existing left/right HUD columns): **Weapon Attacks** and **Combat Maneuvers** controls, each expanding a list on click the same way the existing Movement Action control does; Weapon Attacks is fully populated this phase, Combat Maneuvers has a single entry this phase (Total Defense — real maneuvers like trip/grapple/bull rush are alpha.3) + sheet weapon-row attack buttons (work regardless of equip state)
+- Stories O/G/P/Q/R: reusable bonus rounds, AoO detection and public opt-in, weapon-based trip, threatened-square highlighting, and flanking (§10.10)
+- Token HUD bottom row (new, alongside Foundry's existing left/right HUD columns): **Weapon Attacks** and **Combat Maneuvers** controls, each expanding a list on click the same way the existing Movement Action control does; Story P will decide how weapon-based trip is invoked. Other maneuvers remain alpha.3 work.
 
 ### Scope boundaries — deliberately excluded
 | Feature | Deferred to |
 |---------|-------------|
 | Automated/progressive full-attack UX (auto-suggested iterative sequence, stop/continue flow) | alpha.3 |
-| Combat maneuvers (trip, grapple, bull rush) | alpha.3 |
+| Combat maneuvers other than weapon-based trip (including unarmed trip, grapple and bull rush) | alpha.3 |
+| Surprise-round rules and marshal abilities | Future phases; Story O designs bonus-round sequencing for reuse, but does not implement these features |
 | Feats/abilities that grant generic attack overrides (e.g. Cleave-style free attacks) — `useAction()` reserves a `free: true` bypass for this, but no trigger-scanning system is built since no Feat item type exists yet | alpha.3 |
 | Author-added custom weapon actions (`CustomWeaponAction`, weapon sheet "New Action" button) | alpha.3 |
 | GM manual AoO override UX (veto/force controls) — explore-at-phase-start once real play surfaces what's needed | alpha.3 |
@@ -521,7 +522,7 @@ Any system-created entry that's already detached via a user edit is **not** loop
 
 ### Weapon Property flags (`system.properties`)
 
-The legacy weapon sheet's "Weapon Properties" checkboxes (`dnd35e.WEAPON.Property.*` localization keys already exist in `src/lang/en/weapons.json`) have no schema field on `WeaponSystemModel` at all today. Rather than leave this as an unwired cleanup item, poc.10 adds the field and wires up the five properties its own mechanics actually touch — everything else on that checklist (`blocking`, `brace`, `double`, `disarm`, `fragile`, `grapple`, `improvised`, `monk`, `performance`, `sunder`, `trip`) is either purely descriptive or gates a combat-maneuver action, so it's deferred to alpha.3 (§18.7 Combat Maneuvers already covers Disarm/Sunder/Trip/Grapple) rather than parked in the poc.11 cleanup phase — poc.11 is for debt discovered *during* POC work, not pre-planned future scope.
+The legacy weapon sheet's "Weapon Properties" checkboxes (`dnd35e.WEAPON.Property.*` localization keys already exist in `src/lang/en/weapons.json`) have no schema field on `WeaponSystemModel` itself. The current action-level properties cover the mechanics implemented so far. Story P will plan weapon-based `trip`; the other listed properties (`blocking`, `brace`, `double`, `disarm`, `fragile`, `grapple`, `improvised`, `monk`, `performance`, `sunder`) remain future work, including alpha.3 combat maneuvers where applicable.
 
 ```typescript
 // src/constants/weapons/weaponProperties.mts
@@ -706,14 +707,14 @@ Template: `src/dice/templates/move-action-card.hbs`.
 
 ### provokes on movement actions
 
-Each movement action config (`movementActionGating.mts`) gains a `provokes: boolean`: `walk`/`run`/`charge` → `true`; `standUp` → `true` (SRD: standing from prone provokes); `dropProne`/`fiveFootStep`/`withdraw` → `false`.
+Each movement action config (`movementActionGating.mts`) currently carries `provokes: boolean`: `walk`/`run`/`charge` → `true`; `standUp` → `true`; `dropProne`/`fiveFootStep`/`withdraw` → `false`. Story G must treat Withdraw specially: its starting square is protected, but leaving a later threatened square can provoke. The current blanket `false` is not sufficient for detection.
 
 ### Three new movement actions
 
 Following the same custom-action pattern as `RUN_MOVEMENT_ACTION`/`DROP_PRONE_MOVEMENT_ACTION`:
 
 - **`fiveFootStep`** — single square, `provokes: false`. Gated by a new `canSelectFiveFootStepMovementAction()`: only selectable if no other movement has been taken yet this turn; using it consumes the rest of the turn's movement.
-- **`withdraw`** — full-round action, doubles move speed, `provokes: false`. Gated by `canSelectWithdrawMovementAction()`: combat-only, consumes the standard action.
+- **`withdraw`** — full-round action, doubles move speed. Its current config says `provokes: false`; Story G must implement the first-square-only protection described above. Gated by `canSelectWithdrawMovementAction()`: combat-only, consumes the standard action.
 - **`charge`** — full-round action, doubles move speed (`ACTION_TO_SPEED_KEY`/`ACTION_SPEED_MULTIPLIER` in `movementBudget.mts` extended with `charge: 'land'` / `charge: 2`, identical shape to `withdraw`'s existing 2x entry), `provokes: true`. Gated by a new `canSelectChargeMovementAction()`: combat-only, same shape as `canSelectWithdrawMovementAction()`. Registered as `const CHARGE_MOVEMENT_ACTION = 'charge'` in `movementActionGating.mts`, same declaration pattern as `RUN_MOVEMENT_ACTION`. See below.
 
 All three new gating functions are `combat?.started`-only, matching the existing pattern for `run`/`dropProne`/`standUp`.
@@ -731,7 +732,7 @@ Charge (a movement action, not a combat maneuver — SRD lists it under "Special
 
 ### Where AoO detection hooks in
 
-When `_onUpdateMovement()` processes a `provokes: true` movement action and the mover was in/passed through an enemy's threatened area, it defers to the AoO detection flow — see §10.10.
+Story G connects completed movement and non-spatial provoking actions to the detection flow in §10.10. Movement needs path-aware checks, including Withdraw's first-square exception; standing up is a non-spatial action and cannot rely solely on `_onUpdateMovement()`.
 
 ---
 
@@ -1399,13 +1400,14 @@ Template: `src/dice/templates/resolution-card.hbs`. The `renderChatMessageHTML` 
 
 ### Delivery boundary: projectile first, thrown separately
 
-**Story F is partially implemented, not an end-to-end ranged combat feature.** The current branch establishes the projectile data model and its path through the Attack Roll Dialog. The data model is still only partly complete: post-dialog execution, ammunition validation/consumption, and resolution integration remain unfinished. The projectile action editor is a separate follow-up, and **all projectile chat-card and Roll Defense Dialog work remains pending**, including reviewing/adapting the existing melee Attack/Resolution pipeline. The completed melee work in Stories D/E does not establish projectile support.
+**Story F is partially implemented, not an end-to-end ranged combat feature.** The current branch establishes the projectile data model and its path through the Attack Roll Dialog. The data model is still only partly complete: post-dialog execution, ammunition validation/consumption, and resolution integration remain unfinished. The projectile action editor is a separate follow-up, and **projectile-specific chat-card and Roll Defense Dialog work remains pending**, including reviewing/adapting the existing melee Attack/Resolution pipeline. The shared warning plumbing below does not establish complete projectile support.
 
 Current runtime composition: `WeaponAttackDataModel` → abstract `RangedWeaponAttack` → concrete `ProjectileAttack` (`projectile_attack`). A dedicated thrown leaf is a later deliverable, not a property-based alias for projectile attacks. `thrown_attack` is deliberately not registered or offered for authoring until its own model exists.
 
 Implemented through the roll-dialog boundary:
 - `Creature.useAction()` dispatches `PrepareActionContext()` through the concrete attack constructor, so projectiles use DEX for attack rolls. Shared availability checks preserve free attacks, inactive-combat use, prepaid charge handling, and valid action-tier substitutions.
 - Ranged range-increment penalties are included in per-hand attack modifiers when both placed tokens are available. Untargeted or actor-only attacks remain allowed with an explicit range-not-calculated warning; the user applies any needed penalty with the existing situational modifier. Unknown range is not treated as a measured zero.
+- Maximum-range violations are advisory, not cancellation conditions. Precheck warnings appear in the generic roll-dialog banner and are snapshotted on the initial Attack card without duplication. Warnings do not change existing resolution permissions or require acknowledgment; an otherwise-authorized player may still proceed, and the GM can see the warnings and intervene. The shared Roll Defense Dialog also receives the card's warnings; this does not complete projectile-specific defense/resolution work.
 - Melee-only modifiers are separated from shared/ranged modifiers; defensive fighting remains shared. Projectile fields include `isAmmoRequired`, `allowedAmmoBaseTypes`, and `strRating`, with ranged property/STR-damage hooks. This is model/dialog groundwork, not completed authoring or damage resolution.
 - Ammunition matching uses original, case-sensitive compendium base names (e.g. `Arrow`, `Bolt`, `Sling Bullet`), not lowercase enum literals. `allowedAmmoBaseTypes` accepts nonblank names independently of current cache membership. Ammo and base-weapon sheet selectors retain saved missing selections locally while loading/refreshing, without adding them to the shared cache or writing to the document.
 
@@ -1485,43 +1487,41 @@ Template: `src/dice/templates/ammo-recovery-card.hbs`.
 
 ## §10.10 Attacks of Opportunity
 
-### provokes-driven detection
+### Bonus-round foundation and reaction flow
 
-AoO is **not** "left a threatened square" — it's "took a `provokes: true` action while in/passing through a threatened square." `provokes` lives on movement actions (§10.6) and on `ActionDataModel` entries (§10.3) — ranged/thrown actions default `provokes: true` when the attacker is within an enemy's reach at the moment of the attack (checked via the same `isWithinReach()` helper from §10.5, evaluated from the reactor's side).
+Story O provides reusable bonus-round sequencing in the combat tracker, designed for granted actions beyond AoOs and future surprise-round use. It does not implement surprise rounds or marshal abilities. Pending rounds have stable IDs and persist independently of the currently active normal turn. A bonus sequence must not advance the normal turn, reset its action economy or movement session, or trigger normal turn-duration expiry. The tracker initially keeps the normal combat visible and shows a clearly labeled bonus section with GM Next / Skip / End controls; refine the presentation during testing.
 
-Two trigger points, both reusing existing infrastructure — no new hooks:
-- **Movement** — folds into `_onUpdateMovement()` (§10.6): a `provokes: true` movement action completing while in/through a threatened square.
-- **Ranged/thrown attacks while threatened** — folds into `useAction()`/`executeAction()` (§10.7): checked before the attack roll.
+Story G creates a **public** chat card for each provoking action, including the bonus-round ID and eligible combatants. An owner may opt in for their combatant, and the GM may act for them. The GM starts the round with whoever has opted in; others are treated as declining. Starting later, even turns later, is allowed, and the card still addresses its own round. Public names and eligibility can reveal information; this is accepted for the initial version.
 
-### Asymmetric visibility — client-authority model, no new socket infra
+Check AoO availability at card creation, opt-in, round start, and before committing an attack. Each combatant can take at most one AoO for a given provoking action; additional per-round capacity allows reactions to other provoking actions. The selected reaction is one eligible melee attack at full normal attack bonus; it spends one AoO without spending ordinary turn actions or iterative BAB. Cancellation must not spend the AoO. Exact authority, concurrent updates, stale eligibility, and recovery after reload require design and verification; the previous client-only prompt model is superseded.
 
-No `socketlib`/GM-relay mechanism exists in this codebase (only a broadcast-only redraw event). Reuses the same client-authority shape already proven by `_onUpdateMovement()`'s Prone toggle (logic runs on every client, Foundry's document-permission model gates who can actually act):
+### Detection and historical movement
 
-- The reacting combatant's **owner** (or GM for NPCs) evaluates full eligibility locally — their own `actionEconomy.actions.aoo`, reach, everything.
-- If eligible, **only that owner's client** gets an interactive "Take an AoO? Which attack?" prompt.
-- The **mover's own client** only ever sees a generic, non-specific warning ("you're leaving a threatened square") computed from public info (an enemy token's reach + position, never their AoO count).
+Movement provokes when the creature **leaves** a threatened square, not merely when it enters one. A 5-foot step does not provoke; Withdraw protects the starting square, not later threatened squares. Standing up and a ranged attack while threatened are separate non-spatial provoking actions. `provokes` is useful metadata, but the existing blanket Withdraw `false` and the non-spatial stand-up flow require explicit handling.
 
-The granted AoO attack executes via `actor.useAction(itemId, actionId, targetId, { free: true })` (§10.7's bypass) and spends 1 from `actionEconomy.actions.aoo` (refilled from `actor.system.aooCount` at turn start, §10.1).
+Movement completes before reactions. Record provoking positions in path order, with each threatening combatant assigned to its **first** qualifying position for that movement. Resolve different positions in path order and combatants at the same position in initiative order. A later action that provokes creates its own bonus round. Attacks against a moved target use its recorded position for the opportunity; simply validating against its eventual position is insufficient.
+
+The SRD resolves an AoO as an interruption; post-movement resolution is an intentional approximation. Plan for action results that end movement: return the defender to the triggering position, cancel later-position opportunities, and retain other reactions at that same position. If subsequent movement or other later events make automatic correction unsafe, warn and leave correction to the GM rather than rewinding intervening play. Story P is the planned first consumer via weapon-based trip; until then this is a documented gap, not an assertion that ordinary hits stop movement. Reconciliation with movement history, action spending and Undo is part of the future design.
 
 ### GM manual override
 
-Explicitly deferred — no veto/force UI in poc.10; design for automation now, add escape hatches once real play surfaces what's actually needed. Worth flagging early as a likely follow-up: a GM overriding an auto-detected call ("no, that doesn't provoke" / "yes, take the AoO anyway") is a reasonable ask once real play surfaces a case the automation gets wrong — but that veto/force UI is its own small feature, easy to let snowball into more scope than this phase needs, so it stays a documented risk rather than a poc.10 deliverable.
+The GM can start, skip and end the bonus sequence and opt in for combatants. Separate force/veto controls for overriding the detection itself remain deferred to alpha.3.
 
 ### Threatened-square highlighting
 
-On token selection (`controlToken` hook): highlight every square threatened by any enemy token in **orange**, visible to everyone. GM view additionally highlights in **red** any threatened square where the threatening creature's `actionEconomy.actions.aoo > 0` (i.e. could actually act on it right now). Gated by the existing `THREATENED_SHOW_SQUARES` GM setting; uses `SIZE_REACH` for the threat computation. Exact Foundry v14 grid-highlight API is the first task of **Story G** (§10.14) — fallback: custom canvas layer with simple colored square overlays.
+Story Q highlights threat relative to the selected creature, not just tokens with a globally hostile disposition: orange for threatened squares, with a GM-only red indication where the threatening combatant has an AoO available. Threat geometry must account for eligible melee reach, including reach-weapon adjacent dead zones, rather than only `SIZE_REACH`. The existing world-level `THREATENED_SHOW_SQUARES` setting gates the display. A per-token switch suppresses that token's emitted visualization only; it must not disable actual threat or AoO detection. It does not conceal names or eligibility on the public card. The Foundry v14 rendering API remains a Story Q investigation.
 
 ### Flanking-bonus square highlighting (green)
 
-Same `controlToken` hook, same highlight layer, a third color: **green** squares are those where moving the *selected* token would grant it the SRD flanking bonus (+2 on melee attack rolls) against an enemy, because an ally is already positioned on the directly-opposite side (or opposite corner, for the enemy's space) of that square. Computed per selected token, not globally:
+The initial proposal uses the same highlight layer with a third color: **green** squares are those where moving the *selected* token would grant it the SRD flanking bonus (+2 on melee attack rolls) against an enemy. Computed per selected token, not globally. The geometry below is a starting point for Story R, not a finalized treatment of all token sizes and reach:
 
 1. For each enemy token adjacent to (threatening range of) any allied token other than the selected one, compute the enemy's "opposite side" square(s) relative to that ally's position.
 2. Highlight those square(s) green if the selected token could occupy them (adjacency to the enemy, normal movement rules — no new pathing logic, just geometry).
 3. If the selected token is *already* in a flanking position with an ally, highlight its own current square green too (visual confirmation flanking is already active), reusing the same opposite-corner check.
 
-**The flanking bonus itself (+2 to-hit) is in scope for poc.10** — it's a straightforward `check.formula` situational modifier (§10.2's formula-based situational-modifier design), not a new mechanic: when `executeAction()` resolves the check formula, it evaluates `isFlanking(attacker, target)` (the same opposite-side/opposite-corner geometry the highlight uses) and folds `+2` into the roll when true. This reuses existing infrastructure rather than adding new scope — the highlight is a visualization of a check the attack roll is already going to make. Extended flanking abuse-prevention (e.g. Improved Uncanny Dodge negation) is out of scope, deferred alongside other flanking-sensitive feats/abilities.
+**The flanking bonus itself (+2 to-hit) is in scope for poc.10**. Story R must design how the attack pipeline computes it and ensure the highlight reflects the same eligibility. Extended flanking abuse-prevention (e.g. Improved Uncanny Dodge negation) is out of scope, deferred alongside other flanking-sensitive feats/abilities.
 
-Gated by the same `THREATENED_SHOW_SQUARES` setting as the orange/red highlight (no separate setting) — folded into Story G's render-API task, since it's the same overlay mechanism with a third color.
+Gated by the same `THREATENED_SHOW_SQUARES` setting as the orange/red highlight (no separate setting in the existing design). Story R owns flanking geometry, the attack bonus and green visualization; Story Q owns threat visualization.
 
 ---
 
@@ -1532,7 +1532,7 @@ Gated by the same `THREATENED_SHOW_SQUARES` setting as the orange/red highlight 
 A new bottom row of controls on the token, alongside Foundry's existing left/right HUD columns — not reusing the right column's Movement Action control, but following the same interaction pattern: a single button that expands into a list on click, rather than one HUD-row button per weapon. Two controls in this row:
 
 - **Weapon Attacks** — expands to one entry per eligible weapon action from `system.attacks.actions` (§10.3/§10.4), plus the always-available generic "Throw" action (§10.4). Eligibility per entry: `item.system.isCarried && (item.system.isEquipped || action.requiresEquipped === false)` — not-carried items never contribute an entry. A dual-wielding character sees separate entries for the main-hand and off-hand actions. Entry enabled state: `canUseHandAttack(combatant, wieldModeToBabHand(detectWieldMode(actor, item)))` (§10.1/§10.3). Selecting an entry targets the current target (or prompts to pick one) and calls `actor.useAction(itemId, actionId, targetId)`.
-- **Combat Maneuvers** — this phase, expands to a single entry: **Total Defense** (§10.7). Real maneuvers (trip/grapple/bull rush/etc.) aren't implemented until alpha.3 (§10.3's Files table, Scope boundaries); establishing the row's two-button layout now means alpha.3 only has to add entries to this list, not add a new HUD control.
+- **Combat Maneuvers** — currently exposes **Total Defense** (§10.7). Story P will decide the weapon-trip interaction; other maneuvers remain alpha.3 work.
 
 ### Sheet weapon-row trigger
 
@@ -1576,7 +1576,7 @@ A caution icon badge on the movement-action HUD label when that action's `provok
 
 ## §10.12 Open Decisions
 
-All open decisions from the initial spec have been resolved and folded into the relevant sections above:
+Decisions from the initial spec are listed below. The newer Stories O/G/P/Q/R require further design; see their story notes and checklists.
 
 1. GM manual AoO override UX — §10.10 "GM manual override"
 2. `AttackBonusSection.vue` / CMB-CMD — §10.11 "Character sheet: repurpose the Combat tab into an Actions tab"
@@ -1592,6 +1592,8 @@ All open decisions from the initial spec have been resolved and folded into the 
 ---
 
 ## §10.13 Files to Create / Modify
+
+This is the original phase inventory, not a finalized file plan for Stories O/G/P/Q/R. Their detailed designs will identify actual files and APIs.
 
 ### New files
 | File | Description |
@@ -1767,7 +1769,7 @@ All open decisions from the initial spec have been resolved and folded into the 
 - [x] Wire the `data-action="undo-move-action"` click handler (GM/owner-gated): refunds the spent action(s) via `refundMoveAction()`/`refundStandardAction()`, teleports the token back to the stored `priorPosition`, sets `undone: true`, re-renders the card
 - [x] Add the movement-action HUD caution badge for `provokes: true` actions (§10.10/Story G reads it too) — implemented as a `renderTokenHUD` DOM injection alongside the existing affordability decoration (`decorateMovementActionProvokes()` in `movementActionHudDecoration.mts`), gated on `game.combat?.started`
 
-**Verify**: Move ≤ speed → move action consumed + Move Action card posted with an active Undo button; clicking Undo refills the move-action pip and the card shows "Undone". Move > speed ≤ 2× → move + standard consumed, card lists both, Undo refunds both. Move > 2× speed → warning banner on the card (no Undo, nothing was spent) alongside the existing toast. 5-foot step/Withdraw only selectable in combat; neither provokes. Charge only selectable in combat, provokes like a normal move, can't drag a bent path (only straight lines), and always spends move + standard regardless of distance. Charging into melee reach of a hostile token sets `used.chargedThisTurn`; charging without reaching anyone doesn't, and nothing warns either way. Turn start refills both hand BAB pools and AoO count. The provokes badge appears on `provokes: true` movement actions only during combat.
+**Verify**: Move ≤ speed → move action consumed + Move Action card posted with an active Undo button; clicking Undo refills the move-action pip and the card shows "Undone". Move > speed ≤ 2× → move + standard consumed, card lists both, Undo refunds both. Move > 2× speed → warning banner on the card (no Undo, nothing was spent) alongside the existing toast. 5-foot step/Withdraw only selectable in combat; the existing Withdraw config says `provokes: false`, but Story G must detect opportunities after its protected starting square. Charge only selectable in combat, provokes like a normal move, can't drag a bent path (only straight lines), and always spends move + standard regardless of distance. Charging into melee reach of a hostile token sets `used.chargedThisTurn`; charging without reaching anyone doesn't, and nothing warns either way. Turn start refills both hand BAB pools and AoO count. The provokes badge appears on `provokes: true` movement actions only during combat.
 
 ---
 
@@ -1813,7 +1815,7 @@ All open decisions from the initial spec have been resolved and folded into the 
 - [x] Register `preUseAction`, `postUseAction`, `dealDamage`, `undoDealDamage` in `wellKnownEvents`
 - [x] Define `UseActionContext` (incl. `hand`, `free`) and `ActionResult` — deferred to D.3 alongside `executeAction()`/`useAction()`, whose concrete needs determine the exact shape. **Deviation**: split per-action-kind instead of one flat shape — base `ActionResult` (`cancelled`/`reason`/`warnings`) plus `WeaponAttackActionResult extends ActionResult` (`attackTotal`/`nonLethal`/`attackMessage`); `ActionDataModel` is generic over its own result type (`TResult extends ActionResult`) so future action kinds declare their own result shape instead of piling fields onto one shared type.
 - [x] Implement `actor.useAction()`: `preUseAction` cancellation, `canUseHandAttack()` gate (bypassed when `free: true`), spends standard action + 5 BAB from the acting hand; after a charge's mandatory attack resolves, calls `markMovedAfterAttack()` when `used.chargedThisTurn` is set (§10.1/§10.6, SRD's "single melee attack" restriction) rather than adding a second gating flag. **Deviation**: shipped as `Creature.useAction()` (not on the actor base) — wiring the HUD/sheet triggers to it is left to this story's still-open HUD/Actions-tab items above. **Follow-up fix**: `useAction()` takes `targetTokens?: TokenDnd35e[]` (not ids or resolved Actors) so an unlinked token's target always resolves to its own synthetic Actor — `game.actors.get(id)` always returned the shared prototype Actor, which broke targeting when multiple unlinked copies of the same Actor were on the scene.
-- [x] Extend `D20RollDialogData`/`Result` with the optional `combatModifiers` checklist, split into Attack Type (Charge/Defensive Fighting/Non-lethal) and Combat Status (Flanking/High Ground/Squeezing/Prone/Proficient) sections, each toggle rendering a help-icon tooltip explaining its effect, plus a separate `damageBonus` formula field — D.2, complete. **Scope note**: `isFlanking()`'s real implementation is a Story G deliverable that itself depends on Story D, creating a circular ordering; resolved by shipping Flanking as a manual-only toggle in Story D (`autoDetected: false`), with real geometry auto-detection deferred entirely to Story G.
+- [x] Extend `D20RollDialogData`/`Result` with the optional `combatModifiers` checklist, split into Attack Type (Charge/Defensive Fighting/Non-lethal) and Combat Status (Flanking/High Ground/Squeezing/Prone/Proficient) sections, each toggle rendering a help-icon tooltip explaining its effect, plus a separate `damageBonus` formula field — D.2, complete. **Scope note**: Flanking shipped as a manual-only toggle in Story D (`autoDetected: false`); geometry auto-detection is now Story R.
 - [x] Wire `isOnHigherGround()`/`actor.statuses.has('prone')`/`actor.statuses.has('squeezing')`/the combatant's `used.chargedThisTurn` flag auto-detection into `executeAction()`'s dialog call (D.3); Non-lethal's `checked` default comes from `item.system.properties.has(WEAPON_PROPERTY_NON_LETHAL)` (§10.3). Flanking is manual-only per the scope note above — no auto-detection wired for it in Story D. Shipped as `createCombatModifiers()` (`WeaponAttack/combatModifiers.mts`).
 - [x] Reserve an Ammo select field slot in the dialog, shown only when the acting action has a non-null `range.ammoType` — populated by Story F
 - [x] Add a Wield Mode `MultiOptionToggle` field (Primary Hand / Off-Hand / Two-Handed, §10.3) to the Attack Roll Dialog, pre-selected by `detectWieldMode(actor, item)` from the weapon's current `equippedSlotIds` but always user-overridable
@@ -1983,19 +1985,75 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 
 ### Story G — Attacks of Opportunity
 **User**: Player / GM (during combat)  
-**Delivers**: "Provoking actions (moving through a threatened square, standing up, ranged attacks while threatened) prompt the reacting player for an AoO; the mover only sees a generic warning; threatened squares highlight on token selection, and squares that would grant a flanking bonus highlight in green"  
-**Routing**: Lead dev (detection + asymmetric prompt flow) + Jr dev (threatened-square + flanking-square highlight rendering)  
-**Depends on**: Story B (movement provokes), Story D (ranged-while-threatened provokes)
 
-- [ ] Add `provokes` checks into `_onUpdateMovement()` (movement actions) and `useAction()`/`executeAction()` (ranged-while-threatened)
-- [ ] Implement the client-authority detection model: reacting owner (or GM) evaluates eligibility locally and gets an interactive "Take an AoO? Which attack?" prompt; mover's client sees only a generic threatened-square warning
-- [ ] Wire the granted AoO attack through `actor.useAction(itemId, actionId, targetId, { free: true })`, spending 1 from `actionEconomy.actions.aoo`
-- [ ] First task: confirm the Foundry v14 grid-highlight render API (grid highlight layer vs. custom PIXI overlay) — fallback: a custom canvas layer with simple colored square overlays if the native API proves unworkable
-- [ ] Implement threatened-square highlighting on `controlToken`: orange for all threatened squares (everyone), red overlay for GM-only where the threatening creature also has `actions.aoo > 0`, gated by the existing `THREATENED_SHOW_SQUARES` setting
-- [ ] Implement `isFlanking()` geometry helper (opposite-side/opposite-corner check) and fold a `+2` situational modifier into `executeAction()`'s check formula when true
-- [ ] Implement flanking-square highlighting (green) reusing the same overlay/hook as the threatened-square highlight
+**Delivers**: Provoking actions create public opt-in cards and ordered AoO opportunities using Story O's bonus rounds; movement resolves against recorded positions.
 
-**Verify**: Walking out of a threatened square prompts the threatening creature's owner (not the mover) for an AoO; the mover sees only a generic warning. Standing up while threatened provokes; 5-foot step and Withdraw do not. Firing a bow while in melee reach provokes. Selecting a token highlights threatened squares orange for everyone, red (with AoO availability) for the GM only, and green for squares that would grant flanking against an enemy. An attack made while actually flanking gets the +2 bonus in the resolved roll.
+**Depends on**: Story B (movement/action economy), Stories D/E (attack and defense), Story O (bonus rounds); ranged triggers use Story F's completed attack flow.
+
+- [ ] Detect qualifying movement and non-spatial provoking actions, including standing and ranged attacks; handle 5-foot steps and Withdraw's starting-square exception
+- [ ] Record each threatening combatant's first qualifying position per movement; order positions by path and same-position reactors by initiative
+- [ ] Create public, round-ID-specific opt-in cards; allow owners or the GM to opt in and the GM to start now or later with the selected participants
+- [ ] Recheck availability at card creation, opt-in, start and attack commitment; permit one AoO per combatant per provoking action, including separate rounds for later actions
+- [ ] Resolve a single eligible melee attack at full normal attack bonus using the recorded position; spend one AoO only on commitment without consuming normal actions or iterative BAB
+- [ ] Design/test permissions, multiple owners, duplicate clicks, concurrent changes, reload, stale rounds and target/token identity
+
+**Verify**: Multiple attackers at different path positions act in path order, with initiative breaking ties at a position. One attacker threatening several squares gets only its first opportunity for that action; a later provoking action creates another round when capacity permits. A 5-foot step does not provoke; Withdraw can provoke after its starting square. Standing and ranged attacks while threatened provoke. Delayed start preserves the correct round ID, rechecks capacity, and leaves the normal turn intact.
+
+---
+
+### Story O — Bonus-round foundation
+**User**: GM / player
+
+**Delivers**: A persistent, identifiable bonus sequence in the combat tracker, separate from normal turn progression, designed to support different granted actions.
+
+**Depends on**: Existing combat tracker and action economy (Stories A/B).
+
+- [ ] Design and implement persistent pending/active/completed bonus-round state, stable IDs, participant ordering and action grants; do not make the foundation AoO-specific
+- [ ] Show the bonus sequence alongside normal combat; provide GM start, Next, Skip and End controls, preserving the normal turn and avoiding normal turn-start resets and duration expiry
+- [ ] Support the AoO consumer in Story G while designing for later granted move actions and surprise rounds; do not implement marshal abilities or surprise-round rules here
+- [ ] Verify delayed start, multiple pending rounds, reload, permissions and return to the current normal turn; settle authority and concurrent-update handling during detailed design
+
+**Verify**: Starting and completing a bonus sequence, including one started turns after creation, returns to the normal turn current at start without refilling normal action pools, clearing movement history or advancing ordinary combat durations.
+
+---
+
+### Story P — Weapon-based trip and action chains
+**User**: Player / GM
+
+**Delivers**: Weapon-based trip as a real action-chain and movement-ending AoO consumer.
+
+**Depends on**: Stories O/G and existing attack/defense infrastructure.
+
+**Design required before implementation**: Work out how a trip-capable weapon exposes the choice, how `executeAction()` / `continueAction()` and authored chain links cooperate, and how the opposed check, counter-trip choice and weapon-drop option are presented. Trip is chosen in place of a normal damaging attack: a weapon melee touch attack is followed, on success, by the opposed trip check; it is not automatically a bonus trip after a damaging hit. See [SRD Trip](https://www.d20srd.org/srd/combat/specialAttacks.htm#trip).
+
+- [ ] Plan and implement weapon-based trip, including its action-chain interaction and prone result
+- [ ] Integrate a movement-ending result with recorded AoO positions: preserve same-position reactions, cancel later ones, and warn for GM correction when intervening play makes automatic repositioning unsafe
+- [ ] Verify the completed trip flow and the movement-ending integration end-to-end
+
+Unarmed trip, mounted-opponent trip and other maneuvers remain alpha.3 scope. Do not prescribe their implementation here.
+
+---
+
+### Story Q — Threat visualization
+**User**: Player / GM
+
+**Delivers**: Selected-creature-relative threat overlays with world and per-token visualization controls.
+
+- [ ] Investigate the Foundry v14 highlight API and share accurate threat geometry with AoO detection
+- [ ] Show threatened squares in orange and GM-only availability in red; respect the existing world setting
+- [ ] Add per-token visualization suppression without changing mechanical threat or AoO detection
+- [ ] Verify selected-creature-relative disposition, reach weapons, display controls and unchanged detection
+
+---
+
+### Story R — Flanking
+**User**: Player / GM
+
+**Delivers**: Flanking geometry, its melee attack bonus and green position highlights.
+
+- [ ] Design and implement flanking eligibility and geometry, including the +2 melee attack modifier
+- [ ] Add green flanking highlights using the shared overlay; verify the rendered positions match actual attack eligibility
+- [ ] Verify the bonus and highlights for flanking and non-flanking positions, including supported token sizes and reach
 
 ---
 
@@ -2081,15 +2139,15 @@ $typed(slashing, 2d6) + $typed(fire, 1d6)
 
 ### Parallelization
 
-#### Agreed remaining execution order
+#### Remaining work and execution order
 
-Story E is merged. Story H (✅), Story I (✅), and Story J (✅) are complete. Remaining: **F → G**. This is the agreed delivery sequence, not a claim that every adjacent pair has a structural dependency. The uniform undo/Ctrl+Z architecture once drafted for this phase (under a story letter since reassigned below) was pushed to the post-release wishlist (`docs/migration-plan/post-release/WISHLIST.md`) rather than scheduled here.
+Story E is merged. Story H (✅), Story I (✅), and Story J (✅) are complete. Story F remains partial. The former F → G delivery plan predates the split: O is a prerequisite for G, and P builds on O/G; Q and R are separate visualization/flanking stories. The detailed sequence among remaining work has not been agreed. Story letters identify work, not delivery order. The uniform undo/Ctrl+Z architecture remains in the post-release wishlist.
 
 - **H first** establishes advisory/banner semantics before F adds Container diagnostics. *(Complete.)*
 - **I second**: exposed Secret AE authoring on Character/Creature sheets (previously engine-ready but UI-gated to items only). *(Complete — no longer a Story J prerequisite now that J no longer touches secret resolution.)*
 - **J** implements `$typed(damageType, formula)` and typed-damage display — see Story J's rescope above for why DR/resistance/disclosure moved to alpha instead. *(Complete.)*
 - **F** is partial: ammo/container foundations and projectile model/roll-dialog groundwork are implemented. Next are the projectile action editor, all projectile chat-card/defense/resolution work, and the separate thrown implementation; recovery remains open. F adopts H's severity model; its Ammo Recovery card ships its own simple Undo button rather than depending on a shared cross-card contract.
-- **G last** reuses the completed melee/ranged paths for AoO and adds automatic flanking detection/highlighting.
+- **O / G / P / Q / R** reserve the bonus-round, AoO, weapon-trip, threat-visualization and flanking stories respectively. Their detailed execution order and story-level design remain to be agreed.
 
 #### Structural dependencies and historical parallelization
 
@@ -2108,8 +2166,10 @@ Story C (ActionDataModel + TWF)      ──┤
 Story H (PreparationWarning alerts/warnings split — structurally independent; complete)
 Story I (Secrets as a Character capability — structurally independent; complete)
 Story J (typed damage via `$typed()` — follows D/E's existing damage-roll pipeline; no longer dependent on Story I)
+Story O (bonus-round foundation) ──► Story G (AoO) ──► Story P (weapon trip)
+Story Q (threat visualization) and Story R (flanking) — separately planned
 ```
 
-Spikes 1, 2, and 3 (already resolved above) were fully independent research tasks that informed downstream scope. Historically, B and C could start simultaneously; A consumed B's action-economy shape; D joined the attack trigger, execution engine and attack card; E followed D with defense/resolution. G additionally needs B's movement-provokes. H and I were both structurally independent and are now complete.
+Spikes 1, 2, and 3 (already resolved above) were fully independent research tasks that informed downstream scope. Historically, B and C could start simultaneously; A consumed B's action-economy shape; D joined the attack trigger, execution engine and attack card; E followed D with defense/resolution. G additionally needs B's movement foundation and O's bonus sequencing; F supplies completed ranged attacks. H and I were both structurally independent and are now complete.
 
 Story J depends only on D/E's existing damage-roll pipeline — its original dependency on Story I's Secret-authoring UI no longer applies, since DR/resistance/disclosure moved to alpha (see Story J's rescope above). (The uniform undo/Ctrl+Z architecture once drafted for this phase under a story letter since reassigned to Story I above was pushed to the post-release wishlist rather than scheduled in this phase; Resolution, Move Action, and Story F's Ammo Recovery cards each ship their own independent button-based Undo.)

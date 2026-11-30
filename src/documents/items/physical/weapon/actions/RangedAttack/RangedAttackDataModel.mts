@@ -94,7 +94,9 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
       ui.notifications.warn(warning);
       result.warnings.push(warning);
     } else if (rangeIncrement > this.maxRange) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.WEAPON.ACTIONS.outOfRange'));
+      const warning = game.i18n.localize('dnd35e.WEAPON.ACTIONS.outOfRange');
+      ui.notifications.warn(warning);
+      result.warnings.push(warning);
     }
 
     return result;
@@ -122,7 +124,7 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
       modifiers.push({
         id: 'rangePenalty',
         label: 'dnd35e.WEAPON.ACTIONS.rangePenalty',
-        value: (rangeIncrement ?? 0) * -2,
+        value: rangeIncrement! * -2,
       });
     }
 

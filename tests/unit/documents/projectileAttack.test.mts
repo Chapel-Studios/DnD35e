@@ -2,6 +2,7 @@ import { Character } from '@actors/character/Character.mjs';
 import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
 import { getRangeIncrement } from '@documents/token/logic/rangeIncrement.mjs';
 import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
 import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { ProjectileAttack } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackDataModel.mjs';
@@ -9,8 +10,11 @@ import type { RangedWeaponProperty } from '@items/physical/weapon/actions/Ranged
 import type { UseWeaponAttackContext, WeaponAttackActionResult } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
 import type { FormulaContext } from '@items/physical/weapon/actions/WeaponAttack/WeaponAttackDataModel.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
+import * as dice from '@source/dice/index.mjs';
+import * as rollModifiers from '@source/dice/rollModifiers.mjs';
 import type { RollModifier } from '@source/dice/types.mjs';
 import { RangedAttackRollDialogConfig } from '@source/rollDialogs/RangedAttackRollDialog/RangedAttackRollDialogConfig.mjs';
+import { RollDefenseDialogConfig } from '@source/rollDialogs/RollDefenseDialog/RollDefenseDialogConfig.mjs';
 import type { WeaponAttackRollDialogData } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -40,6 +44,10 @@ class FixtureProjectile extends ProjectileAttack {
   }
 }
 
+class PipelineProjectile extends ProjectileAttack {
+  protected override _getCombatModifiers() { return []; }
+}
+
 function fixture() {
   const actor = Object.assign(Object.create(Character.prototype) as Character, {
     system: {
@@ -67,7 +75,7 @@ function fixture() {
 beforeEach(() => {
   vi.stubGlobal('game', { ...game, combat: null });
   vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
-  vi.mocked(getRangeIncrement).mockClear();
+  vi.mocked(getRangeIncrement).mockReset().mockReturnValue(2);
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -75,6 +83,98 @@ afterEach(() => {
 });
 
 describe('projectile range handling', () => {
+  it('handles a zero range increment before measuring or dividing distance', async () => {
+    const { token, target } = fixture();
+    const { getRangeIncrement: measureRangeIncrement } = await vi.importActual<typeof import('@documents/token/logic/rangeIncrement.mjs')>('@documents/token/logic/rangeIncrement.mjs');
+    expect(measureRangeIncrement(token, target, 0)).toBe(0);
+  });
+
+  it('keeps an out-of-range attack advisory and passes its warning through the dialog and initial chat card', async () => {
+    const { actor, token, target, context } = fixture();
+    Object.defineProperty(actor, 'items', { value: [] });
+    Object.assign(token, { document: { uuid: 'Scene.test.Token.attacker' } });
+    Object.assign(target, { document: { uuid: 'Scene.test.Token.target' } });
+    vi.mocked(getRangeIncrement).mockReturnValue(12);
+    const action = Object.assign(new PipelineProjectile({}), {
+      rangeIncrement: 20, properties: new Set<RangedWeaponProperty>(), strRating: 0,
+      critRange: 20, damageTypes: new Set(), _id: 'shot',
+    });
+    const item = { actor, uuid: 'Actor.archer.Item.bow', name: 'Bow', effectOverrides: {}, system: { actions: [action], equippedSlotIds: ['mainHand'] } };
+    Object.defineProperty(action, 'parent', { value: { parent: item } });
+    vi.spyOn(FormulaData, 'resolveSource').mockReturnValue('0');
+    vi.spyOn(FormulaData, 'buildFamiliarSchema').mockReturnValue({});
+    vi.spyOn(dice, 'extractFlatModifier').mockReturnValue({ flat: 0, hasDice: false });
+    vi.spyOn(dice, 'groupFlatDamageBySource').mockReturnValue([]);
+    vi.spyOn(dice, 'groupDamageDiceBySource').mockReturnValue([]);
+    vi.spyOn(dice, 'flavorDamageDiceBySource').mockReturnValue({ formula: '0', exemptDiceIndices: [] });
+    vi.spyOn(dice, 'collectDamageTypes').mockReturnValue([]);
+    vi.spyOn(rollModifiers, 'buildModifiersD20Formula').mockReturnValue({ formula: '1d20', displayFormula: '1d20' });
+    vi.spyOn(rollModifiers, 'buildModifiersDamageFormula').mockReturnValue({ formula: '0', exemptDiceIndices: [] });
+    const dialog = vi.spyOn(RangedAttackRollDialogConfig, 'roll').mockResolvedValue({
+      rollMode: 'publicroll', wieldMode: 'mainHand', attackModifiers: [], damageModifiers: [], combatModifiers: [],
+    });
+    let flags: dice.AttackCardFlags | undefined;
+    const message = Object.assign(Object.create(null) as ChatMessage, { getFlag: () => flags, update: vi.fn() });
+    const card = vi.spyOn(dice, 'buildAttackCard').mockImplementation(async (_actor, _roll, _mods, snapshot) => {
+      flags = snapshot;
+      return message;
+    });
+    vi.spyOn(dice.D20Roll.prototype, 'isCriticalThreat').mockReturnValue(false);
+    Object.defineProperty(dice.D20Roll.prototype, 'evaluate', { configurable: true, value: vi.fn().mockResolvedValue(undefined) });
+    try {
+      const result = await action.executeAction(context);
+      const warnings = ['dnd35e.WEAPON.ACTIONS.outOfRange'];
+      expect(result).toMatchObject({ cancelled: false, warnings });
+      expect(dialog).toHaveBeenCalledWith(expect.objectContaining({ warnings }), expect.anything(), expect.anything());
+      expect(card).toHaveBeenCalledOnce();
+      expect(flags?.warnings).toEqual(warnings);
+      expect(message.update).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(dice.D20Roll.prototype, 'evaluate');
+    }
+  });
+
+  it.each([10, 12])('warns without cancellation only beyond the maximum: %s increments', async increments => {
+    const { context, action } = fixture();
+    vi.mocked(getRangeIncrement).mockReturnValue(increments);
+    const result = await action.executeAction(context);
+    expect(result.cancelled).toBe(false);
+    expect(result.warnings).toEqual(increments > 10 ? ['dnd35e.WEAPON.ACTIONS.outOfRange'] : []);
+    expect(ui.notifications.warn).toHaveBeenCalledTimes(increments > 10 ? 1 : 0);
+    expect(action.modifiers).toContainEqual(expect.objectContaining({ id: 'rangePenalty', value: increments * -2 }));
+  });
+
+  it.each([
+    { isGM: false, selfDefense: true, isOwner: true, permitted: true },
+    { isGM: false, selfDefense: false, isOwner: true, permitted: false },
+    { isGM: false, selfDefense: true, isOwner: false, permitted: false },
+    { isGM: true, selfDefense: false, isOwner: false, permitted: true },
+  ])('preserves direct continuation permissions with warnings: GM=$isGM, self-defense=$selfDefense, ownership=$isOwner', async ({ isGM, selfDefense, isOwner, permitted }) => {
+    const { action, actor } = fixture();
+    Object.defineProperties(actor, {
+      isOwner: { value: isOwner },
+      effectOverrides: { value: {} },
+      toObject: { value: () => ({}) },
+    });
+    Object.assign(actor.system, { defense: { armorClass: 10, touchAC: 10, concealment: 0, denyDexToAC: false, criticalImmune: false } });
+    Object.defineProperty(action, 'parent', { value: { parent: { actor } } });
+    const fromUuidSync = vi.fn(() => actor);
+    vi.stubGlobal('game', { ...game, user: { isGM }, settings: { get: () => selfDefense } });
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync } });
+    vi.spyOn(FormulaData, 'buildFamiliarSchema').mockReturnValue({});
+    const dialog = vi.spyOn(RollDefenseDialogConfig, 'roll').mockResolvedValue(null);
+    const message = Object.assign(Object.create(null) as ChatMessage, {
+      getFlag: () => ({ warnings: ['Out of range'], targets: [], expectedDamageFormula: '0', expectedDamageModifierList: [] }),
+    });
+    const result = await action.continueAction('damage', message, 'Actor.defender');
+    expect(result.reason).toBe(permitted ? 'dialogCancelled' : 'notPermitted');
+    expect(dialog).toHaveBeenCalledTimes(permitted ? 1 : 0);
+    if (permitted) {
+      expect(dialog).toHaveBeenCalledWith(expect.objectContaining({ warnings: ['Out of range'] }), expect.anything(), expect.anything());
+      expect(ui.notifications.warn).not.toHaveBeenCalled();
+    }
+  });
+
   it('does not warn about unknown range when the attack is already blocked', async () => {
     const { actor, context, action } = fixture();
     actor.statuses.add(PRONE_CONDITION_ID);
