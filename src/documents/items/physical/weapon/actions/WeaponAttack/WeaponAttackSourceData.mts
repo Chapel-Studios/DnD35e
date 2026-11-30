@@ -4,7 +4,7 @@ import type { ActionData, ActionSourceData } from '@items/baseItem/actions/Actio
 
 import type { AllWeaponProperties } from './constants.mjs';
 
-type WeaponAttackSourceData = ActionSourceData & {
+type WeaponAttackSourceBase = {
   requiresEquipped: boolean;
   attackFormula: FormulaDataSource;
   damageFormula: FormulaDataSource;
@@ -14,7 +14,12 @@ type WeaponAttackSourceData = ActionSourceData & {
   properties: AllWeaponProperties[];
 };
 
-interface WeaponAttackData extends Omit<WeaponAttackSourceData, 'name' | 'attackFormula' | 'damageFormula' | 'properties' | 'damageTypes'>, ActionData {
+type WeaponAttackSourceData = Omit<ActionSourceData, 'properties'> 
+  & WeaponAttackSourceBase;
+
+interface WeaponAttackData extends ActionData,
+  Omit<WeaponAttackSourceData, 'name' | 'attackFormula' | 'damageFormula' | 'properties' | 'damageTypes'>
+{
   attackFormula: FormulaData;
   damageFormula: FormulaData;
   properties: Set<AllWeaponProperties>;

@@ -3,8 +3,8 @@
  * top-level `MeleeWeaponAttack`/`RangedWeaponAttack` entry (poc.10 §10.3), sibling of
  * `masterworkAe.mts`'s `syncMasterworkAeState()`. Reacts to `weaponSubtype` changes —
  * wired from `Weapon._onUpdate()`, not `prepareDerivedData()`, since this performs a
- * genuine array mutation. Thrown is a `properties` flag authored directly on a ranged
- * action (§10.4), not something this sync manages.
+ * genuine array mutation. Thrown attacks are not registered until their dedicated
+ * implementation is available.
  *
  * Every entry carries `isSystemCreated: boolean` (`true` on auto-created entries). The
  * moment a user edits any field on one, it flips to `false` and becomes permanent —
@@ -16,7 +16,7 @@
  */
 import type { Size } from '@constants/sizes.mjs';
 import { SIZE_REACH } from '@constants/sizes.mjs';
-import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
+import { ACTION_TYPE, type WeaponActionType } from '@items/baseItem/actions/constants.mjs';
 import type { WeaponAction } from '@items/baseItem/actions/types.mjs';
 
 import { WEAPON_SUBTYPE } from '../data/constants.mjs';
@@ -34,25 +34,26 @@ function isRangedSubtype (weaponSubtype: string): boolean {
  */
 async function syncWeaponActions (weapon: Weapon): Promise<void> {
   const isRanged = isRangedSubtype(weapon.system.weaponSubtype);
-  const desiredType = isRanged
-    ? ACTION_TYPE.RANGED
-    : ACTION_TYPE.MELEE;
-  const inapplicableType = isRanged
-    ? ACTION_TYPE.MELEE
-    : ACTION_TYPE.RANGED;
+  const desiredTypes: WeaponActionType[] = isRanged
+    ? [ACTION_TYPE.PROJECTILE]
+    : [ACTION_TYPE.MELEE];
+  const inapplicableTypes: WeaponActionType[] = isRanged
+    ? [ACTION_TYPE.MELEE]
+    : [ACTION_TYPE.PROJECTILE];
 
   let actions = [...weapon.system.actions];
   let changed = false;
 
-  if (!actions.some((action) => action.type === desiredType && action.isTopLevel)) {
+  for (const type of desiredTypes) {
+    if (actions.some((action) => action.type === type && action.isTopLevel)) continue;
     const newAction: Record<string, unknown> = {
       _id: foundry.utils.randomID(),
-      type: desiredType,
+      type,
       name: { formula: game.i18n.localize('dnd35e.WEAPON.ACTIONS.DefaultName'), resolvedValue: null, expectedType: 'string' },
       isSystemCreated: true,
       isTopLevel: true,
     };
-    if (desiredType === ACTION_TYPE.MELEE) {
+    if (type === ACTION_TYPE.MELEE) {
       const baseReach = SIZE_REACH[weapon.actor?.system.size as Size] ?? 1;
       newAction.reachLength = baseReach * 2;
     }
@@ -60,7 +61,7 @@ async function syncWeaponActions (weapon: Weapon): Promise<void> {
     changed = true;
   }
 
-  const inapplicableIndex = actions.findIndex((action) => action.type === inapplicableType && action.isTopLevel);
+  const inapplicableIndex = actions.findIndex((action) => inapplicableTypes.includes(action.type) && action.isTopLevel);
   if (inapplicableIndex !== -1 && actions[inapplicableIndex].isSystemCreated) {
     actions = actions.filter((_, index) => index !== inapplicableIndex);
     changed = true;

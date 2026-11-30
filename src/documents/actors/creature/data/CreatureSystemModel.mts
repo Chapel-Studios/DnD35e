@@ -241,6 +241,8 @@ abstract class CreatureSystemModel extends ActorSystemModel {
       twoWeaponFightingModifierMainHand: useDnd35eField(derivedNumberField(0)),
       twoWeaponFightingModifierOffHand: useDnd35eField(derivedNumberField(0)),
       ammoOptions: new ArrayField(ammoOption(), { initial: [], persisted: false }),
+      finesseTypes: new ArrayField(new StringField({ required: true, blank: false }), { initial: [], persisted: false }),
+      proficiencies: new ArrayField(new StringField({ required: true, blank: false }), { initial: [], persisted: false }),
     });
 
     // Actor-side stub bag (poc.10 §10.4) — live-merged one entry at a time by each

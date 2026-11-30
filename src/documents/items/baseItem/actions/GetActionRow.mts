@@ -1,12 +1,12 @@
 import MeleeAttackActionEditor from '@items/physical/weapon/sheet/components/MeleeAttackActionEditor.vue';
-import RangedAttackActionEditor from '@items/physical/weapon/sheet/components/RangedAttackActionEditor.vue';
+import ProjectileAttackActionEditor from '@items/physical/weapon/sheet/components/ProjectileAttackActionEditor.vue';
 
 import type { ActionType } from './constants.mjs';
 import { ACTION_TYPE } from './constants.mjs';
 
 const RowLookup: Record<ActionType, any> = {
   [ACTION_TYPE.MELEE]: MeleeAttackActionEditor,
-  [ACTION_TYPE.RANGED]: RangedAttackActionEditor,
+  [ACTION_TYPE.PROJECTILE]: ProjectileAttackActionEditor,
   // [ACTION_TYPE.SPELL_CAST]: ActionAccordionRow,
 };
 

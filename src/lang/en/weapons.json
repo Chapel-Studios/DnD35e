@@ -119,11 +119,14 @@
         "nonLethalNoPenalty": "No Penalty Non-lethal Attacks",
         "performance": "Performance",
         "reach": "Reach",
-        "returning": "Returning",
         "sunder": "Sunder",
         "threatensAdjacent": "Threatens Adjacent",
-        "thrown": "Thrown",
-        "trip": "Trip"
+        "trip": "Trip",
+        "splash": "Splash",
+        "returning": "Returning",
+        "rangedUsesStrForAtk": "Uses STR for attack",
+        "rangedUsesStrForDmg": "Uses STR for damage",
+        "canUseProne": "Can use while prone"
       },
       "Subtype": {
         "unarmed": "Unarmed",
@@ -144,6 +147,13 @@
         "DamageRollLabel": "Damage Roll",
         "ChainLabel": "Chain",
         "Empty": "This weapon has no actions.",
+        "thrown": "Thrown",
+        "projectile": "Projectile",
+        "rangePenalty": "Range Penalty",
+        "rangeNotCalculated": "Range could not be calculated without placed attacker and target tokens. Apply any range penalty using the situational modifier.",
+        "strRatingPenalty": "STR Rating Penalty",
+        "outOfRange": "Cannot complete action: target is out of range",
+        "cannotUseProne": "Cannot use while prone",
         "Fields": {
           "name": {
             "label": "Name"

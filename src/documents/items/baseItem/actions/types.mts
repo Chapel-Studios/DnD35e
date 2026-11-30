@@ -1,5 +1,5 @@
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
-import type { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeWeaponAttack/MeleeAttackDataModel.mjs';
+import type { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeAttack/MeleeAttackDataModel.mjs';
 import type { RangedWeaponAttack } from '@items/physical/weapon/actions/RangedAttack/RangedAttackDataModel.mjs';
 
 import type { ActionType } from './constants.mjs';

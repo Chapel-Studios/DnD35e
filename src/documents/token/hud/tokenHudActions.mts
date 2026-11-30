@@ -39,7 +39,8 @@ function getActiveCombatant(token: TokenDnd35e): CombatantDnd35e | undefined {
 
 const WEAPON_ATTACK_DEFAULT_ICON = {
   [WEAPON_ACTION_TYPE.MELEE]: 'icons/svg/sword.svg',
-  [WEAPON_ACTION_TYPE.RANGED]: 'icons/svg/bow.svg',
+  [WEAPON_ACTION_TYPE.PROJECTILE]: 'icons/svg/bow.svg',
+  // [WEAPON_ACTION_TYPE.THROWN]: 'icons/svg/dagger.svg',
 }; 
 
 /** Weapon Attacks HUD palette entries — see module doc for the eligibility/enabled rules. */

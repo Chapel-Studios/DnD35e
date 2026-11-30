@@ -259,7 +259,7 @@ for (const { prop, suffix } of WEAPON_ATTACK_GROUP_PROPS) {
     treePath: ['rangedWeaponAttacks', prop],
     localizationPrefixes: ['dnd35e.WEAPON'],
     category: 'dnd35e.Formula.ChangeGroups.category',
-    expand: (host) => expandWeaponAttackActionGroup(host, ACTION_TYPE.RANGED, suffix),
+    expand: (host) => expandWeaponAttackActionGroup(host, ACTION_TYPE.PROJECTILE, suffix),
   });
 }
 

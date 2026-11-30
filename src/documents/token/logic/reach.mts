@@ -14,7 +14,8 @@ import type { TokenDnd35e } from '../TokenDnd35e.mjs';
  */
 function isWithinReach(attacker: TokenDnd35e, target: TokenDnd35e, reachSquares: number): boolean {
   const { measurement: { convertToLocalizedDistance } } = useSettingsStore();
-  const distance = canvas.grid.measurePath([attacker.center, target.center]).distance;
+  const distance = canvas.grid.measurePath([attacker.center, target.center])
+    .distance;
   return distance <= convertToLocalizedDistance(reachSquares);
 }
 

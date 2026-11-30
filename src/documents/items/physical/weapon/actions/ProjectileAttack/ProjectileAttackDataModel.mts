@@ -1,0 +1,120 @@
+import { DEX } from '@constants/abilities.mjs';
+import type { WieldedHand } from '@constants/equipmentSlots.mjs';
+import { requiredNumberField } from '@fields/fieldBuilders.mjs';
+import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
+import { RANGED_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
+import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
+import { participantActor } from '@items/baseItem/actions/logic/actionParticipant.mjs';
+import type { RollModifier } from '@source/dice/types.mjs';
+import { RangedAttackRollDialogConfig } from '@source/rollDialogs/RangedAttackRollDialog/RangedAttackRollDialogConfig.mjs';
+import type { RangedAttackRollDialogData } from '@source/rollDialogs/RangedAttackRollDialog/types.mjs';
+import type { AttackRollDialogResult, WeaponAttackRollDialogData } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
+
+import type { Weapon } from '../../Weapon.mjs';
+import { RANGED_WEAPON_PROPERTIES, RANGED_WEAPON_PROPERTY } from '../RangedAttack/constants.mjs';
+import { RangedWeaponAttack } from '../RangedAttack/RangedAttackDataModel.mjs';
+import type { UseWeaponAttackContext } from '../WeaponAttack/types.mjs';
+import type { FormulaContext } from '../WeaponAttack/WeaponAttackDataModel.mjs';
+import type { ProjectileAttackData, ProjectileAttackSourceData } from './ProjectileAttackSourceData.mjs';
+
+const {
+  fields: {
+    StringField,
+    BooleanField,
+    SetField,
+  },
+} = foundry.data;
+
+class ProjectileAttack extends RangedWeaponAttack {
+  declare readonly _source: ProjectileAttackSourceData;
+  declare properties: ProjectileAttackData['properties'];
+
+  maxRange = 10;
+
+  static override defineSchema(): Record<string, any> {
+    const schema = super.defineSchema();
+    schema.type = new StringField({
+      required: true,
+      blank: false,
+      choices: [RANGED_ACTION_TYPE.PROJECTILE],
+      initial: RANGED_ACTION_TYPE.PROJECTILE,
+      validate: (value: unknown) => value === RANGED_ACTION_TYPE.PROJECTILE,
+    });
+    schema.isAmmoRequired = new BooleanField({ required: true, nullable: false, initial: false });
+    schema.strRating = requiredNumberField(0);
+    schema.allowedAmmoBaseTypes = new SetField(new StringField({ required: true, blank: false }));
+    schema.properties = new SetField(new StringField({ choices: [...RANGED_WEAPON_PROPERTIES] }));
+    return schema;
+  }
+
+  public static override PrepareActionContext(
+    attacker: ActionParticipant,
+    item: Weapon,
+    targets: ActionParticipant[],
+    isFree?: boolean
+  ): UseWeaponAttackContext | null {
+    const context = super.PrepareActionContext(attacker, item, targets, isFree);
+
+    if (!context) return null;
+    
+    context.attackAbility = DEX;
+
+    return context;
+  }
+
+  protected override _buildAttackModifiersForHand(
+    context: UseWeaponAttackContext,
+    hand: WieldedHand,
+    additional: RollModifier[] = []
+  ): RollModifier[] {
+    const actor = participantActor(context.actor);
+    const modifiers = super._buildAttackModifiersForHand(context, hand, additional);
+    
+    if (
+      this.strRating > 0
+      && actor.system.abilities.str.mod < this.strRating
+    )
+    
+      modifiers.push({
+        id: 'strRating',
+        label: 'dnd35e.WEAPON.ACTIONS.strRatingPenalty',
+        value: -2,
+      });
+    
+    return modifiers;
+  }
+
+  // Projectile attacks don't use the damage ability
+  protected override _usesDamageAbility(): boolean {
+    return this.properties?.has(RANGED_WEAPON_PROPERTY.RANGED_USES_STR_DAMAGE);
+  }
+
+  protected override _getDamageAbilityWieldMultiplier(_hand: WieldedHand): number {
+    return 1;
+  }
+
+  protected override _getDamageAbilityCap(): number {
+    return this.strRating;
+  }
+
+  protected override async _getRollDialogResult(
+    dialogData: WeaponAttackRollDialogData,
+    formulaContext: FormulaContext,
+    formulaContexts: FamiliarSchema
+  ): Promise<AttackRollDialogResult | null> {
+    const rangedDialogData: RangedAttackRollDialogData = {
+      ...dialogData,
+    };
+    if (this.isAmmoRequired) {
+      rangedDialogData.ammoOptions = dialogData.actor.system.attacks.ammoOptions
+        .filter(ao => this.allowedAmmoBaseTypes.has(ao.ammoType));
+    }
+    return await RangedAttackRollDialogConfig.roll(rangedDialogData, formulaContext, formulaContexts);
+  }
+}
+
+interface ProjectileAttack extends RangedWeaponAttack, ProjectileAttackData {}
+
+export {
+  ProjectileAttack,
+};

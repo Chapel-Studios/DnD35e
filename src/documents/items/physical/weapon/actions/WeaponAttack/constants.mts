@@ -1,4 +1,4 @@
-import type { MeleeWeaponProperty } from '../MeleeWeaponAttack/constants.mjs';
+import type { MeleeWeaponProperty } from '../MeleeAttack/constants.mjs';
 import type { RangedWeaponProperty } from '../RangedAttack/constants.mjs';
 
 // Weapon Properties

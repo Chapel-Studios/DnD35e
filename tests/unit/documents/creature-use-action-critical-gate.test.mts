@@ -1,22 +1,17 @@
 import { Creature } from '@actors/creature/Creature.mjs';
-import { describe, expect, it } from 'vitest';
+import { DEX, STR } from '@constants/abilities.mjs';
+import { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeAttack/MeleeAttackDataModel.mjs';
+import { ProjectileAttack } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackDataModel.mjs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-/**
- * Regression test for `Creature.useAction()`'s critical-preparation-issue gate — the
- * central entry point every invocation path (sheet, Token HUD, macros) funnels through.
- * Mirrors the same `hasCriticalPreparationIssue` gate `ActionDataModel.createActionChange()`
- * applies to the actor-side aggregation, so a caller reading `system.actions` straight off
- * the item (bypassing the actor stub) still can't execute a broken action.
- *
- * The gate returns before `useAction()` touches anything beyond `this.items`/the action
- * itself (no `PrepareActionContext`/lifecycle events/action-economy spend), so a bare
- * `Object.create(Creature.prototype)` fixture with a stubbed `items.get()` is sufficient —
- * no need to construct a real Actor/DataModel instance. A "healthy action still executes"
- * counterpart isn't included here: it would require stubbing the full execution pipeline
- * (canvas, combat, event emitter, action economy) well beyond this gate's own scope — that
- * end-to-end behavior belongs in E2E, not a unit test of this one early-return check.
- */
-describe('Creature.useAction() critical-issue gate', () => {
+vi.mock('@documents/token/logic/getActorToken.mjs', () => ({ getActorToken: () => undefined }));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('Creature.useAction()', () => {
   it('rejects a critically broken action before building any execution context', async () => {
     const action = { _id: 'atk1', hasCriticalPreparationIssue: true };
     const item = { system: { actions: [action] } };
@@ -28,6 +23,35 @@ describe('Creature.useAction() critical-issue gate', () => {
     const result = await creature.useAction('item1', 'atk1');
 
     expect(result).toEqual({ cancelled: true, reason: 'actionHasCriticalIssue', warnings: [] });
+  });
+
+  describe('concrete context dispatch', () => {
+    it.each([
+      { Model: MeleeWeaponAttack, ability: STR },
+      { Model: ProjectileAttack, ability: DEX },
+    ])('uses $Model.name to prepare the attack ability', async ({ Model, ability }) => {
+      vi.stubGlobal('game', { ...game, combat: null });
+      vi.stubGlobal('foundry', {
+        ...foundry,
+        canvas: { ...foundry.canvas, placeables: { Token: class {} } },
+      });
+      const action = new Model({});
+      Object.defineProperty(action, '_id', { value: 'attack' });
+      const result = { cancelled: true, reason: 'dialogCancelled', warnings: [] };
+      const execute = vi.spyOn(action, 'executeAction').mockResolvedValue(result);
+      const item = { system: { actions: [action], equippedSlotIds: ['mainHand'] } };
+      const creature = Object.create(Creature.prototype) as Creature;
+      Object.defineProperties(creature, {
+        items: { value: new Map([['weapon', item]]) },
+        system: { value: { bab: 6 } },
+        events: { value: { emit: vi.fn().mockResolvedValue(undefined) } },
+      });
+
+      expect(await creature.useAction('weapon', 'attack', [], { free: true })).toBe(result);
+      expect(execute).toHaveBeenCalledWith(expect.objectContaining({
+        actor: creature, target: [], attackAbility: ability, damageAbility: STR, isFree: true,
+      }));
+    });
   });
 });
 

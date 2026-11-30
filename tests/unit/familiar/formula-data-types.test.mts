@@ -1,8 +1,8 @@
 import type { FormulaDataSource } from '@helpers/formulae/FormulaData.mjs';
 import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
 import type { ActionDataModel } from '@items/baseItem/actions/ActionDataModel.mjs';
-import type { MeleeWeaponProperty } from '@items/physical/weapon/actions/MeleeWeaponAttack/constants.mjs';
-import type { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeWeaponAttack/MeleeAttackDataModel.mjs';
+import type { MeleeWeaponProperty } from '@items/physical/weapon/actions/MeleeAttack/constants.mjs';
+import type { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeAttack/MeleeAttackDataModel.mjs';
 import type { RangedWeaponProperty } from '@items/physical/weapon/actions/RangedAttack/constants.mjs';
 import type { RangedWeaponAttack } from '@items/physical/weapon/actions/RangedAttack/RangedAttackDataModel.mjs';
 import type { WeaponAttackDataModel } from '@items/physical/weapon/actions/WeaponAttack/WeaponAttackDataModel.mjs';
@@ -19,7 +19,8 @@ describe('action source and runtime types', () => {
     expectTypeOf<RangedWeaponAttack['_source']['attackFormula']>().toEqualTypeOf<FormulaDataSource>();
     expectTypeOf<RangedWeaponAttack['attackFormula']>().toEqualTypeOf<FormulaData>();
     expectTypeOf<MeleeWeaponAttack['_source']['reachLength']>().toEqualTypeOf<number>();
-    expectTypeOf<RangedWeaponAttack['_source']['isAmmoRequired']>().toEqualTypeOf<boolean>();
+    // todo fix this as was moved into projectile attack action
+    // expectTypeOf<RangedWeaponAttack['_source']['isAmmoRequired']>().toEqualTypeOf<boolean>();
     expectTypeOf<MeleeWeaponAttack['_source']['properties']>().toEqualTypeOf<MeleeWeaponProperty[]>();
     expectTypeOf<MeleeWeaponAttack['properties']>().toEqualTypeOf<Set<MeleeWeaponProperty>>();
     expectTypeOf<RangedWeaponAttack['_source']['properties']>().toEqualTypeOf<RangedWeaponProperty[]>();

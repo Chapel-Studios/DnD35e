@@ -1,13 +1,17 @@
 import type { WeaponAttackData, WeaponAttackSourceData } from '../WeaponAttack/WeaponAttackSourceData.mjs';
 import type { MeleeWeaponProperty } from './constants.mjs';
 
-type MeleeAttackSourceData = Omit<WeaponAttackSourceData, 'properties'> & {
+type MeleeAttackSourceBase = {
   reachLength: number;
   properties: MeleeWeaponProperty[];
 };
 
-interface MeleeAttackData extends Omit<WeaponAttackData, 'properties'> {
-  reachLength: number;
+type MeleeAttackSourceData = Omit<WeaponAttackSourceData, 'properties'>
+  & MeleeAttackSourceBase;
+
+interface MeleeAttackData extends Omit<WeaponAttackData, 'properties'>,
+  Omit<MeleeAttackSourceBase, 'properties'>
+{
   properties: Set<MeleeWeaponProperty>;
 }
 

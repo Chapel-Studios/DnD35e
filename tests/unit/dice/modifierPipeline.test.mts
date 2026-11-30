@@ -135,9 +135,9 @@ describe('authoritative modifier lists', () => {
     const condition = store.app.combatStatusModifiers.value[0];
     expect(store.attackRoll.modifiers.value.map(mod => mod.id)).toEqual(['prepared', 'condition', 'other']);
     for (let i = 0; i < 3; i++) {
-      store.actions.updateMeleeAttackToggle(condition, false);
+      store.actions.updateToggle(condition, false);
       expect(store.attackRoll.modifiers.value.map(mod => mod.id)).toEqual(['prepared', 'other']);
-      store.actions.updateMeleeAttackToggle(condition, true);
+      store.actions.updateToggle(condition, true);
       expect(store.attackRoll.modifiers.value.map(mod => mod.id)).toEqual(['prepared', 'condition', 'other']);
     }
     store.app.wieldMode.value = 'offHand';
@@ -155,7 +155,7 @@ describe('authoritative modifier lists', () => {
     const result = vi.mocked(context.resolve).mock.calls[0][0];
     expect(result.attackModifiers).toEqual(store.attackRoll.modifiers.value);
     expect(result.combatModifiers).toEqual([{ id: 'condition', checked: true }, { id: 'other', checked: true }]);
-    store.actions.updateMeleeAttackToggle(store.app.combatStatusModifiers.value[0], false);
+    store.actions.updateToggle(store.app.combatStatusModifiers.value[0], false);
     expect(result.attackModifiers).toHaveLength(3);
   });
 

@@ -1,26 +1,38 @@
+import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
+import type { WieldedHand } from '@constants/equipmentSlots.mjs';
 import { getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import { getRangeIncrement } from '@documents/token/logic/rangeIncrement.mjs';
+import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
 import { requiredNumberField } from '@fields/fieldBuilders.mjs';
-import { ACTION_TYPE, ACTION_TYPES } from '@items/baseItem/actions/constants.mjs';
-import { participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
+import type { RangedActionType } from '@items/baseItem/actions/constants.mjs';
+import {
+  ACTION_TYPE,
+  RANGED_ACTION_TYPE,
+  RANGED_ACTION_TYPES,
+} from '@items/baseItem/actions/constants.mjs';
+import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
+import { participantActor, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
+import type { RollModifier } from '@source/dice/types.mjs';
 
 import type { UseWeaponAttackContext, WeaponAttackActionResult } from '../WeaponAttack/types.mjs';
 import { WeaponAttackDataModel } from '../WeaponAttack/WeaponAttackDataModel.mjs';
+import { createRangedCombatModifiers } from './combatModifiers.mjs';
 import { RANGED_WEAPON_PROPERTIES, RANGED_WEAPON_PROPERTY } from './constants.mjs';
 import type { RangedAttackData, RangedAttackSourceData } from './RangedAttackSourceData.mjs';
 
 const {
   fields: {
-    BooleanField,
     StringField,
     SetField,
   },
 } = foundry.data;
 
-class RangedWeaponAttack extends WeaponAttackDataModel {
+abstract class RangedWeaponAttack extends WeaponAttackDataModel {
   declare readonly _source: RangedAttackSourceData;
   declare properties: RangedAttackData['properties'];
+  declare abstract maxRange: number;
 
   /** Story F will enable roll-formula diagnostics for ranged actions; H proves melee first. */
   protected override get preparationRollFormulaFields(): readonly string[] {
@@ -32,12 +44,12 @@ class RangedWeaponAttack extends WeaponAttackDataModel {
     schema.type = new StringField({
       required: true,
       blank: false,
-      choices: [...ACTION_TYPES],
-      initial: ACTION_TYPE.RANGED,
-      validate: (value: unknown) => value === ACTION_TYPE.RANGED,
+      choices: [...RANGED_ACTION_TYPES],
+      initial: RANGED_ACTION_TYPE.PROJECTILE,
+      validate: (value: unknown) => 
+        typeof value === 'string' && RANGED_ACTION_TYPES.includes(value as RangedActionType),
     });
     schema.rangeIncrement = requiredNumberField(2, 0);
-    schema.isAmmoRequired = new BooleanField({ required: true, nullable: false, initial: false });
     schema.properties = new SetField(new StringField({ choices: [...RANGED_WEAPON_PROPERTIES] }));
     return schema;
   }
@@ -49,9 +61,19 @@ class RangedWeaponAttack extends WeaponAttackDataModel {
     // SRD: a charge's mandatory attack must be melee — block ranged/thrown before the dialog opens.
     const combat = game.combat;
     const actorToken = participantToken(context.actor);
+    const actor = participantActor(context.actor);
     const combatant = actorToken
       ? combat?.getCombatantsByToken(actorToken.id)[0] as CombatantDnd35e<CombatDnd35e> | undefined
       : undefined;
+
+    if (
+      actor.statuses.has(PRONE_CONDITION_ID)
+      && !this.properties.has(RANGED_WEAPON_PROPERTY.RANGED_CAN_USE_PRONE)
+    ) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.WEAPON.ACTIONS.cannotUseProne'));
+      result.cancelled = true;
+    }
+    
     if (
       combat?.started
       && combatant
@@ -64,14 +86,57 @@ class RangedWeaponAttack extends WeaponAttackDataModel {
       result.reason = 'chargeMeleeOnly';
     }
 
+    if (result.cancelled) return result;
+
+    const rangeIncrement = this._getRangeIncrement(context);
+    if (rangeIncrement === null) {
+      const warning = game.i18n.localize('dnd35e.WEAPON.ACTIONS.rangeNotCalculated');
+      ui.notifications.warn(warning);
+      result.warnings.push(warning);
+    } else if (rangeIncrement > this.maxRange) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.WEAPON.ACTIONS.outOfRange'));
+    }
+
     return result;
   }
 
-  // Ranged only adds the wield-mode STR term when the weapon is flagged `rangedUsesStr` (e.g. thrown weapons).
-  protected override _usesDamageAbility(): boolean {
-    return this.properties?.has(RANGED_WEAPON_PROPERTY.WEAPON_PROPERTY_RANGED_USES_STR) ?? false;
+  private _getRangeIncrement(context: UseWeaponAttackContext): number | null {
+    if (!context.target?.[0]) return null;
+    
+    const actorToken = participantToken(context.actor);
+    const targetToken = participantToken(context.target?.[0]);
+    if (!actorToken || !targetToken) return null;
+    
+    return getRangeIncrement(actorToken, targetToken, this.rangeIncrement);
   }
 
+  protected override _buildAttackModifiersForHand(
+    context: UseWeaponAttackContext,
+    hand: WieldedHand,
+    additional: RollModifier[] = []
+  ): RollModifier[] {
+    const modifiers = super._buildAttackModifiersForHand(context, hand, additional);
+
+    const rangeIncrement = this._getRangeIncrement(context);
+    if ((rangeIncrement ?? 0) > 0) {
+      modifiers.push({
+        id: 'rangePenalty',
+        label: 'dnd35e.WEAPON.ACTIONS.rangePenalty',
+        value: (rangeIncrement ?? 0) * -2,
+      });
+    }
+
+    return modifiers;
+  }
+  
+  protected override _getCombatModifiers(
+    actor: ActionParticipant,
+    targetToken: TokenDnd35e | undefined,
+    weaponNonLethalDefault: boolean,
+    nonLethalNoPenalty: boolean
+  ) {
+    return createRangedCombatModifiers(actor, targetToken, weaponNonLethalDefault, nonLethalNoPenalty, this.item);
+  }
 }
 
 interface RangedWeaponAttack extends WeaponAttackDataModel,

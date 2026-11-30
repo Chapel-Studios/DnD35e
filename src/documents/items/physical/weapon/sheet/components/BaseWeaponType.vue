@@ -11,6 +11,7 @@
     documentGetters: {
       isBaseWeaponType,
       getIsFieldEditable,
+      getViewAwareFieldValue,
     },
     documentActions: {
       getViewAwareFieldUpdater,
@@ -28,7 +29,7 @@
     },
   };
 
-  const baseNames = useBaseWeaponNames();
+  const baseNames = useBaseWeaponNames(() => [getViewAwareFieldValue<string>('system.weaponBaseType') ?? '']);
 
   const basetypeProps = computed<SelectFormGroupProps<string>>(() => ({
     fieldPath: 'system.weaponBaseType',
@@ -59,5 +60,9 @@
 <style lang="scss" scoped>
   .base-weapon-type {
     grid-column: span 2;
+
+    :deep(.form-group-section-content) {
+      grid-auto-flow: column;
+    }
   }
 </style>
