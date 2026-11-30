@@ -2008,7 +2008,7 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 
 **Depends on**: Existing combat tracker and action economy (Stories A/B).
 
-**Implementation in progress**: Grants are selected independently per participant (full-round, standard, move, or permission to spend one existing AoO). Round-state, flag-store and explicitly round-scoped action/movement budget utilities are present. Tracker controls, budget routing and undo provenance in live actions, AoO execution, and cross-client concurrency are not yet integrated. The current store serializes writes only within one client and requires the active GM; authority and cross-client handling still need completion before exposing controls.
+**Implementation in progress**: Grants are selected independently per participant (full-round, standard, move, or permission to spend one existing AoO). Round-state, flag-store and explicitly round-scoped action/movement budget utilities are present; activation prepares participant budgets using their current BAB. Tracker controls, budget routing and undo provenance in live actions, AoO execution, and cross-client concurrency are not yet integrated. The current store serializes writes only within one client and requires the active GM; authority and cross-client handling still need completion before exposing controls.
 
 - [ ] Design and implement persistent pending/active/completed bonus-round state, stable IDs, participant ordering and action grants; do not make the foundation AoO-specific
 - [ ] Show the bonus sequence alongside normal combat; provide GM start, Next, Skip and End controls, preserving the normal turn and avoiding normal turn-start resets and duration expiry

@@ -2,6 +2,7 @@ import { SYSTEM_ID } from '@settings/shared.mjs';
 
 import type { BonusRound, BonusRoundParticipantInput } from './bonusRounds.mjs';
 import { advanceBonusRound, createBonusRound, endBonusRound, startBonusRound } from './bonusRounds.mjs';
+import { initializeBonusRoundBudget } from './combatant/bonusRoundBudget.mjs';
 import type { CombatDnd35e } from './CombatDnd35e.mjs';
 
 const BONUS_ROUNDS_FLAG = 'bonusRounds';
@@ -22,13 +23,15 @@ function requireBonusRoundAuthority(): void {
 
 async function updateBonusRounds(
   combat: CombatDnd35e,
-  update: (rounds: readonly BonusRound[]) => BonusRound[]
+  update: (rounds: readonly BonusRound[]) => BonusRound[] | Promise<BonusRound[]>
 ): Promise<void> {
   requireBonusRoundAuthority();
   const previous = pendingUpdates.get(combat) ?? Promise.resolve();
   const operation = previous.then(async () => {
     requireBonusRoundAuthority();
-    await combat.setFlag(SYSTEM_ID, BONUS_ROUNDS_FLAG, update(getBonusRounds(combat)));
+    const updated = await update(getBonusRounds(combat));
+    requireBonusRoundAuthority();
+    await combat.setFlag(SYSTEM_ID, BONUS_ROUNDS_FLAG, updated);
   });
   const completion = operation.then(() => {}, () => {});
   pendingUpdates.set(combat, completion);
@@ -54,13 +57,26 @@ async function createPendingBonusRound(
 }
 
 async function activateBonusRound(combat: CombatDnd35e, id: string): Promise<void> {
-  await updateBonusRounds(combat, rounds => {
+  await updateBonusRounds(combat, async rounds => {
     const round = rounds.find(candidate => candidate.id === id);
     if (!combat.started) throw new Error('Combat must be started before a bonus round.');
-    if (round?.participants.some(participant => !combat.combatants.has(participant.combatantId))) {
-      throw new Error('Bonus-round participant is no longer in combat.');
+    const updated = startBonusRound(rounds, id);
+    if (!round) throw new Error('Bonus round is not pending.');
+    const participants = round.participants.map(participant => {
+      const combatant = combat.combatants.get(participant.combatantId);
+      if (!combatant) throw new Error('Bonus-round participant is no longer in combat.');
+      const system = combatant.actor?.system;
+      if (!system || !('bab' in system) || typeof system.bab !== 'number' || !Number.isFinite(system.bab)) {
+        throw new Error('Bonus-round participant has no valid base attack bonus.');
+      }
+      return { combatant, participant, baseAttackBonus: system.bab };
+    });
+    for (const { combatant, participant, baseAttackBonus } of participants) {
+      // The round is still pending, so a previous failed activation cannot have spent this budget.
+      requireBonusRoundAuthority();
+      await initializeBonusRoundBudget(combatant, id, participant.grants, baseAttackBonus, round);
     }
-    return startBonusRound(rounds, id);
+    return updated;
   });
 }
 

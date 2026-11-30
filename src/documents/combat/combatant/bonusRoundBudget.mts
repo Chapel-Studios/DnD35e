@@ -1,7 +1,6 @@
-import type { Creature } from '@actors/creature/index.mjs';
 import { AOO_ACTION, FULL_ROUND_ACTION, MOVE_ACTION, STANDARD_ACTION } from '@constants/actionEconomy.mjs';
 import { MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT } from '@constants/equipmentSlots.mjs';
-import type { BonusRoundGrant } from '@documents/combat/bonusRounds.mjs';
+import type { BonusRound, BonusRoundGrant } from '@documents/combat/bonusRounds.mjs';
 import { BONUS_ROUND_GRANTS } from '@documents/combat/bonusRounds.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
@@ -42,19 +41,25 @@ async function initializeBonusRoundBudget(
   combatant: CombatantDnd35e,
   roundId: string,
   grants: readonly BonusRoundGrant[],
-  actor: Creature
+  baseAttackBonus: number,
+  pendingRound?: BonusRound
 ): Promise<void> {
   const path = budgetPath(roundId);
-  if (combatant.getFlag(SYSTEM_ID, path) !== undefined) throw new Error(`Bonus-round budget already exists: ${roundId}`);
+  if (
+    combatant.getFlag(SYSTEM_ID, path) !== undefined
+    && (!pendingRound || pendingRound.id !== roundId || pendingRound.status !== 'pending'
+      || !pendingRound.participants.some(participant => participant.combatantId === combatant.id))
+  ) throw new Error(`Bonus-round budget already exists: ${roundId}`);
   if (!grants.length || grants.some(grant => !BONUS_ROUND_GRANTS.includes(grant)) || new Set(grants).size !== grants.length) {
     throw new Error('Invalid or duplicate bonus-round grant.');
   }
+  if (!Number.isFinite(baseAttackBonus)) throw new Error('Invalid base attack bonus.');
   const standard = Number(grants.includes(FULL_ROUND_ACTION)) + Number(grants.includes(STANDARD_ACTION));
   const move = Number(grants.includes(FULL_ROUND_ACTION)) + Number(grants.includes(MOVE_ACTION));
   const budget: BonusRoundBudget = {
     economy: {
       actions: { standard, move, swift: 0, aoo: 0 },
-      bab: { [MAIN_HAND_EQUIP_SLOT]: actor.system.bab, [OFF_HAND_EQUIP_SLOT]: actor.system.bab },
+      bab: { [MAIN_HAND_EQUIP_SLOT]: baseAttackBonus, [OFF_HAND_EQUIP_SLOT]: baseAttackBonus },
       used: {
         standard: standard === 0,
         move: move === 0,

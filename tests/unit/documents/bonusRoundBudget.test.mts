@@ -51,7 +51,7 @@ describe('bonus-round budgets', () => {
     const normalEconomy = getActionEconomy(combatant);
     const normalMovement = getMovementSession(combatant);
 
-    await initializeBonusRoundBudget(combatant, 'round1', ['fullRound', 'aoo'], actor);
+    await initializeBonusRoundBudget(combatant, 'round1', ['fullRound', 'aoo'], actor.system.bab);
     expect(getBonusRoundBudget(combatant, 'round1').aooAvailable).toBe(true);
     expect(getActionEconomy(combatant, 'round1').actions.aoo).toBe(0);
     expect(await spendAction(combatant, ['fullRound'], 'round1')).toEqual(['move', 'standard']);
@@ -66,10 +66,10 @@ describe('bonus-round budgets', () => {
   it('downgrades a bonus standard action to move and refunds only its original round', async () => {
     const combatant = buildCombatant();
     await resetActionEconomy(combatant, actor);
-    await initializeBonusRoundBudget(combatant, 'first', ['standard'], actor);
+    await initializeBonusRoundBudget(combatant, 'first', ['standard'], actor.system.bab);
     expect(await spendAction(combatant, ['move'], 'first')).toEqual(['standard']);
     expect(canUseAction(combatant, ['standard'], 'first')).toBeNull();
-    await initializeBonusRoundBudget(combatant, 'second', ['move'], actor);
+    await initializeBonusRoundBudget(combatant, 'second', ['move'], actor.system.bab);
     await spendAction(combatant, ['move'], 'second');
     const normal = getActionEconomy(combatant);
     await refundAction(combatant, ['standard'], 'first');
@@ -81,7 +81,7 @@ describe('bonus-round budgets', () => {
   it('keeps attack-sequence and BAB refunds in the specified bonus round', async () => {
     const combatant = buildCombatant();
     await resetActionEconomy(combatant, actor);
-    await initializeBonusRoundBudget(combatant, 'round', ['standard'], actor);
+    await initializeBonusRoundBudget(combatant, 'round', ['standard'], actor.system.bab);
     const spent = await spendAttackAction(combatant, 'round');
     expect(spent).not.toBeNull();
     await spendHandBab(combatant, BOTH_HANDS_EQUIP_SLOT, 5, 'round');
@@ -95,7 +95,7 @@ describe('bonus-round budgets', () => {
 
   it('resolves repeated move requests against distinct pools', async () => {
     const combatant = buildCombatant();
-    await initializeBonusRoundBudget(combatant, 'round', ['fullRound'], actor);
+    await initializeBonusRoundBudget(combatant, 'round', ['fullRound'], actor.system.bab);
     expect(await spendAction(combatant, ['move', 'move'], 'round')).toEqual(['move', 'standard']);
     expect(getActionEconomy(combatant, 'round').actions).toEqual({ standard: 0, move: 0, swift: 0, aoo: 0 });
   });
@@ -105,8 +105,8 @@ describe('bonus-round budgets', () => {
     expect(() => getActionEconomy(combatant, 'missing')).toThrow('Missing bonus-round budget');
     expect(() => getActionEconomy(combatant, '')).toThrow('Invalid bonus-round ID');
     expect(() => getActionEconomy(combatant, 'invalid.path')).toThrow('Invalid bonus-round ID');
-    await initializeBonusRoundBudget(combatant, 'round', ['aoo'], actor);
-    await expect(initializeBonusRoundBudget(combatant, 'round', ['move'], actor)).rejects.toThrow('already exists');
+    await initializeBonusRoundBudget(combatant, 'round', ['aoo'], actor.system.bab);
+    await expect(initializeBonusRoundBudget(combatant, 'round', ['move'], actor.system.bab)).rejects.toThrow('already exists');
     expect(() => canUseAction(combatant, ['aoo'], 'round')).toThrow('shared AoO pool');
     await combatant.setFlag('dnd35e', 'bonusRoundBudgets.invalid', { aooAvailable: true });
     expect(() => getActionEconomy(combatant, 'invalid')).toThrow('Invalid bonus-round budget');
