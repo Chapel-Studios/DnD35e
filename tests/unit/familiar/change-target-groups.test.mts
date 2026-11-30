@@ -9,6 +9,7 @@ import {
 } from '@helpers/formulae/changeTargetGroups.mjs';
 import type { FamiliarContext, FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { getAutocompleteOptions, resolveFamiliarLeafToAccessPath } from '@helpers/formulae/utils.mjs';
+import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { ItemDnd35e } from '@items/baseItem/index.mjs';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -219,9 +220,9 @@ describe('weapon attack groups (item-scoped)', () => {
 
   it('expands "#item.meleeWeaponAttacks.attackToHit" to every melee action\'s attack formula, skipping ranged actions', () => {
     const weapon = mockWeapon([
-      { type: 'melee_weapon_attack' },
-      { type: 'ranged_weapon_attack' },
-      { type: 'melee_weapon_attack' },
+      { type: ACTION_TYPE.MELEE },
+      { type: ACTION_TYPE.PROJECTILE },
+      { type: ACTION_TYPE.MELEE },
     ]);
 
     expect(resolveChangeTargets('#item.meleeWeaponAttacks.attackToHit', { [EFFECT_CHANGE_TARGET.ITEM]: weapon })).toEqual([
@@ -232,8 +233,8 @@ describe('weapon attack groups (item-scoped)', () => {
 
   it('expands "#item.rangedWeaponAttacks.attackDamage" to every ranged action\'s damage formula', () => {
     const weapon = mockWeapon([
-      { type: 'melee_weapon_attack' },
-      { type: 'ranged_weapon_attack' },
+      { type: ACTION_TYPE.MELEE },
+      { type: ACTION_TYPE.PROJECTILE },
     ]);
 
     expect(resolveChangeTargets('#item.rangedWeaponAttacks.attackDamage', { [EFFECT_CHANGE_TARGET.ITEM]: weapon })).toEqual([

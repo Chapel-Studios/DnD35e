@@ -123,7 +123,7 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
     if ((rangeIncrement ?? 0) > 0) {
       modifiers.push({
         id: 'rangePenalty',
-        label: 'dnd35e.WEAPON.ACTIONS.rangePenalty',
+        label: game.i18n.localize('dnd35e.WEAPON.ACTIONS.rangePenalty'),
         value: rangeIncrement! * -2,
       });
     }

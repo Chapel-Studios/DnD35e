@@ -228,7 +228,7 @@
         },
         "Type": {
           "melee_weapon_attack": "Melee Attack",
-          "ranged_weapon_attack": "Ranged Attack"
+          "projectile_attack": "Projectile Attack"
         }
       }
     }
