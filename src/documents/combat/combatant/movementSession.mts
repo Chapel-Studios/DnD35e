@@ -18,6 +18,7 @@
 import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
+import { getBonusRoundBudget, setBonusRoundMovementSession } from './bonusRoundBudget.mjs';
 import type { CombatantDnd35e } from './CombatantDnd35e.mjs';
 
 const MOVEMENT_SESSION_FLAG = 'movementSession';
@@ -58,18 +59,21 @@ const DEFAULT_MOVEMENT_SESSION: MovementSession = {
   fullRoundMove: null,
 };
 
-function getMovementSession(combatant: CombatantDnd35e): MovementSession {
-  const stored = combatant.getFlag(SYSTEM_ID, MOVEMENT_SESSION_FLAG) as Partial<MovementSession> | undefined;
+function getMovementSession(combatant: CombatantDnd35e, bonusRoundId?: string): MovementSession {
+  const stored = bonusRoundId !== undefined
+    ? getBonusRoundBudget(combatant, bonusRoundId).movementSession
+    : combatant.getFlag(SYSTEM_ID, MOVEMENT_SESSION_FLAG) as Partial<MovementSession> | undefined;
   return { ...DEFAULT_MOVEMENT_SESSION, ...stored };
 }
 
-async function setMovementSession(combatant: CombatantDnd35e, session: MovementSession): Promise<void> {
-  await combatant.setFlag(SYSTEM_ID, MOVEMENT_SESSION_FLAG, session);
+async function setMovementSession(combatant: CombatantDnd35e, session: MovementSession, bonusRoundId?: string): Promise<void> {
+  if (bonusRoundId !== undefined) await setBonusRoundMovementSession(combatant, bonusRoundId, session);
+  else await combatant.setFlag(SYSTEM_ID, MOVEMENT_SESSION_FLAG, session);
 }
 
 /** Called from `CombatDnd35e._onStartTurn()` alongside `resetActionEconomy()`. */
-async function resetMovementSession(combatant: CombatantDnd35e): Promise<void> {
-  await setMovementSession(combatant, DEFAULT_MOVEMENT_SESSION);
+async function resetMovementSession(combatant: CombatantDnd35e, bonusRoundId?: string): Promise<void> {
+  await setMovementSession(combatant, DEFAULT_MOVEMENT_SESSION, bonusRoundId);
 }
 
 export { getMovementSession, resetMovementSession, setMovementSession };

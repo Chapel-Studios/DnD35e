@@ -13,6 +13,7 @@ import { AOO_ACTION, FULL_ROUND_ACTION, MOVE_ACTION, STANDARD_ACTION, SWIFT_ACTI
 import { BOTH_HANDS_EQUIP_SLOT, MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT, type WieldedHand } from '@constants/equipmentSlots.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
+import { getBonusRoundBudget, setBonusRoundEconomy } from './bonusRoundBudget.mjs';
 import type { CombatantDnd35e } from './CombatantDnd35e.mjs';
 import { getMovementSession, setMovementSession } from './movementSession.mjs';
 
@@ -65,8 +66,10 @@ const DEFAULT_ACTION_ECONOMY: CombatantActionEconomy = {
 };
 
 /** Reads `flags.dnd35e.actionEconomy`, applying defaults for any missing keys. */
-function getActionEconomy(combatant: CombatantDnd35e): CombatantActionEconomy {
-  const stored = combatant.getFlag(SYSTEM_ID, ACTION_ECONOMY_FLAG) as Partial<CombatantActionEconomy> | undefined;
+function getActionEconomy(combatant: CombatantDnd35e, bonusRoundId?: string): CombatantActionEconomy {
+  const stored = bonusRoundId !== undefined
+    ? getBonusRoundBudget(combatant, bonusRoundId).economy
+    : combatant.getFlag(SYSTEM_ID, ACTION_ECONOMY_FLAG) as Partial<CombatantActionEconomy> | undefined;
   return {
     actions: {
       [STANDARD_ACTION]: stored?.actions?.[STANDARD_ACTION] ?? DEFAULT_ACTION_ECONOMY.actions[STANDARD_ACTION],
@@ -88,8 +91,9 @@ function getActionEconomy(combatant: CombatantDnd35e): CombatantActionEconomy {
   };
 }
 
-async function setActionEconomy(combatant: CombatantDnd35e, economy: CombatantActionEconomy): Promise<void> {
-  await combatant.setFlag(SYSTEM_ID, ACTION_ECONOMY_FLAG, economy);
+async function setActionEconomy(combatant: CombatantDnd35e, economy: CombatantActionEconomy, bonusRoundId?: string): Promise<void> {
+  if (bonusRoundId !== undefined) await setBonusRoundEconomy(combatant, bonusRoundId, economy);
+  else await combatant.setFlag(SYSTEM_ID, ACTION_ECONOMY_FLAG, economy);
 }
 
 /** Refills BAB and AoO, resets actions/used flags, and restores equipment-based TWF detection. */
@@ -110,12 +114,8 @@ async function resetActionEconomy(combatant: CombatantDnd35e, actor: Creature): 
 /**
  * Ascending SRD action hierarchy this pool-based tracker currently implements — a standard
  * action can cover a move action, never the reverse. `free` never goes through this hierarchy
- * (it costs nothing by definition). `fullRound` is a real SRD tier but isn't trackable here yet —
- * partial-round bookkeeping (what remains spendable if a full-round action gets
- * initiated mid-turn) needs dedicated design (see phase-10 notes), so for now a
- * `fullRound` (or any other not-yet-implemented) request is simply ignored: it's treated
- * as already available and never actually claims a pool, rather than being gated or
- * crashing on an untracked key.
+ * (it costs nothing by definition). A bonus-round `fullRound` request claims both a standard
+ * and a move pool. Normal-turn full-round requests remain unsupported by this API.
  *
  * `swift` is tracked (its own pool, gated the same way as move/standard) but is
  * deliberately excluded from `ACTION_HIERARCHY` — it behaves like `free` (no other pool is
@@ -149,57 +149,58 @@ function tiersCovering(tier: TrackedActionTier): TrackedActionTier[] {
  * trackable subset can't be covered — e.g. a compound cost like `['move', 'standard']` (a
  * full-round action) is all-or-nothing, never partially spent.
  */
-function canUseAction(combatant: CombatantDnd35e, actions: ActionEconomyType[]): ActionEconomyType[] | null {
-  // Full round actions are not yet supported — return null to indicate they can't be used.
-  // TODO: implement full-round action handling
-  if (actions.includes(FULL_ROUND_ACTION)) return null;
-  const economy = getActionEconomy(combatant);
+function canUseAction(combatant: CombatantDnd35e, actions: ActionEconomyType[], bonusRoundId?: string): ActionEconomyType[] | null {
+  if (bonusRoundId === undefined && actions.includes(FULL_ROUND_ACTION)) return null;
+  if (bonusRoundId !== undefined && actions.includes(AOO_ACTION)) throw new Error('AoO spending requires the shared AoO pool.');
+  const expanded = actions.flatMap<ActionEconomyType>(action => action === FULL_ROUND_ACTION ? [MOVE_ACTION, STANDARD_ACTION] : [action]);
+  const economy = getActionEconomy(combatant, bonusRoundId);
   const available = { ...economy.actions };
-  const resolved = new Map<TrackedActionTier, TrackedActionTier>();
+  const resolved = new Map<number, TrackedActionTier>();
 
-  const trackable = actions.filter(isTrackedActionTier);
+  const trackable = expanded.flatMap((action, index) => isTrackedActionTier(action) ? [{ action, index }] : []);
   // swift isn't in ACTION_HIERARCHY (indexOf returns -1); rank it last since its resolution
   // never interacts with the other pools anyway (see tiersCovering).
   const tierRank = (tier: TrackedActionTier): number => (tier === SWIFT_ACTION ? -1 : ACTION_HIERARCHY.indexOf(tier));
-  const byDescendingTier = [...trackable].sort((a, b) => tierRank(b) - tierRank(a));
-  for (const requested of byDescendingTier) {
-    const tiers = tiersCovering(requested);
+  const byDescendingTier = [...trackable].sort((a, b) => tierRank(b.action) - tierRank(a.action));
+  for (const { action, index } of byDescendingTier) {
+    const tiers = tiersCovering(action);
     const tier = tiers.find((candidate) => available[candidate] > 0);
     if (!tier) return null;
     available[tier] -= 1;
-    resolved.set(requested, tier);
+    resolved.set(index, tier);
   }
 
-  return actions.map((requested) => (
-    isTrackedActionTier(requested)
-      ? resolved.get(requested) as TrackedActionTier
-      : requested
-  ));
+  return expanded.map((requested, index) => {
+    if (!isTrackedActionTier(requested)) return requested;
+    const tier = resolved.get(index);
+    if (!tier) throw new Error('Missing resolved action tier.');
+    return tier;
+  });
 }
 
 /** Spends `actions` (see `canUseAction`) and returns the pools actually spent, or null if the full set wasn't available (nothing is spent in that case). */
-async function spendAction(combatant: CombatantDnd35e, actions: ActionEconomyType[]): Promise<ActionEconomyType[] | null> {
-  const used = canUseAction(combatant, actions);
+async function spendAction(combatant: CombatantDnd35e, actions: ActionEconomyType[], bonusRoundId?: string): Promise<ActionEconomyType[] | null> {
+  const used = canUseAction(combatant, actions, bonusRoundId);
   if (!used) return null;
-  const economy = getActionEconomy(combatant);
+  const economy = getActionEconomy(combatant, bonusRoundId);
   for (const tier of used) {
     if (!isTrackedActionTier(tier)) continue;
     economy.actions[tier] = Math.max(0, economy.actions[tier] - 1);
     economy.used[tier] = economy.actions[tier] <= 0;
   }
-  await setActionEconomy(combatant, economy);
+  await setActionEconomy(combatant, economy, bonusRoundId);
   return used;
 }
 
 /** Inverse of spendAction — refunds the exact pools that were spent (see spendAction's return value; no hierarchy lookup needed here). */
-async function refundAction(combatant: CombatantDnd35e, actions: ActionEconomyType[]): Promise<void> {
-  const economy = getActionEconomy(combatant);
+async function refundAction(combatant: CombatantDnd35e, actions: ActionEconomyType[], bonusRoundId?: string): Promise<void> {
+  const economy = getActionEconomy(combatant, bonusRoundId);
   for (const tier of actions) {
     if (!isTrackedActionTier(tier)) continue;
     economy.actions[tier] += 1;
     economy.used[tier] = economy.actions[tier] <= 0;
   }
-  await setActionEconomy(combatant, economy);
+  await setActionEconomy(combatant, economy, bonusRoundId);
 }
 
 /** Pip tiers clickable in the Combat Tracker row — the four tracked action tiers plus `aoo` (aoo has no `used` counterpart, see below). */
@@ -227,20 +228,20 @@ function isCombatEconomyActive(combatant: CombatantDnd35e | null | undefined): b
 }
 
 // Bab Tracking
-function getHandBab(combatant: CombatantDnd35e, hand: WieldedHand): number {
-  const economy = getActionEconomy(combatant);
+function getHandBab(combatant: CombatantDnd35e, hand: WieldedHand, bonusRoundId?: string): number {
+  const economy = getActionEconomy(combatant, bonusRoundId);
   return hand === BOTH_HANDS_EQUIP_SLOT
     ? Math.min(economy.bab[MAIN_HAND_EQUIP_SLOT], economy.bab[OFF_HAND_EQUIP_SLOT])
     : economy.bab[hand];
 }
 
-function canUseHandAttack(combatant: CombatantDnd35e, hand: WieldedHand): boolean {
-  const economy = getActionEconomy(combatant);
+function canUseHandAttack(combatant: CombatantDnd35e, hand: WieldedHand, bonusRoundId?: string): boolean {
+  const economy = getActionEconomy(combatant, bonusRoundId);
   // Charge already paid for its attack with the full-round movement, even at BAB +0.
   if (economy.used.chargedThisTurn) return !economy.used.movedAfterAttack;
   if (!economy.used.standardAttackUsed) return economy.actions.standard > 0;
   if (economy.used.movedAfterAttack) return false;
-  const session = getMovementSession(combatant);
+  const session = getMovementSession(combatant, bonusRoundId);
   if (session.category === 'normal' || session.fullRoundMove) return false;
   const reservedMove = session.category === 'step' && session.spentTiers.includes(MOVE_ACTION);
   if (!economy.used.fullAttackUsed && economy.actions.move <= 0 && !reservedMove) return false;
@@ -257,73 +258,73 @@ interface AttackActionSpend {
 }
 
 /** Promote a second attack without charging again for the first attack's standard action. */
-async function spendAttackAction(combatant: CombatantDnd35e): Promise<AttackActionSpend | null> {
-  const economy = getActionEconomy(combatant);
+async function spendAttackAction(combatant: CombatantDnd35e, bonusRoundId?: string): Promise<AttackActionSpend | null> {
+  const economy = getActionEconomy(combatant, bonusRoundId);
   if (!economy.used.standardAttackUsed) {
-    const spent = await spendAction(combatant, [STANDARD_ACTION]);
+    const spent = await spendAction(combatant, [STANDARD_ACTION], bonusRoundId);
     if (!spent) return null;
-    await markStandardAttackUsed(combatant);
+    await markStandardAttackUsed(combatant, bonusRoundId);
     return { standardActionSpent: true, attackSequence: true };
   }
 
-  const session = getMovementSession(combatant);
+  const session = getMovementSession(combatant, bonusRoundId);
   if (session.category === 'normal' || session.fullRoundMove || economy.used.movedAfterAttack) return null;
   if (economy.used.fullAttackUsed) {
     economy.used.attackCount = (economy.used.attackCount ?? 2) + 1;
-    await setActionEconomy(combatant, economy);
+    await setActionEconomy(combatant, economy, bonusRoundId);
     return { standardActionSpent: false, attackSequence: true };
   }
   const reassignedStepMove = session.category === 'step' && session.spentTiers.includes(MOVE_ACTION);
-  if (!reassignedStepMove && (economy.actions.move <= 0 || !await spendAction(combatant, [MOVE_ACTION]))) return null;
+  if (!reassignedStepMove && (economy.actions.move <= 0 || !await spendAction(combatant, [MOVE_ACTION], bonusRoundId))) return null;
   if (reassignedStepMove) {
-    await setMovementSession(combatant, { ...session, spentTiers: session.spentTiers.filter(tier => tier !== MOVE_ACTION) });
+    await setMovementSession(combatant, { ...session, spentTiers: session.spentTiers.filter(tier => tier !== MOVE_ACTION) }, bonusRoundId);
   }
-  const updated = getActionEconomy(combatant);
+  const updated = getActionEconomy(combatant, bonusRoundId);
   updated.used.fullAttackUsed = true;
   updated.used.attackCount = (updated.used.attackCount ?? 1) + 1;
-  await setActionEconomy(combatant, updated);
+  await setActionEconomy(combatant, updated, bonusRoundId);
   return { standardActionSpent: false, moveActionSpent: true, attackSequence: true };
 }
 
-async function refundAttackAction(combatant: CombatantDnd35e, spent: AttackActionSpend): Promise<void> {
-  const before = getActionEconomy(combatant);
+async function refundAttackAction(combatant: CombatantDnd35e, spent: AttackActionSpend, bonusRoundId?: string): Promise<void> {
+  const before = getActionEconomy(combatant, bonusRoundId);
   const remainingAttacks = Math.max(0, (before.used.attackCount ?? 1) - 1);
   const refundStandard = spent.attackSequence ? remainingAttacks === 0 : spent.standardActionSpent;
   const refundMove = spent.attackSequence
     ? before.used.fullAttackUsed && remainingAttacks < 2
     : spent.moveActionSpent;
-  if (refundStandard) await refundAction(combatant, [STANDARD_ACTION]);
+  if (refundStandard) await refundAction(combatant, [STANDARD_ACTION], bonusRoundId);
   if (refundMove) {
-    const session = getMovementSession(combatant);
+    const session = getMovementSession(combatant, bonusRoundId);
     if (session.category === 'step' && session.cumulativeCost > 0) {
-      await setMovementSession(combatant, { ...session, spentTiers: [...session.spentTiers, MOVE_ACTION] });
+      await setMovementSession(combatant, { ...session, spentTiers: [...session.spentTiers, MOVE_ACTION] }, bonusRoundId);
     } else {
-      await refundAction(combatant, [MOVE_ACTION]);
+      await refundAction(combatant, [MOVE_ACTION], bonusRoundId);
     }
   }
-  const economy = getActionEconomy(combatant);
+  const economy = getActionEconomy(combatant, bonusRoundId);
   if (spent.attackSequence) {
     economy.used.attackCount = remainingAttacks;
     economy.used.standardAttackUsed = remainingAttacks > 0;
     economy.used.fullAttackUsed = remainingAttacks > 1;
   }
-  await setActionEconomy(combatant, economy);
+  await setActionEconomy(combatant, economy, bonusRoundId);
 }
 
 /** Pass BOTH_HANDS_EQUIP_SLOT for a shared non-TWF sequence, or a specific hand for independent TWF pools. */
-async function spendHandBab(combatant: CombatantDnd35e, hand: WieldedHand, amount: number): Promise<void> {
-  const economy = getActionEconomy(combatant);
+async function spendHandBab(combatant: CombatantDnd35e, hand: WieldedHand, amount: number, bonusRoundId?: string): Promise<void> {
+  const economy = getActionEconomy(combatant, bonusRoundId);
   if (hand === BOTH_HANDS_EQUIP_SLOT) {
     economy.bab[MAIN_HAND_EQUIP_SLOT] = Math.max(0, economy.bab[MAIN_HAND_EQUIP_SLOT] - amount);
     economy.bab[OFF_HAND_EQUIP_SLOT] = Math.max(0, economy.bab[OFF_HAND_EQUIP_SLOT] - amount);
   } else {
     economy.bab[hand] = Math.max(0, economy.bab[hand] - amount);
   }
-  await setActionEconomy(combatant, economy);
+  await setActionEconomy(combatant, economy, bonusRoundId);
 }
 
-async function refundHandBab(combatant: CombatantDnd35e, hand: WieldedHand, amount: number, actor: Creature): Promise<void> {
-  const economy = getActionEconomy(combatant);
+async function refundHandBab(combatant: CombatantDnd35e, hand: WieldedHand, amount: number, actor: Creature, bonusRoundId?: string): Promise<void> {
+  const economy = getActionEconomy(combatant, bonusRoundId);
   const cap = actor.system.bab;
   if (economy.used.chargedThisTurn && hand === BOTH_HANDS_EQUIP_SLOT && amount === cap) {
     economy.used.movedAfterAttack = false;
@@ -334,7 +335,7 @@ async function refundHandBab(combatant: CombatantDnd35e, hand: WieldedHand, amou
   } else {
     economy.bab[hand] = Math.min(cap, economy.bab[hand] + amount);
   }
-  await setActionEconomy(combatant, economy);
+  await setActionEconomy(combatant, economy, bonusRoundId);
 }
 
 // AoO (Attack of Opportunity) Tracking
@@ -384,11 +385,11 @@ async function markMovedAfterAttack(combatant: CombatantDnd35e): Promise<void> {
  * attack this turn (poc.10 Story D) — distinct from `used.standard` (which tracks any
  * standard-action spend). A subsequent attack must promote this sequence to a full attack.
  */
-async function markStandardAttackUsed(combatant: CombatantDnd35e): Promise<void> {
-  const economy = getActionEconomy(combatant);
+async function markStandardAttackUsed(combatant: CombatantDnd35e, bonusRoundId?: string): Promise<void> {
+  const economy = getActionEconomy(combatant, bonusRoundId);
   economy.used.standardAttackUsed = true;
   economy.used.attackCount = 1;
-  await setActionEconomy(combatant, economy);
+  await setActionEconomy(combatant, economy, bonusRoundId);
 }
 
 export {
