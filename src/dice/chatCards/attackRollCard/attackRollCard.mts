@@ -82,7 +82,7 @@ interface AttackCardFlags {
   actionEconomySpent: (AttackActionSpend & { hand: WieldedHand; babSpent: number }) | null;
   /** Persisted so the Change Target(s) handler can rebuild `diceRollHtml` without re-deriving the roll's own modifier breakdown. */
   modifierList: RollModifier[];
-  /** Already-localized rule-violation notices (insufficient BAB, illegal Wield Mode override) surfaced on the card so the GM notices even if the acting player missed the dialog's live warning. */
+  /** Already-localized advisory rule-violation notices; these do not change resolution permissions. */
   warnings: string[];
 }
 
@@ -181,20 +181,17 @@ async function buildAttackCard(
 }
 
 /**
- * Patches in additional warnings discovered after the card was already posted (poc.10 §10.8
- * review fix) — `_canExecute()`'s pre-check warnings (already-localized, e.g. `noTargets`/
- * `tooManyTargets`) aren't merged onto the action result until `executeAction()`'s
- * caller runs, which is after `_executeCheck()` has already built and posted this card via
- * `buildAttackCard()` with only its own wield-mode warnings. `WeaponAttackDataModel._postExecute()`
- * calls this once the merged result is known. `content` is rebuilt (not flags-only) since
- * `warnings` is baked into the static `content` HTML at build time, same as `onRetarget()`.
+ * Adds warnings discovered after posting without repeating preflight notices already
+ * snapshotted on the card. Rebuilds content as well as flags, like `onRetarget()`.
  */
 async function appendAttackCardWarnings(message: ChatMessage, additionalWarnings: string[]): Promise<void> {
   if (additionalWarnings.length === 0) return;
   const flags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
   if (!flags) return;
 
-  const updatedFlags: AttackCardFlags = { ...flags, warnings: [...flags.warnings, ...additionalWarnings] };
+  if (additionalWarnings.every(warning => flags.warnings.includes(warning))) return;
+  const warnings = [...new Set([...flags.warnings, ...additionalWarnings])];
+  const updatedFlags: AttackCardFlags = { ...flags, warnings };
   const roll = message.rolls[0] as D20Roll;
   const diceRollHtml = await buildDiceRollHtmlWithModifiers(roll, flags.modifierList);
   await message.update({

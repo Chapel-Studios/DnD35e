@@ -7,9 +7,9 @@ import {
 import type { FormulaField } from '@helpers/formulae/FormulaField.mjs';
 import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import { EquippableItemSystemModel } from '@items/physical/equippableItem/data/index.mjs';
-import { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeWeaponAttack/MeleeAttackDataModel.mjs';
-import { RangedWeaponAttack } from '@items/physical/weapon/actions/RangedAttack/RangedAttackDataModel.mjs';
+import { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeAttack/MeleeAttackDataModel.mjs';
 
+import { ProjectileAttack } from '../actions/ProjectileAttack/ProjectileAttackDataModel.mjs';
 import { WEAPON_SUBTYPES, WEAPON_TYPE, WEAPON_TYPES } from './constants.mjs';
 import type { WeaponSystemData } from './WeaponSystemData.mjs';
 
@@ -68,7 +68,7 @@ class WeaponSystemModel extends EquippableItemSystemModel {
     schema.actions = withFamiliar(useDnd35eField(new ArrayField(
       new TypedSchemaField({
         [ACTION_TYPE.MELEE]: MeleeWeaponAttack,
-        [ACTION_TYPE.RANGED]: RangedWeaponAttack,
+        [ACTION_TYPE.PROJECTILE]: ProjectileAttack,
       }),
       { initial: [] }
     )), { formulaVisible: false });

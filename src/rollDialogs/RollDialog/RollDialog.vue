@@ -10,7 +10,11 @@
 
         <slot name="header" />
       </div>
-      
+
+      <ul v-if="warnings.length" class="roll-warnings full" role="alert">
+        <li v-for="(warning, index) in warnings" :key="index">{{ warning }}</li>
+      </ul>
+
       <slot />
     </div>
     <footer class="form-footer full">
@@ -57,6 +61,7 @@
     },
     app: {
       rollMode,
+      warnings,
     },
     actions,
   } = inject(RollDialogStoreSymbol) as RollDialogStore;
@@ -98,6 +103,14 @@
     .label {
       font-weight: 500;
     }
+  }
+
+  .roll-warnings {
+    margin: 0;
+    padding: 0.75rem 0.75rem 0.75rem 2rem;
+    border: 1px solid var(--color-level-warning);
+    border-radius: 0.25rem;
+    color: var(--color-level-warning);
   }
 
   .title-row {

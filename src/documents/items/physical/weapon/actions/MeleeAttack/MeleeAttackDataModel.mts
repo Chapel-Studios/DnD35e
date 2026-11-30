@@ -1,24 +1,22 @@
-import type { RollMode } from '@common/constants.mjs';
-import { DEX, STR } from '@constants/abilities.mjs';
+import { DEX } from '@constants/abilities.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
 import { BOTH_HANDS_EQUIP_SLOT } from '@constants/equipmentSlots.mjs';
 import type { Size } from '@constants/sizes.mjs';
 import { SIZE_REACH } from '@constants/sizes.mjs';
 import { isWithinReach } from '@documents/token/logic/reach.mjs';
 import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
-import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
-import { ACTION_TYPE, ACTION_TYPES } from '@items/baseItem/actions/constants.mjs';
-import { participantActor, participantName, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
+import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
+import { ACTION_TYPE, WEAPON_ACTION_TYPES } from '@items/baseItem/actions/constants.mjs';
+import { type ActionParticipant,participantActor, participantName, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import type { ActionResult } from '@items/baseItem/actions/types.mjs';
 import { MeleeAttackRollDialogConfig } from '@source/rollDialogs/MeleeAttackRollDialog/MeleeAttackRollDialogConfig.mjs';
-import { buildAttackerSelfAlias } from '@source/rollDialogs/WeaponAttackRollDialog/formulaContexts.mjs';
-import type { WeaponAttackRollDialogData, WeaponAttackRollDialogResult, WeaponDamageRollBreakdownData, WeaponRollBreakdownData } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
+import type { AttackRollDialogResult, WeaponAttackRollDialogData } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
 
-import { createMeleeCombatModifiers } from '../WeaponAttack/combatModifiers.mjs';
+import { WEAPON_SUBTYPE } from '../../data/constants.mjs';
 import type { WeaponAttackActionResult } from '../WeaponAttack/types.mjs';
 import type { UseWeaponAttackContext } from '../WeaponAttack/types.mjs';
-import type { FormulaContext } from '../WeaponAttack/WeaponAttackDataModel.mjs';
-import { WeaponAttackDataModel } from '../WeaponAttack/WeaponAttackDataModel.mjs';
+import { type FormulaContext,WeaponAttackDataModel } from '../WeaponAttack/WeaponAttackDataModel.mjs';
+import { createMeleeCombatModifiers } from './combatModifiers.mjs';
 import { MELEE_WEAPON_PROPERTIES, MELEE_WEAPON_PROPERTY } from './constants.mjs';
 import type { MeleeAttackData, MeleeAttackSourceData } from './MeleeAttackSourceData.mjs';
 
@@ -39,7 +37,7 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
     schema.type = new StringField({
       required: true,
       blank: false,
-      choices: [...ACTION_TYPES],
+      choices: [...WEAPON_ACTION_TYPES],
       initial: ACTION_TYPE.MELEE,
       validate: (value: unknown) => value === ACTION_TYPE.MELEE,
     });
@@ -80,57 +78,84 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
     return superResult;
   }
 
-  protected override async _executeCheck(context: UseWeaponAttackContext): Promise<WeaponAttackActionResult> {
-    // todo: this requires a feat too, all light weapons are finesse weapons as well,
-    // this needs to autocheck in the ui when the attack is auto created for light weapons
-    context.attackAbility = this.properties?.has(MELEE_WEAPON_PROPERTY.FINESSE)
-      ? DEX
-      : STR;
-    const superResult = await super._executeCheck(context);
+  protected override async _executeCheck(context: UseWeaponAttackContext, warnings: readonly string[] = []): Promise<WeaponAttackActionResult> {
+    const actor = participantActor(context.actor);
+
+    // This has to happen here instead of in PrepareActionContext because we need instance data
+    // All light weapons are finesse weapons as well
+    // todo: The finesse weapon property needs to autocheck & disable in the ui when the attack is attached to light weapons
+    if (
+      actor.system.attacks.finesseTypes?.includes(this.item?.system.weaponBaseType ?? '')
+      && (
+        this.properties?.has(MELEE_WEAPON_PROPERTY.FINESSE)
+        || this.item?.system.weaponSubtype === WEAPON_SUBTYPE.LIGHT_WEAPON
+      )
+    ) {
+      context.attackAbility = DEX;
+    }
+
+    const superResult = await super._executeCheck(context, warnings);
     if (superResult.cancelled) return superResult;
 
     return superResult;
   }
 
-  protected override _getDamageAbilityWieldModifier(hand: WieldedHand): number {
+  protected override _getDamageAbilityWieldMultiplier(hand: WieldedHand): number {
     return hand === BOTH_HANDS_EQUIP_SLOT
       ? 1.5
-      : super._getDamageAbilityWieldModifier(hand);
+      : super._getDamageAbilityWieldMultiplier(hand);
   }
 
-  protected override async _resolveAttackRollDialog(
-    context: UseWeaponAttackContext,
-    formulaContext: FormulaContext,
+  protected override _getCombatModifiers(
+    actor: ActionParticipant,
     targetToken: TokenDnd35e | undefined,
-    attackRoll: WeaponRollBreakdownData,
-    damageRoll: WeaponDamageRollBreakdownData,
-    resolvedName: string | null,
     weaponNonLethalDefault: boolean,
     nonLethalNoPenalty: boolean
-  ): Promise<WeaponAttackRollDialogResult | null> {
-    const combatModifierToggles = createMeleeCombatModifiers(context.actor, targetToken, weaponNonLethalDefault, nonLethalNoPenalty, this.item);
+  ) {
+    return createMeleeCombatModifiers(actor, targetToken, weaponNonLethalDefault, nonLethalNoPenalty, this.item);
+  }
+
+  // protected override async _resolveAttackRollDialog(
+  //   context: UseWeaponAttackContext,
+  //   formulaContext: FormulaContext,
+  //   targetToken: TokenDnd35e | undefined,
+  //   attackRoll: WeaponRollBreakdownData,
+  //   damageRoll: WeaponDamageRollBreakdownData,
+  //   resolvedName: string | null,
+  //   weaponNonLethalDefault: boolean,
+  //   nonLethalNoPenalty: boolean
+  // ): Promise<WeaponAttackRollDialogResult | null> {
+  //   const combatModifierToggles = createMeleeCombatModifiers(context.actor, targetToken, weaponNonLethalDefault, nonLethalNoPenalty, this.item);
     
-    // const rollAttackToHit = game.i18n.localize('dnd35e.ROLL.RollAttackToHit');
-    const title = resolvedName
-      ?? game.i18n.format('dnd35e.ROLL.RollAttackTitle', { weapon: this.item?.name });
+  //   // const rollAttackToHit = game.i18n.localize('dnd35e.ROLL.RollAttackToHit');
+  //   const title = resolvedName
+  //     ?? game.i18n.format('dnd35e.ROLL.RollAttackTitle', { weapon: this.item?.name });
 
-    const dialogData: WeaponAttackRollDialogData = {
-      title,
-      rollMode: game.settings.get('core', 'messageMode') as RollMode,
-      actor: participantActor(context.actor),
-      target: context.target?.map(participantActor) || null,
-      targetToken: targetToken ?? null,
-      wieldedHand: context.wieldedHand,
-      handBab: context.handBab,
-      attackRoll,
-      damageRoll,
-      combatModifierToggles,
-    };
+  //   const dialogData: WeaponAttackRollDialogData = {
+  //     title,
+  //     rollMode: game.settings.get('core', 'messageMode') as RollMode,
+  //     actor: participantActor(context.actor),
+  //     target: context.target?.map(participantActor) || null,
+  //     targetToken: targetToken ?? null,
+  //     wieldedHand: context.wieldedHand,
+  //     handBab: context.handBab,
+  //     attackRoll,
+  //     damageRoll,
+  //     combatModifierToggles,
+  //   };
 
-    const formulaContexts = FormulaData.buildFamiliarSchema(formulaContext, [], buildAttackerSelfAlias());
-    if (formulaContexts.target) {
-      formulaContexts.target = { ...formulaContexts.target, display: game.i18n.localize('dnd35e.ROLL.Defender') };
-    }
+  //   const formulaContexts = FormulaData.buildFamiliarSchema(formulaContext, [], buildAttackerSelfAlias());
+  //   if (formulaContexts.target) {
+  //     formulaContexts.target = { ...formulaContexts.target, display: game.i18n.localize('dnd35e.ROLL.Defender') };
+  //   }
+  //   return await MeleeAttackRollDialogConfig.roll(dialogData, formulaContext, formulaContexts);
+  // }
+
+  protected override async _getRollDialogResult(
+    dialogData: WeaponAttackRollDialogData,
+    formulaContext: FormulaContext,
+    formulaContexts: FamiliarSchema
+  ): Promise<AttackRollDialogResult | null> {
     return await MeleeAttackRollDialogConfig.roll(dialogData, formulaContext, formulaContexts);
   }
   

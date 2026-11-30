@@ -8,7 +8,7 @@
   import { useAmmoTypeNames } from '../useAmmoTypeNames.mjs';
 
   const {
-    documentGetters: { isBaseAmmoType, getIsFieldEditable },
+    documentGetters: { isBaseAmmoType, getIsFieldEditable, getViewAwareFieldValue },
     documentActions: { getViewAwareFieldUpdater },
   } = inject(DocumentSheetStoreSymbol) as AmmoStore;
 
@@ -22,7 +22,7 @@
       void isBaseUpdater(newValue);
     },
   };
-  const names = useAmmoTypeNames();
+  const names = useAmmoTypeNames(() => [getViewAwareFieldValue<string>('system.ammoType') ?? '']);
   const typeProps = computed<SelectFormGroupProps<string>>(() => ({
     fieldPath: 'system.ammoType',
     readOnly: !isBaseEditable.value,
@@ -47,5 +47,9 @@
 <style lang="scss" scoped>
   .ammo-type {
     grid-column: span 2;
+
+    :deep(.form-group-section-content) {
+      grid-auto-flow: column;
+    }
   }
 </style>

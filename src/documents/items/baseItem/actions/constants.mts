@@ -1,20 +1,36 @@
 import type { SelectOption } from '@vc/fields/formGroups/types.mjs';
 
 // Action Types
-const MELEE_WEAPON_ATTACK = 'melee_weapon_attack';
-const RANGED_WEAPON_ATTACK = 'ranged_weapon_attack';
+const MELEE_ATTACK = 'melee_weapon_attack';
+const PROJECTILE_ATTACK = 'projectile_attack';
+// const THROWN_ATTACK = 'thrown_attack';
 // const SPELL_CAST = 'spell_cast'; // deferred — see ACTION_TYPES/ACTION_TYPE below
 
+const RANGED_ACTION_TYPES = [
+  PROJECTILE_ATTACK,
+  // THROWN_ATTACK,
+] as const;
+type RangedActionType = typeof RANGED_ACTION_TYPES[number];
+
+const RANGED_ACTION_TYPE = {
+  PROJECTILE: PROJECTILE_ATTACK,
+} as const;
+
 const WEAPON_ACTION_TYPES = [
-  MELEE_WEAPON_ATTACK,
-  RANGED_WEAPON_ATTACK,
+  MELEE_ATTACK,
+  ...RANGED_ACTION_TYPES,
 ] as const;
 type WeaponActionType = typeof WEAPON_ACTION_TYPES[number];
 
 const WEAPON_ACTION_TYPE = {
-  MELEE: MELEE_WEAPON_ATTACK,
-  RANGED: RANGED_WEAPON_ATTACK,
+  MELEE: MELEE_ATTACK,
+  ...RANGED_ACTION_TYPE,
 } as const;
+
+const WeaponActionTypeSelectOptions: SelectOption<ActionType>[] = WEAPON_ACTION_TYPES.map(type => ({
+  value: type,
+  label: `dnd35e.WEAPON.ACTIONS.Type.${type}`,
+}));
 
 const ACTION_TYPES = [
   ...WEAPON_ACTION_TYPES,
@@ -69,6 +85,7 @@ const ActionTriggerSelectOptions: SelectOption<ActionTrigger>[] = [
 export type {
   ActionTrigger,
   ActionType,
+  RangedActionType,
   WeaponActionType,
 };
 
@@ -79,6 +96,9 @@ export {
   ACTION_TYPES,
   ActionTriggerSelectOptions,
   ActionTypeSelectOptions,
+  RANGED_ACTION_TYPE,
+  RANGED_ACTION_TYPES,
   WEAPON_ACTION_TYPE,
   WEAPON_ACTION_TYPES,
+  WeaponActionTypeSelectOptions,
 };

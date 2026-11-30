@@ -6,16 +6,15 @@ import { useWeaponAttackEditorStore } from '../WeaponAttack/WeaponAttackEditorSt
 import type { RangedWeaponProperty } from './constants.mjs';
 import type { RangedWeaponAttack } from './RangedAttackDataModel.mjs';
 
-interface RangedAttackEditorStoreParams extends WeaponAttackEditorStoreParams<RangedWeaponAttack> {}
+interface RangedAttackEditorStoreParams<T extends RangedWeaponAttack> extends WeaponAttackEditorStoreParams<T> {}
 
-const useRangedAttackEditorStore = (params: RangedAttackEditorStoreParams) => {
-  const baseStore = useWeaponAttackEditorStore<RangedWeaponAttack>(params);
+const useRangedAttackEditorStore = <T extends RangedWeaponAttack> (params: RangedAttackEditorStoreParams<T>): RangedAttackEditorStore => {
+  const baseStore = useWeaponAttackEditorStore<T>(params);
   
-  const getters = {
+  const getters: RangedAttackEditorStoreGetters = {
     ...baseStore.getters,
     properties: computed(() => params.action.value.properties),
     rangeIncrement: computed(() => params.action.value.rangeIncrement),
-    isAmmoRequired: computed(() => params.action.value.isAmmoRequired),
   };
   
   return {
@@ -25,11 +24,11 @@ const useRangedAttackEditorStore = (params: RangedAttackEditorStoreParams) => {
 };
 
 interface RangedAttackEditorStoreGetters extends
-  Omit<WeaponAttackEditorStoreGetters, 'properties'> {
-    properties: ComputedRef<Set<RangedWeaponProperty>>;
-    rangeIncrement: ComputedRef<number>;
-    isAmmoRequired: ComputedRef<boolean>;
-  }
+  Omit<WeaponAttackEditorStoreGetters, 'properties'>
+{
+  properties: ComputedRef<Set<RangedWeaponProperty>>;
+  rangeIncrement: ComputedRef<number>;
+}
 
 interface RangedAttackEditorStoreActions extends WeaponAttackEditorStoreActions {}
 

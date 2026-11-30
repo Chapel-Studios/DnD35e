@@ -1,9 +1,10 @@
+import type { Character } from '@actors/character/Character.mjs';
 import type { RollMode } from '@common/constants.mjs';
 import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
 import type { DocumentContext } from '@helpers/formulae/index.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { extractFlatModifier } from '@source/dice/d20Formula.mjs';
-import { computed, ref } from 'vue';
+import { computed, type ComputedRef, ref, type WritableComputedRef } from 'vue';
 
 import type { RollDialogContext, RollDialogData, RollDialogResult } from './types.mjs';
 
@@ -27,7 +28,7 @@ function formatBonus(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
 }
 
-function useRollDialogStore<TData extends RollDialogData, TResult extends RollDialogResult>(context: RollDialogContext<TData, TResult>) {
+function useRollDialogStore<TData extends RollDialogData, TResult extends RollDialogResult>(context: RollDialogContext<TData, TResult>): RollDialogBaseStore {
   const rollMode = ref(context.data.rollMode);
   return {
     actor: {
@@ -37,6 +38,7 @@ function useRollDialogStore<TData extends RollDialogData, TResult extends RollDi
     },
     app: {
       title: computed(() => context.data.title),
+      warnings: computed(() => context.data.warnings ?? []),
       rollMode: computed({
         get: () => rollMode.value,
         set: (value: RollMode) => { rollMode.value = value; },
@@ -44,14 +46,52 @@ function useRollDialogStore<TData extends RollDialogData, TResult extends RollDi
       familiarSchema: computed(() => context.familiarSchema),
       formulaContext: computed(() => context.formulaContext),
     },
-    actions: { cancel: () => context.cancel() },
+    actions: {
+      cancel: () => context.cancel(),
+    },
   };
 }
 
-type RollDialogBaseStore = ReturnType<typeof useRollDialogStore>;
-type RollDialogAppStore = RollDialogBaseStore['app'];
-type RollDialogBaseActions = RollDialogBaseStore['actions'];
-type RollDialogStore = RollDialogBaseStore & { actions: RollDialogBaseActions & { roll: () => void } };
+type RollDialogStoreActor = {
+  document: ComputedRef<Character>;
+  name: ComputedRef<string>;
+  image: ComputedRef<string>;
+}
 
-export type { RollDialogAppStore, RollDialogBaseActions, RollDialogBaseStore, RollDialogStore };
-export { formatBonus, resolveFormulaNumber, resolveFormulaString, RollDialogStoreSymbol, useRollDialogStore };
+type RollDialogStoreApp = {
+  title: ComputedRef<string>;
+  warnings: ComputedRef<readonly string[]>;
+  rollMode: WritableComputedRef<RollMode>
+  familiarSchema: ComputedRef<FamiliarSchema>;
+  formulaContext: ComputedRef<Record<string, DocumentContext>>;
+}
+
+type RollDialogStoreActions = {
+  cancel: () => void;
+}
+
+type RollDialogBaseStore = {
+  actor: RollDialogStoreActor;
+  app: RollDialogStoreApp;
+  actions: RollDialogStoreActions;
+}
+type RollDialogStore = RollDialogBaseStore & {
+  actions: RollDialogStoreActions & {
+    roll: () => void;
+  };
+};
+
+export type {
+  RollDialogBaseStore,
+  RollDialogStore,
+  RollDialogStoreActions,
+  RollDialogStoreActor,
+  RollDialogStoreApp,
+};
+export {
+  formatBonus,
+  resolveFormulaNumber,
+  resolveFormulaString,
+  RollDialogStoreSymbol,
+  useRollDialogStore,
+};

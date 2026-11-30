@@ -1,11 +1,17 @@
-import { onScopeDispose, readonly, shallowRef } from 'vue';
+import type { MaybeRefOrGetter } from 'vue';
+import { computed, onScopeDispose, shallowRef, toValue } from 'vue';
 
 interface ItemTypeNameCache {
   getNames(): Promise<Set<string>>;
   onInvalidate(listener: () => void): () => void;
 }
 
-function useItemTypeNames(cache: ItemTypeNameCache, errorContext: string) {
+/** Retain saved selections locally: an incomplete cache must not invalidate stored types. */
+function useItemTypeNames(
+  cache: ItemTypeNameCache,
+  errorContext: string,
+  selectedNames: MaybeRefOrGetter<Iterable<string>> = []
+) {
   const names = shallowRef<ReadonlySet<string>>(new Set<string>());
   let version = 0;
   const refresh = async (): Promise<void> => {
@@ -26,7 +32,13 @@ function useItemTypeNames(cache: ItemTypeNameCache, errorContext: string) {
     unsubscribe();
   });
   void refresh();
-  return readonly(names);
+  return computed<ReadonlySet<string>>(() => {
+    const options = new Set(names.value);
+    for (const name of toValue(selectedNames)) {
+      if (name) options.add(name);
+    }
+    return options;
+  });
 }
 
 export { useItemTypeNames };

@@ -31,6 +31,19 @@
       />
     </div>
 
+    <div v-if="hasModifiers" class="combat-modifiers subgrid">
+      <ModifierToggleList
+        :updateHandler="updateToggle"
+        :modifiers="attackTypeModifiers"
+        label="dnd35e.COMBAT.CombatModifiers.AttackType"
+      />
+      <ModifierToggleList
+        :updateHandler="updateToggle"
+        :modifiers="combatStatusModifiers"
+        label="dnd35e.COMBAT.CombatModifiers.CombatStatus"
+      />
+    </div>
+    
     <slot />
 
     <div class="form-group subgrid">
@@ -51,6 +64,7 @@
   import { computed, inject } from 'vue';
 
   import ActorRollHeader from '../RollDialog/ActorRollHeader.vue';
+  import ModifierToggleList from '../RollDialog/ModifierToggleList.vue';
   import RollBreakdown from '../RollDialog/RollBreakdown.vue';
   import RollDialog from '../RollDialog/RollDialog.vue';
   import { formatBonus, RollDialogStoreSymbol } from '../RollDialog/RollDialogStore.mjs';
@@ -67,6 +81,11 @@
       familiarSchema,
       wieldMode,
       handBab,
+      attackTypeModifiers,
+      combatStatusModifiers,
+    },
+    actions: {
+      updateToggle,
     },
   } = inject(RollDialogStoreSymbol) as WeaponAttackRollDialogStore;
 
@@ -85,6 +104,9 @@
   function onWieldModeUpdate(value: WieldedHand): void {
     wieldMode.value = value;
   }
+
+  const hasModifiers = combatStatusModifiers.value.length
+    || attackTypeModifiers.value.length;
 </script>
 
 <style scoped lang="scss">

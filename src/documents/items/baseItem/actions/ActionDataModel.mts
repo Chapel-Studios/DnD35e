@@ -14,6 +14,7 @@
  * @module
  */
 import { ACTION_ECONOMY, ACTION_ECONOMY_TYPES } from '@constants/actionEconomy.mjs';
+import { canUseAction, isCombatEconomyActive } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import { pushPreparationWarning } from '@documents/document/preparationWarnings.mjs';
@@ -328,12 +329,27 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
     };
   }
 
+  protected _isActionAvailable(context: UseActionContext): boolean {
+    const combatant = this.getCombatant(context);
+    return !isCombatEconomyActive(combatant)
+      || canUseAction(combatant!, [this.activationCost]) !== null;
+  }
+
+
   protected _canExecute(context: UseActionContext): TResult {
     const result = {
       cancelled: false,
       warnings: [],
       reason: 'success',
-    } as unknown as TResult;
+    } as ActionResult as TResult;
+
+    if (!this._isActionAvailable(context)) {
+      // todo: this should be based on a user setting to warn / block or silently allow this
+      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
+      result.cancelled = true;
+      result.reason = 'noActionAvailable';
+      return result;
+    }
 
     // TODO: enforce target min/max requirements based on combat settings.
     // const { enforceActionTargetMinMax } = useCombatSettings();
@@ -365,7 +381,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
     return result;
   }
 
-  protected abstract _executeCheck(context: UseActionContext): Promise<TResult>;
+  protected abstract _executeCheck(context: UseActionContext, warnings?: readonly string[]): Promise<TResult>;
 
   /**
    * Public entry point the execution engine calls — should never be overwritten by subclasses.
@@ -374,7 +390,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
     const preCheckResult = this._canExecute(context);
     if (preCheckResult.cancelled) return preCheckResult;
 
-    const result = await this._executeCheck(context);
+    const result = await this._executeCheck(context, preCheckResult.warnings);
     result.warnings = [
       ...preCheckResult.warnings,
       ...result.warnings,

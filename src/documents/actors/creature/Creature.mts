@@ -3,7 +3,13 @@ import type { DocumentConstructionContext } from '@common/_types.mjs';
 import type { RollMode } from '@common/constants.mjs';
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
 import type { BonusType } from '@constants/bonusTypes.mjs';
-import { BONUS_TYPE_ARMOR, BONUS_TYPE_NATURAL, BONUS_TYPE_SHIELD, BONUS_TYPE_SIZE, BONUS_TYPE_UNTYPED } from '@constants/bonusTypes.mjs';
+import {
+  BONUS_TYPE_ARMOR,
+  BONUS_TYPE_NATURAL,
+  BONUS_TYPE_SHIELD,
+  BONUS_TYPE_SIZE,
+  BONUS_TYPE_UNTYPED,
+} from '@constants/bonusTypes.mjs';
 import { getEncumberedSpeed } from '@constants/carryingCapacity.mjs';
 import { DOCUMENT_UPDATE_TYPES } from '@constants/documentUpdateTypes.mjs';
 import type { SaveKey } from '@constants/saves.mjs';
@@ -25,10 +31,18 @@ import { buildDocumentDataMap } from '@helpers/formulae/utils.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { resolveActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import type { ActionResult } from '@items/baseItem/actions/types.mjs';
+import { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeAttack/MeleeAttackDataModel.mjs';
+import { ProjectileAttack } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackDataModel.mjs';
 import { WeaponAttackDataModel } from '@items/physical/weapon/actions/WeaponAttack/WeaponAttackDataModel.mjs';
 import type { Weapon } from '@items/physical/weapon/index.mjs';
 import type { TokenDocumentDnd35e } from '@scene/tokenDocument/TokenDocumentDnd35e.mjs';
-import { buildInitiativeCard, buildOverridesModifierList, buildSaveCard, buildSituationalModifierEntry, D20Roll } from '@source/dice/index.mjs';
+import {
+  buildInitiativeCard,
+  buildOverridesModifierList,
+  buildSaveCard,
+  buildSituationalModifierEntry,
+  D20Roll,
+} from '@source/dice/index.mjs';
 import { buildModifiersD20Formula } from '@source/dice/rollModifiers.mjs';
 import type { RollModifier } from '@source/dice/types.mjs';
 import { InitiativeRollDialogConfig } from '@source/rollDialogs/InitiativeRollDialog/InitiativeRollDialogConfig.mjs';
@@ -44,7 +58,8 @@ import { handleUpdateHpViaDamage } from './logic/updateHpViaDamage.mjs';
 import { handleUpdateHpViaHealing } from './logic/updateHpViaHealing.mjs';
 import { handleNonLethalDamageUpdate } from './logic/updateNonlethalDamage.mjs';
 import { updateTempHp } from './logic/updateTempHp.mjs';
-import { HP_ADJUSTMENT_TYPE, type HpAdjustmentType } from './sheet/components/constants.mjs';
+import type { HpAdjustmentType } from './sheet/components/constants.mjs';
+import { HP_ADJUSTMENT_TYPE } from './sheet/components/constants.mjs';
 import type { HpUpdateMetadata } from './types.mjs';
 
 type CreatureSource = Omit<foundry.documents.ActorSource, 'system'>
@@ -366,9 +381,14 @@ abstract class Creature extends ActorDnd35e {
     // No explicit `UseActionContext` annotation — keeping the natural union lets `'hand' in
     // context` narrow to the real `'main' | 'off' | 'both'` literal type below instead of
     // widening it away.
-    const context = action instanceof WeaponAttackDataModel
-      ? WeaponAttackDataModel.PrepareActionContext(attacker, item, targets, options.free)
-      : { actor: attacker, target: targets };
+    let context = null;
+    if (action instanceof MeleeWeaponAttack) {
+      context = WeaponAttackDataModel.PrepareActionContext(attacker, item, targets, options.free);
+    }
+    if (action instanceof ProjectileAttack) {
+      context = ProjectileAttack.PrepareActionContext(attacker, item, targets, options.free);
+    }
+
     if (!context) {
       defaultResult.reason = 'contextNotPrepared';
       return defaultResult;

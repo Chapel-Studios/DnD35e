@@ -2,8 +2,7 @@ import type { UseDocumentStoreOptions } from '@documents/document/sheet/Document
 import type { ActionEditorStore, ActionEditorStoreCreatorParams } from '@items/baseItem/actions/ActionEditorStore.mjs';
 import { useActionEditorStoreCreator } from '@items/baseItem/actions/ActionEditorStore.mjs';
 import type { ActionChainLinkModel } from '@items/baseItem/actions/ActionSourceData.mjs';
-import type { ActionType } from '@items/baseItem/actions/constants.mjs';
-import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
+import { WeaponActionTypeSelectOptions } from '@items/baseItem/actions/constants.mjs';
 import type { WeaponAction } from '@items/baseItem/actions/types.mjs';
 import type { ItemDocumentActions, ItemDocumentGetters, ItemSheetStoreUtils } from '@items/baseItem/index.mjs';
 import type { EquippableDocumentStore } from '@items/physical/equippableItem/index.mjs';
@@ -13,17 +12,11 @@ import type {
 import { physicalItemEffectsTab } from '@items/physical/physicalItem/sheet/tabs/index.mjs';
 import { WEAPON_SUBTYPE_LOCALIZED, WEAPON_TYPE_LOCALIZED } from '@items/physical/weapon/data/constants.mjs';
 import type { Weapon, WeaponSource } from '@items/physical/weapon/index.mjs';
-import type { SelectOption } from '@vc/fields/formGroups/types.mjs';
 import type { VueApplicationContext } from '@vueApps/VueAppTypes.mjs';
 import type { ComputedRef, Ref } from 'vue';
 import { computed } from 'vue';
 
 import { weaponActionsTab, weaponDetailsTab } from './tabs/index.mjs';
-
-const actionTypeOptions: SelectOption<ActionType>[] = [
-  { value: ACTION_TYPE.MELEE, label: 'dnd35e.WEAPON.ACTIONS.Type.melee_weapon_attack' },
-  { value: ACTION_TYPE.RANGED, label: 'dnd35e.WEAPON.ACTIONS.Type.ranged_weapon_attack' },
-];
 
 const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocumentStoreOptions = {}): WeaponStore => {
   const equippableStore = useEquippableItemStore<Weapon>(context, {
@@ -137,7 +130,7 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
     // `Weapon#_source` is typed via the generic `ItemDnd35e` base (lacks `.actions`); cast
     // through the real `WeaponSource` shape — see `ActionEditorStoreParams.sourceAction` doc.
     sourceActions: computed(() => ((document.value._source as unknown as WeaponSource).system.actions ?? []) as unknown as Record<string, unknown>[]),
-    actionTypeOptions,
+    actionTypeOptions: WeaponActionTypeSelectOptions,
     updateAction,
     updateLink,
     addChainLink,

@@ -110,7 +110,7 @@ interface CreatureSystemSource extends CreatureSystemSourceProperties, ActorSyst
   defense: {
     concealment: number;
     spellResistance: FormulaDataSource;
-  }
+  };
 }
 
 // ─── Creature data ───────────────────────────────────────────────────
@@ -161,6 +161,8 @@ interface CreatureSystemData extends CreatureSystemSourceProperties, ActorSystem
     twoWeaponFightingModifierMainHand: number;
     twoWeaponFightingModifierOffHand: number;
     ammoOptions: AmmoOption[];
+    finesseTypes: string[]
+    proficiencies: string[];
   };
   /**
    * Actor-side stub bag (poc.10 §10.4), keyed by the source `ActionDataModel`'s own

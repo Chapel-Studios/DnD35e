@@ -3,12 +3,27 @@ import { detectWieldedHand, getWieldModeMismatchReason } from '@actors/baseActor
 import { Creature } from '@actors/creature/index.mjs';
 import { buildRollDefenseDialogData } from '@actors/creature/logic/buildRollDefenseDialogData.mjs';
 import { applyChargedAE, applyDefensiveFightingAE } from '@actors/creature/logic/combatConditionAEs.mjs';
+import type { RollMode } from '@common/constants.mjs';
 import type { DamageType } from '@constants/attacks/damageTypes.mjs';
 import { DAMAGE_TYPE_SLASHING } from '@constants/attacks/damageTypes.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
-import { BOTH_HANDS_EQUIP_SLOT, MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT, WIELD_HANDS } from '@constants/equipmentSlots.mjs';
+import {
+  BOTH_HANDS_EQUIP_SLOT,
+  MAIN_HAND_EQUIP_SLOT,
+  OFF_HAND_EQUIP_SLOT,
+  WIELD_HANDS,
+} from '@constants/equipmentSlots.mjs';
 import { DAMAGE_TYPES, SIZE_MODIFIERS, STR } from '@constants/index.mjs';
-import { canUseHandAttack, getActionEconomy, getHandBab, isCombatEconomyActive, markMovedAfterAttack, setTwoWeaponFightingChoice, spendAttackAction, spendHandBab } from '@documents/combat/combatant/combatantActionEconomy.mjs';
+import {
+  canUseHandAttack,
+  getActionEconomy,
+  getHandBab,
+  isCombatEconomyActive,
+  markMovedAfterAttack,
+  setTwoWeaponFightingChoice,
+  spendAttackAction,
+  spendHandBab,
+} from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
@@ -16,7 +31,7 @@ import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
 import { FormulaField } from '@helpers/formulae/FormulaField.mjs';
 import type { DocumentContext } from '@helpers/formulae/index.mjs';
 import { FormulaData } from '@helpers/formulae/index.mjs';
-import type { FormulaContextDeclaration } from '@helpers/formulae/types.mjs';
+import type { FamiliarSchema, FormulaContextDeclaration } from '@helpers/formulae/types.mjs';
 import { buildDocumentDataMap } from '@helpers/formulae/utils.mjs';
 import type { Override } from '@helpers/stacking.mjs';
 import { formatBonusTypeLabel, parseNumericChangeValue, STACK_RESULT_IGNORED } from '@helpers/stacking.mjs';
@@ -28,11 +43,32 @@ import { SYSTEM_ID } from '@settings/shared.mjs';
 import { syncMovementCardSpend } from '@source/dice/chatCards/moveActionCard/moveActionCard.mjs';
 import { evaluateDefense } from '@source/dice/chatCards/resolutionCard/evaluateDefense.mjs';
 import type { AttackCardFlags, AttackCardTargetRow, ResolutionCardData, RollModifier } from '@source/dice/index.mjs';
-import { appendAttackCardWarnings, buildActionChainId, buildAttackCard, buildOverridesModifierList, buildResolutionCard, collectDamageTypes, D20Roll, DamageRoll, extractFlatModifier, flavorDamageDiceBySource, groupDamageDiceBySource, groupFlatDamageBySource, markTargetRowResolved } from '@source/dice/index.mjs';
+import {
+  appendAttackCardWarnings,
+  buildActionChainId,
+  buildAttackCard,
+  buildOverridesModifierList,
+  buildResolutionCard,
+  collectDamageTypes,
+  D20Roll,
+  DamageRoll,
+  extractFlatModifier,
+  flavorDamageDiceBySource,
+  groupDamageDiceBySource,
+  groupFlatDamageBySource,
+  markTargetRowResolved,
+} from '@source/dice/index.mjs';
 import { buildModifiersD20Formula, buildModifiersDamageFormula, getModifiersFormula } from '@source/dice/rollModifiers.mjs';
 import type { WeaponDamageRollModifier } from '@source/dice/types.mjs';
 import { RollDefenseDialogConfig } from '@source/rollDialogs/RollDefenseDialog/RollDefenseDialogConfig.mjs';
-import type { AttackRollDialogResult, WeaponDamageRollBreakdownData, WeaponRollBreakdownData } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
+import { buildAttackerSelfAlias } from '@source/rollDialogs/WeaponAttackRollDialog/formulaContexts.mjs';
+import type {
+  AttackRollDialogResult,
+  WeaponAttackModifierToggle,
+  WeaponAttackRollDialogData,
+  WeaponDamageRollBreakdownData,
+  WeaponRollBreakdownData,
+} from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
 
 import type { Weapon } from '../../Weapon.mjs';
 import { WEAPON_PROPERTIES, WEAPON_PROPERTY } from './constants.mjs';
@@ -98,41 +134,72 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     return warnings;
   }
 
-  // `requiresEquipped` is enforced only as HUD-entry eligibility (tokenHudActions.mts) — the
-  // sheet's Actions tab intentionally allows firing this action regardless of equip state
-  // (§10.11), so execution itself never re-gates on it here.
-  // Can execute
-  protected override _canExecute(context: UseWeaponAttackContext): WeaponAttackActionResult {
+  protected override _isActionAvailable(context: UseWeaponAttackContext): boolean {
     const combatant = this.getCombatant(context);
-    
-    if (
-      !!combatant
-      && isCombatEconomyActive(combatant)
-      && !context.isFree
-      && !canUseHandAttack(combatant, context.wieldedHand)
-    ) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
-      return {
-        cancelled: true, // todo: this should be based on a user setting to warn / block or silently allow this
-        reason: 'noActionAvailable',
-        warnings: [],
-      };
-    }
+
+    return context.isFree
+      || !isCombatEconomyActive(combatant)
+      || (!!combatant && canUseHandAttack(combatant, context.wieldedHand));
+  }
+
+  protected override _canExecute(context: UseWeaponAttackContext): WeaponAttackActionResult {
+    //requires equipped will go here if we ever mvoe it
+    // `requiresEquipped` is enforced only as HUD-entry eligibility (tokenHudActions.mts) — the
+    // sheet's Actions tab intentionally allows firing this action regardless of equip state
+    // (§10.11), so execution itself never re-gates on it here.
 
     return super._canExecute(context);
   }
 
+  protected abstract _getCombatModifiers(
+    actor: ActionParticipant,
+    targetToken: TokenDnd35e | undefined,
+    weaponNonLethalDefault: boolean,
+    nonLethalNoPenalty: boolean
+  ): WeaponAttackModifierToggle[];
+
+  protected abstract _getRollDialogResult(
+    dialogData: WeaponAttackRollDialogData,
+    formulaContext: FormulaContext,
+    formulaContexts: FamiliarSchema
+  ): Promise<AttackRollDialogResult | null>;
+
   protected async _resolveAttackRollDialog(
-    _context: UseWeaponAttackContext,
-    _formulaContext: FormulaContext,
-    _targetToken: TokenDnd35e | undefined,
-    _attackRoll: WeaponRollBreakdownData,
-    _damageRoll: WeaponDamageRollBreakdownData,
-    _resolvedName: string | null,
-    _weaponNonLethalDefault: boolean,
-    _nonLethalNoPenalty: boolean
+    context: UseWeaponAttackContext,
+    formulaContext: FormulaContext,
+    targetToken: TokenDnd35e | undefined,
+    attackRoll: WeaponRollBreakdownData,
+    damageRoll: WeaponDamageRollBreakdownData,
+    resolvedName: string | null,
+    weaponNonLethalDefault: boolean,
+    nonLethalNoPenalty: boolean,
+    warnings: readonly string[] = []
   ): Promise<AttackRollDialogResult | null> {
-    return null;
+    const combatModifierToggles = this._getCombatModifiers(context.actor, targetToken, weaponNonLethalDefault, nonLethalNoPenalty);
+    
+    // const rollAttackToHit = game.i18n.localize('dnd35e.ROLL.RollAttackToHit');
+    const title = resolvedName
+      ?? game.i18n.format('dnd35e.ROLL.RollAttackTitle', { weapon: this.item?.name });
+
+    const dialogData: WeaponAttackRollDialogData = {
+      title,
+      rollMode: game.settings.get('core', 'messageMode') as RollMode,
+      actor: participantActor(context.actor),
+      target: context.target?.map(participantActor) || null,
+      targetToken: targetToken ?? null,
+      wieldedHand: context.wieldedHand,
+      handBab: context.handBab,
+      attackRoll,
+      damageRoll,
+      combatModifierToggles,
+      warnings,
+    };
+
+    const formulaContexts = FormulaData.buildFamiliarSchema(formulaContext, [], buildAttackerSelfAlias());
+    if (formulaContexts.target) {
+      formulaContexts.target = { ...formulaContexts.target, display: game.i18n.localize('dnd35e.ROLL.Defender') };
+    }
+    return this._getRollDialogResult(dialogData, formulaContext, formulaContexts);
   }
 
   private _formulaPath(field: 'attackFormula' | 'damageFormula'): string {
@@ -291,9 +358,23 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     };
   }
 
-  private _buildAttackData(context: UseWeaponAttackContext, formulaContext: FormulaContext, attackName: string): WeaponRollBreakdownData {
+  protected _buildAttackModifiersForHand(
+    context: UseWeaponAttackContext,
+    hand: WieldedHand,
+    additional: RollModifier[] = []
+  ): RollModifier[] {
     const actor = participantActor(context.actor);
+    const ability = game.i18n.localize(`dnd35e.ABILITY.${context.attackAbility}.abbr`);
 
+    return [
+      { id: 'bab', label: game.i18n.localize('dnd35e.COMBAT.BaseAttackBonus'), value: context.handBab[hand] },
+      { id: 'ability', label: game.i18n.format('dnd35e.COMBAT.AbilityModifier', { ability }), value: actor.system.abilities[context.attackAbility].mod },
+      ...(SIZE_MODIFIERS[actor.system.size] ? [{ id: 'size', label: game.i18n.localize('dnd35e.COMBAT.SizeModifier'), value: SIZE_MODIFIERS[actor.system.size] }] : []),
+      ...additional,
+    ];
+  }
+
+  private _buildAttackData(context: UseWeaponAttackContext, formulaContext: FormulaContext, attackName: string): WeaponRollBreakdownData {
     const resolved = this._resolveFormula('attackFormula', formulaContext);
     const { flat, hasDice } = extractFlatModifier(resolved);
     const weaponBonus: RollModifier = {
@@ -304,31 +385,27 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       breakdown: this._buildFormulaBreakdown('attackFormula', formulaContext, attackName, resolved).breakdown,
     };
 
-    const ability = game.i18n.localize(`dnd35e.ABILITY.${context.attackAbility}.abbr`);
-    const modifiersForHand = (hand: WieldedHand): RollModifier[] => [
-      { id: 'bab', label: game.i18n.localize('dnd35e.COMBAT.BaseAttackBonus'), value: context.handBab[hand] },
-      { id: 'ability', label: game.i18n.format('dnd35e.COMBAT.AbilityModifier', { ability }), value: actor.system.abilities[context.attackAbility].mod },
-      ...(SIZE_MODIFIERS[actor.system.size] ? [{ id: 'size', label: game.i18n.localize('dnd35e.COMBAT.SizeModifier'), value: SIZE_MODIFIERS[actor.system.size] }] : []),
-      weaponBonus,
-    ];
-
     return {
       label: game.i18n.localize('dnd35e.ROLL.RollAttackToHit'),
       situationalModifier: context.attackSituationalModifier,
       immutableModifiersByHand: {
-        mainHand: modifiersForHand(MAIN_HAND_EQUIP_SLOT),
-        offHand: modifiersForHand(OFF_HAND_EQUIP_SLOT),
-        bothHands: modifiersForHand(BOTH_HANDS_EQUIP_SLOT),
+        mainHand: this._buildAttackModifiersForHand(context, MAIN_HAND_EQUIP_SLOT, [weaponBonus]),
+        offHand: this._buildAttackModifiersForHand(context, OFF_HAND_EQUIP_SLOT, [weaponBonus]),
+        bothHands: this._buildAttackModifiersForHand(context, BOTH_HANDS_EQUIP_SLOT, [weaponBonus]),
       },
     };
   }
 
-  protected _getDamageAbilityWieldModifier(hand: WieldedHand): number {
+  protected _usesDamageAbility(): boolean {
+    return true;
+  }
+
+  protected _getDamageAbilityWieldMultiplier(hand: WieldedHand): number {
     return hand === OFF_HAND_EQUIP_SLOT ? 0.5 : 1;
   }
 
-  protected _usesDamageAbility(): boolean {
-    return true;
+  protected _getDamageAbilityCap(): number {
+    return 0;
   }
 
   private _buildDamageData(context: UseWeaponAttackContext, formulaContext: FormulaContext): WeaponDamageRollBreakdownData {
@@ -344,10 +421,16 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     };
     const modifiersForHand = (hand: WieldedHand): WeaponDamageRollModifier[] => {
       if (!this._usesDamageAbility()) return [weaponDamage];
-      const multiplier = this._getDamageAbilityWieldModifier(hand);
+      const multiplier = this._getDamageAbilityWieldMultiplier(hand);
       const ability = game.i18n.localize(`dnd35e.ABILITY.${context.damageAbility}.abbr`);
       const abilityLabel = game.i18n.format('dnd35e.COMBAT.AbilityModifier', { ability });
-      const abilityValue = Math.floor(formulaContext.actor.system.abilities[context.damageAbility].mod * multiplier);
+      let abilityValue = !!context.damageAbility
+        ? Math.floor(formulaContext.actor.system.abilities[context.damageAbility].mod * multiplier)
+        : 0;
+      const abilityCap = this._getDamageAbilityCap();
+      if (abilityCap > 0) {
+        abilityValue = Math.min(abilityValue, abilityCap);
+      }
 
       return [
         weaponDamage,
@@ -372,7 +455,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     };
   }
 
-  protected override async _executeCheck(context: UseWeaponAttackContext): Promise<WeaponAttackActionResult> {
+  protected override async _executeCheck(context: UseWeaponAttackContext, warnings: readonly string[] = []): Promise<WeaponAttackActionResult> {
     const cancelled: WeaponAttackActionResult = { cancelled: true, reason: '', warnings: [] };
     
     const item = this.item;
@@ -408,7 +491,8 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       resolvedName,
       nonLethalDefault,
       this.properties?.has(WEAPON_PROPERTY.NON_LETHAL_NO_PENALTY)
-        ?? false
+        ?? false,
+      warnings
     );
     if (!dialog) return { ...cancelled, reason: 'dialogCancelled' };
 
@@ -473,7 +557,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       targets: targetRows,
       actionEconomySpent: null,
       modifierList: dialog.attackModifiers,
-      warnings: this._buildWieldModeWarnings(context, item),
+      warnings: [...new Set([...warnings, ...this._buildWieldModeWarnings(context, item)])],
     };
     const attackMessage = await buildAttackCard(
       actor,
@@ -550,6 +634,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       formula: damageModifiers ? getModifiersFormula(damageModifiers) : flags.expectedDamageFormula,
       modifierList: damageModifiers ?? flags.expectedDamageModifierList,
     });
+    dialogData.warnings = flags.warnings;
     const formulaContext = buildDocumentDataMap(dialogData.actor, { attacker: dialogData.attacker });
     const schema = FormulaData.buildFamiliarSchema(formulaContext, [], {
       term: 'defender', label: game.i18n.localize('dnd35e.Formula.Context.Defender'),
@@ -600,9 +685,18 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     if (isCombatEconomyActive(combatant)) {
       for (const wieldedHand of WIELD_HANDS) handBab[wieldedHand] = getHandBab(combatant!, wieldedHand);
     }
+
     return {
-      actor: attacker, target: targets, wieldedHand: hand, isFree: !!isFree, availableBab: handBab[hand], handBab,
-      attackSituationalModifier: '', damageSituationalModifier: '', attackAbility: STR, damageAbility: STR,
+      actor: attacker,
+      target: targets,
+      wieldedHand: hand,
+      isFree: !!isFree,
+      availableBab: handBab[hand],
+      handBab,
+      attackSituationalModifier: '',
+      damageSituationalModifier: '',
+      attackAbility: STR,
+      damageAbility: STR,
     };
   }
 }

@@ -551,6 +551,8 @@ Combat maneuvers are **composable from the same action primitives** as everythin
 
 ### Trip
 
+**Scope update**: [poc.10 Story P](../poc/phase-10-basic-combat.md#story-p--weapon-based-trip-and-action-chains) plans weapon-based trip and its action-chain integration. Unarmed trip, mounted-opponent trip and remaining maneuver work stay in alpha; Story P's detailed design is not yet resolved. The original sketch below predates that split and is not an implemented or authoritative trip sequence: consult the SRD for the touch attack, opposed check and optional counter-trip.
+
 ```yaml
 actions:
   - id: "trip"

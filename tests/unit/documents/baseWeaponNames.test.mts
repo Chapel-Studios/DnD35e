@@ -3,7 +3,7 @@ import { useBaseWeaponNames } from '@items/physical/weapon/sheet/useBaseWeaponNa
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EffectScope } from 'vue';
-import { effectScope } from 'vue';
+import { effectScope, ref } from 'vue';
 
 const scopes: EffectScope[] = [];
 const getIndex = vi.fn();
@@ -120,6 +120,34 @@ describe('live base weapon names', () => {
     scope.stop();
     AmmoTypeCache.invalidate();
     expect(getIndex).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    { cache: BaseWeaponNameCache, useNames: useBaseWeaponNames, field: 'isBaseWeaponType', saved: 'Missing Longbow' },
+    { cache: AmmoTypeCache, useNames: useAmmoTypeNames, field: 'isBaseAmmoType', saved: 'Missing Arrow' },
+  ])('preserves $saved while loading and after cache invalidation without polluting the cache', async ({ cache, useNames, field, saved }) => {
+    cache.invalidate();
+    let resolve!: (value: { name: string; system: Record<string, boolean> }[]) => void;
+    getIndex.mockReturnValueOnce(new Promise(done => { resolve = done; }));
+    const selected = ref([saved]);
+    const scope = effectScope();
+    scopes.push(scope);
+    const names = scope.run(() => useNames(selected))!;
+    expect([...names.value]).toEqual([saved]);
+
+    resolve([{ name: saved, system: { [field]: true } }]);
+    await flushPromises();
+    expect([...names.value]).toEqual([saved]);
+
+    getIndex.mockResolvedValueOnce([]);
+    cache.invalidate();
+    await flushPromises();
+    expect([...names.value]).toEqual([saved]);
+    expect(await cache.getNames()).toEqual(new Set());
+
+    selected.value = ['New Selection'];
+    expect([...names.value]).toEqual(['New Selection']);
+    scope.stop();
   });
 });
 import { AmmoTypeCache } from '@items/physical/ammo/logic/AmmoTypeCache.mjs';

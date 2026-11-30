@@ -19,6 +19,8 @@ interface RollDialogData {
   rollMode: RollMode;
   /** The rolling actor — used to build the `#self` FormulaFamiliar context for formula inputs. */
   actor: ACTORS_DND35E;
+  /** Already-localized advisory notices; displayed without preventing the roll. */
+  warnings?: readonly string[];
 }
 
 /** Result returned when the user confirms the roll. */

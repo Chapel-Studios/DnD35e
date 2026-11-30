@@ -1,15 +1,18 @@
 import type { WeaponAttackData, WeaponAttackSourceData } from '../WeaponAttack/WeaponAttackSourceData.mjs';
 import type { RangedWeaponProperty } from './constants.mjs';
 
-type RangedAttackSourceData = Omit<WeaponAttackSourceData, 'properties'> & {
+type RangedAttackSourceBase = {
   rangeIncrement: number;
-  isAmmoRequired: boolean;
   properties: RangedWeaponProperty[];
 };
 
-interface RangedAttackData extends Omit<WeaponAttackData, 'properties'> {
-  rangeIncrement: number;
-  isAmmoRequired: boolean;
+type RangedAttackSourceData = Omit<WeaponAttackSourceData, 'properties'>
+  & RangedAttackSourceBase;
+
+
+interface RangedAttackData extends Omit<WeaponAttackData, 'properties'>,
+  Omit<RangedAttackSourceBase, 'properties'>
+{
   properties: Set<RangedWeaponProperty>;
 }
 

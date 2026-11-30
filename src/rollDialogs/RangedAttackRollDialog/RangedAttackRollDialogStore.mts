@@ -15,7 +15,7 @@ import type { AmmoOption, RangedAttackRollDialogData, RangedAttackRollDialogResu
 function useRangedAttackRollDialogStore(
   context: RollDialogContext<RangedAttackRollDialogData, RangedAttackRollDialogResult>
 ): RangedAttackRollDialogStore {
-  const weapon = useWeaponAttackRollDialogStore(context);
+  const baseStore = useWeaponAttackRollDialogStore(context);
 
   const ammoOptions = computed(() => context.data.ammoOptions ?? []);
   const ammo = computed({
@@ -25,22 +25,23 @@ function useRangedAttackRollDialogStore(
 
   const rollAction = (): void => {
     context.resolve({
-      ...weapon.getResult(),
+      ...baseStore.actions.getResult(),
       ammo: context.data.ammo ?? null,
     });
   };
 
   return {
-    ...weapon,
+    ...baseStore,
     ranged: { ammoOptions, ammo },
-    actions: { ...weapon.actions, roll: rollAction },
+    actions: { ...baseStore.actions, roll: rollAction },
   };
 }
 
-interface RangedAttackRollDialogRangedStore {
+type RangedAttackRollDialogRangedStore = {
   ammoOptions: ComputedRef<AmmoOption[]>;
   ammo: WritableComputedRef<string | null>;
-}
+};
+
 interface RangedAttackRollDialogStore extends WeaponAttackRollDialogStore {
   ranged: RangedAttackRollDialogRangedStore;
 }

@@ -8,19 +8,15 @@
         :field-path="getFieldPath('rangeIncrement')"
         :on-update="(v) => updateActionField('rangeIncrement', v)"
       />
-      <CheckBoxFormGroup
-        :label="'dnd35e.WEAPON.ACTIONS.Fields.isAmmoRequired.label'"
-        :value="isAmmoRequired"
-        :field-path="getFieldPath('isAmmoRequired')"
-        :on-update="(v) => updateActionField('isAmmoRequired', v)"
-      />
+
+      <slot name="append" />
     </template>
   </WeaponAttackActionEditor>
 </template>
 
 <script setup lang="ts">
   import { ActionEditorStoreSymbol } from '@items/baseItem/actions/ActionEditorStore.mjs';
-  import { CheckBoxFormGroup,NumberFormGroup } from '@vc/fields/index.mjs';
+  import { NumberFormGroup } from '@vc/fields/index.mjs';
   import { inject } from 'vue';
 
   import { rangedWeaponPropertySelectOptions } from '../../actions/RangedAttack/constants.mjs';
@@ -28,7 +24,7 @@
   import WeaponAttackActionEditor from './WeaponAttackActionEditor.vue';
 
   const {
-    getters: { rangeIncrement, isAmmoRequired },
+    getters: { rangeIncrement },
     actions: {
       updateActionField,
       getFieldPath,

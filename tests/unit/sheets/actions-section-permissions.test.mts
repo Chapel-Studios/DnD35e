@@ -191,13 +191,13 @@ describe('ActionsSection permissions', () => {
         isCarried: true,
         isEquipped: false,
         containerUuid: null as string | null,
-        actions: [{ ...original.system.actions[0], _id: 'ranged-attack', type: 'ranged_weapon_attack' }],
+        actions: [{ ...original.system.actions[0], _id: 'projectile-attack', type: 'projectile_attack' }],
       },
     };
     items.value.push(equippedWeapon, rangedWeapon);
     actorActions.value.push(
       { id: 'equipped-attack', itemUuid: equippedWeapon.uuid, type: 'melee_weapon_attack', isSystem: true },
-      { id: 'ranged-attack', itemUuid: rangedWeapon.uuid, type: 'ranged_weapon_attack', isSystem: true }
+      { id: 'projectile-attack', itemUuid: rangedWeapon.uuid, type: 'projectile_attack', isSystem: true }
     );
     await wrapper.vm.$nextTick();
 
@@ -206,7 +206,7 @@ describe('ActionsSection permissions', () => {
     expect(categoryLabels).toEqual([
       'dnd35e.ACTOR.inventory.tab.all',
       'dnd35e.WEAPON.ACTIONS.Type.melee_weapon_attack',
-      'dnd35e.WEAPON.ACTIONS.Type.ranged_weapon_attack',
+      'dnd35e.WEAPON.ACTIONS.Type.projectile_attack',
     ]);
 
     await wrapper.findAll('.category-tab-btn')[1].trigger('click');

@@ -1,6 +1,7 @@
-import { type MeleeAttackEditorStore,useMeleeAttackEditorStore } from '@items/physical/weapon/actions/MeleeWeaponAttack/MeleeAttackEditorStore.mjs';
-import type { RangedAttackEditorStore } from '@items/physical/weapon/actions/RangedAttack/RangedAttackEditorStore.mjs';
-import { useRangedAttackEditorStore } from '@items/physical/weapon/actions/RangedAttack/RangedAttackEditorStore.mjs';
+import type { MeleeAttackEditorStore } from '@items/physical/weapon/actions/MeleeAttack/MeleeAttackEditorStore.mjs';
+import { useMeleeAttackEditorStore } from '@items/physical/weapon/actions/MeleeAttack/MeleeAttackEditorStore.mjs';
+import type { ProjectileAttackEditorStore } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackEditorStore.mjs';
+import { useProjectileAttackEditorStore } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackEditorStore.mjs';
 
 import type { ActionDataModel } from './ActionDataModel.mjs';
 import type { ActionEditorStoreParams } from './ActionEditorStore.mjs';
@@ -11,13 +12,13 @@ type StoreFactory<ActionEditorStore> =
 
 type StoreTypeLookup = {
   [ACTION_TYPE.MELEE]: StoreFactory<MeleeAttackEditorStore>;
-  [ACTION_TYPE.RANGED]: StoreFactory<RangedAttackEditorStore>;
+  [ACTION_TYPE.PROJECTILE]: StoreFactory<ProjectileAttackEditorStore>;
   // [ACTION_TYPE.SPELL_CAST]: StoreFactory<ActionEditorStore>;
 };
 
 const StoreTypeLookup: StoreTypeLookup = {
   [ACTION_TYPE.MELEE]: useMeleeAttackEditorStore,
-  [ACTION_TYPE.RANGED]: useRangedAttackEditorStore,
+  [ACTION_TYPE.PROJECTILE]: useProjectileAttackEditorStore,
   // [ACTION_TYPE.SPELL_CAST]: useActionEditorStore<ActionDataModel>,
 };
 

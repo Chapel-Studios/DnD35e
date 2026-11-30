@@ -17,8 +17,8 @@
   import { NumberFormGroup } from '@vc/fields/index.mjs';
   import { inject } from 'vue';
 
-  import { meleeWeaponPropertySelectOptions } from '../../actions/MeleeWeaponAttack/constants.mjs';
-  import type { MeleeAttackEditorStore } from '../../actions/MeleeWeaponAttack/MeleeAttackEditorStore.mjs';
+  import { meleeWeaponPropertySelectOptions } from '../../actions/MeleeAttack/constants.mjs';
+  import type { MeleeAttackEditorStore } from '../../actions/MeleeAttack/MeleeAttackEditorStore.mjs';
   import WeaponAttackActionEditor from './WeaponAttackActionEditor.vue';
 
   const {

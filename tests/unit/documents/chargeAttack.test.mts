@@ -1,14 +1,19 @@
 import type { Creature } from '@actors/creature/index.mjs';
-import { CHARGED_CONDITION_ID } from '@constants/conditions.mjs';
+import { CHARGED_CONDITION_ID, DEFENSIVE_FIGHTING_CONDITION_ID } from '@constants/conditions.mjs';
 import { BOTH_HANDS_EQUIP_SLOT, MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT } from '@constants/equipmentSlots.mjs';
 import { canUseHandAttack, getActionEconomy, getHandBab, markChargedThisTurn, refundAction, resetActionEconomy, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import { getWeaponActionChoices } from '@documents/token/hud/tokenHudActions.mjs';
 import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { WEAPON_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
-import { createMeleeCombatModifiers } from '@items/physical/weapon/actions/WeaponAttack/combatModifiers.mjs';
+import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
+import type { ActionResult, UseActionContext } from '@items/baseItem/actions/types.mjs';
+import { createMeleeCombatModifiers } from '@items/physical/weapon/actions/MeleeAttack/combatModifiers.mjs';
+import { createRangedCombatModifiers } from '@items/physical/weapon/actions/RangedAttack/combatModifiers.mjs';
 import type { UseWeaponAttackContext, WeaponAttackActionResult } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
-import { WeaponAttackDataModel } from '@items/physical/weapon/actions/WeaponAttack/WeaponAttackDataModel.mjs';
+import { type FormulaContext,WeaponAttackDataModel } from '@items/physical/weapon/actions/WeaponAttack/WeaponAttackDataModel.mjs';
+import type { AttackRollDialogResult,WeaponAttackModifierToggle, WeaponAttackRollDialogData } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@items/baseItem/actions/logic/actionParticipant.mjs', () => ({
@@ -17,13 +22,22 @@ vi.mock('@items/baseItem/actions/logic/actionParticipant.mjs', () => ({
 }));
 
 class TestWeaponAttack extends WeaponAttackDataModel {
+  canExecute(context: UseWeaponAttackContext) {
+    return this._canExecute(context);
+  }
+  protected override _getCombatModifiers(actor: ActionParticipant, targetToken: TokenDnd35e | undefined, weaponNonLethalDefault: boolean, nonLethalNoPenalty: boolean): WeaponAttackModifierToggle[] {
+    return createMeleeCombatModifiers(actor, targetToken, weaponNonLethalDefault, nonLethalNoPenalty);
+  }
+  protected override _getRollDialogResult(_dialogData: WeaponAttackRollDialogData, _formulaContext: FormulaContext, _formulaContexts: FamiliarSchema): Promise<AttackRollDialogResult | null> {
+    return Promise.resolve(null);
+  }
   async postExecute(context: UseWeaponAttackContext, result: WeaponAttackActionResult): Promise<void> {
     await this._postExecute(context, result);
   }
 }
 
 const buildCharge = async (bab: number) => {
-  const actor = { system: { bab, aooCount: 1 }, items: [], statuses: new Set([CHARGED_CONDITION_ID]) } as unknown as Creature;
+  const actor = { system: { bab, aooCount: 1, attacks: { proficiencies: [] } }, items: [], statuses: new Set([CHARGED_CONDITION_ID]) } as unknown as Creature;
   const flags: Record<string, unknown> = {};
   const combatant = {
     combat: { started: true },
@@ -36,6 +50,7 @@ const buildCharge = async (bab: number) => {
     ...game,
     combat: { started: true, getCombatantsByToken: () => [combatant] },
   });
+  vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
   await resetActionEconomy(combatant, actor);
   await spendAction(combatant, ['move', 'standard']);
   await markChargedThisTurn(combatant);
@@ -43,6 +58,93 @@ const buildCharge = async (bab: number) => {
 };
 
 afterEach(() => vi.unstubAllGlobals());
+
+function attackContext(token: TokenDnd35e, isFree = false): UseWeaponAttackContext {
+  return {
+    actor: token, target: [], wieldedHand: MAIN_HAND_EQUIP_SLOT,
+    isFree, availableBab: 6, handBab: { mainHand: 6, offHand: 6, bothHands: 6 },
+    attackAbility: 'str', damageAbility: 'str',
+    attackSituationalModifier: '', damageSituationalModifier: '',
+  };
+}
+
+describe('action availability', () => {
+  it('allows a generic move action to spend an available standard tier, blocks exhaustion, and bypasses inactive combat', async () => {
+    const { ActionDataModel } = await import('@items/baseItem/actions/ActionDataModel.mjs');
+    class TestGenericAction extends ActionDataModel {
+      override isTargetRequired = false;
+      override activationCost = 'move' as const;
+      isAvailable(context: UseActionContext) {
+        return this._isActionAvailable(context);
+      }
+      protected override async _executeCheck(): Promise<ActionResult> {
+        return { cancelled: false, reason: 'success', warnings: [] };
+      }
+      protected override async _postExecute(): Promise<void> {}
+      protected override async _continue(): Promise<ActionResult> {
+        throw new Error('Not used by availability tests');
+      }
+    }
+    const { combatant, token } = await buildCharge(6);
+    await resetActionEconomy(combatant, token.actor as Creature);
+    await spendAction(combatant, ['move']);
+    const action = new TestGenericAction();
+    const context = attackContext(token);
+    expect(action.isAvailable(context)).toBe(true);
+    await spendAction(combatant, ['standard']);
+    expect(action.isAvailable(context)).toBe(false);
+    vi.stubGlobal('game', { ...game, combat: null });
+    expect(action.isAvailable(context)).toBe(true);
+  });
+
+  it('allows an available attack and blocks an exhausted hand', async () => {
+    const { combatant, token } = await buildCharge(6);
+    await resetActionEconomy(combatant, token.actor as Creature);
+    const action = new TestWeaponAttack();
+    const context = attackContext(token);
+    expect(action.canExecute(context).cancelled).toBe(false);
+    await action.postExecute(context, { cancelled: false, reason: '', warnings: [] });
+    await action.postExecute(context, { cancelled: false, reason: '', warnings: [] });
+    expect(action.canExecute(context)).toMatchObject({ cancelled: true, reason: 'noActionAvailable' });
+  });
+
+  it('allows the prepaid charge attack and free attacks even after it is spent', async () => {
+    const { token } = await buildCharge(6);
+    const action = new TestWeaponAttack();
+    const context = attackContext(token);
+    expect(action.canExecute(context).cancelled).toBe(false);
+    await action.postExecute(context, { cancelled: false, reason: '', warnings: [] });
+    expect(action.canExecute(context).cancelled).toBe(true);
+    expect(action.canExecute(attackContext(token, true)).cancelled).toBe(false);
+  });
+
+  it.each(['noCombatant', 'notStarted', 'noInitiative'])('allows attacks when economy is inactive: %s', async mode => {
+    const { combatant, token } = await buildCharge(6);
+    if (mode === 'noCombatant') vi.stubGlobal('game', { ...game, combat: null });
+    else if (mode === 'notStarted') Object.assign(combatant.combat!, { started: false });
+    else Object.assign(combatant, { initiative: null });
+    expect(new TestWeaponAttack().canExecute(attackContext(token)).cancelled).toBe(false);
+  });
+});
+
+describe('shared defensive fighting', () => {
+  it.each([
+    ['melee', createMeleeCombatModifiers],
+    ['ranged', createRangedCombatModifiers],
+  ] as const)('offers and auto-detects the -4 penalty for %s attacks exactly once', async (_kind, createModifiers) => {
+    const { token } = await buildCharge(6);
+    const first = createModifiers(token, undefined, false).filter(mod => mod.id === 'defensiveFighting');
+    expect(first).toHaveLength(1);
+    expect(first[0].checked).toBe(false);
+    token.actor!.statuses.add(DEFENSIVE_FIGHTING_CONDITION_ID);
+    const toggle = createModifiers(token, undefined, false).find(mod => mod.id === 'defensiveFighting')!;
+    expect(toggle.checked).toBe(true);
+    expect(toggle.createRollModifiers(true, MAIN_HAND_EQUIP_SLOT).attackModifiers).toEqual([
+      expect.objectContaining({ id: 'defensiveFighting', value: -4 }),
+    ]);
+    expect(toggle.createRollModifiers(false, MAIN_HAND_EQUIP_SLOT).attackModifiers).toEqual([]);
+  });
+});
 
 describe('charge attack spending', () => {
   it('promotes the second ordinary weapon attack to a full attack in post-execution', async () => {

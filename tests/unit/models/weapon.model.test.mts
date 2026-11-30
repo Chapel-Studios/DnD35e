@@ -1,7 +1,18 @@
+import type { ProjectileAttack } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackDataModel.mjs';
 import { WeaponSystemModel } from '@items/physical/weapon/data/WeaponSystemModel.mjs';
-import { describe, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createSchemaTester } from '../../helpers/schemaTester.mjs';
+
+vi.hoisted(() => {
+  vi.stubGlobal('foundry', {
+    ...foundry,
+    data: {
+      ...foundry.data,
+      fields: { ...foundry.data.fields, DocumentIdField: foundry.data.fields.StringField },
+    },
+  });
+});
 
 /**
  * Schema-shape tests for WeaponSystemModel.
@@ -77,6 +88,18 @@ describe('WeaponSystemModel schema', () => {
 
     it('actions is an ArrayField of TypedSchemaField-discriminated attack subtypes', () => {
       t.assertFieldType('actions', ArrayField);
+    });
+
+    it('registers only action subtypes that accept their discriminant', () => {
+      const actions = t.assertField('actions') as foundry.data.fields.ArrayField<
+        foundry.data.fields.TypedSchemaField<Record<string, typeof ProjectileAttack>>
+      >;
+      for (const [type, Model] of Object.entries(actions.element.types)) {
+        const typeField = Model.defineSchema().type;
+        expect(typeField.options.choices).toContain(type);
+        expect(typeField.options.validate?.(type)).not.toBe(false);
+      }
+      expect(actions.element.types).not.toHaveProperty('thrown_attack');
     });
   });
 
