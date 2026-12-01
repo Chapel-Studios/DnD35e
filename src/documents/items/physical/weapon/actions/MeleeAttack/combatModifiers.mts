@@ -1,4 +1,5 @@
 import { CHARGED_CONDITION_ID, PRONE_CONDITION_ID } from '@constants/conditions.mjs';
+import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
 import { getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import { isOnHigherGround } from '@documents/token/logic/highGround.mjs';
@@ -23,6 +24,9 @@ const createMeleeCombatModifiers = (
   const actorToken = participantToken(attacker) ?? undefined;
   const actorCombatant = actorToken
     ? game.combat?.getCombatantsByToken(actorToken.id)[0] as CombatantDnd35e | undefined
+    : undefined;
+  const budgetId = actorCombatant && game.combat
+    ? getActiveBonusBudgetId(game.combat, actorCombatant.id)
     : undefined;
   const baseModifiers = createWeaponCombatModifiers(attacker, targetToken, weaponNonLethalDefault, nonLethalNoPenalty, weapon);
 
@@ -91,8 +95,8 @@ const createMeleeCombatModifiers = (
       // charge movement itself, this turn) or the CHARGED_CONDITION_ID status (set once this
       // very toggle was confirmed on a prior attack this turn, or applied manually via the
       // Token HUD as the escape hatch) — same OR-both pattern as prone/squeezing/defensiveFighting.
-      checked: (!!actorCombatant && getActionEconomy(actorCombatant).used.chargedThisTurn)
-        || actor.statuses.has(CHARGED_CONDITION_ID),
+      checked: (!!actorCombatant && budgetId !== null && getActionEconomy(actorCombatant, budgetId).used.chargedThisTurn)
+        || (budgetId === undefined && actor.statuses.has(CHARGED_CONDITION_ID)),
       wasAutoDetected: true,
       createRollModifiers: (checked) => ({
         attackModifiers: checked

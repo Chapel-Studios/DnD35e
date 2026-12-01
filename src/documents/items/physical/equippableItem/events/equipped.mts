@@ -2,9 +2,9 @@ import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
 import { Creature } from '@actors/creature/index.mjs';
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { DocumentEvent, EventChecker, EventCheckResult } from '@helpers/documentEvents/types.mjs';
 import { weaponItemType } from '@items/itemTypes.mjs';
+import { getItemActionBudget } from '@items/physical/physicalItem/events/itemActionBudget.mjs';
 import { buildActionEconomyWarningCard, buildItemActionSpentCard } from '@source/dice/index.mjs';
 
 import type { EquippableItem, EquippableItemSystemData } from '../index.mjs';
@@ -92,14 +92,15 @@ async function spendEquipMoveAction (item: EquippableItem, isEquipping: boolean,
   if (!game.combat?.started) return;
   const actor = item.actor;
   if (!actor) return;
-  const combatant = game.combat.getCombatantsByActor(actor.id)[0] as CombatantDnd35e | undefined;
-  if (!combatant) return;
+  const scope = getItemActionBudget(actor as ActorDnd35e);
+  if (!scope) return;
+  const { combatant, bonusRoundId, combatUuid } = scope;
 
   const bab = actor instanceof Creature ? actor.system.bab : 0;
   const tier = FREE_ACTION_AT_BAB_1_ITEM_TYPES.includes(item.type) && bab >= 1
     ? ACTION_ECONOMY.FREE
     : ACTION_ECONOMY.MOVE;
-  const spent = await spendAction(combatant, [tier]);
+  const spent = await spendAction(combatant, [tier], bonusRoundId);
   if (!spent) {
     const messageKey = isEquipping
       ? 'dnd35e.ROLL.ACTION_WARNING_CARD.InsufficientMoveEquip'
@@ -114,6 +115,7 @@ async function spendEquipMoveAction (item: EquippableItem, isEquipping: boolean,
   await buildItemActionSpentCard(combatant, actor as ActorDnd35e, game.i18n.format(actionLabelKey, { item: item.name }), spent, {
     itemUuid: item.uuid,
     revert: { kind: 'equip', priorSlotIds },
+    ...(bonusRoundId === undefined ? {} : { bonusRoundId, combatUuid }),
   });
 }
 

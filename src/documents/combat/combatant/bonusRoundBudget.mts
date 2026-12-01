@@ -14,6 +14,7 @@ interface BonusRoundBudget {
   economy: CombatantActionEconomy;
   movementSession?: MovementSession;
   aooAvailable: boolean;
+  twoWeaponFighting?: boolean;
 }
 
 function budgetPath(roundId: string): string {
@@ -27,6 +28,7 @@ function getBonusRoundBudget(combatant: CombatantDnd35e, roundId: string): Bonus
   const { economy } = budget;
   if (
     typeof budget.aooAvailable !== 'boolean'
+    || (budget.twoWeaponFighting !== undefined && typeof budget.twoWeaponFighting !== 'boolean')
     || !economy?.actions
     || !economy.bab
     || !economy.used
@@ -84,10 +86,16 @@ async function setBonusRoundMovementSession(combatant: CombatantDnd35e, roundId:
   await combatant.setFlag(SYSTEM_ID, `${budgetPath(roundId)}.movementSession`, session);
 }
 
+async function setBonusRoundTwoWeaponFighting(combatant: CombatantDnd35e, roundId: string, enabled: boolean): Promise<void> {
+  getBonusRoundBudget(combatant, roundId);
+  await combatant.setFlag(SYSTEM_ID, `${budgetPath(roundId)}.twoWeaponFighting`, enabled);
+}
+
 export {
   getBonusRoundBudget,
   initializeBonusRoundBudget,
   setBonusRoundEconomy,
   setBonusRoundMovementSession,
+  setBonusRoundTwoWeaponFighting,
 };
 export type { BonusRoundBudget };

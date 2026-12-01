@@ -5,10 +5,12 @@ import {
   canUseAction,
   getActionEconomy,
   getHandBab,
+  getTwoWeaponFightingChoice,
   refundAction,
   refundAttackAction,
   refundHandBab,
   resetActionEconomy,
+  setTwoWeaponFightingChoice,
   spendAction,
   spendAttackAction,
   spendHandBab,
@@ -98,6 +100,18 @@ describe('bonus-round budgets', () => {
     await initializeBonusRoundBudget(combatant, 'round', ['fullRound'], actor.system.bab);
     expect(await spendAction(combatant, ['move', 'move'], 'round')).toEqual(['move', 'standard']);
     expect(getActionEconomy(combatant, 'round').actions).toEqual({ standard: 0, move: 0, swift: 0, aoo: 0 });
+  });
+
+  it('keeps two-weapon choices separate across normal and bonus rounds', async () => {
+    const combatant = buildCombatant();
+    await setTwoWeaponFightingChoice(combatant, true);
+    await initializeBonusRoundBudget(combatant, 'first', ['standard'], actor.system.bab);
+    await initializeBonusRoundBudget(combatant, 'second', ['standard'], actor.system.bab);
+    expect(getTwoWeaponFightingChoice(combatant, 'first')).toBeUndefined();
+    await setTwoWeaponFightingChoice(combatant, false, 'first');
+    expect(getTwoWeaponFightingChoice(combatant, 'first')).toBe(false);
+    expect(getTwoWeaponFightingChoice(combatant, 'second')).toBeUndefined();
+    expect(getTwoWeaponFightingChoice(combatant)).toBe(true);
   });
 
   it('rejects missing budgets, reinitialization, and generic AoO spending', async () => {

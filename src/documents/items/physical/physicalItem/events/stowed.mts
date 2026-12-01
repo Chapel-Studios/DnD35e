@@ -1,11 +1,11 @@
 import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { DocumentEvent, EventChecker, EventCheckResult } from '@helpers/documentEvents/types.mjs';
 import { buildActionEconomyWarningCard, buildItemActionSpentCard } from '@source/dice/index.mjs';
 
 import type { PhysicalItem, PhysicalItemSystemData } from '../index.mjs';
+import { getItemActionBudget } from './itemActionBudget.mjs';
 
 const ITEM_STOWED_EVENT = 'itemStowed';
 const ITEM_RETRIEVED_EVENT = 'itemRetrieved';
@@ -95,10 +95,11 @@ async function spendStowMoveAction (item: PhysicalItem, isStowing: boolean, prio
   if (!game.combat?.started) return;
   const actor = item.actor;
   if (!actor) return;
-  const combatant = game.combat.getCombatantsByActor(actor.id)[0] as CombatantDnd35e | undefined;
-  if (!combatant) return;
+  const scope = getItemActionBudget(actor as ActorDnd35e);
+  if (!scope) return;
+  const { combatant, bonusRoundId, combatUuid } = scope;
 
-  const spent = await spendAction(combatant, [ACTION_ECONOMY.MOVE]);
+  const spent = await spendAction(combatant, [ACTION_ECONOMY.MOVE], bonusRoundId);
   if (!spent) {
     const messageKey = isStowing
       ? 'dnd35e.ROLL.ACTION_WARNING_CARD.InsufficientMoveStow'
@@ -113,6 +114,7 @@ async function spendStowMoveAction (item: PhysicalItem, isStowing: boolean, prio
   await buildItemActionSpentCard(combatant, actor as ActorDnd35e, game.i18n.format(actionLabelKey, { item: item.name }), spent, {
     itemUuid: item.uuid,
     revert: { kind: 'stow', priorContainerUuid },
+    ...(bonusRoundId === undefined ? {} : { bonusRoundId, combatUuid }),
   });
 }
 

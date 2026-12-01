@@ -47,6 +47,9 @@ const WEAPON_ATTACK_DEFAULT_ICON = {
 /** Weapon Attacks HUD palette entries — see module doc for the eligibility/enabled rules. */
 async function getWeaponActionChoices(actor: Creature, token: TokenDnd35e): Promise<TokenHudWeaponActionRow[]> {
   const combatant = getActiveCombatant(token) ?? null;
+  const budgetId = combatant && game.combat
+    ? getActiveBonusBudgetId(game.combat, combatant.id)
+    : undefined;
   const rows: TokenHudWeaponActionRow[] = [];
 
   const weaponActions: IAction[] = await Promise.all(Object.values(actor.system.actions)
@@ -69,8 +72,8 @@ async function getWeaponActionChoices(actor: Creature, token: TokenDnd35e): Prom
     const hand = detectWieldedHand(actor, weapon);
     const baseLabel = actualAction.name.resolvedValue ?? weapon.name;
     // If not in combat assume full bab is available
-    const availableBab = combatant
-      ? getHandBab(combatant, hand)
+    const availableBab = combatant && budgetId !== null
+      ? getHandBab(combatant, hand, budgetId)
       : actor.system.bab;
     const label = `${baseLabel} (${availableBab})`;
 
@@ -79,7 +82,7 @@ async function getWeaponActionChoices(actor: Creature, token: TokenDnd35e): Prom
       actionId: actualAction!._id,
       label,
       img: weapon.img ?? WEAPON_ATTACK_DEFAULT_ICON[actualAction.type],
-      enabled: !combatant || canUseHandAttack(combatant, hand),
+      enabled: !combatant || (budgetId !== null && canUseHandAttack(combatant, hand, budgetId)),
     });
   }
 

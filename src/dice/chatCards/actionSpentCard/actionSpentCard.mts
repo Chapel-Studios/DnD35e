@@ -10,8 +10,10 @@ import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
 import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
 import { DOCUMENT_UPDATE_TYPES } from '@constants/documentUpdateTypes.mjs';
 import { syncContainmentAe } from '@documents/activeEffects/containment/logic/containmentAe.mjs';
+import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { refundAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import type { Container } from '@items/physical/container/index.mjs';
 import type { EquippableItem } from '@items/physical/equippableItem/index.mjs';
 import type { PhysicalItem } from '@items/physical/physicalItem/index.mjs';
@@ -35,6 +37,8 @@ interface ItemActionSpentCardFlags {
   actionLabel: string;
   spent: ActionEconomyType[];
   itemUuid: string;
+  bonusRoundId?: string;
+  combatUuid?: string;
   /** Which field to restore, and to what value, on Undo — distinct shapes since equip and stow touch different `system` fields. */
   revert: { kind: 'equip'; priorSlotIds: string[] } | { kind: 'stow'; priorContainerUuid: string | null };
   undone: boolean;
@@ -59,7 +63,7 @@ async function buildItemActionSpentCard(
   actor: ActorDnd35e,
   actionLabel: string,
   spent: ActionEconomyType[],
-  revertData: Pick<ItemActionSpentCardFlags, 'itemUuid' | 'revert'>
+  revertData: Pick<ItemActionSpentCardFlags, 'itemUuid' | 'revert' | 'bonusRoundId' | 'combatUuid'>
 ): Promise<string | null> {
   const flags: ItemActionSpentCardFlags = {
     ...revertData,
@@ -86,7 +90,8 @@ async function buildItemActionSpentCard(
 async function onUndoItemActionSpent(message: ChatMessage, flags: ItemActionSpentCardFlags, combatant: CombatantDnd35e): Promise<void> {
   if (flags.undone) return;
 
-  await refundAction(combatant, flags.spent);
+  if (flags.bonusRoundId !== undefined) getBonusRoundBudget(combatant, flags.bonusRoundId);
+  await refundAction(combatant, flags.spent, flags.bonusRoundId);
 
   const item = await foundry.utils.fromUuid(flags.itemUuid) as (EquippableItem | PhysicalItem) | null;
   if (item) {
@@ -117,7 +122,10 @@ function wireItemActionSpentCardButton(message: ChatMessage, html: HTMLElement):
   if (!undoItemActionButton) return;
 
   const flags = message.getFlag(SYSTEM_ID, 'itemActionSpentCard') as ItemActionSpentCardFlags | undefined;
-  const combatant = flags ? (game.combat?.combatants.get(flags.combatantId) as CombatantDnd35e | undefined) : undefined;
+  const combat = flags?.bonusRoundId !== undefined
+    ? (flags.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(flags.combatUuid) : null)
+    : game.combat;
+  const combatant = flags ? combat?.combatants.get(flags.combatantId) as CombatantDnd35e | undefined : undefined;
   if (!flags || !combatant || !(game.user?.isGM || combatant.isOwner)) {
     undoItemActionButton.remove();
     return;

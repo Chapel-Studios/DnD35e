@@ -14,6 +14,7 @@ import {
   WIELD_HANDS,
 } from '@constants/equipmentSlots.mjs';
 import { DAMAGE_TYPES, SIZE_MODIFIERS, STR } from '@constants/index.mjs';
+import { getActiveBonusBudgetId, getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
 import {
   canUseHandAttack,
   getActionEconomy,
@@ -137,9 +138,21 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
   protected override _isActionAvailable(context: UseWeaponAttackContext): boolean {
     const combatant = this.getCombatant(context);
 
-    return context.isFree
-      || !isCombatEconomyActive(combatant)
-      || (!!combatant && canUseHandAttack(combatant, context.wieldedHand));
+    return context.bonusRoundId !== null && (context.isFree
+      || (context.bonusRoundId === undefined && !isCombatEconomyActive(combatant))
+      || (!!combatant && canUseHandAttack(combatant, context.wieldedHand, context.bonusRoundId)));
+  }
+
+  private _bonusTurnChanged(context: UseWeaponAttackContext): boolean {
+    const combatant = this.getCombatant(context);
+    const combat = game.combat;
+    if (context.bonusRoundId !== undefined && context.bonusRoundId !== null) {
+      return !combat || !combatant || !context.bonusCombatUuid || combat.uuid !== context.bonusCombatUuid
+        || getActiveBonusBudgetId(combat, combatant.id) !== context.bonusRoundId
+        || getActiveBonusRound(combat)?.revision !== context.bonusRoundRevision;
+    }
+    return context.bonusRoundId === null
+      || (!!combat && !!combatant && getActiveBonusBudgetId(combat, combatant.id) !== undefined);
   }
 
   protected override _canExecute(context: UseWeaponAttackContext): WeaponAttackActionResult {
@@ -495,6 +508,10 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       warnings
     );
     if (!dialog) return { ...cancelled, reason: 'dialogCancelled' };
+    if (this._bonusTurnChanged(context)) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
+      return { ...cancelled, reason: 'bonusTurnChanged' };
+    }
 
     context.wieldedHand = dialog.wieldMode;
     context.availableBab = context.handBab[dialog.wieldMode];
@@ -510,7 +527,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     
     const combatant = this.getCombatant(context);
     if (combatant && chosen('twoWeaponFighting') !== undefined) {
-      await setTwoWeaponFightingChoice(combatant, chosen('twoWeaponFighting')!);
+      await setTwoWeaponFightingChoice(combatant, chosen('twoWeaponFighting')!, context.bonusRoundId ?? undefined);
     }
 
     const { formula, displayFormula } = buildModifiersD20Formula(dialog.attackModifiers, attackName);
@@ -584,27 +601,39 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
   protected async _postExecute(context: UseWeaponAttackContext, result: WeaponAttackActionResult): Promise<void> {
     if (result.attackMessage) await appendAttackCardWarnings(result.attackMessage, result.warnings);
     const combatant = this.getCombatant(context);
-    if (!isCombatEconomyActive(combatant) || result.cancelled || context.isFree) return;
-    const charged = getActionEconomy(combatant!).used.chargedThisTurn;
-    const actionSpent = charged ? { standardActionSpent: false } : await spendAttackAction(combatant!);
+    if (result.cancelled) return;
+    if (this._bonusTurnChanged(context)) {
+      const warning = game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged');
+      ui.notifications.warn(warning);
+      if (result.attackMessage) await appendAttackCardWarnings(result.attackMessage, [warning]);
+      return;
+    }
+    if (!combatant || (context.bonusRoundId === undefined && !isCombatEconomyActive(combatant)) || context.isFree) return;
+    const bonusRoundId = context.bonusRoundId;
+    if (bonusRoundId === null) return;
+    const charged = getActionEconomy(combatant!, bonusRoundId).used.chargedThisTurn;
+    const actionSpent = charged ? { standardActionSpent: false } : await spendAttackAction(combatant!, bonusRoundId);
     if (!actionSpent) {
       const warning = game.i18n.localize('dnd35e.COMBAT.NoActionAvailable');
       ui.notifications.warn(warning);
       if (result.attackMessage) await appendAttackCardWarnings(result.attackMessage, [warning]);
       return;
     }
-    await syncMovementCardSpend(combatant!);
+    await syncMovementCardSpend(combatant!, bonusRoundId);
     const spentHand = charged || !result.twoWeaponFighting
       ? BOTH_HANDS_EQUIP_SLOT
       : result.finalHand ?? context.wieldedHand;
     const babSpent = charged ? participantActor(context.actor).system.bab : 5;
-    await spendHandBab(combatant!, spentHand, babSpent);
+    await spendHandBab(combatant!, spentHand, babSpent, bonusRoundId);
     if (result.attackMessage) {
       await result.attackMessage.update({
-        'flags.dnd35e.attackCard.actionEconomySpent': { ...actionSpent, hand: spentHand, babSpent },
+        'flags.dnd35e.attackCard.actionEconomySpent': {
+          ...actionSpent, hand: spentHand, babSpent,
+          ...(bonusRoundId === undefined ? {} : { bonusRoundId, combatUuid: context.bonusCombatUuid, combatantId: combatant.id }),
+        },
       });
     }
-    if (charged) await markMovedAfterAttack(combatant!);
+    if (charged) await markMovedAfterAttack(combatant!, bonusRoundId);
   }
 
   override async _continue(_stepId: string, message: ChatMessage, targetId: string): Promise<WeaponAttackActionResult> {
@@ -677,13 +706,18 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     if (!hand) return null;
     const token = participantToken(attacker);
     const combatant = token ? game.combat?.getCombatantsByToken(token.id)[0] as CombatantDnd35e<CombatDnd35e> | undefined : undefined;
+    const bonusRoundId = combatant && game.combat
+      ? getActiveBonusBudgetId(game.combat, combatant.id)
+      : undefined;
+    const activeRound = game.combat ? getActiveBonusRound(game.combat) : undefined;
+    if (bonusRoundId && !game.combat?.uuid) throw new Error('Cannot track an attack without a combat UUID.');
     const handBab = {
       [MAIN_HAND_EQUIP_SLOT]: actor.system.bab,
       [OFF_HAND_EQUIP_SLOT]: actor.system.bab,
       [BOTH_HANDS_EQUIP_SLOT]: actor.system.bab,
     };
-    if (isCombatEconomyActive(combatant)) {
-      for (const wieldedHand of WIELD_HANDS) handBab[wieldedHand] = getHandBab(combatant!, wieldedHand);
+    if (bonusRoundId !== null && (isCombatEconomyActive(combatant) || bonusRoundId !== undefined)) {
+      for (const wieldedHand of WIELD_HANDS) handBab[wieldedHand] = getHandBab(combatant!, wieldedHand, bonusRoundId);
     }
 
     return {
@@ -691,6 +725,8 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       target: targets,
       wieldedHand: hand,
       isFree: !!isFree,
+      bonusRoundId,
+      ...(bonusRoundId ? { bonusCombatUuid: game.combat!.uuid!, bonusRoundRevision: activeRound?.revision } : {}),
       availableBab: handBab[hand],
       handBab,
       attackSituationalModifier: '',

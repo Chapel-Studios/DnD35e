@@ -4,6 +4,7 @@
 // `nonLethal` carry `value: 0` (read directly by id below instead of folded into the
 
 import { DEFENSIVE_FIGHTING_CONDITION_ID, SQUEEZING_CONDITION_ID } from '@constants/conditions.mjs';
+import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
 import { getTwoWeaponFightingChoice } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
@@ -27,6 +28,9 @@ const createWeaponCombatModifiers = (
   const actorToken = participantToken(attacker) ?? undefined;
   const actorCombatant = actorToken
     ? game.combat?.getCombatantsByToken(actorToken.id)[0] as CombatantDnd35e | undefined
+    : undefined;
+  const budgetId = actorCombatant && game.combat
+    ? getActiveBonusBudgetId(game.combat, actorCombatant.id)
     : undefined;
 
   return [
@@ -52,7 +56,7 @@ const createWeaponCombatModifiers = (
       group: 'attackType',
       label: game.i18n.localize('dnd35e.COMBAT.TwoWeaponFighting'),
       tooltip: localize('TwoWeaponFighting.Tooltip'),
-      checked: (actorCombatant && getTwoWeaponFightingChoice(actorCombatant)) ?? isWieldingTwoWeapons(actor),
+      checked: (actorCombatant && budgetId !== null && getTwoWeaponFightingChoice(actorCombatant, budgetId)) ?? isWieldingTwoWeapons(actor),
       wasAutoDetected: true,
       createRollModifiers: (checked, hand) => ({
         attackModifiers: checked && weapon

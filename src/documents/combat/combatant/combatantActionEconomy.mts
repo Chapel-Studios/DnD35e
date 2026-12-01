@@ -13,7 +13,7 @@ import { AOO_ACTION, FULL_ROUND_ACTION, MOVE_ACTION, STANDARD_ACTION, SWIFT_ACTI
 import { BOTH_HANDS_EQUIP_SLOT, MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT, type WieldedHand } from '@constants/equipmentSlots.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
-import { getBonusRoundBudget, setBonusRoundEconomy } from './bonusRoundBudget.mjs';
+import { getBonusRoundBudget, setBonusRoundEconomy, setBonusRoundTwoWeaponFighting } from './bonusRoundBudget.mjs';
 import type { CombatantDnd35e } from './CombatantDnd35e.mjs';
 import { getMovementSession, setMovementSession } from './movementSession.mjs';
 
@@ -23,14 +23,17 @@ const ACTION_ECONOMY_FLAG = 'actionEconomy';
 const TWO_WEAPON_FIGHTING_FLAG = 'twoWeaponFighting';
 
 /** Undefined uses equipment detection; false explicitly opts out for this turn. */
-function getTwoWeaponFightingChoice(combatant: CombatantDnd35e): boolean | undefined {
-  const choice = combatant.getFlag(SYSTEM_ID, TWO_WEAPON_FIGHTING_FLAG);
+function getTwoWeaponFightingChoice(combatant: CombatantDnd35e, bonusRoundId?: string): boolean | undefined {
+  const choice = bonusRoundId === undefined
+    ? combatant.getFlag(SYSTEM_ID, TWO_WEAPON_FIGHTING_FLAG)
+    : getBonusRoundBudget(combatant, bonusRoundId).twoWeaponFighting;
   return typeof choice === 'boolean' ? choice : undefined;
 }
 
 /** Persists the attack dialog's explicit choice until the combatant's next turn. */
-async function setTwoWeaponFightingChoice(combatant: CombatantDnd35e, enabled: boolean): Promise<void> {
-  await combatant.setFlag(SYSTEM_ID, TWO_WEAPON_FIGHTING_FLAG, enabled);
+async function setTwoWeaponFightingChoice(combatant: CombatantDnd35e, enabled: boolean, bonusRoundId?: string): Promise<void> {
+  if (bonusRoundId === undefined) await combatant.setFlag(SYSTEM_ID, TWO_WEAPON_FIGHTING_FLAG, enabled);
+  else await setBonusRoundTwoWeaponFighting(combatant, bonusRoundId, enabled);
 }
 
 interface CombatantActionEconomy {
@@ -255,6 +258,9 @@ interface AttackActionSpend {
   standardActionSpent: boolean;
   moveActionSpent?: boolean;
   attackSequence?: boolean;
+  bonusRoundId?: string;
+  combatUuid?: string;
+  combatantId?: string;
 }
 
 /** Promote a second attack without charging again for the first attack's standard action. */
@@ -361,23 +367,23 @@ async function spendAoO(combatant: CombatantDnd35e): Promise<boolean> {
  * SRD's single-attack charge restriction). Movement Undo clears it; otherwise
  * `resetActionEconomy()` wipes all `used` flags at the combatant's next turn.
  */
-async function markChargedThisTurn(combatant: CombatantDnd35e): Promise<void> {
-  const economy = getActionEconomy(combatant);
+async function markChargedThisTurn(combatant: CombatantDnd35e, bonusRoundId?: string): Promise<void> {
+  const economy = getActionEconomy(combatant, bonusRoundId);
   economy.used.chargedThisTurn = true;
-  await setActionEconomy(combatant, economy);
+  await setActionEconomy(combatant, economy, bonusRoundId);
 }
 
-async function clearChargedThisTurn(combatant: CombatantDnd35e): Promise<void> {
-  const economy = getActionEconomy(combatant);
+async function clearChargedThisTurn(combatant: CombatantDnd35e, bonusRoundId?: string): Promise<void> {
+  const economy = getActionEconomy(combatant, bonusRoundId);
   economy.used.chargedThisTurn = false;
   economy.used.movedAfterAttack = false;
-  await setActionEconomy(combatant, economy);
+  await setActionEconomy(combatant, economy, bonusRoundId);
 }
 
-async function markMovedAfterAttack(combatant: CombatantDnd35e): Promise<void> {
-  const economy = getActionEconomy(combatant);
+async function markMovedAfterAttack(combatant: CombatantDnd35e, bonusRoundId?: string): Promise<void> {
+  const economy = getActionEconomy(combatant, bonusRoundId);
   economy.used.movedAfterAttack = true;
-  await setActionEconomy(combatant, economy);
+  await setActionEconomy(combatant, economy, bonusRoundId);
 }
 
 /**

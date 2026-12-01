@@ -203,8 +203,8 @@ async function onUndoMoveAction(message: ChatMessage, flags: MoveActionCardFlags
 }
 
 /** Keep the movement card's refund ledger in sync when its reserved move funds a full attack. */
-async function syncMovementCardSpend(combatant: CombatantDnd35e): Promise<void> {
-  const session = getMovementSession(combatant);
+async function syncMovementCardSpend(combatant: CombatantDnd35e, bonusRoundId?: string): Promise<void> {
+  const session = getMovementSession(combatant, bonusRoundId);
   const message = session.messageId ? game.messages?.get(session.messageId) : undefined;
   const flags = message?.getFlag(SYSTEM_ID, 'moveActionCard') as MoveActionCardFlags | undefined;
   if (!message || !flags || flags.undone) return;

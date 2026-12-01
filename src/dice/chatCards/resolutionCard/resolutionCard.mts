@@ -18,9 +18,11 @@ import { HP_ADJUSTMENT_TYPE } from '@actors/creature/sheet/components/constants.
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
 import type { DamageType } from '@constants/attacks/damageTypes.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
+import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import type { AttackActionSpend } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import { refundAttackAction, refundHandBab } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { participantActor, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
@@ -239,6 +241,20 @@ async function onApplyDamage(message: ChatMessage, flags: ResolutionCardFlags): 
 async function onUndoResolution(message: ChatMessage, flags: ResolutionCardFlags): Promise<void> {
   if (flags.undone) return;
 
+  const spent = flags.actionEconomySpent;
+  const attacker = spent ? foundry.utils.fromUuidSync(flags.attackerUuid) as Creature | null : null;
+  const combat = spent?.bonusRoundId !== undefined
+    ? (spent.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(spent.combatUuid) : null)
+    : game.combat;
+  const combatant = spent?.bonusRoundId !== undefined
+    ? (spent.combatantId ? combat?.combatants.get(spent.combatantId) : undefined)
+    : (attacker ? combat?.combatants.find(c => c.actor?.uuid === attacker.uuid) : undefined);
+  if (spent?.bonusRoundId !== undefined && (!attacker || !combatant)) {
+    ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UndoBudgetUnavailable'));
+    return;
+  }
+  if (spent?.bonusRoundId !== undefined && combatant) getBonusRoundBudget(combatant as CombatantDnd35e, spent.bonusRoundId);
+
   const target = foundry.utils.fromUuidSync(flags.targetUuid) as ACTORS_DND35E | null;
   if (target && flags.applied && flags.appliedAmount > 0) {
     if (flags.nonLethal) {
@@ -251,16 +267,11 @@ async function onUndoResolution(message: ChatMessage, flags: ResolutionCardFlags
     await target.events.emit(ActionLifeCycle.undoDealDamage, { amount: flags.appliedAmount, damageType: flags.damageType.join(', '), target });
   }
 
-  if (flags.actionEconomySpent) {
-    const attacker = foundry.utils.fromUuidSync(flags.attackerUuid) as Creature | null;
-    const combatant = attacker
-      ? game.combat?.combatants.find(c => c.actor?.uuid === attacker.uuid) as CombatantDnd35e | undefined
-      : undefined;
-    if (combatant && attacker) {
-      await refundAttackAction(combatant, flags.actionEconomySpent);
-      await syncMovementCardSpend(combatant);
-      await refundHandBab(combatant, flags.actionEconomySpent.hand, flags.actionEconomySpent.babSpent, attacker);
-    }
+  if (spent && combatant && attacker) {
+    const trackedCombatant = combatant as CombatantDnd35e;
+    await refundAttackAction(trackedCombatant, spent, spent.bonusRoundId);
+    await syncMovementCardSpend(trackedCombatant, spent.bonusRoundId);
+    await refundHandBab(trackedCombatant, spent.hand, spent.babSpent, attacker, spent.bonusRoundId);
   }
 
   const updatedFlags: ResolutionCardFlags = { ...flags, undone: true };
