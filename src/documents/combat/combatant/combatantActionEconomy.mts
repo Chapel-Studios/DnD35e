@@ -210,12 +210,13 @@ async function refundAction(combatant: CombatantDnd35e, actions: ActionEconomyTy
 type ActionPipTier = TrackedActionTier | typeof AOO_ACTION;
 
 /** GM manual override (Combat Tracker action pip click) — spends one use from the pool if any remain, otherwise refunds one back. Unifies standard/move/swift/aoo behind the same click gesture, bypassing the hierarchy resolution `spendAction`/`refundAction` perform, so a pool pushed above its normal single use (an "extra action" source) just takes an extra click to fully spend. Keeps `used[tier]` in sync for the tracked tiers so other economy consumers relying on it stay consistent. */
-async function toggleActionAvailability(combatant: CombatantDnd35e, tier: ActionPipTier): Promise<void> {
-  const economy = getActionEconomy(combatant);
+async function toggleActionAvailability(combatant: CombatantDnd35e, tier: ActionPipTier, bonusRoundId?: string): Promise<void> {
+  if (bonusRoundId !== undefined && tier === AOO_ACTION) throw new Error('AoO spending requires the shared AoO pool.');
+  const economy = getActionEconomy(combatant, bonusRoundId);
   const current = economy.actions[tier];
   economy.actions[tier] = current > 0 ? current - 1 : current + 1;
   if (isTrackedActionTier(tier)) economy.used[tier] = economy.actions[tier] <= 0;
-  await setActionEconomy(combatant, economy);
+  await setActionEconomy(combatant, economy, bonusRoundId);
 }
 
 /**

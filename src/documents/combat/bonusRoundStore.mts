@@ -11,6 +11,12 @@ import type { CombatDnd35e } from './CombatDnd35e.mjs';
 const BONUS_ROUNDS_FLAG = 'bonusRounds';
 const pendingUpdates = new WeakMap<CombatDnd35e, Promise<void>>();
 
+class BonusRoundAlreadyActiveError extends Error {
+  constructor() {
+    super('A bonus round is already active.');
+  }
+}
+
 function getBonusRounds(combat: CombatDnd35e): readonly BonusRound[] {
   const stored = combat.getFlag(SYSTEM_ID, BONUS_ROUNDS_FLAG);
   if (stored === undefined) return [];
@@ -67,14 +73,27 @@ async function updateBonusRounds(
   combat: CombatDnd35e,
   update: (rounds: readonly BonusRound[]) => BonusRound[] | Promise<BonusRound[]>
 ): Promise<void> {
-  await runBonusRoundTask(combat, async () => {
-    const updated = await update(getBonusRounds(combat));
-    requireBonusRoundAuthority();
-    await combat.setFlag(SYSTEM_ID, BONUS_ROUNDS_FLAG, updated);
-  });
+  await runBonusRoundTask(combat, () => persistBonusRounds(combat, update));
+}
+
+async function persistBonusRounds(
+  combat: CombatDnd35e,
+  update: (rounds: readonly BonusRound[]) => BonusRound[] | Promise<BonusRound[]>
+): Promise<void> {
+  const updated = await update(getBonusRounds(combat));
+  requireBonusRoundAuthority();
+  await combat.setFlag(SYSTEM_ID, BONUS_ROUNDS_FLAG, updated);
 }
 
 async function createPendingBonusRound(
+  combat: CombatDnd35e,
+  participants: readonly BonusRoundParticipantInput[],
+  numberOfRounds = 1
+): Promise<string> {
+  return runBonusRoundTask(combat, () => createPendingBonusRoundUnlocked(combat, participants, numberOfRounds));
+}
+
+async function createPendingBonusRoundUnlocked(
   combat: CombatDnd35e,
   participants: readonly BonusRoundParticipantInput[],
   numberOfRounds = 1
@@ -83,13 +102,48 @@ async function createPendingBonusRound(
   const id = foundry.utils.randomID();
   const roundIds = [id];
   for (let i = 1; i < numberOfRounds; i++) roundIds.push(foundry.utils.randomID());
-  await updateBonusRounds(combat, rounds => {
+  await persistBonusRounds(combat, rounds => {
     if (participants.some(participant => !combat.combatants.has(participant.combatantId))) {
       throw new Error('Bonus-round participant is no longer in combat.');
     }
     return createBonusRound(rounds, id, participants, roundIds);
   });
   return id;
+}
+
+async function editPendingBonusRound(
+  combat: CombatDnd35e,
+  id: string,
+  revision: number,
+  participants: readonly BonusRoundParticipantInput[],
+  numberOfRounds: number
+): Promise<void> {
+  await runBonusRoundTask(combat, () => editPendingBonusRoundUnlocked(combat, id, revision, participants, numberOfRounds));
+}
+
+async function editPendingBonusRoundUnlocked(
+  combat: CombatDnd35e,
+  id: string,
+  revision: number,
+  participants: readonly BonusRoundParticipantInput[],
+  numberOfRounds: number
+): Promise<void> {
+  if (!Number.isSafeInteger(numberOfRounds) || numberOfRounds < 1 || numberOfRounds > 100) throw new Error('Invalid bonus-round count.');
+  await persistBonusRounds(combat, rounds => {
+    const round = rounds.find(candidate => candidate.id === id);
+    if (!round || round.status !== 'pending' || round.revision !== revision) {
+      throw new Error('The pending bonus round has changed.');
+    }
+    if (participants.some(participant => !combat.combatants.has(participant.combatantId))) {
+      throw new Error('Bonus-round participant is no longer in combat.');
+    }
+    const roundIds = round.roundIds.slice(0, numberOfRounds);
+    while (roundIds.length < numberOfRounds) roundIds.push(foundry.utils.randomID());
+    const otherRounds = rounds.filter(candidate => candidate.id !== id);
+    const updated = createBonusRound(otherRounds, id, participants, roundIds).at(-1)!;
+    updated.revision = round.revision + 1;
+    return rounds.map(candidate => candidate.id === id ? updated : candidate);
+  });
 }
 
 async function discardPendingBonusRound(combat: CombatDnd35e, id: string): Promise<void> {
@@ -101,7 +155,11 @@ async function discardPendingBonusRound(combat: CombatDnd35e, id: string): Promi
 }
 
 async function activateBonusRound(combat: CombatDnd35e, id: string): Promise<void> {
-  await updateBonusRounds(combat, async rounds => {
+  await runBonusRoundTask(combat, () => activateBonusRoundUnlocked(combat, id));
+}
+
+async function activateBonusRoundUnlocked(combat: CombatDnd35e, id: string): Promise<void> {
+  await persistBonusRounds(combat, async rounds => {
     const round = rounds.find(candidate => candidate.id === id);
     if (!combat.started) throw new Error('Combat must be started before a bonus round.');
     const updated = startBonusRound(rounds, id);
@@ -123,6 +181,27 @@ async function activateBonusRound(combat: CombatDnd35e, id: string): Promise<voi
       }
     }
     return updated;
+  });
+}
+
+async function saveAndStartBonusRound(
+  combat: CombatDnd35e,
+  participants: readonly BonusRoundParticipantInput[],
+  numberOfRounds: number,
+  existing?: Pick<BonusRound, 'id' | 'revision'>
+): Promise<{ id: string; started: true } | { id: string; started: false; error: unknown }> {
+  return runBonusRoundTask(combat, async () => {
+    if (getActiveBonusRound(combat)) throw new BonusRoundAlreadyActiveError();
+    const id = existing
+      ? existing.id
+      : await createPendingBonusRoundUnlocked(combat, participants, numberOfRounds);
+    if (existing) await editPendingBonusRoundUnlocked(combat, id, existing.revision, participants, numberOfRounds);
+    try {
+      await activateBonusRoundUnlocked(combat, id);
+    } catch (error) {
+      return { id, started: false, error };
+    }
+    return { id, started: true };
   });
 }
 
@@ -182,14 +261,17 @@ export {
   activateBonusRound,
   advanceActiveBonusRound,
   advanceOwnedBonusTurn,
+  BonusRoundAlreadyActiveError,
   canEndOwnedBonusTurn,
   createPendingBonusRound,
   discardPendingBonusRound,
+  editPendingBonusRound,
   endActiveBonusRound,
   getActiveBonusBudgetId,
   getActiveBonusRound,
   getBonusRounds,
   rewindActiveBonusRound,
   runBonusRoundTask,
+  saveAndStartBonusRound,
   skipActiveBonusTurn,
 };

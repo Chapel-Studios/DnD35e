@@ -1,7 +1,7 @@
 import { getPendingBonusOperations, reconcileBonusOperation } from '@documents/combat/bonusRoundPending.mjs';
-import { activateBonusRound, advanceActiveBonusRound, advanceOwnedBonusTurn, createPendingBonusRound, endActiveBonusRound, getBonusRounds, rewindActiveBonusRound, runBonusRoundTask, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
+import { activateBonusRound, advanceActiveBonusRound, advanceOwnedBonusTurn, createPendingBonusRound, discardPendingBonusRound, editPendingBonusRound, endActiveBonusRound, getBonusRounds, rewindActiveBonusRound, runBonusRoundTask, saveAndStartBonusRound, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
-import { getActionEconomy, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
+import { getActionEconomy, spendAction, toggleActionAvailability } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -61,6 +61,101 @@ function setup(failSecondWrite = false): CombatDnd35e {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('bonus round persistence', () => {
+  it('saves and starts new and edited plans with isolated budgets', async () => {
+    const combat = setup();
+    const created = await saveAndStartBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }], 1);
+    expect(created.started).toBe(true);
+    expect(getBonusRounds(combat)[0].status).toBe('active');
+    await endActiveBonusRound(combat, created.id);
+    const id = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }]);
+    const edited = await saveAndStartBonusRound(combat, [{ combatantId: 'b', grants: ['standard'] }], 1, { id, revision: 0 });
+    expect(edited).toEqual({ id, started: true });
+    expect(getBonusRoundBudget(combat.combatants.get('b')!, id).economy.actions.standard).toBe(1);
+  });
+
+  it('rejects create or edit and start without modifying plans when a round becomes active', async () => {
+    const combat = setup();
+    const active = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }]);
+    const pending = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }]);
+    const activation = activateBonusRound(combat, active);
+    const create = saveAndStartBonusRound(combat, [{ combatantId: 'b', grants: ['move'] }], 1);
+    const edit = saveAndStartBonusRound(combat, [{ combatantId: 'b', grants: ['standard'] }], 1, { id: pending, revision: 0 });
+    await activation;
+    await expect(create).rejects.toThrow('already active');
+    await expect(edit).rejects.toThrow('already active');
+    expect(getBonusRounds(combat)).toMatchObject([
+      { id: active, status: 'active' },
+      { id: pending, status: 'pending', revision: 0, participants: [{ combatantId: 'a', grants: ['move'] }] },
+    ]);
+    await createPendingBonusRound(combat, [{ combatantId: 'b', grants: ['move'] }]);
+    expect(getBonusRounds(combat)).toHaveLength(3);
+  });
+
+  it('retains the saved plan when budget initialization fails', async () => {
+    const combat = setup(true);
+    const result = await saveAndStartBonusRound(combat, [
+      { combatantId: 'a', grants: ['move'] }, { combatantId: 'b', grants: ['move'] },
+    ], 1);
+    expect(result).toMatchObject({ started: false, error: expect.any(Error) });
+    expect(getBonusRounds(combat)).toMatchObject([{ id: result.id, status: 'pending' }]);
+    await activateBonusRound(combat, result.id);
+    expect(getBonusRounds(combat)[0].status).toBe('active');
+  });
+
+  it('toggles bonus action pips without changing the normal economy', async () => {
+    const combat = setup();
+    const combatant = combat.combatants.get('a')!;
+    const id = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move', 'aoo'] }]);
+    await activateBonusRound(combat, id);
+    const normal = getActionEconomy(combatant);
+    await toggleActionAvailability(combatant, 'move', id);
+    expect(getActionEconomy(combatant, id).actions.move).toBe(0);
+    expect(getActionEconomy(combatant)).toEqual(normal);
+    await toggleActionAvailability(combatant, 'move', id);
+    expect(getActionEconomy(combatant, id).actions.move).toBe(1);
+    await expect(toggleActionAvailability(combatant, 'aoo', id)).rejects.toThrow('shared AoO pool');
+  });
+
+  it('edits a pending sequence while preserving identity, retained budget IDs and other sequences', async () => {
+    const combat = setup();
+    const id = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }], 2);
+    const other = await createPendingBonusRound(combat, [{ combatantId: 'b', grants: ['move'] }]);
+    const originalIds = [...getBonusRounds(combat)[0].roundIds];
+    await editPendingBonusRound(combat, id, 0, [
+      { combatantId: 'b', grants: ['standard', 'move'] },
+      { combatantId: 'a', grants: ['fullRound'] },
+    ], 3);
+    expect(getBonusRounds(combat)).toMatchObject([
+      { id, revision: 1, participants: [
+        { combatantId: 'b', grants: ['standard', 'move'], statuses: ['pending', 'pending', 'pending'] },
+        { combatantId: 'a', grants: ['fullRound'] },
+      ] },
+      { id: other, revision: 0 },
+    ]);
+    expect(getBonusRounds(combat)[0].roundIds.slice(0, 2)).toEqual(originalIds);
+    await editPendingBonusRound(combat, id, 1, [{ combatantId: 'b', grants: ['move'] }], 1);
+    expect(getBonusRounds(combat)[0].roundIds).toEqual([originalIds[0]]);
+    await activateBonusRound(combat, id);
+    expect(getBonusRoundBudget(combat.combatants.get('b')!, id).economy.actions.move).toBe(1);
+  });
+
+  it('rejects stale, invalid, started and discarded edits without changing state', async () => {
+    const combat = setup();
+    const id = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }]);
+    await editPendingBonusRound(combat, id, 0, [{ combatantId: 'b', grants: ['standard'] }], 1);
+    const snapshot = structuredClone(getBonusRounds(combat));
+    await expect(editPendingBonusRound(combat, id, 0, [{ combatantId: 'a', grants: ['move'] }], 1)).rejects.toThrow('changed');
+    await expect(editPendingBonusRound(combat, id, 1, [{ combatantId: 'missing', grants: ['move'] }], 1)).rejects.toThrow('participant');
+    await expect(editPendingBonusRound(combat, id, 1, [{ combatantId: 'a', grants: ['fullRound', 'move'] }], 1)).rejects.toThrow('full-round');
+    await expect(editPendingBonusRound(combat, id, 1, [{ combatantId: 'a', grants: ['move'] }], 0)).rejects.toThrow('count');
+    expect(getBonusRounds(combat)).toEqual(snapshot);
+    await activateBonusRound(combat, id);
+    await expect(editPendingBonusRound(combat, id, 1, [{ combatantId: 'a', grants: ['move'] }], 1)).rejects.toThrow('changed');
+    const pending = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }]);
+    await discardPendingBonusRound(combat, pending);
+    await expect(editPendingBonusRound(combat, pending, 0, [{ combatantId: 'a', grants: ['move'] }], 1)).rejects.toThrow('changed');
+  });
+
   it('blocks navigation until a pending operation is explicitly reconciled', async () => {
     const combat = setup();
     vi.stubGlobal('game', { user: { id: 'gm', isGM: true }, users: { activeGM: { id: 'gm' } }, i18n: { localize: (key: string) => key } });

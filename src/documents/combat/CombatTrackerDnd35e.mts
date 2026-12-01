@@ -24,19 +24,20 @@
  */
 import type { ApplicationRenderContext } from '@client/applications/_types.mjs';
 import type { HandlebarsRenderOptions } from '@client/applications/api/handlebars-application.mjs';
-import { AOO_ACTION, MOVE_ACTION, STANDARD_ACTION, SWIFT_ACTION } from '@constants/actionEconomy.mjs';
+import { AOO_ACTION, FULL_ROUND_ACTION, MOVE_ACTION, STANDARD_ACTION, SWIFT_ACTION } from '@constants/actionEconomy.mjs';
 import type { CombatTrackerContext, CombatTrackerTurn } from '@documents/combat/combatTrackerTypes.mjs';
 import { useVueAppBaseMixin } from '@vueApps/VueAppBaseMixin.mjs';
 import type { App, Component } from 'vue';
 import { createApp, reactive } from 'vue';
 
 import { getPendingBonusOperations, reconcileBonusOperation } from './bonusRoundPending.mjs';
-import { BONUS_ROUND_GRANTS, type BonusRoundGrant } from './bonusRounds.mjs';
-import { activateBonusRound, canEndOwnedBonusTurn, createPendingBonusRound, discardPendingBonusRound, endActiveBonusRound, getActiveBonusRound, getBonusRounds, runBonusRoundTask, skipActiveBonusTurn } from './bonusRoundStore.mjs';
-import { prepareBonusRoundTracker } from './bonusRoundTracker.mjs';
+import { activateBonusRound, canEndOwnedBonusTurn, discardPendingBonusRound, endActiveBonusRound, getActiveBonusRound, getBonusRounds, runBonusRoundTask, skipActiveBonusTurn } from './bonusRoundStore.mjs';
+import { prepareBonusRoundTracker, prepareBonusRoundTurns } from './bonusRoundTracker.mjs';
+import { getBonusRoundBudget } from './combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, toggleActionAvailability } from './combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from './combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from './CombatDnd35e.mjs';
+import { BonusRoundPlannerConfig } from './combatTracker/BonusRoundPlannerConfig.mjs';
 import CombatTrackerApp from './combatTracker/CombatTrackerApp.vue';
 
 /** Intermediate plain shape `_prepareCombatContext`/`_prepareTrackerContext` mutate in place. */
@@ -69,6 +70,7 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
         endBonusRound: CombatTrackerDnd35e.#onEndBonusRound,
         skipBonusTurn: CombatTrackerDnd35e.#onSkipBonusTurn,
         createBonusRound: CombatTrackerDnd35e.#onCreateBonusRound,
+        editBonusRound: CombatTrackerDnd35e.#onEditBonusRound,
         startBonusRound: CombatTrackerDnd35e.#onStartBonusRound,
         discardBonusRound: CombatTrackerDnd35e.#onDiscardBonusRound,
         reconcileBonusOperation: CombatTrackerDnd35e.#onReconcileBonusOperation,
@@ -93,6 +95,7 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
     nextId: undefined,
     previousId: undefined,
     turns: [],
+    bonusTurns: [],
     hasDecimals: false,
     bonusRound: null,
     pendingBonusRounds: [],
@@ -121,6 +124,14 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
       const combatant = combat?.combatants.get(turn.id);
       turn.actionEconomy = combatant ? getActionEconomy(combatant as unknown as CombatantDnd35e) : null;
     }
+    const bonusView = bonus ? prepareBonusRoundTracker(bonus, raw.turns, raw.user.isGM) : null;
+    const bonusTurns = bonus && bonusView && combat
+      ? prepareBonusRoundTurns(bonus, bonusView, raw.turns, (combatantId, budgetId) => {
+        const combatant = combat.combatants.get(combatantId);
+        if (!combatant) return null;
+        return { budget: getBonusRoundBudget(combatant, budgetId), sharedAoO: getActionEconomy(combatant).actions.aoo };
+      })
+      : [];
 
     return {
       isGM: raw.user.isGM,
@@ -139,8 +150,9 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
       nextId: raw.nextId,
       previousId: raw.previousId,
       turns: raw.turns,
+      bonusTurns,
       hasDecimals: raw.hasDecimals,
-      bonusRound: bonus ? prepareBonusRoundTracker(bonus, raw.turns, raw.user.isGM) : null,
+      bonusRound: bonusView,
       pendingBonusRounds: raw.user.isGM && combat
         ? getBonusRounds(combat).filter(round => round.status === 'pending').map(round => ({
           id: round.id,
@@ -199,29 +211,27 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
     }
   }
 
-  static async #onCreateBonusRound(this: CombatTrackerDnd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
+  static #onCreateBonusRound(this: CombatTrackerDnd35e): void {
     if (!game.user?.isGM || !this.viewed) return;
     if (game.users.activeGM?.id !== game.user.id) {
       ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ActiveGmOnly', { localize: true });
       return;
     }
-    const form = target.closest('form');
-    if (!form) throw new Error('Bonus-round setup form is unavailable.');
-    try {
-      const participants = [...form.querySelectorAll<HTMLInputElement>('input[name="participant"]:checked')].map(input => {
-        const select = input.closest<HTMLElement>('[data-bonus-participant]')?.querySelector<HTMLSelectElement>('select');
-        const grants = [...(select?.selectedOptions ?? [])].map(option => option.value);
-        if (!grants.length || grants.some(grant => !BONUS_ROUND_GRANTS.includes(grant as BonusRoundGrant))) {
-          throw new Error('Invalid bonus-round grant.');
-        }
-        return { combatantId: input.value, grants: grants as BonusRoundGrant[] };
-      });
-      const numberOfRounds = Number(form.querySelector<HTMLInputElement>('input[name="roundCount"]')?.value);
-      await createPendingBonusRound(this.viewed, participants, numberOfRounds);
-    } catch (error) {
-      console.error('dnd35e | Could not create bonus round', error);
-      ui.notifications.error(error instanceof Error ? error.message : game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.SetupFailed'));
+    void new BonusRoundPlannerConfig(this.viewed, this.reactiveContext.turns).render(true);
+  }
+
+  static #onEditBonusRound(this: CombatTrackerDnd35e, _event: PointerEvent, target: HTMLElement): void {
+    if (!game.user?.isGM || !this.viewed || !target.dataset.bonusId) return;
+    if (game.users.activeGM?.id !== game.user.id) {
+      ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ActiveGmOnly', { localize: true });
+      return;
     }
+    const round = getBonusRounds(this.viewed).find(candidate => candidate.id === target.dataset.bonusId && candidate.status === 'pending');
+    if (!round) {
+      ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.EditFailed', { localize: true });
+      return;
+    }
+    void new BonusRoundPlannerConfig(this.viewed, this.reactiveContext.turns, round).render(true);
   }
 
   static async #onStartBonusRound(this: CombatTrackerDnd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
@@ -230,11 +240,6 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
       ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ActiveGmOnly', { localize: true });
       return;
     }
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ExperimentalTitle') },
-      content: `<p>${game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ExperimentalConfirm')}</p>`,
-    });
-    if (!confirmed) return;
     try {
       await activateBonusRound(this.viewed, target.dataset.bonusId);
     } catch (error) {
@@ -281,6 +286,7 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
 
   /** Action-economy pip click (GM only, template only renders `data-action` for `isGM`) \u2014 spends/refunds that single pool by 1. */
   static async #onToggleActionEconomy (this: CombatTrackerDnd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
+    if (!game.user?.isGM) return;
     const flag = target.dataset.actionFlag;
     if (
       flag !== STANDARD_ACTION
@@ -290,10 +296,32 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
     ) return;
 
     const { combatantId } = target.closest<HTMLElement>('[data-combatant-id]')?.dataset ?? {};
-    const combatant = combatantId ? this.viewed?.combatants.get(combatantId) : undefined;
-    if (!combatant) return;
-
-    await toggleActionAvailability(combatant as unknown as CombatantDnd35e, flag);
+    const combat = this.viewed;
+    const combatant = combatantId ? combat?.combatants.get(combatantId) : undefined;
+    if (!combatant || !combat) return;
+    const { bonusId, bonusRevision, bonusBudgetId } = target.dataset;
+    const active = getActiveBonusRound(combat);
+    if (!bonusId && !active) {
+      await toggleActionAvailability(combatant, flag);
+      return;
+    }
+    try {
+      await runBonusRoundTask(combat, async () => {
+        const round = getActiveBonusRound(combat);
+        const participant = round?.participants.find(entry => entry.combatantId === combatant.id);
+        const granted = (flag !== SWIFT_ACTION && participant?.grants.includes(flag))
+          || ((flag === STANDARD_ACTION || flag === MOVE_ACTION) && participant?.grants.includes(FULL_ROUND_ACTION));
+        if (!round || round.id !== bonusId || String(round.revision) !== bonusRevision
+          || round.currentRound === null || round.roundIds[round.currentRound] !== bonusBudgetId
+          || !granted || flag === AOO_ACTION) {
+          throw new Error('The bonus-round action pip has changed.');
+        }
+        await toggleActionAvailability(combatant, flag, bonusBudgetId);
+      });
+    } catch (error) {
+      console.error('dnd35e | Could not change bonus-round action', error);
+      ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged', { localize: true });
+    }
   }
 
   /**

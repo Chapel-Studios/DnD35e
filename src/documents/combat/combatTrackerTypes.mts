@@ -33,6 +33,12 @@ interface CombatTrackerTurn {
   resource: string | number | null;
   effects: { icons: CombatTrackerEffect[]; tooltip: string };
   actionEconomy: CombatantActionEconomy | null;
+  bonus?: {
+    id: string;
+    revision: number;
+    budgetId: string;
+    grants: BonusRoundGrant[];
+  };
 }
 
 interface CombatTrackerBonusRound {
@@ -65,13 +71,29 @@ interface CombatTrackerContext {
   nextId: string | undefined;
   previousId: string | undefined;
   turns: CombatTrackerTurn[];
+  bonusTurns: CombatTrackerTurn[];
   hasDecimals: boolean;
   bonusRound: CombatTrackerBonusRound | null;
   pendingBonusRounds: { id: string; participants: string[]; total: number }[];
   pendingBonusOperations: { flag: string; id: string; status: string }[];
 }
 
+interface BonusRoundPlanRow {
+  combatantId: string;
+  name: string;
+  active: boolean;
+  unavailable: boolean;
+  grants: BonusRoundGrant[];
+}
+
+interface BonusRoundPlan {
+  roundCount: number;
+  participants: BonusRoundPlanRow[];
+}
+
 export type {
+  BonusRoundPlan,
+  BonusRoundPlanRow,
   CombatTrackerBonusRound,
   CombatTrackerCombatSummary,
   CombatTrackerContext,
