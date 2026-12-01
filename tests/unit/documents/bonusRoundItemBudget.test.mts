@@ -126,6 +126,18 @@ describe('item action Undo provenance', () => {
     log.mockRestore();
   });
 
+  it('does not refund or mark the card undone if the equip revert is cancelled', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const item = { update: vi.fn().mockResolvedValue(undefined) };
+    const { combatant, click, getFlags } = setup(item, undefined, { kind: 'equip', priorSlotIds: ['mainHand'] });
+    click();
+    await vi.waitFor(() => expect(ui.notifications.error).toHaveBeenCalled());
+    expect(item.update).toHaveBeenCalledOnce();
+    expect(getActionEconomy(combatant).actions.move).toBe(0);
+    expect(getFlags().undone).toBe(false);
+    log.mockRestore();
+  });
+
   it('refunds the original bonus budget without touching the normal turn', async () => {
     const item = { update: vi.fn().mockResolvedValue(undefined) };
     const { combatant, click, getFlags } = setup(item, 'round');

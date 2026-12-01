@@ -86,6 +86,11 @@ async function buildItemActionSpentCard(
   return message?.id ?? null;
 }
 
+function haveSameSlots(current: readonly string[] | undefined, prior: readonly string[]): boolean {
+  const currentSlots = current ?? [];
+  return currentSlots.length === prior.length && currentSlots.every(slot => prior.includes(slot));
+}
+
 /**
  * Refunds the action-economy spend and reverts the item's own equip/stow state — tagged
  * `isUndo: true` so `equipped.mts`/`stowed.mts`'s listeners don't re-spend for this same
@@ -102,10 +107,15 @@ async function onUndoItemActionSpent(message: ChatMessage, flags: ItemActionSpen
     throw new Error('The original item does not belong to this bonus combatant.');
   }
   if (flags.revert.kind === 'equip') {
-    await item.update(
-      { 'system.equippedSlotIds': flags.revert.priorSlotIds },
+    const priorSlotIds = flags.revert.priorSlotIds;
+    const restored = await item.update(
+      { 'system.equippedSlotIds': priorSlotIds },
       { updateMetadata: { updateType: DOCUMENT_UPDATE_TYPES.EQUIP_STATUS_UPDATE, isUndo: true } }
     );
+    // Foundry resolves both cancelled and no-op updates to undefined; only a no-op is a successful restore.
+    if (!restored && !haveSameSlots((item as EquippableItem).system.equippedSlotIds, priorSlotIds)) {
+      throw new Error('Could not restore the item\'s prior equipment slots.');
+    }
   }
   else {
     const priorContainer = flags.revert.priorContainerUuid
