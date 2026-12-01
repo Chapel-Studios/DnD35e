@@ -9,13 +9,15 @@ type BonusParticipantStatus = 'pending' | 'completed' | 'skipped';
 interface BonusRoundParticipant {
   combatantId: string;
   grants: BonusRoundGrant[];
-  status: BonusParticipantStatus;
+  statuses: BonusParticipantStatus[];
 }
 
 interface BonusRound {
   id: string;
   status: BonusRoundStatus;
   participants: BonusRoundParticipant[];
+  roundIds: string[];
+  currentRound: number | null;
   currentIndex: number | null;
 }
 
@@ -27,9 +29,15 @@ interface BonusRoundParticipantInput {
 function createBonusRound(
   rounds: readonly BonusRound[],
   id: string,
-  participants: readonly BonusRoundParticipantInput[]
+  participants: readonly BonusRoundParticipantInput[],
+  roundIds: readonly string[] = [id]
 ): BonusRound[] {
   if (!id || rounds.some(round => round.id === id)) throw new Error('Invalid or duplicate bonus-round ID.');
+  const existingIds = new Set(rounds.flatMap(round => round.roundIds));
+  if (!roundIds.length || roundIds.some(roundId => !/^[a-zA-Z0-9]+$/.test(roundId) || existingIds.has(roundId))
+    || new Set(roundIds).size !== roundIds.length) {
+    throw new Error('Invalid or duplicate bonus-turn budget ID.');
+  }
   if (!participants.length) throw new Error('A bonus round requires at least one participant.');
   const ids = new Set<string>();
   const entries = participants.map(({ combatantId, grants }): BonusRoundParticipant => {
@@ -38,38 +46,68 @@ function createBonusRound(
     if (!grants.length || grants.some(grant => !BONUS_ROUND_GRANTS.includes(grant)) || new Set(grants).size !== grants.length) {
       throw new Error('Invalid or duplicate bonus-round grant.');
     }
-    return { combatantId, grants: [...grants], status: 'pending' };
+    return { combatantId, grants: [...grants], statuses: roundIds.map(() => 'pending') };
   });
-  return [...rounds, { id, status: 'pending', participants: entries, currentIndex: null }];
+  return [...rounds, { id, status: 'pending', participants: entries, roundIds: [...roundIds], currentRound: null, currentIndex: null }];
 }
 
 function startBonusRound(rounds: readonly BonusRound[], id: string): BonusRound[] {
   if (rounds.some(round => round.status === 'active')) throw new Error('A bonus round is already active.');
   const selected = rounds.find(round => round.id === id);
   if (!selected || selected.status !== 'pending') throw new Error('Bonus round is not pending.');
-  return rounds.map(round => round.id === id ? { ...round, status: 'active', currentIndex: 0 } : round);
+  return rounds.map(round => round.id === id ? { ...round, status: 'active', currentRound: 0, currentIndex: 0 } : round);
 }
 
-function advanceBonusRound(rounds: readonly BonusRound[], id: string, skip: boolean): BonusRound[] {
+function advanceBonusRound(rounds: readonly BonusRound[], id: string, skip: boolean, skipRemaining = false): BonusRound[] {
   const selected = rounds.find(round => round.id === id);
-  if (!selected || selected.status !== 'active' || selected.currentIndex === null || !selected.participants[selected.currentIndex]) {
+  if (!selected || selected.status !== 'active' || selected.currentRound === null
+    || selected.currentIndex === null || !selected.participants[selected.currentIndex]) {
     throw new Error('Bonus round has no active participant.');
   }
   const index = selected.currentIndex;
+  const roundIndex = selected.currentRound;
   const participants = selected.participants.map((participant, i): BonusRoundParticipant => (
-    i === index ? { ...participant, status: skip ? 'skipped' : 'completed' } : participant
+    i === index || (skipRemaining && i > index) ? {
+      ...participant,
+      statuses: participant.statuses.map((status, r) => {
+        if (r !== roundIndex) return status;
+        if (i === index) return skip && status !== 'completed' ? 'skipped' : 'completed';
+        return status === 'pending' ? 'skipped' : status;
+      }),
+    } : participant
   ));
-  const next = index + 1;
+  const next = skipRemaining ? participants.length : index + 1;
+  const nextRound = next === participants.length && roundIndex + 1 < selected.roundIds.length;
   return rounds.map(round => round.id === id
-    ? { ...round, participants, status: next < participants.length ? 'active' : 'completed', currentIndex: next < participants.length ? next : null }
+    ? { ...round, participants, currentRound: nextRound ? roundIndex + 1 : roundIndex, currentIndex: nextRound ? 0 : (next < participants.length ? next : null) }
     : round);
+}
+
+function rewindBonusRound(rounds: readonly BonusRound[], id: string, previousRound = false): BonusRound[] {
+  const selected = rounds.find(round => round.id === id);
+  if (!selected || selected.status !== 'active' || selected.currentRound === null) {
+    throw new Error('Bonus round is not active.');
+  }
+  let currentRound = selected.currentRound;
+  let currentIndex = selected.currentIndex;
+  if (previousRound) {
+    if (currentRound === 0) throw new Error('Bonus round is already at its first round.');
+    currentRound--;
+    currentIndex = selected.participants.length - 1;
+  } else if (currentIndex === null) currentIndex = selected.participants.length - 1;
+  else if (currentIndex > 0) currentIndex--;
+  else if (currentRound > 0) {
+    currentRound--;
+    currentIndex = selected.participants.length - 1;
+  } else throw new Error('Bonus round is already at its first turn.');
+  return rounds.map(round => round.id === id ? { ...round, currentRound, currentIndex } : round);
 }
 
 function endBonusRound(rounds: readonly BonusRound[], id: string): BonusRound[] {
   const selected = rounds.find(round => round.id === id);
   if (!selected || selected.status !== 'active') throw new Error('Bonus round is not active.');
   const participants = selected.participants.map((participant): BonusRoundParticipant => (
-    participant.status === 'pending' ? { ...participant, status: 'skipped' } : participant
+    { ...participant, statuses: participant.statuses.map(status => status === 'pending' ? 'skipped' : status) }
   ));
   return rounds.map(round => round.id === id ? { ...round, status: 'completed', currentIndex: null, participants } : round);
 }
@@ -79,6 +117,7 @@ export {
   BONUS_ROUND_GRANTS,
   createBonusRound,
   endBonusRound,
+  rewindBonusRound,
   startBonusRound,
 };
 

@@ -1,6 +1,12 @@
 {
   "dnd35e": {
     "COMBAT": {
+      "BONUS_ROUND": {
+        "ActiveGmOnly": "Only the active GM can navigate a bonus round.",
+        "AwaitingEnd": "All bonus turns are complete. A GM must end the bonus round.",
+        "FirstTurn": "The bonus round is already at its first turn.",
+        "FirstRound": "The bonus sequence is already at its first round."
+      },
       "ACTION_ECONOMY": {
         "Standard": "Standard Action",
         "Move": "Move Action",
@@ -12,7 +18,7 @@
         "CombatStatus": "Combat Status",
         "Overrides": "Overrides",
         "Flanking": { "Label": "Flanking", "Tooltip": "+2 to attack rolls when flanking the target.", "BonusType": "Circumstance" },
-        "Prone": { "Label": "Prone", "Tooltip": "-4 to melee attack rolls, +4 against you in melee.", "BonusType": "Penalty" },
+        "Prone": { "Label": "Prone", "Tooltip": "-4 to melee attack rolls, +4 against you in melee, -4 against you from ranged attacks.", "BonusType": "Penalty" },
         "Squeezing": { "Label": "Squeezing", "Tooltip": "-4 to attack rolls while squeezing through a tight space.", "BonusType": "Penalty" },
         "HighGround": { "Label": "High Ground", "Tooltip": "+1 to melee attack rolls from higher elevation.", "BonusType": "Circumstance" },
         "Charge": { "Label": "Charge", "Tooltip": "+2 to the attack roll, -2 AC until your next turn.", "BonusType": "Untyped" },

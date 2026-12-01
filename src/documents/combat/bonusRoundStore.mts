@@ -1,7 +1,7 @@
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
 import type { BonusRound, BonusRoundParticipantInput } from './bonusRounds.mjs';
-import { advanceBonusRound, createBonusRound, endBonusRound, startBonusRound } from './bonusRounds.mjs';
+import { advanceBonusRound, createBonusRound, endBonusRound, rewindBonusRound, startBonusRound } from './bonusRounds.mjs';
 import { initializeBonusRoundBudget } from './combatant/bonusRoundBudget.mjs';
 import type { CombatDnd35e } from './CombatDnd35e.mjs';
 
@@ -13,6 +13,12 @@ function getBonusRounds(combat: CombatDnd35e): readonly BonusRound[] {
   if (stored === undefined) return [];
   if (!Array.isArray(stored)) throw new Error('Invalid bonus-round state.');
   return stored as BonusRound[];
+}
+
+function getActiveBonusRound(combat: CombatDnd35e): BonusRound | undefined {
+  const active = getBonusRounds(combat).filter(round => round.status === 'active');
+  if (active.length > 1) throw new Error('Multiple bonus rounds are active.');
+  return active[0];
 }
 
 function requireBonusRoundAuthority(): void {
@@ -44,14 +50,18 @@ async function updateBonusRounds(
 
 async function createPendingBonusRound(
   combat: CombatDnd35e,
-  participants: readonly BonusRoundParticipantInput[]
+  participants: readonly BonusRoundParticipantInput[],
+  numberOfRounds = 1
 ): Promise<string> {
+  if (!Number.isSafeInteger(numberOfRounds) || numberOfRounds < 1) throw new Error('Invalid bonus-round count.');
   const id = foundry.utils.randomID();
+  const roundIds = [id];
+  for (let i = 1; i < numberOfRounds; i++) roundIds.push(foundry.utils.randomID());
   await updateBonusRounds(combat, rounds => {
     if (participants.some(participant => !combat.combatants.has(participant.combatantId))) {
       throw new Error('Bonus-round participant is no longer in combat.');
     }
-    return createBonusRound(rounds, id, participants);
+    return createBonusRound(rounds, id, participants, roundIds);
   });
   return id;
 }
@@ -73,19 +83,25 @@ async function activateBonusRound(combat: CombatDnd35e, id: string): Promise<voi
     });
     for (const { combatant, participant, baseAttackBonus } of participants) {
       // The round is still pending, so a previous failed activation cannot have spent this budget.
-      requireBonusRoundAuthority();
-      await initializeBonusRoundBudget(combatant, id, participant.grants, baseAttackBonus, round);
+      for (const roundId of round.roundIds) {
+        requireBonusRoundAuthority();
+        await initializeBonusRoundBudget(combatant, roundId, participant.grants, baseAttackBonus, round);
+      }
     }
     return updated;
   });
 }
 
-async function advanceActiveBonusRound(combat: CombatDnd35e, id: string, skip = false): Promise<void> {
-  await updateBonusRounds(combat, rounds => advanceBonusRound(rounds, id, skip));
+async function advanceActiveBonusRound(combat: CombatDnd35e, id: string, skip = false, skipRemaining = false): Promise<void> {
+  await updateBonusRounds(combat, rounds => advanceBonusRound(rounds, id, skip, skipRemaining));
 }
 
 async function endActiveBonusRound(combat: CombatDnd35e, id: string): Promise<void> {
   await updateBonusRounds(combat, rounds => endBonusRound(rounds, id));
+}
+
+async function rewindActiveBonusRound(combat: CombatDnd35e, id: string, previousRound = false): Promise<void> {
+  await updateBonusRounds(combat, rounds => rewindBonusRound(rounds, id, previousRound));
 }
 
 export {
@@ -93,5 +109,7 @@ export {
   advanceActiveBonusRound,
   createPendingBonusRound,
   endActiveBonusRound,
+  getActiveBonusRound,
   getBonusRounds,
+  rewindActiveBonusRound,
 };

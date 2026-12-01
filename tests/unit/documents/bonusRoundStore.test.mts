@@ -1,5 +1,6 @@
-import { activateBonusRound, advanceActiveBonusRound, createPendingBonusRound, getBonusRounds } from '@documents/combat/bonusRoundStore.mjs';
+import { activateBonusRound, advanceActiveBonusRound, createPendingBonusRound, endActiveBonusRound, getBonusRounds, rewindActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
+import { getActionEconomy, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,13 +10,22 @@ function buildCombatant(id: string, bab: number, failFirstWrite = false): Combat
   return {
     id,
     actor: { system: { bab } },
-    getFlag: (_scope: string, key: string) => flags[key],
+    getFlag: (_scope: string, key: string) => key.split('.').reduce<unknown>((value, part) => (
+      typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[part] : undefined
+    ), flags),
     setFlag: async (_scope: string, key: string, value: unknown) => {
       if (failFirstWrite) {
         failFirstWrite = false;
         throw new Error('write failed');
       }
-      flags[key] = structuredClone(value);
+      const parts = key.split('.');
+      const last = parts.pop()!;
+      let node = flags;
+      for (const part of parts) {
+        node[part] ??= {};
+        node = node[part] as Record<string, unknown>;
+      }
+      node[last] = structuredClone(value);
     },
   } as unknown as CombatantDnd35e;
 }
@@ -48,16 +58,50 @@ describe('bonus round persistence', () => {
     expect(getBonusRounds(combat).map(round => round.id)).toEqual([first, second]);
     await activateBonusRound(combat, second);
     await advanceActiveBonusRound(combat, second);
+    expect(getBonusRounds(combat).map(round => round.status)).toEqual(['pending', 'active']);
+    await endActiveBonusRound(combat, second);
     expect(getBonusRounds(combat).map(round => round.status)).toEqual(['pending', 'completed']);
+  });
+
+  it('keeps independent per-round budgets spent when rewinding', async () => {
+    const combat = setup();
+    const combatant = combat.combatants.get('a')!;
+    const id = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['standard'] }], 3);
+    await activateBonusRound(combat, id);
+    const roundIds = getBonusRounds(combat)[0].roundIds;
+    expect(new Set(roundIds).size).toBe(3);
+    await spendAction(combatant, ['standard'], roundIds[0]);
+    await advanceActiveBonusRound(combat, id);
+    expect(getActionEconomy(combatant, roundIds[1]).actions.standard).toBe(1);
+    await spendAction(combatant, ['standard'], roundIds[1]);
+    await rewindActiveBonusRound(combat, id);
+    expect(getBonusRounds(combat)[0]).toMatchObject({ currentRound: 0, currentIndex: 0 });
+    expect(getActionEconomy(combatant, roundIds[0]).actions.standard).toBe(0);
+    expect(getActionEconomy(combatant, roundIds[1]).actions.standard).toBe(0);
+    expect(getActionEconomy(combatant, roundIds[2]).actions.standard).toBe(1);
   });
 
   it('rejects unauthorized updates and removed participants without writing', async () => {
     const combat = setup();
     await expect(createPendingBonusRound(combat, [{ combatantId: 'missing', grants: ['move'] }])).rejects.toThrow();
     expect(getBonusRounds(combat)).toEqual([]);
+    await expect(createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }], 0)).rejects.toThrow('count');
     vi.stubGlobal('game', { user: { id: 'player', isGM: false }, users: { activeGM: { id: 'gm' } } });
     await expect(createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }])).rejects.toThrow();
     expect(getBonusRounds(combat)).toEqual([]);
+  });
+
+  it('only lets the active GM end a sequence after its last turn', async () => {
+    const combat = setup();
+    const id = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }]);
+    await activateBonusRound(combat, id);
+    await advanceActiveBonusRound(combat, id);
+    vi.stubGlobal('game', { user: { id: 'player', isGM: false }, users: { activeGM: { id: 'gm' } } });
+    await expect(endActiveBonusRound(combat, id)).rejects.toThrow('active GM');
+    expect(getBonusRounds(combat)[0]).toMatchObject({ status: 'active', currentIndex: null });
+    vi.stubGlobal('game', { user: { id: 'gm', isGM: true }, users: { activeGM: { id: 'gm' } } });
+    await endActiveBonusRound(combat, id);
+    expect(getBonusRounds(combat)[0].status).toBe('completed');
   });
 
   it('rechecks participants at start and permits later updates after an error', async () => {
@@ -110,6 +154,23 @@ describe('bonus round persistence', () => {
     await activateBonusRound(combat, id);
     expect(getBonusRounds(combat)[0].status).toBe('active');
     expect(getBonusRoundBudget(first, id).economy.bab.mainHand).toBe(7);
+  });
+
+  it('retries partially initialized multi-round budgets without losing round isolation', async () => {
+    const combat = setup(true);
+    const first = combat.combatants.get('a')!;
+    const id = await createPendingBonusRound(combat, [
+      { combatantId: 'a', grants: ['standard'] },
+      { combatantId: 'b', grants: ['move'] },
+    ], 3);
+    const roundIds = getBonusRounds(combat)[0].roundIds;
+    await expect(activateBonusRound(combat, id)).rejects.toThrow('write failed');
+    expect(getBonusRounds(combat)[0].status).toBe('pending');
+    const system = first.actor!.system;
+    if (!('bab' in system)) throw new Error('Test actor has no BAB.');
+    system.bab = 8;
+    await activateBonusRound(combat, id);
+    expect(roundIds.map(roundId => getBonusRoundBudget(first, roundId).economy.bab.mainHand)).toEqual([8, 8, 8]);
   });
 
   it('checks every participant before writing any budget', async () => {

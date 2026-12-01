@@ -1,0 +1,121 @@
+import { createBonusRound, startBonusRound } from '@documents/combat/bonusRounds.mjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@actors/creature/index.mjs', () => ({ Creature: class Creature {} }));
+
+class CombatStub {
+  round = 4;
+  turn = 2;
+  private readonly flags: Record<string, unknown> = {};
+
+  getFlag(_scope: string, key: string): unknown { return this.flags[key]; }
+  async setFlag(_scope: string, key: string, value: unknown): Promise<this> {
+    this.flags[key] = structuredClone(value);
+    return this;
+  }
+  async nextTurn(): Promise<this> { this.turn += 1; return this; }
+  async nextRound(): Promise<this> { this.round += 1; return this; }
+  async previousTurn(): Promise<this> { this.turn -= 1; return this; }
+  async previousRound(): Promise<this> { this.round -= 1; return this; }
+}
+
+vi.stubGlobal('foundry', { ...foundry, documents: { ...foundry.documents, Combat: CombatStub } });
+const { CombatDnd35e } = await import('@documents/combat/CombatDnd35e.mjs');
+const { endActiveBonusRound, getBonusRounds } = await import('@documents/combat/bonusRoundStore.mjs');
+
+function activeRound(id: string) {
+  return startBonusRound(createBonusRound([], id, [
+    { combatantId: 'a', grants: ['standard'] },
+    { combatantId: 'b', grants: ['move'] },
+  ]), id);
+}
+
+beforeEach(() => {
+  vi.stubGlobal('game', { user: { id: 'gm', isGM: true }, users: { activeGM: { id: 'gm' } } });
+  vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
+});
+
+describe('combat navigation during bonus rounds', () => {
+  it('uses native navigation when no bonus round is active', async () => {
+    const combat = new CombatDnd35e();
+    await combat.setFlag('dnd35e', 'bonusRounds', createBonusRound([], 'pending', [
+      { combatantId: 'a', grants: ['standard'] },
+    ]));
+    await combat.nextTurn();
+    expect([combat.round, combat.turn]).toEqual([4, 3]);
+    await combat.nextRound();
+    expect([combat.round, combat.turn]).toEqual([5, 3]);
+    await combat.previousTurn();
+    expect([combat.round, combat.turn]).toEqual([5, 2]);
+    await combat.previousRound();
+    expect([combat.round, combat.turn]).toEqual([4, 2]);
+  });
+
+  it('advances bonus participants without changing the normal turn or its state', async () => {
+    const combat = new CombatDnd35e();
+    await combat.setFlag('dnd35e', 'bonusRounds', activeRound('one'));
+    await combat.setFlag('dnd35e', 'normalState', { movement: 15, remaining: 0 });
+
+    await combat.nextTurn();
+    expect(getBonusRounds(combat)[0]).toMatchObject({
+      status: 'active', currentIndex: 1, participants: [{ statuses: ['completed'] }, { statuses: ['pending'] }],
+    });
+    await combat.nextRound();
+    expect(getBonusRounds(combat)[0]).toMatchObject({ status: 'active', currentIndex: null });
+    expect([combat.round, combat.turn]).toEqual([4, 2]);
+    expect(combat.getFlag('dnd35e', 'normalState')).toEqual({ movement: 15, remaining: 0 });
+    await combat.nextTurn();
+    expect([combat.round, combat.turn]).toEqual([4, 2]);
+    await endActiveBonusRound(combat, 'one');
+    await combat.nextTurn();
+    expect([combat.round, combat.turn]).toEqual([4, 3]);
+  });
+
+  it('rewinds bonus participants without changing normal combat', async () => {
+    const combat = new CombatDnd35e();
+    await combat.setFlag('dnd35e', 'bonusRounds', activeRound('one'));
+    await combat.nextTurn();
+    await combat.previousTurn();
+    expect(getBonusRounds(combat)[0]).toMatchObject({
+      status: 'active', currentIndex: 0, participants: [{ statuses: ['completed'] }, { statuses: ['pending'] }],
+    });
+    await combat.previousRound();
+    expect([combat.round, combat.turn]).toEqual([4, 2]);
+    expect(ui.notifications.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('round controls jump rounds without touching the normal turn', async () => {
+    const combat = new CombatDnd35e();
+    const active = startBonusRound(createBonusRound([], 'one', [
+      { combatantId: 'a', grants: ['standard'] },
+      { combatantId: 'b', grants: ['move'] },
+    ], ['r1', 'r2', 'r3']), 'one');
+    await combat.setFlag('dnd35e', 'bonusRounds', active);
+    await combat.nextRound();
+    expect(getBonusRounds(combat)[0]).toMatchObject({
+      currentRound: 1, currentIndex: 0, participants: [{ statuses: ['skipped', 'pending', 'pending'] }, { statuses: ['skipped', 'pending', 'pending'] }],
+    });
+    await combat.previousRound();
+    expect(getBonusRounds(combat)[0]).toMatchObject({ currentRound: 0, currentIndex: 1 });
+    expect([combat.round, combat.turn]).toEqual([4, 2]);
+  });
+
+  it('warns when a player or another GM tries to advance', async () => {
+    const combat = new CombatDnd35e();
+    await combat.setFlag('dnd35e', 'bonusRounds', activeRound('one'));
+    vi.stubGlobal('game', { user: { id: 'player', isGM: false }, users: { activeGM: { id: 'gm' } } });
+    await combat.nextTurn();
+    vi.stubGlobal('game', { user: { id: 'gm2', isGM: true }, users: { activeGM: { id: 'gm' } } });
+    await combat.nextRound();
+    expect(getBonusRounds(combat)[0]).toMatchObject({ status: 'active', currentIndex: 0 });
+    expect([combat.round, combat.turn]).toEqual([4, 2]);
+    expect(ui.notifications.warn).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects conflicting active rounds without advancing normal combat', async () => {
+    const combat = new CombatDnd35e();
+    await combat.setFlag('dnd35e', 'bonusRounds', [...activeRound('one'), ...activeRound('two')]);
+    await expect(combat.nextTurn()).rejects.toThrow('Multiple bonus rounds');
+    expect([combat.round, combat.turn]).toEqual([4, 2]);
+  });
+});

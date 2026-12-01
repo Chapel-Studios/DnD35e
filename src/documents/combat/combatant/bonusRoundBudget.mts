@@ -47,7 +47,7 @@ async function initializeBonusRoundBudget(
   const path = budgetPath(roundId);
   if (
     combatant.getFlag(SYSTEM_ID, path) !== undefined
-    && (!pendingRound || pendingRound.id !== roundId || pendingRound.status !== 'pending'
+    && (!pendingRound || !pendingRound.roundIds.includes(roundId) || pendingRound.status !== 'pending'
       || !pendingRound.participants.some(participant => participant.combatantId === combatant.id))
   ) throw new Error(`Bonus-round budget already exists: ${roundId}`);
   if (!grants.length || grants.some(grant => !BONUS_ROUND_GRANTS.includes(grant)) || new Set(grants).size !== grants.length) {
