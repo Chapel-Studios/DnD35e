@@ -22,6 +22,7 @@
 import { detectWieldedHand } from '@actors/baseActor/logic/wieldMode.mjs';
 import type { Creature } from '@actors/creature/Creature.mjs';
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
+import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
 import { canUseAction, canUseHandAttack, getHandBab } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
@@ -88,11 +89,14 @@ async function getWeaponActionChoices(actor: Creature, token: TokenDnd35e): Prom
 /** Combat Maneuvers HUD palette entries — Total Defense is the only maneuver so far (poc.10 Story E). */
 function getCombatManeuverChoices(token: TokenDnd35e): TokenHudCombatManeuverRow[] {
   const combatant = getActiveCombatant(token) ?? null;
+  const budgetId = combatant && game.combat
+    ? getActiveBonusBudgetId(game.combat, combatant.id)
+    : undefined;
   return [
     {
       id: 'totalDefense',
       label: game.i18n.localize('dnd35e.COMBAT.Maneuver.TotalDefense'),
-      enabled: !combatant || canUseAction(combatant, [ACTION_ECONOMY.STANDARD]) !== null,
+      enabled: !combatant || (budgetId !== null && canUseAction(combatant, [ACTION_ECONOMY.STANDARD], budgetId) !== null),
     },
   ];
 }

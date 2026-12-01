@@ -105,7 +105,8 @@
       "NotYourTurnToDefend": "Only the GM (or, if allowed, the target's owner) can resolve this attack.",
       "Maneuver": {
         "TotalDefense": "Total Defense",
-        "MustBeInCombat": "Total Defense requires an active encounter."
+        "MustBeInCombat": "Total Defense requires an active encounter.",
+        "NoStandardAction": "No standard action is available for Total Defense."
       },
       "HUD": {
         "WeaponAttacks": "Weapon Attacks",

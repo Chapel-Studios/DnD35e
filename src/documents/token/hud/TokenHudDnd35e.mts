@@ -43,6 +43,7 @@ import { getHpAdjustmentPermissions, isHpAdjustmentType } from '@actors/creature
 import type { ApplicationRenderContext } from '@client/applications/_module.mjs';
 import type { HandlebarsRenderOptions } from '@client/applications/api/handlebars-application.mjs';
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
+import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import { getDocumentMasks } from '@documents/document/sheet/maskMap.mjs';
 import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
@@ -375,13 +376,22 @@ class TokenHudDnd35e extends TokenHudVueBase {
 
     const hudToken = this.document.object as unknown as TokenDnd35e | undefined;
     const combatant = hudToken ? getActiveCombatant(hudToken) : undefined;
-    if (!combatant) {
+    const combat = game.combat;
+    if (!combatant || !combat?.started) {
       ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.Maneuver.MustBeInCombat'));
       return;
     }
 
-    const spent = await spendAction(combatant, [ACTION_ECONOMY.STANDARD]);
-    if (spent === null) return;
+    const budgetId = getActiveBonusBudgetId(combat, combatant.id);
+    if (budgetId === null) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
+      return;
+    }
+    const spent = await spendAction(combatant, [ACTION_ECONOMY.STANDARD], budgetId);
+    if (spent === null) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.Maneuver.NoStandardAction'));
+      return;
+    }
 
     await applyTotalDefenseAE(actor);
   }
