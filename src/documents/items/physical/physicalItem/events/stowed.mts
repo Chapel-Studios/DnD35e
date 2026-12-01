@@ -97,7 +97,7 @@ async function spendStowMoveAction (item: PhysicalItem, isStowing: boolean, prio
   if (!actor) return;
   const scope = getItemActionBudget(actor as ActorDnd35e);
   if (!scope) return;
-  const { combatant, bonusRoundId, combatUuid } = scope;
+  const { combatant, bonusRoundId } = scope;
 
   const spent = await spendAction(combatant, [ACTION_ECONOMY.MOVE], bonusRoundId);
   if (!spent) {
@@ -114,7 +114,7 @@ async function spendStowMoveAction (item: PhysicalItem, isStowing: boolean, prio
   await buildItemActionSpentCard(combatant, actor as ActorDnd35e, game.i18n.format(actionLabelKey, { item: item.name }), spent, {
     itemUuid: item.uuid,
     revert: { kind: 'stow', priorContainerUuid },
-    ...(bonusRoundId === undefined ? {} : { bonusRoundId, combatUuid }),
+    ...(bonusRoundId === undefined ? {} : { bonusRoundId }),
   });
 }
 

@@ -46,25 +46,31 @@ function canEndOwnedBonusTurn(combat: CombatDnd35e, combatant: CombatantDnd35e, 
   return !user.isGM && combatant.players.includes(user) && combat.canUserModify(user, 'update', change);
 }
 
-async function updateBonusRounds(
-  combat: CombatDnd35e,
-  update: (rounds: readonly BonusRound[]) => BonusRound[] | Promise<BonusRound[]>
-): Promise<void> {
+async function runBonusRoundTask<T>(combat: CombatDnd35e, task: () => Promise<T>): Promise<T> {
   requireBonusRoundAuthority();
   const previous = pendingUpdates.get(combat) ?? Promise.resolve();
   const operation = previous.then(async () => {
     requireBonusRoundAuthority();
-    const updated = await update(getBonusRounds(combat));
-    requireBonusRoundAuthority();
-    await combat.setFlag(SYSTEM_ID, BONUS_ROUNDS_FLAG, updated);
+    return task();
   });
   const completion = operation.then(() => {}, () => {});
   pendingUpdates.set(combat, completion);
   try {
-    await operation;
+    return await operation;
   } finally {
     if (pendingUpdates.get(combat) === completion) pendingUpdates.delete(combat);
   }
+}
+
+async function updateBonusRounds(
+  combat: CombatDnd35e,
+  update: (rounds: readonly BonusRound[]) => BonusRound[] | Promise<BonusRound[]>
+): Promise<void> {
+  await runBonusRoundTask(combat, async () => {
+    const updated = await update(getBonusRounds(combat));
+    requireBonusRoundAuthority();
+    await combat.setFlag(SYSTEM_ID, BONUS_ROUNDS_FLAG, updated);
+  });
 }
 
 async function createPendingBonusRound(
@@ -160,5 +166,6 @@ export {
   getActiveBonusRound,
   getBonusRounds,
   rewindActiveBonusRound,
+  runBonusRoundTask,
   skipActiveBonusTurn,
 };

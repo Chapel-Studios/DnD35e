@@ -1,4 +1,4 @@
-import { activateBonusRound, advanceActiveBonusRound, advanceOwnedBonusTurn, createPendingBonusRound, endActiveBonusRound, getBonusRounds, rewindActiveBonusRound, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
+import { activateBonusRound, advanceActiveBonusRound, advanceOwnedBonusTurn, createPendingBonusRound, endActiveBonusRound, getBonusRounds, rewindActiveBonusRound, runBonusRoundTask, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
@@ -49,6 +49,28 @@ function setup(failSecondWrite = false): CombatDnd35e {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('bonus round persistence', () => {
+  it('orders action tasks and navigation on the same queue and recovers after failure', async () => {
+    const combat = setup();
+    const id = await createPendingBonusRound(combat, [
+      { combatantId: 'a', grants: ['move'] }, { combatantId: 'b', grants: ['move'] },
+    ]);
+    await activateBonusRound(combat, id);
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const action = runBonusRoundTask(combat, async () => {
+      await gate;
+      expect(getBonusRounds(combat)[0].currentIndex).toBe(0);
+      throw new Error('action failed');
+    });
+    const advance = advanceActiveBonusRound(combat, id);
+    await Promise.resolve();
+    expect(getBonusRounds(combat)[0].currentIndex).toBe(0);
+    release();
+    await expect(action).rejects.toThrow('action failed');
+    await advance;
+    expect(getBonusRounds(combat)[0].currentIndex).toBe(1);
+  });
+
   it('skips only the displayed bonus turn and rejects a duplicate queued skip', async () => {
     const combat = setup();
     const id = await createPendingBonusRound(combat, [
