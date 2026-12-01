@@ -1,8 +1,10 @@
+import type User from '@client/documents/user.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
 import type { BonusRound, BonusRoundParticipantInput } from './bonusRounds.mjs';
 import { advanceBonusRound, createBonusRound, endBonusRound, rewindBonusRound, startBonusRound } from './bonusRounds.mjs';
 import { initializeBonusRoundBudget } from './combatant/bonusRoundBudget.mjs';
+import type { CombatantDnd35e } from './combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from './CombatDnd35e.mjs';
 
 const BONUS_ROUNDS_FLAG = 'bonusRounds';
@@ -25,6 +27,12 @@ function requireBonusRoundAuthority(): void {
   if (!game.user?.isGM || game.users?.activeGM?.id !== game.user.id) {
     throw new Error('Only the active GM can manage bonus rounds.');
   }
+}
+
+function canEndOwnedBonusTurn(combat: CombatDnd35e, combatant: CombatantDnd35e, user: User): boolean {
+  const turn = combat.turn;
+  const change = turn !== null && turn >= 1 && turn <= combat.turns.length - 2 ? { turn: 0 } : { round: 0 };
+  return !user.isGM && combatant.players.includes(user) && combat.canUserModify(user, 'update', change);
 }
 
 async function updateBonusRounds(
@@ -96,6 +104,22 @@ async function advanceActiveBonusRound(combat: CombatDnd35e, id: string, skip = 
   await updateBonusRounds(combat, rounds => advanceBonusRound(rounds, id, skip, skipRemaining));
 }
 
+async function advanceOwnedBonusTurn(combat: CombatDnd35e, id: string, revision: number, userId: string): Promise<void> {
+  await updateBonusRounds(combat, rounds => {
+    const round = rounds.find(candidate => candidate.id === id && candidate.status === 'active');
+    if (!round || round.revision !== revision || round.currentIndex === null) {
+      throw new Error('The bonus turn has changed.');
+    }
+    const participant = round.participants[round.currentIndex];
+    const combatant = participant && combat.combatants.get(participant.combatantId);
+    const user = game.users.get(userId);
+    if (!combatant || !user || !canEndOwnedBonusTurn(combat, combatant, user)) {
+      throw new Error('User cannot end this bonus turn.');
+    }
+    return advanceBonusRound(rounds, id, false);
+  });
+}
+
 async function endActiveBonusRound(combat: CombatDnd35e, id: string): Promise<void> {
   await updateBonusRounds(combat, rounds => endBonusRound(rounds, id));
 }
@@ -107,6 +131,8 @@ async function rewindActiveBonusRound(combat: CombatDnd35e, id: string, previous
 export {
   activateBonusRound,
   advanceActiveBonusRound,
+  advanceOwnedBonusTurn,
+  canEndOwnedBonusTurn,
   createPendingBonusRound,
   endActiveBonusRound,
   getActiveBonusRound,

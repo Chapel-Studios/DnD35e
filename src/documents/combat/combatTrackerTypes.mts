@@ -50,6 +50,7 @@ interface CombatTrackerContext {
   previousId: string | undefined;
   turns: CombatTrackerTurn[];
   hasDecimals: boolean;
+  bonusRound: { round: number; total: number; participantName: string | null } | null;
 }
 
 export type { CombatTrackerCombatSummary, CombatTrackerContext, CombatTrackerEffect, CombatTrackerTurn };

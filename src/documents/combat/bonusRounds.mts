@@ -19,6 +19,7 @@ interface BonusRound {
   roundIds: string[];
   currentRound: number | null;
   currentIndex: number | null;
+  revision: number;
 }
 
 interface BonusRoundParticipantInput {
@@ -48,7 +49,7 @@ function createBonusRound(
     }
     return { combatantId, grants: [...grants], statuses: roundIds.map(() => 'pending') };
   });
-  return [...rounds, { id, status: 'pending', participants: entries, roundIds: [...roundIds], currentRound: null, currentIndex: null }];
+  return [...rounds, { id, status: 'pending', participants: entries, roundIds: [...roundIds], currentRound: null, currentIndex: null, revision: 0 }];
 }
 
 function startBonusRound(rounds: readonly BonusRound[], id: string): BonusRound[] {
@@ -79,7 +80,7 @@ function advanceBonusRound(rounds: readonly BonusRound[], id: string, skip: bool
   const next = skipRemaining ? participants.length : index + 1;
   const nextRound = next === participants.length && roundIndex + 1 < selected.roundIds.length;
   return rounds.map(round => round.id === id
-    ? { ...round, participants, currentRound: nextRound ? roundIndex + 1 : roundIndex, currentIndex: nextRound ? 0 : (next < participants.length ? next : null) }
+    ? { ...round, participants, currentRound: nextRound ? roundIndex + 1 : roundIndex, currentIndex: nextRound ? 0 : (next < participants.length ? next : null), revision: round.revision + 1 }
     : round);
 }
 
@@ -100,7 +101,7 @@ function rewindBonusRound(rounds: readonly BonusRound[], id: string, previousRou
     currentRound--;
     currentIndex = selected.participants.length - 1;
   } else throw new Error('Bonus round is already at its first turn.');
-  return rounds.map(round => round.id === id ? { ...round, currentRound, currentIndex } : round);
+  return rounds.map(round => round.id === id ? { ...round, currentRound, currentIndex, revision: round.revision + 1 } : round);
 }
 
 function endBonusRound(rounds: readonly BonusRound[], id: string): BonusRound[] {

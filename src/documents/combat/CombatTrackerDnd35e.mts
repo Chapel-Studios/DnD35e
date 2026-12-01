@@ -30,6 +30,7 @@ import { useVueAppBaseMixin } from '@vueApps/VueAppBaseMixin.mjs';
 import type { App, Component } from 'vue';
 import { createApp, reactive } from 'vue';
 
+import { canEndOwnedBonusTurn, endActiveBonusRound, getActiveBonusRound } from './bonusRoundStore.mjs';
 import { getActionEconomy, toggleActionAvailability } from './combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from './combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from './CombatDnd35e.mjs';
@@ -62,6 +63,7 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
     {
       actions: {
         toggleActionEconomy: CombatTrackerDnd35e.#onToggleActionEconomy,
+        endBonusRound: CombatTrackerDnd35e.#onEndBonusRound,
       },
     },
     { inplace: false }
@@ -84,6 +86,7 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
     previousId: undefined,
     turns: [],
     hasDecimals: false,
+    bonusRound: null,
   });
 
   protected override get vueComponent (): Component {
@@ -99,6 +102,11 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
     raw.turns ??= [];
 
     const combat = this.viewed;
+    const bonus = combat ? getActiveBonusRound(combat) : undefined;
+    const participant = bonus?.currentIndex === null || bonus?.currentIndex === undefined
+      ? undefined
+      : bonus.participants[bonus.currentIndex];
+    const bonusCombatant = participant ? combat?.combatants.get(participant.combatantId) : undefined;
     for (const turn of raw.turns) {
       const combatant = combat?.combatants.get(turn.id);
       turn.actionEconomy = combatant ? getActionEconomy(combatant as unknown as CombatantDnd35e) : null;
@@ -111,7 +119,9 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
       combatRound: raw.combat?.round ?? 0,
       combatTurnsLength: raw.combat?.turns.length ?? 0,
       combats: raw.combats,
-      control: raw.control,
+      control: bonus
+        ? !!(game.user && combat && bonusCombatant && canEndOwnedBonusTurn(combat, bonusCombatant, game.user))
+        : raw.control,
       css: raw.css,
       currentIndex: raw.currentIndex,
       displayCycle: raw.displayCycle,
@@ -120,6 +130,11 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
       previousId: raw.previousId,
       turns: raw.turns,
       hasDecimals: raw.hasDecimals,
+      bonusRound: bonus ? {
+        round: (bonus.currentRound ?? 0) + 1,
+        total: bonus.roundIds.length,
+        participantName: raw.turns.find(turn => turn.id === participant?.combatantId)?.name ?? null,
+      } : null,
     };
   }
 
@@ -130,6 +145,16 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
 
   protected override _createVueApp (): App {
     return createApp(this.vueComponent, { context: this.reactiveContext });
+  }
+
+  static async #onEndBonusRound (this: CombatTrackerDnd35e): Promise<void> {
+    if (!game.user?.isGM || !this.viewed) return;
+    if (game.users.activeGM?.id !== game.user.id) {
+      ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ActiveGmOnly', { localize: true });
+      return;
+    }
+    const bonus = getActiveBonusRound(this.viewed);
+    if (bonus) await endActiveBonusRound(this.viewed, bonus.id);
   }
 
   /** Action-economy pip click (GM only, template only renders `data-action` for `isGM`) \u2014 spends/refunds that single pool by 1. */
@@ -162,7 +187,18 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
     if (!this.viewed && (event.target as HTMLElement | null)?.closest('.combat-control')) {
       this.viewed = this.combats.find(c => c.active) ?? this.combats[0] ?? null;
     }
-    return super._onClickAction(event, target);
+    try {
+      await super._onClickAction(event, target);
+    } finally {
+      const combat = this.viewed;
+      const bonus = combat && getActiveBonusRound(combat);
+      if (target instanceof HTMLButtonElement && target.dataset.action === 'nextTurn' && combat && bonus && !game.user?.isGM) {
+        // Core re-enables the button after awaiting the request, even if the tracker already rendered the next turn.
+        const participant = bonus.currentIndex === null ? undefined : bonus.participants[bonus.currentIndex];
+        const combatant = participant && combat.combatants.get(participant.combatantId);
+        target.disabled = !(game.user && combatant && canEndOwnedBonusTurn(combat, combatant, game.user));
+      }
+    }
   }
 }
 

@@ -32,7 +32,7 @@ function activeRound(id: string) {
 
 beforeEach(() => {
   vi.stubGlobal('game', { user: { id: 'gm', isGM: true }, users: { activeGM: { id: 'gm' } } });
-  vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
+  vi.stubGlobal('ui', { notifications: { warn: vi.fn(), error: vi.fn() } });
 });
 
 describe('combat navigation during bonus rounds', () => {
@@ -100,16 +100,22 @@ describe('combat navigation during bonus rounds', () => {
     expect([combat.round, combat.turn]).toEqual([4, 2]);
   });
 
-  it('warns when a player or another GM tries to advance', async () => {
+  it('reports an unavailable GM and warns when another GM tries to advance', async () => {
     const combat = new CombatDnd35e();
     await combat.setFlag('dnd35e', 'bonusRounds', activeRound('one'));
-    vi.stubGlobal('game', { user: { id: 'player', isGM: false }, users: { activeGM: { id: 'gm' } } });
+    vi.stubGlobal('game', {
+      user: { id: 'player', isGM: false }, users: { activeGM: null },
+      i18n: { localize: (key: string) => key },
+    });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     await combat.nextTurn();
     vi.stubGlobal('game', { user: { id: 'gm2', isGM: true }, users: { activeGM: { id: 'gm' } } });
     await combat.nextRound();
     expect(getBonusRounds(combat)[0]).toMatchObject({ status: 'active', currentIndex: 0 });
     expect([combat.round, combat.turn]).toEqual([4, 2]);
-    expect(ui.notifications.warn).toHaveBeenCalledTimes(2);
+    expect(ui.notifications.warn).toHaveBeenCalledTimes(1);
+    expect(ui.notifications.error).toHaveBeenCalledWith('dnd35e.GM_REQUEST.NoActiveGm');
+    log.mockRestore();
   });
 
   it('rejects conflicting active rounds without advancing normal combat', async () => {

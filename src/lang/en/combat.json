@@ -1,7 +1,14 @@
 {
   "dnd35e": {
+    "GM_REQUEST": {
+      "NoActiveGm": "No active GM is available to process this request.",
+      "Timeout": "The GM did not confirm the request. It may still have been processed; check the current state before retrying.",
+      "Rejected": "The GM could not process the request. The turn or your permissions may have changed."
+    },
     "COMBAT": {
       "BONUS_ROUND": {
+        "TrackerRound": "Bonus round {round} of {total}",
+        "End": "End Bonus Round",
         "ActiveGmOnly": "Only the active GM can navigate a bonus round.",
         "AwaitingEnd": "All bonus turns are complete. A GM must end the bonus round.",
         "FirstTurn": "The bonus round is already at its first turn.",

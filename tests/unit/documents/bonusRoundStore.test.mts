@@ -1,4 +1,4 @@
-import { activateBonusRound, advanceActiveBonusRound, createPendingBonusRound, endActiveBonusRound, getBonusRounds, rewindActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
+import { activateBonusRound, advanceActiveBonusRound, advanceOwnedBonusTurn, createPendingBonusRound, endActiveBonusRound, getBonusRounds, rewindActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
@@ -49,6 +49,45 @@ function setup(failSecondWrite = false): CombatDnd35e {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('bonus round persistence', () => {
+  it('authorizes the current owner inside the queue and rejects duplicate and rewound requests', async () => {
+    const combat = setup();
+    const owner = { id: 'player', isGM: false };
+    const other = { id: 'other', isGM: false };
+    Object.defineProperty(combat.combatants.get('a')!, 'players', { value: [owner] });
+    Object.assign(combat, { turn: 1, turns: [1, 2, 3], canUserModify: (_user: unknown, _action: unknown, data: object) => 'turn' in data });
+    vi.stubGlobal('game', {
+      user: { id: 'gm', isGM: true },
+      users: { activeGM: { id: 'gm' }, get: (id: string) => id === 'player' ? owner : other },
+    });
+    const id = await createPendingBonusRound(combat, [
+      { combatantId: 'a', grants: ['move'] }, { combatantId: 'b', grants: ['move'] },
+    ]);
+    await activateBonusRound(combat, id);
+    await expect(advanceOwnedBonusTurn(combat, id, 0, 'other')).rejects.toThrow('cannot end');
+    const results = await Promise.allSettled([
+      advanceOwnedBonusTurn(combat, id, 0, 'player'),
+      advanceOwnedBonusTurn(combat, id, 0, 'player'),
+    ]);
+    expect(results.map(result => result.status)).toEqual(['fulfilled', 'rejected']);
+    await rewindActiveBonusRound(combat, id);
+    await expect(advanceOwnedBonusTurn(combat, id, 0, 'player')).rejects.toThrow('changed');
+    expect(getBonusRounds(combat)[0]).toMatchObject({ currentIndex: 0, revision: 2 });
+  });
+
+  it('checks normal round-change permissions at a native round boundary', async () => {
+    const combat = setup();
+    const owner = { id: 'player', isGM: false };
+    Object.defineProperty(combat.combatants.get('a')!, 'players', { value: [owner] });
+    Object.assign(combat, { turn: 0, turns: [1, 2, 3], canUserModify: (_user: unknown, _action: unknown, data: object) => 'turn' in data });
+    vi.stubGlobal('game', {
+      user: { id: 'gm', isGM: true },
+      users: { activeGM: { id: 'gm' }, get: () => owner },
+    });
+    const id = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }]);
+    await activateBonusRound(combat, id);
+    await expect(advanceOwnedBonusTurn(combat, id, 0, 'player')).rejects.toThrow('cannot end');
+    expect(getBonusRounds(combat)[0].currentIndex).toBe(0);
+  });
   it('serializes overlapping requests and retains pending rounds after a sequence completes', async () => {
     const combat = setup();
     const [first, second] = await Promise.all([

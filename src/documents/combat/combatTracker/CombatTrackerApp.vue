@@ -121,6 +121,10 @@
         />
       </div>
     </div>
+    <div v-if="context.bonusRound" class="encounter-title">
+      {{ localize('dnd35e.COMBAT.BONUS_ROUND.TrackerRound', { round: context.bonusRound.round, total: context.bonusRound.total }) }}
+      <span v-if="context.bonusRound.participantName"> — {{ context.bonusRound.participantName }}</span>
+    </div>
   </header>
 
   <ol class="combat-tracker plain">
@@ -152,7 +156,11 @@
         <template v-if="context.combatRound">
           <button type="button" class="inline-control combat-control icon fa-solid fa-backward-step" data-action="previousRound" data-tooltip :aria-label="localize('COMBAT.RoundPrev')" />
           <button type="button" class="inline-control combat-control icon fa-solid fa-arrow-left" data-action="previousTurn" data-tooltip :aria-label="localize('COMBAT.TurnPrev')" />
-          <button type="button" class="combat-control combat-control-lg" data-action="endCombat">
+          <button v-if="context.bonusRound" type="button" class="combat-control combat-control-lg" data-action="endBonusRound">
+            <i class="fa-solid fa-xmark" inert />
+            <span>{{ localize('dnd35e.COMBAT.BONUS_ROUND.End') }}</span>
+          </button>
+          <button v-else type="button" class="combat-control combat-control-lg" data-action="endCombat">
             <i class="fa-solid fa-xmark" inert />
             <span>{{ localize('COMBAT.End') }}</span>
           </button>
@@ -167,7 +175,7 @@
         </template>
       </template>
       <template v-else-if="context.control">
-        <button type="button" class="inline-control combat-control icon fa-solid fa-arrow-left" data-action="previousTurn" data-tooltip :aria-label="localize('COMBAT.TurnPrev')" />
+        <button v-if="!context.bonusRound" type="button" class="inline-control combat-control icon fa-solid fa-arrow-left" data-action="previousTurn" data-tooltip :aria-label="localize('COMBAT.TurnPrev')" />
         <button type="button" class="combat-control combat-control-lg" data-action="nextTurn">
           <i class="fa-solid fa-check" />
           <span>{{ localize('COMBAT.TurnEnd') }}</span>

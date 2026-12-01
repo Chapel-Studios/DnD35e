@@ -30,6 +30,7 @@ import type { RollInitiativeOptions } from '@client/documents/combat.mjs';
 import type EmbeddedCollection from '@common/abstract/embedded-collection.mjs';
 import { FLAT_FOOTED_CONDITION_ID } from '@constants/conditions.mjs';
 
+import { requestBonusTurn } from './bonusRoundRequests.mjs';
 import { advanceActiveBonusRound, getActiveBonusRound, rewindActiveBonusRound } from './bonusRoundStore.mjs';
 import { resetActionEconomy } from './combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from './combatant/CombatantDnd35e.mjs';
@@ -41,6 +42,15 @@ class CombatDnd35e extends foundry.documents.Combat {
   private async navigateBonusRound(direction: 'next' | 'previous' | 'nextRound' | 'previousRound'): Promise<boolean> {
     const active = getActiveBonusRound(this);
     if (!active) return false;
+    if (!game.user?.isGM && direction === 'next' && active.currentIndex !== null) {
+      try {
+        await requestBonusTurn(this, active);
+      } catch (error) {
+        console.error('dnd35e | Could not advance bonus turn', error);
+        ui.notifications.error(error instanceof Error ? error.message : String(error));
+      }
+      return true;
+    }
     if (!game.user?.isGM || game.users?.activeGM?.id !== game.user.id) {
       ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ActiveGmOnly', { localize: true });
       return true;
