@@ -17,13 +17,20 @@ interface BonusRoundBudget {
   twoWeaponFighting?: boolean;
 }
 
-function budgetPath(roundId: string): string {
-  if (!/^[a-zA-Z0-9]+$/.test(roundId)) throw new Error('Invalid bonus-round ID.');
-  return `${BONUS_ROUND_BUDGETS_FLAG}.${roundId}`;
+function budgetPath(combatant: CombatantDnd35e, roundId: string): string {
+  if (!/^[a-zA-Z0-9]+$/.test(roundId) || !/^[a-zA-Z0-9]+$/.test(combatant.id)) {
+    throw new Error('Invalid bonus-round budget identity.');
+  }
+  return `${BONUS_ROUND_BUDGETS_FLAG}.${combatant.id}.${roundId}`;
+}
+
+function budgetCombat(combatant: CombatantDnd35e) {
+  if (!combatant.combat) throw new Error('Bonus-round combatant has no combat.');
+  return combatant.combat;
 }
 
 function getBonusRoundBudget(combatant: CombatantDnd35e, roundId: string): BonusRoundBudget {
-  const budget = combatant.getFlag(SYSTEM_ID, budgetPath(roundId)) as BonusRoundBudget | undefined;
+  const budget = budgetCombat(combatant).getFlag(SYSTEM_ID, budgetPath(combatant, roundId)) as BonusRoundBudget | undefined;
   if (!budget) throw new Error(`Missing bonus-round budget: ${roundId}`);
   const { economy } = budget;
   if (
@@ -46,9 +53,10 @@ async function initializeBonusRoundBudget(
   baseAttackBonus: number,
   pendingRound?: BonusRound
 ): Promise<void> {
-  const path = budgetPath(roundId);
+  const combat = budgetCombat(combatant);
+  const path = budgetPath(combatant, roundId);
   if (
-    combatant.getFlag(SYSTEM_ID, path) !== undefined
+    combat.getFlag(SYSTEM_ID, path) !== undefined
     && (!pendingRound || !pendingRound.roundIds.includes(roundId) || pendingRound.status !== 'pending'
       || !pendingRound.participants.some(participant => participant.combatantId === combatant.id))
   ) throw new Error(`Bonus-round budget already exists: ${roundId}`);
@@ -73,22 +81,22 @@ async function initializeBonusRoundBudget(
     },
     aooAvailable: grants.includes(AOO_ACTION),
   };
-  await combatant.setFlag(SYSTEM_ID, path, budget);
+  await combat.setFlag(SYSTEM_ID, path, budget);
 }
 
 async function setBonusRoundEconomy(combatant: CombatantDnd35e, roundId: string, economy: CombatantActionEconomy): Promise<void> {
   getBonusRoundBudget(combatant, roundId);
-  await combatant.setFlag(SYSTEM_ID, `${budgetPath(roundId)}.economy`, economy);
+  await budgetCombat(combatant).setFlag(SYSTEM_ID, `${budgetPath(combatant, roundId)}.economy`, economy);
 }
 
 async function setBonusRoundMovementSession(combatant: CombatantDnd35e, roundId: string, session: MovementSession): Promise<void> {
   getBonusRoundBudget(combatant, roundId);
-  await combatant.setFlag(SYSTEM_ID, `${budgetPath(roundId)}.movementSession`, session);
+  await budgetCombat(combatant).setFlag(SYSTEM_ID, `${budgetPath(combatant, roundId)}.movementSession`, session);
 }
 
 async function setBonusRoundTwoWeaponFighting(combatant: CombatantDnd35e, roundId: string, enabled: boolean): Promise<void> {
   getBonusRoundBudget(combatant, roundId);
-  await combatant.setFlag(SYSTEM_ID, `${budgetPath(roundId)}.twoWeaponFighting`, enabled);
+  await budgetCombat(combatant).setFlag(SYSTEM_ID, `${budgetPath(combatant, roundId)}.twoWeaponFighting`, enabled);
 }
 
 export {

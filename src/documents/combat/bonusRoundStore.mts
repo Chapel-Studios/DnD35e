@@ -1,6 +1,7 @@
 import type User from '@client/documents/user.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
+import { requireNoPendingBonusOperations } from './bonusRoundPending.mjs';
 import type { BonusRound, BonusRoundParticipantInput } from './bonusRounds.mjs';
 import { advanceBonusRound, createBonusRound, endBonusRound, rewindBonusRound, startBonusRound } from './bonusRounds.mjs';
 import { initializeBonusRoundBudget } from './combatant/bonusRoundBudget.mjs';
@@ -78,7 +79,7 @@ async function createPendingBonusRound(
   participants: readonly BonusRoundParticipantInput[],
   numberOfRounds = 1
 ): Promise<string> {
-  if (!Number.isSafeInteger(numberOfRounds) || numberOfRounds < 1) throw new Error('Invalid bonus-round count.');
+  if (!Number.isSafeInteger(numberOfRounds) || numberOfRounds < 1 || numberOfRounds > 100) throw new Error('Invalid bonus-round count.');
   const id = foundry.utils.randomID();
   const roundIds = [id];
   for (let i = 1; i < numberOfRounds; i++) roundIds.push(foundry.utils.randomID());
@@ -89,6 +90,14 @@ async function createPendingBonusRound(
     return createBonusRound(rounds, id, participants, roundIds);
   });
   return id;
+}
+
+async function discardPendingBonusRound(combat: CombatDnd35e, id: string): Promise<void> {
+  await updateBonusRounds(combat, rounds => {
+    const round = rounds.find(candidate => candidate.id === id);
+    if (!round || round.status !== 'pending') throw new Error('Bonus round is not pending.');
+    return rounds.filter(candidate => candidate.id !== id);
+  });
 }
 
 async function activateBonusRound(combat: CombatDnd35e, id: string): Promise<void> {
@@ -118,7 +127,11 @@ async function activateBonusRound(combat: CombatDnd35e, id: string): Promise<voi
 }
 
 async function advanceActiveBonusRound(combat: CombatDnd35e, id: string, skip = false, skipRemaining = false): Promise<void> {
-  await updateBonusRounds(combat, rounds => advanceBonusRound(rounds, id, skip, skipRemaining));
+  await updateBonusRounds(combat, rounds => {
+    const round = rounds.find(candidate => candidate.id === id);
+    if (round) requireNoPendingBonusOperations(combat, round);
+    return advanceBonusRound(rounds, id, skip, skipRemaining);
+  });
 }
 
 async function skipActiveBonusTurn(combat: CombatDnd35e, id: string, revision: number): Promise<void> {
@@ -127,6 +140,7 @@ async function skipActiveBonusTurn(combat: CombatDnd35e, id: string, revision: n
     if (!round || round.revision !== revision || round.currentIndex === null) {
       throw new Error('The bonus turn has changed.');
     }
+    requireNoPendingBonusOperations(combat, round);
     return advanceBonusRound(rounds, id, true);
   });
 }
@@ -137,6 +151,7 @@ async function advanceOwnedBonusTurn(combat: CombatDnd35e, id: string, revision:
     if (!round || round.revision !== revision || round.currentIndex === null) {
       throw new Error('The bonus turn has changed.');
     }
+    requireNoPendingBonusOperations(combat, round);
     const participant = round.participants[round.currentIndex];
     const combatant = participant && combat.combatants.get(participant.combatantId);
     const user = game.users.get(userId);
@@ -148,11 +163,19 @@ async function advanceOwnedBonusTurn(combat: CombatDnd35e, id: string, revision:
 }
 
 async function endActiveBonusRound(combat: CombatDnd35e, id: string): Promise<void> {
-  await updateBonusRounds(combat, rounds => endBonusRound(rounds, id));
+  await updateBonusRounds(combat, rounds => {
+    const round = rounds.find(candidate => candidate.id === id);
+    if (round) requireNoPendingBonusOperations(combat, round);
+    return endBonusRound(rounds, id);
+  });
 }
 
 async function rewindActiveBonusRound(combat: CombatDnd35e, id: string, previousRound = false): Promise<void> {
-  await updateBonusRounds(combat, rounds => rewindBonusRound(rounds, id, previousRound));
+  await updateBonusRounds(combat, rounds => {
+    const round = rounds.find(candidate => candidate.id === id);
+    if (round) requireNoPendingBonusOperations(combat, round);
+    return rewindBonusRound(rounds, id, previousRound);
+  });
 }
 
 export {
@@ -161,6 +184,7 @@ export {
   advanceOwnedBonusTurn,
   canEndOwnedBonusTurn,
   createPendingBonusRound,
+  discardPendingBonusRound,
   endActiveBonusRound,
   getActiveBonusBudgetId,
   getActiveBonusRound,

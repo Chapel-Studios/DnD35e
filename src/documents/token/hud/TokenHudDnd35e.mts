@@ -43,6 +43,7 @@ import { getHpAdjustmentPermissions, isHpAdjustmentType } from '@actors/creature
 import type { ApplicationRenderContext } from '@client/applications/_module.mjs';
 import type { HandlebarsRenderOptions } from '@client/applications/api/handlebars-application.mjs';
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
+import { requestBonusTotalDefense } from '@documents/combat/bonusRoundActions.mjs';
 import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import { getDocumentMasks } from '@documents/document/sheet/maskMap.mjs';
@@ -385,6 +386,16 @@ class TokenHudDnd35e extends TokenHudVueBase {
     const budgetId = getActiveBonusBudgetId(combat, combatant.id);
     if (budgetId === null) {
       ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
+      return;
+    }
+    if (budgetId !== undefined) {
+      try {
+        if (combatant.token?.uuid !== this.document.uuid) throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
+        await requestBonusTotalDefense(combat, combatant.id);
+      } catch (error) {
+        console.error('dnd35e | Could not use Total Defense during a bonus turn', error);
+        ui.notifications.error(error instanceof Error ? error.message : String(error));
+      }
       return;
     }
     const spent = await spendAction(combatant, [ACTION_ECONOMY.STANDARD], budgetId);

@@ -55,7 +55,8 @@ function setup() {
     id: 'original',
     uuid: 'Combat.original',
     started: true,
-    getFlag: () => [round],
+    getFlag: (scope: string, key: string) => key === 'bonusRounds' ? [round] : combatant.getFlag(scope, key),
+    setFlag: (scope: string, key: string, value: unknown) => combatant.setFlag(scope, key, value),
     getCombatantsByToken: (id: string) => id === token.id ? [combatant] : [],
     getCombatantsByActor: () => [combatant],
     combatants: new Map([[combatant.id, combatant]]),
@@ -64,6 +65,7 @@ function setup() {
   let cardFlags: ProneToggleCardFlags | undefined;
   const message = {
     id: 'card',
+    author: { isGM: true },
     getFlag: () => cardFlags,
     update: vi.fn(async (data: Record<string, unknown>) => {
       cardFlags = data['flags.dnd35e.proneToggleCard'] as ProneToggleCardFlags;
@@ -71,7 +73,8 @@ function setup() {
   };
   const gm = { id: 'gm', isGM: true };
   vi.stubGlobal('game', {
-    ...game, user: gm, combat, users: { activeGM: gm, get: (id: string) => id === 'gm' ? gm : { id, isGM: false } },
+    ...game, user: gm, combat, messages: new Map([['card', message]]),
+    users: { activeGM: gm, get: (id: string) => id === 'gm' ? gm : { id, isGM: false } },
   });
   vi.stubGlobal('ui', { notifications: { warn: vi.fn(), error: vi.fn() } });
   vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: (uuid: string) => uuid === combat.uuid ? combat : null } });
@@ -193,7 +196,7 @@ describe('standing up in a bonus sequence', () => {
   it('authorizes and serializes player requests against the active bonus turn', async () => {
     const { actor, combatant, combat, round } = setup();
     await initializeBonusRoundBudget(combatant, 'first', ['fullRound', 'move'], 3);
-    await expect(performBonusStandUp(combat as unknown as CombatDnd35e, combatant.id, round.id, 0, 'intruder')).rejects.toThrow('StandNotAuthorized');
+    await expect(performBonusStandUp(combat as unknown as CombatDnd35e, combatant.id, round.id, 0, 'intruder')).rejects.toThrow('ActionNotAuthorized');
     const results = await Promise.allSettled([
       performBonusStandUp(combat as unknown as CombatDnd35e, combatant.id, round.id, 0, 'owner'),
       performBonusStandUp(combat as unknown as CombatDnd35e, combatant.id, round.id, 0, 'owner'),
@@ -277,7 +280,7 @@ describe('standing up in a bonus sequence', () => {
     wireProneToggleCardButton(message as unknown as ChatMessage, { querySelector: () => button } as unknown as HTMLElement);
     click!();
     click!();
-    expect(applyProneToggle).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(applyProneToggle).toHaveBeenCalledTimes(1));
     release();
     await vi.waitFor(() => expect(getCard()?.undone).toBe(true));
     click!();

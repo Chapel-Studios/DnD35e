@@ -5,7 +5,7 @@ import { getActionEconomy, spendAction } from '@documents/combat/combatant/comba
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import { getItemActionBudget } from '@items/physical/physicalItem/events/itemActionBudget.mjs';
 import type { ItemActionSpentCardFlags } from '@source/dice/chatCards/actionSpentCard/actionSpentCard.mjs';
-import { wireItemActionSpentCardButton } from '@source/dice/chatCards/actionSpentCard/actionSpentCard.mjs';
+import { undoBonusItemAction, wireItemActionSpentCardButton } from '@source/dice/chatCards/actionSpentCard/actionSpentCard.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@documents/activeEffects/containment/logic/containmentAe.mjs', () => ({ syncContainmentAe: vi.fn() }));
@@ -54,8 +54,12 @@ describe('item action Undo provenance', () => {
     const stored: Record<string, unknown> = {
       actionEconomy: { actions: { move: 0 }, used: { move: true } },
     };
+    const actor = { uuid: 'Actor.original' };
+    if (item) Object.assign(item, { actor, system: { containerUuid: null } });
     const combatant = {
       id: 'combatant', name: 'Fighter', isOwner: true,
+      actor,
+      testUserPermission: (user: { id: string }) => user.id === 'owner',
       getFlag: (_scope: string, key: string) => key.split('.').reduce<unknown>((node, part) =>
         node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined, stored),
       setFlag: async (_scope: string, key: string, value: unknown) => {
@@ -69,15 +73,24 @@ describe('item action Undo provenance', () => {
         node[last] = structuredClone(value);
       },
     } as unknown as CombatantDnd35e;
-    const combat = { combatants: new Map([[combatant.id, combatant]]) };
+    const combat = {
+      combatants: new Map([[combatant.id, combatant]]),
+      getFlag: (scope: string, key: string) => combatant.getFlag(scope, key),
+      setFlag: (scope: string, key: string, value: unknown) => combatant.setFlag(scope, key, value),
+    };
+    Object.assign(combatant, { combat });
     const message = {
+      id: 'card',
+      author: { isGM: true },
       getFlag: () => flags,
       update: vi.fn(async (data: Record<string, unknown>) => {
         flags = data['flags.dnd35e.itemActionSpentCard'] as ItemActionSpentCardFlags;
       }),
     };
+    const gm = { id: 'gm', isGM: true };
     vi.stubGlobal('game', {
-      ...game, user: { isGM: true },
+      ...game, user: gm, users: { activeGM: gm, get: (id: string) => id === 'gm' ? gm : { id, isGM: false } },
+      messages: new Map([['card', message]]),
       combat: { combatants: new Map([[combatant.id, { id: combatant.id }]]) },
     });
     vi.stubGlobal('foundry', { ...foundry, utils: {
@@ -122,6 +135,78 @@ describe('item action Undo provenance', () => {
     await vi.waitFor(() => expect(getFlags().undone).toBe(true));
     expect(getActionEconomy(combatant, 'round').actions.move).toBe(1);
     expect(getActionEconomy(combatant).actions.move).toBe(0);
+  });
+
+  it('serializes competing player and GM Undo requests and rejects non-owners', async () => {
+    let release!: () => void;
+    const item = { update: vi.fn(() => new Promise<void>(resolve => { release = resolve; })) };
+    const { combatant, getFlags } = setup(item, 'round');
+    await initializeBonusRoundBudget(combatant, 'round', ['move'], 3);
+    await spendAction(combatant, ['move'], 'round');
+    await expect(undoBonusItemAction('card', 'intruder')).rejects.toThrow('cannot undo');
+    const first = undoBonusItemAction('card', 'owner');
+    const second = undoBonusItemAction('card', 'gm');
+    await vi.waitFor(() => expect(item.update).toHaveBeenCalledOnce());
+    expect(getFlags().undoPending).toBe(true);
+    release();
+    await Promise.all([first, second]);
+    expect(item.update).toHaveBeenCalledOnce();
+    expect(getFlags()).toMatchObject({ undone: true, undoPending: false });
+    expect(getActionEconomy(combatant, 'round').actions.move).toBe(1);
+  });
+
+  it('rejects player-authored bonus cards without updating or refunding', async () => {
+    const item = { update: vi.fn().mockResolvedValue(undefined) };
+    const { combatant, message } = setup(item, 'round');
+    message.author.isGM = false;
+    await initializeBonusRoundBudget(combatant, 'round', ['move'], 3);
+    await spendAction(combatant, ['move'], 'round');
+    await expect(undoBonusItemAction('card', 'owner')).rejects.toThrow('cannot undo');
+    await expect(undoBonusItemAction('card', 'gm')).rejects.toThrow('cannot undo');
+    expect(item.update).not.toHaveBeenCalled();
+    expect(getActionEconomy(combatant, 'round').actions.move).toBe(0);
+  });
+
+  it('does not change an item belonging to a different actor', async () => {
+    const item = { update: vi.fn().mockResolvedValue(undefined) };
+    const { combatant } = setup(item, 'round');
+    Object.assign(item, { actor: { uuid: 'Actor.other' } });
+    await initializeBonusRoundBudget(combatant, 'round', ['move'], 3);
+    await spendAction(combatant, ['move'], 'round');
+    await expect(undoBonusItemAction('card', 'owner')).rejects.toThrow('does not belong');
+    expect(item.update).not.toHaveBeenCalled();
+    expect(getActionEconomy(combatant, 'round').actions.move).toBe(0);
+  });
+
+  it('does not restore an item into another actor\'s container', async () => {
+    vi.mocked(syncContainmentAe).mockClear();
+    const item = { update: vi.fn().mockResolvedValue(undefined) };
+    const { combatant } = setup(item, 'round', { kind: 'stow', priorContainerUuid: 'Actor.other.Item.container' });
+    const originalFromUuid = foundry.utils.fromUuid;
+    vi.stubGlobal('foundry', { ...foundry, utils: {
+      ...foundry.utils,
+      fromUuid: async (uuid: string) => uuid === 'Actor.other.Item.container'
+        ? { actor: { uuid: 'Actor.other' } }
+        : originalFromUuid(uuid),
+    } });
+    await initializeBonusRoundBudget(combatant, 'round', ['move'], 3);
+    await spendAction(combatant, ['move'], 'round');
+    await expect(undoBonusItemAction('card', 'owner')).rejects.toThrow('containers owned');
+    expect(syncContainmentAe).not.toHaveBeenCalled();
+    expect(getActionEconomy(combatant, 'round').actions.move).toBe(0);
+  });
+
+  it('retains a recovery lock instead of repeating an interrupted Undo', async () => {
+    const item = { update: vi.fn().mockRejectedValue(new Error('item update failed')) };
+    const { combatant, getFlags } = setup(item, 'round');
+    await initializeBonusRoundBudget(combatant, 'round', ['move'], 3);
+    await spendAction(combatant, ['move'], 'round');
+    await expect(undoBonusItemAction('card', 'owner')).rejects.toThrow('item update failed');
+    expect(getFlags()).toMatchObject({ undone: false, undoPending: true });
+    await expect(undoBonusItemAction('card', 'owner')).rejects.toThrow('UndoRecoveryRequired');
+    expect(item.update).toHaveBeenCalledOnce();
+    expect(getActionEconomy(combatant, 'round').actions.move).toBe(0);
+    expect(ui.notifications.error).toHaveBeenCalled();
   });
 
   it('does not refund or move the item when its previous container is missing', async () => {

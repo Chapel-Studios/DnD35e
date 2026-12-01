@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import type { CombatTrackerContext } from '@documents/combat/combatTrackerTypes.mjs';
+  import { ref } from 'vue';
 
   import CombatTrackerRow from './CombatTrackerRow.vue';
 
@@ -8,6 +9,7 @@
   }
 
   defineProps<Props>();
+  const showBonusSetup = ref(false);
 
   function localize (key: string, data?: Record<string, string | number | boolean>): string {
     return data ? game.i18n.format(key, data) : game.i18n.localize(key);
@@ -123,6 +125,38 @@
     </div>
   </header>
 
+  <section v-if="context.isGM && context.combatRound" class="bonus-round">
+    <button type="button" class="inline-control" @click="showBonusSetup = !showBonusSetup">
+      {{ localize('dnd35e.COMBAT.BONUS_ROUND.Create') }}
+    </button>
+    <form v-if="showBonusSetup" @submit.prevent>
+      <p>{{ localize('dnd35e.COMBAT.BONUS_ROUND.SetupLimitations') }}</p>
+      <label>
+        {{ localize('dnd35e.COMBAT.BONUS_ROUND.RoundCount') }}
+        <input type="number" name="roundCount" value="1" min="1" max="100">
+      </label>
+      <div v-for="turn in context.turns" :key="turn.id" class="bonus-setup-participant" data-bonus-participant>
+        <label><input type="checkbox" name="participant" :value="turn.id"> {{ turn.name }}</label>
+        <select multiple :aria-label="localize('dnd35e.COMBAT.BONUS_ROUND.GrantLabel')">
+          <option value="fullRound" selected>{{ localize('dnd35e.COMBAT.BONUS_ROUND.Grant.fullRound') }}</option>
+          <option value="standard">{{ localize('dnd35e.COMBAT.BONUS_ROUND.Grant.standard') }}</option>
+          <option value="move">{{ localize('dnd35e.COMBAT.BONUS_ROUND.Grant.move') }}</option>
+          <option value="aoo" disabled>{{ localize('dnd35e.COMBAT.BONUS_ROUND.Grant.aoo') }}</option>
+        </select>
+      </div>
+      <button type="button" data-action="createBonusRound">{{ localize('dnd35e.COMBAT.BONUS_ROUND.CreatePending') }}</button>
+    </form>
+    <div v-for="pending in context.pendingBonusRounds" :key="pending.id" class="bonus-pending">
+      <span>{{ localize('dnd35e.COMBAT.BONUS_ROUND.PendingSummary', { count: pending.total }) }}: {{ pending.participants.join(', ') }}</span>
+      <button type="button" data-action="startBonusRound" :data-bonus-id="pending.id" :disabled="!!context.bonusRound">
+        {{ localize('dnd35e.COMBAT.BONUS_ROUND.Start') }}
+      </button>
+      <button type="button" data-action="discardBonusRound" :data-bonus-id="pending.id">
+        {{ localize('dnd35e.COMBAT.BONUS_ROUND.Discard') }}
+      </button>
+    </div>
+  </section>
+
   <section v-if="context.bonusRound" class="bonus-round" :aria-label="localize('dnd35e.COMBAT.BONUS_ROUND.Label')">
     <header class="bonus-round-header">
       <strong>{{ localize('dnd35e.COMBAT.BONUS_ROUND.TrackerRound', { round: context.bonusRound.round, total: context.bonusRound.total }) }}</strong>
@@ -152,6 +186,15 @@
       </li>
     </ol>
     <p v-if="context.bonusRound.awaitingEnd">{{ localize('dnd35e.COMBAT.BONUS_ROUND.AwaitingEnd') }}</p>
+    <div v-if="context.isGM && context.pendingBonusOperations.length">
+      <p>{{ localize('dnd35e.COMBAT.BONUS_ROUND.PendingActions') }}</p>
+      <div v-for="operation in context.pendingBonusOperations" :key="`${operation.flag}-${operation.id}`">
+        <small>{{ operation.flag }} / {{ operation.id }} / {{ operation.status }}</small>
+        <button type="button" data-action="reconcileBonusOperation" :data-receipt-flag="operation.flag" :data-receipt-id="operation.id">
+          {{ localize('dnd35e.COMBAT.BONUS_ROUND.Reconcile') }}
+        </button>
+      </div>
+    </div>
   </section>
 
   <ol class="combat-tracker plain">
@@ -221,7 +264,9 @@
   }
 
   .bonus-round-header,
-  .bonus-round-participants li {
+  .bonus-round-participants li,
+  .bonus-setup-participant,
+  .bonus-pending {
     display: flex;
     gap: 0.5rem;
     align-items: center;

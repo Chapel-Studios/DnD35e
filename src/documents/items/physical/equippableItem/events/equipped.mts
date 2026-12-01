@@ -1,6 +1,7 @@
 import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
 import { Creature } from '@actors/creature/index.mjs';
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
+import { requestBonusItemSettlement } from '@documents/combat/bonusRoundItems.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { DocumentEvent, EventChecker, EventCheckResult } from '@helpers/documentEvents/types.mjs';
 import { weaponItemType } from '@items/itemTypes.mjs';
@@ -25,6 +26,7 @@ interface EquippedItemPayload {
   priorSlotIds: string[];
   /** Set when this update is itself an Undo-button revert — the action-economy listener below no-ops on this to avoid re-spending. */
   isUndo?: boolean;
+  bonusItemAction?: { combatId: string; actionId: string };
   sourceMsg?: string;
   sourceActorId?: string;
 }
@@ -95,6 +97,7 @@ async function spendEquipMoveAction (item: EquippableItem, isEquipping: boolean,
   const scope = getItemActionBudget(actor as ActorDnd35e);
   if (!scope) return;
   const { combatant, bonusRoundId } = scope;
+  if (bonusRoundId !== undefined) throw new Error('Bonus item change has no authorized reservation.');
 
   const bab = actor instanceof Creature ? actor.system.bab : 0;
   const tier = FREE_ACTION_AT_BAB_1_ITEM_TYPES.includes(item.type) && bab >= 1
@@ -122,12 +125,18 @@ async function spendEquipMoveAction (item: EquippableItem, isEquipping: boolean,
 /** Subscribes the item to its own equip/unequip lifecycle events (see `spendEquipMoveAction`). */
 function registerEquipActionEconomyListener (item: EquippableItem): void {
   item.events.on<EquippedItemEvent>(ITEM_EQUIPPED_EVENT, (event) => {
-    if (event.payload.isUndo) return;
-    void spendEquipMoveAction(item, true, event.payload.priorSlotIds);
+    if (event.payload.isUndo || event.userId !== game.user?.id) return;
+    const receipt = event.payload.bonusItemAction;
+    return receipt
+      ? requestBonusItemSettlement(receipt.combatId, receipt.actionId)
+      : spendEquipMoveAction(item, true, event.payload.priorSlotIds);
   });
   item.events.on<EquippedItemEvent>(ITEM_UNEQUIPPED_EVENT, (event) => {
-    if (event.payload.isUndo) return;
-    void spendEquipMoveAction(item, false, event.payload.priorSlotIds);
+    if (event.payload.isUndo || event.userId !== game.user?.id) return;
+    const receipt = event.payload.bonusItemAction;
+    return receipt
+      ? requestBonusItemSettlement(receipt.combatId, receipt.actionId)
+      : spendEquipMoveAction(item, false, event.payload.priorSlotIds);
   });
 }
 

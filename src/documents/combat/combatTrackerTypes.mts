@@ -67,6 +67,8 @@ interface CombatTrackerContext {
   turns: CombatTrackerTurn[];
   hasDecimals: boolean;
   bonusRound: CombatTrackerBonusRound | null;
+  pendingBonusRounds: { id: string; participants: string[]; total: number }[];
+  pendingBonusOperations: { flag: string; id: string; status: string }[];
 }
 
 export type {

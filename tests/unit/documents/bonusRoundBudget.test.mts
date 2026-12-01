@@ -21,12 +21,28 @@ import { describe, expect, it } from 'vitest';
 
 function buildCombatant(): CombatantDnd35e {
   const flags: Record<string, unknown> = {};
-  function get(path: string): unknown {
+  const combatFlags: Record<string, unknown> = {};
+  function get(path: string, root: Record<string, unknown> = flags): unknown {
     return path.split('.').reduce<unknown>((value, key) => (
       typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[key] : undefined
-    ), flags);
+    ), root);
   }
+  const combat = {
+    getFlag: (_scope: string, key: string) => get(key, combatFlags),
+    setFlag: async (_scope: string, key: string, value: unknown) => {
+      const parts = key.split('.');
+      const last = parts.pop()!;
+      let node = combatFlags;
+      for (const part of parts) {
+        node[part] ??= {};
+        node = node[part] as Record<string, unknown>;
+      }
+      node[last] = structuredClone(value);
+    },
+  };
   return {
+    id: 'combatant',
+    combat,
     getFlag: (_scope: string, key: string) => get(key),
     setFlag: async (_scope: string, key: string, value: unknown) => {
       const parts = key.split('.');
@@ -117,12 +133,22 @@ describe('bonus-round budgets', () => {
   it('rejects missing budgets, reinitialization, and generic AoO spending', async () => {
     const combatant = buildCombatant();
     expect(() => getActionEconomy(combatant, 'missing')).toThrow('Missing bonus-round budget');
-    expect(() => getActionEconomy(combatant, '')).toThrow('Invalid bonus-round ID');
-    expect(() => getActionEconomy(combatant, 'invalid.path')).toThrow('Invalid bonus-round ID');
+    expect(() => getActionEconomy(combatant, '')).toThrow('Invalid bonus-round budget identity');
+    expect(() => getActionEconomy(combatant, 'invalid.path')).toThrow('Invalid bonus-round budget identity');
     await initializeBonusRoundBudget(combatant, 'round', ['aoo'], actor.system.bab);
     await expect(initializeBonusRoundBudget(combatant, 'round', ['move'], actor.system.bab)).rejects.toThrow('already exists');
     expect(() => canUseAction(combatant, ['aoo'], 'round')).toThrow('shared AoO pool');
-    await combatant.setFlag('dnd35e', 'bonusRoundBudgets.invalid', { aooAvailable: true });
+    await combatant.combat!.setFlag('dnd35e', 'bonusRoundBudgets.combatant.invalid', { aooAvailable: true });
     expect(() => getActionEconomy(combatant, 'invalid')).toThrow('Invalid bonus-round budget');
+  });
+
+  it('does not trust an owner-edited combatant budget flag', async () => {
+    const combatant = buildCombatant();
+    await initializeBonusRoundBudget(combatant, 'round', ['move'], 3);
+    await spendAction(combatant, ['move'], 'round');
+    await combatant.setFlag('dnd35e', 'bonusRoundBudgets.combatant.round', {
+      economy: { actions: { move: 99 } },
+    });
+    expect(getActionEconomy(combatant, 'round').actions.move).toBe(0);
   });
 });

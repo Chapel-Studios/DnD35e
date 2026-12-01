@@ -1,5 +1,6 @@
 import { type ActionEconomyType,MOVE_ACTION } from '@constants/actionEconomy.mjs';
 import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
+import { requireBonusTurnParticipant } from '@documents/combat/bonusRoundActions.mjs';
 import { getActiveBonusBudgetId, getActiveBonusRound, runBonusRoundTask } from '@documents/combat/bonusRoundStore.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
@@ -29,21 +30,8 @@ async function performBonusStandUp(
   userId: string
 ): Promise<void> {
   await runBonusRoundTask(combat, async () => {
-    const round = getActiveBonusRound(combat);
-    if (!combat.started || !round || round.id !== roundId || round.revision !== revision
-      || round.currentIndex === null || round.participants[round.currentIndex]?.combatantId !== combatantId) {
-      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
-    }
-    const combatant = combat.combatants.get(combatantId);
-    const token = combatant?.token;
-    const actor = combatant?.actor;
-    const user = game.users.get(userId);
-    if (!combatant || !token || !actor || !user || (!user.isGM && !token.testUserPermission(user, 'OWNER'))) {
-      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.StandNotAuthorized'));
-    }
+    const { combatant, actor, token, budgetId } = requireBonusTurnParticipant(combat, combatantId, roundId, revision, userId);
     if (!actor.statuses.has(PRONE_CONDITION_ID)) throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AlreadyStanding'));
-    const budgetId = getActiveBonusBudgetId(combat, combatant.id);
-    if (!budgetId) throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
     const spent = await spendAction(combatant, [MOVE_ACTION], budgetId);
     if (!spent) throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NoStandAction'));
     try {

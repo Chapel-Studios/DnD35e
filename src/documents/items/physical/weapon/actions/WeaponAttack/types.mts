@@ -15,6 +15,7 @@ interface UseWeaponAttackContext extends UseActionContext {
   /** Snapshot of the bonus budget at dialog creation; null means another participant is active. */
   bonusRoundId?: string | null;
   bonusCombatUuid?: string;
+  bonusSequenceId?: string;
   bonusRoundRevision?: number;
   damageSituationalModifier: string;  // formula
   attackSituationalModifier: string;  // formula

@@ -47,6 +47,9 @@ function createBonusRound(
     if (!grants.length || grants.some(grant => !BONUS_ROUND_GRANTS.includes(grant)) || new Set(grants).size !== grants.length) {
       throw new Error('Invalid or duplicate bonus-round grant.');
     }
+    if (grants.includes(FULL_ROUND_ACTION) && (grants.includes(STANDARD_ACTION) || grants.includes(MOVE_ACTION))) {
+      throw new Error('A full-round grant already includes a standard and move action.');
+    }
     return { combatantId, grants: [...grants], statuses: roundIds.map(() => 'pending') };
   });
   return [...rounds, { id, status: 'pending', participants: entries, roundIds: [...roundIds], currentRound: null, currentIndex: null, revision: 0 }];

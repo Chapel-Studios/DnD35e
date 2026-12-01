@@ -18,11 +18,14 @@ import { HP_ADJUSTMENT_TYPE } from '@actors/creature/sheet/components/constants.
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
 import type { DamageType } from '@constants/attacks/damageTypes.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
+import { getBonusAttackReceipt, setBonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
+import { runBonusRoundTask } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import type { AttackActionSpend } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import { refundAttackAction, refundHandBab } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import { requestGm } from '@helpers/gmRequests.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { participantActor, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
@@ -30,6 +33,7 @@ import type { CheckMode } from '@source/rollDialogs/RollDefenseDialog/types.mjs'
 
 import type { DamageRoll } from '../../DamageRoll.mjs';
 import type { RollModifier } from '../../types.mjs';
+import type { AttackCardFlags } from '../attackRollCard/attackRollCard.mjs';
 import { resolveVisibleActorName } from '../attackRollCard/attackRollCard.mjs';
 import { buildDiceRollHtmlWithModifiers, buildRawBreakdownHtml } from '../modifierBreakdown/modifierBreakdown.mjs';
 import { syncMovementCardSpend } from '../moveActionCard/moveActionCard.mjs';
@@ -46,6 +50,7 @@ interface ResolutionCardData extends DefenseEvaluation {
   nonLethal: boolean;
   applyHalfDamage: boolean;
   actionEconomySpent: (AttackActionSpend & { hand: WieldedHand; babSpent: number }) | null;
+  attackMessageId?: string;
   /** Labeled breakdown (Str modifier, damage situational bonus) for the damage roll's dice tooltip — see `_buildDamageSnapshot()`. Empty on a miss. */
   damageModifierList: RollModifier[];
 }
@@ -283,6 +288,74 @@ async function onUndoResolution(message: ChatMessage, flags: ResolutionCardFlags
   });
 }
 
+async function undoBonusAttackResolution(messageId: string, userId: string): Promise<void> {
+  const message = game.messages.get(messageId);
+  const stored = message?.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined;
+  const initial = stored ? { ...stored } : undefined;
+  const initialSpent = initial?.actionEconomySpent ? { ...initial.actionEconomySpent } : undefined;
+  const combat = initialSpent?.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(initialSpent.combatUuid) : null;
+  if (!message || !initial || !initialSpent?.bonusRoundId || !initialSpent.combatantId || !combat) {
+    throw new Error('Original bonus attack resolution is unavailable.');
+  }
+  await runBonusRoundTask(combat, async () => {
+    const flags = message.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined;
+    const spent = flags?.actionEconomySpent;
+    if (!flags || !spent || spent.combatUuid !== initialSpent.combatUuid || spent.combatantId !== initialSpent.combatantId
+        || spent.bonusRoundId !== initialSpent.bonusRoundId || flags.attackMessageId !== initial.attackMessageId) {
+      throw new Error('Original bonus attack resolution has changed.');
+    }
+    const combatant = combat.combatants.get(spent.combatantId!) as CombatantDnd35e | undefined;
+    const user = game.users.get(userId);
+    const target = foundry.utils.fromUuidSync(flags.targetUuid) as ActorDnd35e | null;
+    const attacker = foundry.utils.fromUuidSync(flags.attackerUuid) as ActorDnd35e | null;
+    const attackMessage = flags.attackMessageId ? game.messages.get(flags.attackMessageId) : undefined;
+    const attack = attackMessage?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+    const sourceSpent = attack?.actionEconomySpent;
+    const receipt = flags.attackMessageId ? getBonusAttackReceipt(combat, flags.attackMessageId) : undefined;
+    const recordedSpent = receipt?.spent;
+    if (!combatant || !user || !target || !attacker || (!user.isGM && !target.testUserPermission(user, 'OWNER'))
+        || combatant.actor?.uuid !== flags.attackerUuid || combatant.token?.uuid !== flags.attackerTokenUuid
+        || flags.hit || flags.applied || flags.appliedAmount > 0 || !attack || !attackMessage
+        || attack.attackerTokenUuid !== flags.attackerTokenUuid || attack.bonusSettlement?.status !== 'settled'
+        || !attack.targets.some(row => row.actorUuid === flags.targetUuid && row.resolved && row.hit === false)
+        || !receipt || receipt.status !== 'settled' || receipt.combatantId !== combatant.id
+        || receipt.budgetId !== spent.bonusRoundId || receipt.attackerActorUuid !== flags.attackerUuid
+        || receipt.attackerTokenUuid !== flags.attackerTokenUuid || !recordedSpent
+        || recordedSpent.combatUuid !== spent.combatUuid || recordedSpent.combatantId !== spent.combatantId
+        || recordedSpent.bonusRoundId !== spent.bonusRoundId || recordedSpent.hand !== spent.hand
+        || recordedSpent.babSpent !== spent.babSpent || recordedSpent.standardActionSpent !== spent.standardActionSpent
+        || recordedSpent.moveActionSpent !== spent.moveActionSpent || recordedSpent.attackSequence !== spent.attackSequence
+        || !sourceSpent || sourceSpent.combatUuid !== spent.combatUuid || sourceSpent.combatantId !== spent.combatantId
+        || sourceSpent.bonusRoundId !== spent.bonusRoundId || sourceSpent.hand !== spent.hand
+        || sourceSpent.babSpent !== spent.babSpent || sourceSpent.standardActionSpent !== spent.standardActionSpent
+        || sourceSpent.moveActionSpent !== spent.moveActionSpent || sourceSpent.attackSequence !== spent.attackSequence) {
+      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
+    }
+    if (flags.undone) return;
+    if (attack.bonusRefundStatus) throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UndoRecoveryRequired'));
+    getBonusRoundBudget(combatant, spent.bonusRoundId!);
+    try {
+      await setBonusAttackReceipt(combat, flags.attackMessageId!, { ...receipt, status: 'refunding' });
+      await attackMessage.update({ 'flags.dnd35e.attackCard.bonusRefundStatus': 'processing' });
+      await onUndoResolution(message, flags);
+      await attackMessage.update({ 'flags.dnd35e.attackCard.bonusRefundStatus': 'completed' });
+      await setBonusAttackReceipt(combat, flags.attackMessageId!, { ...receipt, status: 'refunded' });
+    } catch (error) {
+      ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UndoRecoveryRequired'));
+      throw error;
+    }
+  });
+}
+
+async function requestBonusAttackUndo(message: ChatMessage): Promise<void> {
+  if (!message.id || !game.user?.id) throw new Error('Cannot undo a bonus attack without a message and user ID.');
+  if (game.user.isGM && game.users.activeGM?.id === game.user.id) {
+    await undoBonusAttackResolution(message.id, game.user.id);
+  } else {
+    await requestGm('undoBonusAttack', { messageId: message.id });
+  }
+}
+
 function onExpandAc(html: HTMLElement): void {
   const acDetails = html.querySelector<HTMLElement>('.ac-breakdown');
   if (acDetails) {
@@ -309,7 +382,20 @@ function wireResolutionCardButton(message: ChatMessage, html: HTMLElement): void
       undoButton.remove();
       return;
     }
-    undoButton.addEventListener('click', () => { void onUndoResolution(message, flags); });
+    let pending = false;
+    undoButton.addEventListener('click', () => {
+      if (pending) return;
+      const current = message.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined;
+      if (!current || current.undone) return;
+      pending = true;
+      const operation = current.actionEconomySpent?.bonusRoundId !== undefined
+        ? requestBonusAttackUndo(message)
+        : onUndoResolution(message, current);
+      void operation.catch((error: unknown) => {
+        console.error('dnd35e | Could not undo attack resolution', error);
+        ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.UndoBudgetUnavailable', { localize: true });
+      }).finally(() => { pending = false; });
+    });
   }
 
   const applyButton = html.querySelector<HTMLElement>('[data-action="apply-damage"]');
@@ -328,5 +414,5 @@ function wireResolutionCardButton(message: ChatMessage, html: HTMLElement): void
   }
 }
 
-export { buildResolutionCard, wireResolutionCardButton };
+export { buildResolutionCard, undoBonusAttackResolution, wireResolutionCardButton };
 export type { ResolutionCardData, ResolutionCardFlags };

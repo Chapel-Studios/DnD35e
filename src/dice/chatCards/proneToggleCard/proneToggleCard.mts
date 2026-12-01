@@ -10,6 +10,7 @@
 import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
 import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
+import { requestBonusCardUndo, runBonusCardUndo } from '@documents/combat/bonusRoundCardUndo.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { refundAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
@@ -41,6 +42,7 @@ interface ProneToggleCardFlags {
   /** Budget charged when the action was performed, independent of the current tracker position. */
   bonusRoundId?: string;
   undone: boolean;
+  undoPending?: boolean;
 }
 
 /** Shared by the initial post and the Undo button's re-render. */
@@ -95,11 +97,15 @@ async function onUndoProneToggle(message: ChatMessage, flags: ProneToggleCardFla
   await applyProneToggle(actor, token, flags.priorActive);
   if (flags.spentTiers.length > 0) await refundAction(combatant, flags.spentTiers, flags.bonusRoundId);
 
-  const updatedFlags: ProneToggleCardFlags = { ...flags, undone: true };
+  const updatedFlags: ProneToggleCardFlags = { ...flags, undone: true, ...(flags.bonusRoundId ? { undoPending: false } : {}) };
   await message.update({
     content: buildProneToggleCardContent(combatant.name, updatedFlags),
     'flags.dnd35e.proneToggleCard': updatedFlags,
   });
+}
+
+async function undoBonusProneToggle(messageId: string, userId: string): Promise<void> {
+  await runBonusCardUndo<ProneToggleCardFlags>(messageId, 'proneToggleCard', userId, onUndoProneToggle);
 }
 
 /** Wires the "Undo" button, gated to GM/combatant-owner — see registerChatCardActions.mts. */
@@ -126,12 +132,15 @@ function wireProneToggleCardButton(message: ChatMessage, html: HTMLElement): voi
       return;
     }
     pending = true;
-    void onUndoProneToggle(message, current, currentCombatant).catch((error: unknown) => {
+    const operation = current.bonusRoundId !== undefined
+      ? requestBonusCardUndo('prone', message, undoBonusProneToggle)
+      : onUndoProneToggle(message, current, currentCombatant);
+    void operation.catch((error: unknown) => {
       console.error('dnd35e | Could not undo prone action', error);
       ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.UndoBudgetUnavailable', { localize: true });
     }).finally(() => { pending = false; });
   });
 }
 
-export { buildProneToggleCard, buildProneToggleCardContent, wireProneToggleCardButton };
+export { buildProneToggleCard, buildProneToggleCardContent, undoBonusProneToggle, wireProneToggleCardButton };
 export type { ProneToggleCardFlags };

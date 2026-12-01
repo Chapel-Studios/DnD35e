@@ -1,3 +1,4 @@
+import { getPendingBonusOperations, reconcileBonusOperation } from '@documents/combat/bonusRoundPending.mjs';
 import { activateBonusRound, advanceActiveBonusRound, advanceOwnedBonusTurn, createPendingBonusRound, endActiveBonusRound, getBonusRounds, rewindActiveBonusRound, runBonusRoundTask, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
@@ -5,7 +6,7 @@ import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-function buildCombatant(id: string, bab: number, failFirstWrite = false): CombatantDnd35e {
+function buildCombatant(id: string, bab: number): CombatantDnd35e {
   const flags: Record<string, unknown> = {};
   return {
     id,
@@ -14,10 +15,6 @@ function buildCombatant(id: string, bab: number, failFirstWrite = false): Combat
       typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[part] : undefined
     ), flags),
     setFlag: async (_scope: string, key: string, value: unknown) => {
-      if (failFirstWrite) {
-        failFirstWrite = false;
-        throw new Error('write failed');
-      }
       const parts = key.split('.');
       const last = parts.pop()!;
       let node = flags;
@@ -35,20 +32,59 @@ function setup(failSecondWrite = false): CombatDnd35e {
   vi.stubGlobal('game', { user: { id: 'gm', isGM: true }, users: { activeGM: { id: 'gm' } } });
   vi.stubGlobal('foundry', { utils: { randomID: () => `round${++nextId}` } });
   const flags: Record<string, unknown> = {};
-  return {
+  const combatants = new Map([['a', buildCombatant('a', 4)], ['b', buildCombatant('b', 6)]]);
+  const combat = {
     started: true,
-    combatants: new Map([['a', buildCombatant('a', 4)], ['b', buildCombatant('b', 6, failSecondWrite)]]),
-    getFlag: (_scope: string, key: string) => flags[key],
+    combatants,
+    getFlag: (_scope: string, key: string) => key.split('.').reduce<unknown>((node, part) =>
+      node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined, flags),
     setFlag: async (_scope: string, key: string, value: unknown) => {
+      if (failSecondWrite && key.startsWith('bonusRoundBudgets.b.')) {
+        failSecondWrite = false;
+        throw new Error('write failed');
+      }
       await Promise.resolve();
-      flags[key] = structuredClone(value);
+      const parts = key.split('.');
+      const last = parts.pop()!;
+      let node = flags;
+      for (const part of parts) {
+        node[part] ??= {};
+        node = node[part] as Record<string, unknown>;
+      }
+      node[last] = structuredClone(value);
     },
   } as unknown as CombatDnd35e;
+  for (const combatant of combatants.values()) Object.assign(combatant, { combat });
+  return combat;
 }
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('bonus round persistence', () => {
+  it('blocks navigation until a pending operation is explicitly reconciled', async () => {
+    const combat = setup();
+    vi.stubGlobal('game', { user: { id: 'gm', isGM: true }, users: { activeGM: { id: 'gm' } }, i18n: { localize: (key: string) => key } });
+    const id = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }]);
+    await activateBonusRound(combat, id);
+    await combat.setFlag('dnd35e', 'bonusAttackReceipts.card', { status: 'reserved', budgetId: id });
+    await expect(advanceActiveBonusRound(combat, id)).rejects.toThrow('PendingActions');
+    const round = getBonusRounds(combat)[0];
+    expect(getPendingBonusOperations(combat, round)).toMatchObject([{ id: 'card', status: 'reserved' }]);
+    await runBonusRoundTask(combat, () => reconcileBonusOperation(combat, round, 'bonusAttackReceipts', 'card'));
+    expect(combat.getFlag('dnd35e', 'bonusAttackReceipts.card.status')).toBe('cancelled');
+    await advanceActiveBonusRound(combat, id);
+    expect(getBonusRounds(combat)[0].currentIndex).toBeNull();
+  });
+
+  it('creates and starts a sequence with a hidden participant', async () => {
+    const combat = setup();
+    const participant = combat.combatants.get('a')!;
+    Object.assign(participant, { hidden: true });
+    const id = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }]);
+    await activateBonusRound(combat, id);
+    expect(getBonusRounds(combat)[0]).toMatchObject({ status: 'active', participants: [{ combatantId: 'a' }] });
+    expect(getBonusRoundBudget(participant, id).economy.actions.move).toBe(1);
+  });
   it('orders action tasks and navigation on the same queue and recovers after failure', async () => {
     const combat = setup();
     const id = await createPendingBonusRound(combat, [

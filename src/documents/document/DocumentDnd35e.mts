@@ -165,7 +165,7 @@ const DocumentMixin = <TBase extends AbstractConstructorOf<ClientDocument>>(Base
       super._onUpdate(data, options, userId);
       
       for (const event of options?.updateMetadata?.pendingEvents ?? []) {
-        await this.events.emit(event.event, event);
+        await this.events.emit(event.event, { ...event, userId });
       }
 
       refreshDocumentStore(this);

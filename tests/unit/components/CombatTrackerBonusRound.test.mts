@@ -11,7 +11,7 @@ function context(isGM: boolean): CombatTrackerContext {
     combats: [{ id: 'combat', name: 'Combat', label: 1, active: true }],
     control: false, css: '', currentIndex: 1, displayCycle: false,
     initiativeIcon: { icon: '', hover: '' }, nextId: undefined, previousId: undefined,
-    turns: [], hasDecimals: false,
+    turns: [], hasDecimals: false, pendingBonusRounds: [], pendingBonusOperations: [],
     bonusRound: {
       id: 'sequence', revision: 4, round: 1, total: 2, awaitingEnd: false,
       participants: [
@@ -25,6 +25,22 @@ function context(isGM: boolean): CombatTrackerContext {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('combat tracker bonus section', () => {
+  it('lets the GM select a hidden combatant when creating a bonus round', async () => {
+    vi.stubGlobal('game', { i18n: { localize: (key: string) => key, format: (key: string) => key } });
+    const data = context(true);
+    data.turns = [{
+      id: 'hidden', name: 'Hidden', img: '', css: '', hidden: true, isDefeated: false, isOwner: true,
+      canPing: false, initiative: 1, resource: null, effects: { icons: [], tooltip: '' }, actionEconomy: null,
+    }];
+    const wrapper = mount(CombatTrackerApp, { props: { context: data }, global: { stubs: { CombatTrackerRow: true } } });
+    await wrapper.get('.bonus-round > button').trigger('click');
+    const checkbox = wrapper.get<HTMLInputElement>('input[name="participant"]');
+    expect(checkbox.element.disabled).toBe(false);
+    await checkbox.setValue(true);
+    expect(checkbox.element.checked).toBe(true);
+    wrapper.unmount();
+  });
+
   it('shows ordered participants and protects the GM skip control with the displayed revision', async () => {
     vi.stubGlobal('game', { i18n: { localize: (key: string) => key, format: (key: string) => key } });
     const data = context(true);

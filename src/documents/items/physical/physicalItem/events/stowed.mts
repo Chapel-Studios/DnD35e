@@ -1,5 +1,6 @@
 import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
+import { requestBonusItemSettlement } from '@documents/combat/bonusRoundItems.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { DocumentEvent, EventChecker, EventCheckResult } from '@helpers/documentEvents/types.mjs';
 import { buildActionEconomyWarningCard, buildItemActionSpentCard } from '@source/dice/index.mjs';
@@ -17,6 +18,7 @@ interface StowedItemPayload {
   priorContainerUuid: string | null;
   /** Set when this update is itself an Undo-button revert — the action-economy listener below no-ops on this to avoid re-spending. */
   isUndo?: boolean;
+  bonusItemAction?: { combatId: string; actionId: string };
   sourceMsg?: string;
   sourceActorId?: string;
 }
@@ -98,6 +100,7 @@ async function spendStowMoveAction (item: PhysicalItem, isStowing: boolean, prio
   const scope = getItemActionBudget(actor as ActorDnd35e);
   if (!scope) return;
   const { combatant, bonusRoundId } = scope;
+  if (bonusRoundId !== undefined) throw new Error('Bonus item change has no authorized reservation.');
 
   const spent = await spendAction(combatant, [ACTION_ECONOMY.MOVE], bonusRoundId);
   if (!spent) {
@@ -121,11 +124,17 @@ async function spendStowMoveAction (item: PhysicalItem, isStowing: boolean, prio
 /** Subscribes the item to its own stow/retrieve lifecycle events (see `spendStowMoveAction`). */
 function registerStowActionEconomyListener (item: PhysicalItem): void {
   item.events.on<StowedItemEvent>(ITEM_STOWED_EVENT, (event) => {
-    if (event.payload.isUndo) return;
-    void spendStowMoveAction(item, true, event.payload.priorContainerUuid);
+    if (event.payload.isUndo || event.userId !== game.user?.id) return;
+    const receipt = event.payload.bonusItemAction;
+    return receipt
+      ? requestBonusItemSettlement(receipt.combatId, receipt.actionId)
+      : spendStowMoveAction(item, true, event.payload.priorContainerUuid);
   });
   item.events.on<StowedItemEvent>(ITEM_RETRIEVED_EVENT, (event) => {
-    if (event.payload.isUndo) return;
-    void spendStowMoveAction(item, false, event.payload.priorContainerUuid);
+    if (event.payload.isUndo || event.userId !== game.user?.id) return;
+    const receipt = event.payload.bonusItemAction;
+    return receipt
+      ? requestBonusItemSettlement(receipt.combatId, receipt.actionId)
+      : spendStowMoveAction(item, false, event.payload.priorContainerUuid);
   });
 }

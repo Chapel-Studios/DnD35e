@@ -65,4 +65,26 @@ describe('GM requests', () => {
     expect(handler).toHaveBeenCalledWith({ senderId: 'spoofed' }, 'player');
     expect(emit).toHaveBeenCalledWith('system.dnd35e', { eventType: 'gmResponse', id: 'r', ok: true }, { recipients: ['player'] });
   });
+
+  it('deduplicates in-flight and completed deliveries per authenticated sender', async () => {
+    const { activateGmRequests, registerGmRequest } = await import('@helpers/gmRequests.mjs');
+    let release!: () => void;
+    const handler = vi.fn(() => new Promise<void>(resolve => { release = resolve; }));
+    registerGmRequest('test', handler);
+    activateGmRequests();
+    Object.assign(game, { user: { id: 'gm', isGM: true } });
+    const message = { eventType: 'gmRequest', id: 'r', type: 'test', payload: {} };
+    listener(message, 'player');
+    listener(message, 'player');
+    expect(handler).toHaveBeenCalledOnce();
+    release();
+    await vi.waitFor(() => expect(emit).toHaveBeenCalledTimes(2));
+    listener(message, 'player');
+    await vi.waitFor(() => expect(emit).toHaveBeenCalledTimes(3));
+    expect(handler).toHaveBeenCalledOnce();
+    listener(message, 'other');
+    expect(handler).toHaveBeenCalledTimes(2);
+    release();
+    await vi.waitFor(() => expect(emit).toHaveBeenCalledTimes(4));
+  });
 });

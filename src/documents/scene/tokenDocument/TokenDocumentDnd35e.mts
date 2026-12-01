@@ -6,11 +6,13 @@ import type { DatabaseCreateCallbackOptions, DatabaseUpdateOperation } from '@co
 import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
 import { CHARGED_CONDITION_ID } from '@constants/conditions.mjs';
 import { SIZE_REACH, SIZE_TOKEN_DIMENSIONS } from '@constants/sizes.mjs';
-import { getActiveBonusBudgetId, getActiveBonusRound, getBonusRounds } from '@documents/combat/bonusRoundStore.mjs';
+import { findBonusMovementCombat, requestBonusMovement, settleBonusMovement } from '@documents/combat/bonusRoundMovement.mjs';
+import { getActiveBonusBudgetId, getActiveBonusRound, getBonusRounds, runBonusRoundTask } from '@documents/combat/bonusRoundStore.mjs';
 import { clearChargedThisTurn, getActionEconomy, markChargedThisTurn, refundAction, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { MovementSession, MovementSessionCategory } from '@documents/combat/combatant/movementSession.mjs';
 import { getMovementSession, setMovementSession } from '@documents/combat/combatant/movementSession.mjs';
+import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import { getDisplayName } from '@documents/document/logic/index.mjs';
 import { getDocumentMasks } from '@documents/document/sheet/maskMap.mjs';
 import { getTokenGmViewMode } from '@documents/token/logic/gmViewMode.mjs';
@@ -64,6 +66,33 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     // shared, real character state that shouldn't be reset just because a new token references it.
     if (!this.isLinked) {
       this.updateSource({ delta: { system: { defense: { concealment: 0 } } } });
+    }
+  }
+
+  protected override async _preUpdateMovement(
+    movement: DeepReadonly<Omit<TokenMovementOperation, 'autoRotate' | 'showRuler'>>
+      & Pick<TokenMovementOperation, 'autoRotate' | 'showRuler'>,
+    operation: Partial<DatabaseUpdateOperation<TParent>>
+  ): Promise<boolean | void> {
+    const result = await super._preUpdateMovement(movement, operation);
+    if (result === false) return false;
+    if ((operation as { isUndo?: boolean }).isUndo) return;
+    const action = movement.passed?.waypoints.at(-1)?.action;
+    if (!action || action === 'displace') return;
+    const combat = game.combat;
+    if (!combat?.started || !getActiveBonusRound(combat) || !this.id) return;
+    const combatant = combat.getCombatantsByToken(this.id)[0] as CombatantDnd35e | undefined;
+    if (!combatant || combatant.token?.uuid !== this.uuid) return;
+    if (getActiveBonusBudgetId(combat, combatant.id) === null) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
+      return false;
+    }
+    try {
+      await requestBonusMovement(combat, combatant.id, movement.id);
+    } catch (error) {
+      console.error('dnd35e | Could not authorize bonus movement', error);
+      ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementAuthorizationFailed'));
+      return false;
     }
   }
 
@@ -161,11 +190,39 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     // generic `DatabaseUpdateOperation` here, but Token updates always carry the richer
     // `EmbeddedTokenUpdateOperation` shape at runtime (see `scene.d.mts`), which does.
     if ((operation as { isUndo?: boolean }).isUndo) {
-      void this.#reconcileUndoneMovement(movement, actor);
+      if (game.user?.id === user.id) {
+        void this.#reconcileUndoneMovement(movement, actor, false).catch(error => {
+          console.error('dnd35e | Could not reconcile movement Undo', error);
+          ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
+        });
+      }
+      if (game.user?.isGM && game.users.activeGM?.id === game.user.id) {
+        void this.#reconcileUndoneMovement(movement, actor, true).catch(error => {
+          console.error('dnd35e | Could not reconcile bonus movement Undo', error);
+          ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
+        });
+      }
       return;
     }
 
-    void this.#consumeMovementActionEconomy(movement, actor);
+    const bonusCombat = findBonusMovementCombat(this, movement.id);
+    if (bonusCombat) {
+      if (game.user?.isGM && game.users.activeGM?.id === game.user.id) {
+        void settleBonusMovement(this, movement.id, user.id, (combat, budgetId) =>
+          this.#consumeMovementActionEconomy(movement, actor, combat, budgetId)
+        ).catch(error => {
+          console.error('dnd35e | Could not settle bonus movement', error);
+          ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
+        });
+      }
+      return;
+    }
+    if (game.user?.id === user.id) {
+      void this.#consumeMovementActionEconomy(movement, actor).catch(error => {
+        console.error('dnd35e | Could not account for movement', error);
+        ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
+      });
+    }
   }
 
   /**
@@ -188,8 +245,11 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * multiple partial drags in the same turn. Ordinary walking starts as a protected step
    * and upgrades to normal movement when its cumulative distance exceeds 5 feet.
    */
-  async #consumeMovementActionEconomy(movement: DeepReadonly<TokenMovementOperation>, actor: ActorDnd35e): Promise<void> {
-    const combat = game.combat;
+  async #consumeMovementActionEconomy(
+    movement: DeepReadonly<TokenMovementOperation>, actor: ActorDnd35e,
+    recordedCombat?: CombatDnd35e, recordedBudgetId?: string
+  ): Promise<void> {
+    const combat = recordedCombat ?? game.combat;
     if (!combat?.started) return;
 
     const tokenId = this.id;
@@ -200,12 +260,12 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     const movementAction = (movement.passed?.waypoints ?? []).at(-1)?.action;
     if (!movementAction || movementAction === 'displace') return;
 
-    const bonusRoundId = getActiveBonusBudgetId(combat, combatant.id);
+    const bonusRoundId = recordedBudgetId ?? getActiveBonusBudgetId(combat, combatant.id);
     if (bonusRoundId === null) {
       ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
       return;
     }
-    if (bonusRoundId !== undefined) {
+    if (bonusRoundId !== undefined && recordedBudgetId === undefined) {
       const round = getActiveBonusRound(combat);
       const participant = round?.currentIndex === null || round?.currentIndex === undefined
         ? undefined
@@ -408,7 +468,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * distance-based) are reconciled independently, since either could have accumulated this
    * turn before the drag that just got undone.
    */
-  async #reconcileUndoneMovement(movement: DeepReadonly<TokenMovementOperation>, actor: ActorDnd35e): Promise<void> {
+  async #reconcileUndoneMovement(movement: DeepReadonly<TokenMovementOperation>, actor: ActorDnd35e, bonusOnly: boolean): Promise<void> {
     const tokenId = this.id;
     if (!tokenId) return;
     const remaining = new Set(this.movementHistory.map(waypoint => waypoint.movementId));
@@ -424,15 +484,19 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
       const bonusIds = getBonusRounds(combat)
         .filter(round => round.status !== 'pending' && round.participants.some(participant => participant.combatantId === combatant.id))
         .flatMap(round => round.roundIds);
-      for (const budgetId of [undefined, ...bonusIds]) {
-        const session = getMovementSession(combatant, budgetId);
-        if (session.fullRoundMoves.some(move => removed.has(move.movementId))) {
-          await this.#reconcileFullRoundMove(combatant, actor, removed, [undefined, ...bonusIds], budgetId);
+      const reconcile = async () => {
+        for (const budgetId of bonusOnly ? bonusIds : [undefined]) {
+          const session = getMovementSession(combatant, budgetId);
+          if (session.fullRoundMoves.some(move => removed.has(move.movementId))) {
+            await this.#reconcileFullRoundMove(combatant, actor, removed, [undefined, ...bonusIds], budgetId);
+          }
+          if (session.movementIds.some(id => removed.has(id))) {
+            await this.#reconcileSessionMovement(combatant, actor, budgetId);
+          }
         }
-        if (session.movementIds.some(id => removed.has(id))) {
-          await this.#reconcileSessionMovement(combatant, actor, budgetId);
-        }
-      }
+      };
+      if (bonusOnly && bonusIds.length) await runBonusRoundTask(combat, reconcile);
+      else if (!bonusOnly) await reconcile();
     }
   }
 

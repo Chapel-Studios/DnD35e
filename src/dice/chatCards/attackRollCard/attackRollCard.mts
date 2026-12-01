@@ -11,6 +11,7 @@ import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
 import type { DamageType } from '@constants/attacks/damageTypes.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
+import { requestBonusAttackReservation } from '@documents/combat/bonusRoundAttack.mjs';
 import type { AttackActionSpend } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
 import { canUserSeeActorName } from '@documents/token/logic/tokenNameVisibility.mjs';
@@ -80,6 +81,19 @@ interface AttackCardFlags {
   damageType: DamageType[];
   targets: AttackCardTargetRow[];
   actionEconomySpent: (AttackActionSpend & { hand: WieldedHand; babSpent: number }) | null;
+  bonusSettlement?: {
+    combatUuid: string;
+    combatantId: string;
+    sequenceId: string;
+    roundRevision: number;
+    budgetId: string;
+    isFree: boolean;
+    twoWeaponFighting: boolean | null;
+    charge: boolean;
+    defensiveFighting: boolean;
+    status: 'pending' | 'processing' | 'settled';
+  };
+  bonusRefundStatus?: 'processing' | 'completed';
   /** Persisted so the Change Target(s) handler can rebuild `diceRollHtml` without re-deriving the roll's own modifier breakdown. */
   modifierList: RollModifier[];
   /** Already-localized advisory rule-violation notices; these do not change resolution permissions. */
@@ -162,14 +176,22 @@ async function buildAttackCard(
   // `roll.toMessage()` (not a plain `ChatMessage.create()`) so the roll itself round-trips
   // correctly (`message.rolls`, 3D dice module integration, blind/private roll handling) —
   // same pipeline `rollSave()` uses.
-  const message = await roll.toMessage(
-    {
-      content,
-      speaker: ChatMessage.getSpeaker({ actor }),
-      flags: { dnd35e: { attackCard: flags } },
-    } as unknown as ChatMessageSource,
-    { messageMode: rollMode }
-  );
+  const data = {
+    content,
+    speaker: ChatMessage.getSpeaker({ actor }),
+    flags: { dnd35e: { attackCard: flags } },
+  } as unknown as ChatMessageSource;
+  let message: ChatMessage | undefined;
+  if (flags.bonusSettlement) {
+    const messageId = foundry.utils.randomID();
+    await requestBonusAttackReservation(messageId, flags);
+    const source = await roll.toMessage(data, { messageMode: rollMode, create: false });
+    source._id = messageId;
+    message = await ChatMessage.create(source, { keepId: true }) ?? undefined;
+    if (!message || message.id !== messageId) throw new Error('Bonus attack message could not be created.');
+  } else {
+    message = await roll.toMessage(data, { messageMode: rollMode });
+  }
 
   // `toMessage()` hardcodes `rolls: [this]` — the already-evaluated confirmation roll is
   // attached in a follow-up update instead of fighting that.
@@ -196,7 +218,7 @@ async function appendAttackCardWarnings(message: ChatMessage, additionalWarnings
   const diceRollHtml = await buildDiceRollHtmlWithModifiers(roll, flags.modifierList);
   await message.update({
     content: buildAttackCardContent(roll, updatedFlags, diceRollHtml),
-    'flags.dnd35e.attackCard': updatedFlags,
+    'flags.dnd35e.attackCard.warnings': warnings,
   });
 }
 
@@ -224,7 +246,7 @@ async function onRetarget(message: ChatMessage, flags: AttackCardFlags): Promise
   const diceRollHtml = await buildDiceRollHtmlWithModifiers(roll, flags.modifierList);
   await message.update({
     content: buildAttackCardContent(roll, updatedFlags, diceRollHtml),
-    'flags.dnd35e.attackCard': updatedFlags,
+    'flags.dnd35e.attackCard.targets': updatedFlags.targets,
   });
 }
 
@@ -243,7 +265,7 @@ async function markTargetRowResolved(message: ChatMessage, flags: AttackCardFlag
   const diceRollHtml = await buildDiceRollHtmlWithModifiers(roll, flags.modifierList);
   await message.update({
     content: buildAttackCardContent(roll, updatedFlags, diceRollHtml),
-    'flags.dnd35e.attackCard': updatedFlags,
+    'flags.dnd35e.attackCard.targets': updatedTargets,
   });
 }
 

@@ -4,8 +4,11 @@ type GmRequestHandler = (payload: unknown, senderId: string) => Promise<void>;
 
 const handlers = new Map<string, GmRequestHandler>();
 const pending = new Map<string, { gmId: string; resolve: () => void; reject: (error: Error) => void }>();
+const handled = new Map<string, { result: Promise<boolean>; expiresAt: number | null }>();
 const channel = `system.${SYSTEM_ID}`;
 const timeoutMs = 10000;
+const replayWindowMs = 60000;
+const maxHandledRequests = 1000;
 
 function registerGmRequest(type: string, handler: GmRequestHandler): void {
   if (handlers.has(type)) throw new Error(`Duplicate GM request handler: ${type}`);
@@ -55,14 +58,33 @@ function activateGmRequests(): void {
     const handler = handlers.get(data.type);
     if (!game.users.get(senderId)) return;
     void (async () => {
-      let ok = false;
-      try {
-        if (!handler) throw new Error('Unregistered GM request.');
-        await handler(data.payload, senderId);
-        ok = true;
-      } catch (error) {
-        console.error(`dnd35e | GM request ${data.type} failed`, error);
+      const now = Date.now();
+      for (const [key, entry] of handled) {
+        if (entry.expiresAt !== null && entry.expiresAt <= now) handled.delete(key);
       }
+      const key = `${senderId}\0${data.id}`;
+      let entry = handled.get(key);
+      if (!entry && handled.size >= maxHandledRequests) {
+        const oldestCompleted = [...handled].find(([, candidate]) => candidate.expiresAt !== null);
+        if (oldestCompleted) handled.delete(oldestCompleted[0]);
+      }
+      if (!entry && handled.size < maxHandledRequests) {
+        const result = (async () => {
+          try {
+            if (!handler) throw new Error('Unregistered GM request.');
+            await handler(data.payload, senderId);
+            return true;
+          } catch (error) {
+            console.error(`dnd35e | GM request ${data.type} failed`, error);
+            return false;
+          }
+        })();
+        entry = { result, expiresAt: null };
+        handled.set(key, entry);
+        const completedEntry = entry;
+        void result.then(() => { completedEntry.expiresAt = Date.now() + replayWindowMs; });
+      }
+      const ok = entry ? await entry.result : false;
       game.socket.emit(channel, { eventType: 'gmResponse', id: data.id, ok }, { recipients: [senderId] });
     })();
   });

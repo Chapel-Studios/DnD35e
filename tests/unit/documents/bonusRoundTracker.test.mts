@@ -11,7 +11,7 @@ describe('bonus-round tracker context', () => {
     round.currentRound = 1;
     round.currentIndex = 0;
     round.participants[0].statuses[1] = 'completed';
-    const view = prepareBonusRoundTracker(round, [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], false);
+    const view = prepareBonusRoundTracker(round, [{ id: 'a', name: 'A', hidden: false }, { id: 'b', name: 'B', hidden: false }], false);
     expect(view).toMatchObject({
       round: 2, total: 2, awaitingEnd: false,
       participants: [
@@ -27,12 +27,15 @@ describe('bonus-round tracker context', () => {
       { combatantId: 'visible', grants: ['move'] },
     ]), 'one')[0];
     round.currentIndex = null;
-    const turns = [{ id: 'visible', name: 'Visible' }];
+    const turns = [
+      { id: 'hidden', name: 'Hidden', hidden: true },
+      { id: 'visible', name: 'Visible', hidden: false },
+    ];
     expect(prepareBonusRoundTracker(round, turns, false)).toMatchObject({
       awaitingEnd: true, participants: [{ id: 'visible' }],
     });
     expect(prepareBonusRoundTracker(round, turns, true).participants).toMatchObject([
-      { id: 'hidden', name: null }, { id: 'visible', name: 'Visible' },
+      { id: 'hidden', name: 'Hidden' }, { id: 'visible', name: 'Visible' },
     ]);
   });
 });
