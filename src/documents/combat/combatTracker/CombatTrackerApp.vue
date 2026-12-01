@@ -121,11 +121,38 @@
         />
       </div>
     </div>
-    <div v-if="context.bonusRound" class="encounter-title">
-      {{ localize('dnd35e.COMBAT.BONUS_ROUND.TrackerRound', { round: context.bonusRound.round, total: context.bonusRound.total }) }}
-      <span v-if="context.bonusRound.participantName"> — {{ context.bonusRound.participantName }}</span>
-    </div>
   </header>
+
+  <section v-if="context.bonusRound" class="bonus-round" :aria-label="localize('dnd35e.COMBAT.BONUS_ROUND.Label')">
+    <header class="bonus-round-header">
+      <strong>{{ localize('dnd35e.COMBAT.BONUS_ROUND.TrackerRound', { round: context.bonusRound.round, total: context.bonusRound.total }) }}</strong>
+      <button
+        v-if="context.isGM"
+        type="button"
+        class="inline-control"
+        data-action="skipBonusTurn"
+        :data-bonus-id="context.bonusRound.id"
+        :data-bonus-revision="context.bonusRound.revision"
+        :disabled="context.bonusRound.awaitingEnd"
+      >
+        {{ localize('dnd35e.COMBAT.BONUS_ROUND.Skip') }}
+      </button>
+    </header>
+    <ol class="bonus-round-participants plain">
+      <li
+        v-for="participant in context.bonusRound.participants"
+        :key="participant.id"
+        :class="{ active: participant.active }"
+        :aria-current="participant.active ? 'step' : undefined"
+      >
+        <strong>{{ participant.name ?? localize('dnd35e.COMBAT.BONUS_ROUND.UnavailableCombatant') }}</strong>
+        <span v-if="participant.active">{{ localize('dnd35e.COMBAT.BONUS_ROUND.Current') }}</span>
+        <span>{{ localize(`dnd35e.COMBAT.BONUS_ROUND.Status.${participant.status}`) }}</span>
+        <small>{{ participant.grants.map(grant => localize(`dnd35e.COMBAT.BONUS_ROUND.Grant.${grant}`)).join(', ') }}</small>
+      </li>
+    </ol>
+    <p v-if="context.bonusRound.awaitingEnd">{{ localize('dnd35e.COMBAT.BONUS_ROUND.AwaitingEnd') }}</p>
+  </section>
 
   <ol class="combat-tracker plain">
     <CombatTrackerRow
@@ -167,6 +194,7 @@
           <button type="button" class="inline-control combat-control icon fa-solid fa-arrow-right" data-action="nextTurn" data-tooltip :aria-label="localize('COMBAT.TurnNext')" />
           <button type="button" class="inline-control combat-control icon fa-solid fa-forward-step" data-action="nextRound" data-tooltip :aria-label="localize('COMBAT.RoundNext')" />
         </template>
+
         <template v-else>
           <button type="button" class="combat-control combat-control-lg" data-action="startCombat">
             <i class="fa-solid fa-swords" inert />
@@ -185,3 +213,30 @@
     </template>
   </nav>
 </template>
+
+<style scoped lang="scss">
+  .bonus-round {
+    padding: 0.5rem;
+    border-block: 1px solid var(--color-border-light-2);
+  }
+
+  .bonus-round-header,
+  .bonus-round-participants li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .bonus-round-header strong,
+  .bonus-round-participants li strong {
+    flex: 1;
+  }
+
+  .bonus-round-participants li.active {
+    outline: 1px solid var(--color-border-highlight);
+  }
+
+  .bonus-round-participants small {
+    opacity: 0.8;
+  }
+</style>

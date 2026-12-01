@@ -7,8 +7,24 @@
     },
     "COMBAT": {
       "BONUS_ROUND": {
+        "Label": "Bonus Round",
         "TrackerRound": "Bonus round {round} of {total}",
         "End": "End Bonus Round",
+        "Skip": "Skip Turn",
+        "SkipFailed": "Could not skip the bonus turn. It may have changed; check the tracker before retrying.",
+        "UnavailableCombatant": "Unavailable combatant",
+        "Current": "Current",
+        "Status": {
+          "pending": "Pending",
+          "completed": "Completed",
+          "skipped": "Skipped"
+        },
+        "Grant": {
+          "fullRound": "Full-round action",
+          "standard": "Standard action",
+          "move": "Move action",
+          "aoo": "Attack of opportunity"
+        },
         "ActiveGmOnly": "Only the active GM can navigate a bonus round.",
         "AwaitingEnd": "All bonus turns are complete. A GM must end the bonus round.",
         "FirstTurn": "The bonus round is already at its first turn.",

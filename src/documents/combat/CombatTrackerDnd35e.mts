@@ -30,7 +30,8 @@ import { useVueAppBaseMixin } from '@vueApps/VueAppBaseMixin.mjs';
 import type { App, Component } from 'vue';
 import { createApp, reactive } from 'vue';
 
-import { canEndOwnedBonusTurn, endActiveBonusRound, getActiveBonusRound } from './bonusRoundStore.mjs';
+import { canEndOwnedBonusTurn, endActiveBonusRound, getActiveBonusRound, skipActiveBonusTurn } from './bonusRoundStore.mjs';
+import { prepareBonusRoundTracker } from './bonusRoundTracker.mjs';
 import { getActionEconomy, toggleActionAvailability } from './combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from './combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from './CombatDnd35e.mjs';
@@ -64,6 +65,7 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
       actions: {
         toggleActionEconomy: CombatTrackerDnd35e.#onToggleActionEconomy,
         endBonusRound: CombatTrackerDnd35e.#onEndBonusRound,
+        skipBonusTurn: CombatTrackerDnd35e.#onSkipBonusTurn,
       },
     },
     { inplace: false }
@@ -130,11 +132,7 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
       previousId: raw.previousId,
       turns: raw.turns,
       hasDecimals: raw.hasDecimals,
-      bonusRound: bonus ? {
-        round: (bonus.currentRound ?? 0) + 1,
-        total: bonus.roundIds.length,
-        participantName: raw.turns.find(turn => turn.id === participant?.combatantId)?.name ?? null,
-      } : null,
+      bonusRound: bonus ? prepareBonusRoundTracker(bonus, raw.turns, raw.user.isGM) : null,
     };
   }
 
@@ -155,6 +153,25 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
     }
     const bonus = getActiveBonusRound(this.viewed);
     if (bonus) await endActiveBonusRound(this.viewed, bonus.id);
+  }
+
+  static async #onSkipBonusTurn (this: CombatTrackerDnd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
+    if (!game.user?.isGM || !this.viewed) return;
+    if (game.users.activeGM?.id !== game.user.id) {
+      ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ActiveGmOnly', { localize: true });
+      return;
+    }
+    const { bonusId, bonusRevision } = target.dataset;
+    const revision = Number(bonusRevision);
+    if (!bonusId || bonusRevision === undefined || !Number.isSafeInteger(revision)) {
+      throw new Error('Invalid bonus-turn skip control.');
+    }
+    try {
+      await skipActiveBonusTurn(this.viewed, bonusId, revision);
+    } catch (error) {
+      console.error('dnd35e | Could not skip bonus turn', error);
+      ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.SkipFailed', { localize: true });
+    }
   }
 
   /** Action-economy pip click (GM only, template only renders `data-action` for `isGM`) \u2014 spends/refunds that single pool by 1. */

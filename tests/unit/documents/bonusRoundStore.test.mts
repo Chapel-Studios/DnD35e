@@ -1,4 +1,4 @@
-import { activateBonusRound, advanceActiveBonusRound, advanceOwnedBonusTurn, createPendingBonusRound, endActiveBonusRound, getBonusRounds, rewindActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
+import { activateBonusRound, advanceActiveBonusRound, advanceOwnedBonusTurn, createPendingBonusRound, endActiveBonusRound, getBonusRounds, rewindActiveBonusRound, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
@@ -49,6 +49,24 @@ function setup(failSecondWrite = false): CombatDnd35e {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('bonus round persistence', () => {
+  it('skips only the displayed bonus turn and rejects a duplicate queued skip', async () => {
+    const combat = setup();
+    const id = await createPendingBonusRound(combat, [
+      { combatantId: 'a', grants: ['move'] }, { combatantId: 'b', grants: ['standard'] },
+    ]);
+    await activateBonusRound(combat, id);
+    const results = await Promise.allSettled([
+      skipActiveBonusTurn(combat, id, 0), skipActiveBonusTurn(combat, id, 0),
+    ]);
+    expect(results.map(result => result.status)).toEqual(['fulfilled', 'rejected']);
+    expect(getBonusRounds(combat)[0]).toMatchObject({
+      currentIndex: 1, participants: [{ statuses: ['skipped'] }, { statuses: ['pending'] }],
+    });
+    await rewindActiveBonusRound(combat, id);
+    await expect(skipActiveBonusTurn(combat, id, 0)).rejects.toThrow('changed');
+    expect(getBonusRounds(combat)[0].currentIndex).toBe(0);
+  });
+
   it('authorizes the current owner inside the queue and rejects duplicate and rewound requests', async () => {
     const combat = setup();
     const owner = { id: 'player', isGM: false };

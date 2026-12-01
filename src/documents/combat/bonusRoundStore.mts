@@ -104,6 +104,16 @@ async function advanceActiveBonusRound(combat: CombatDnd35e, id: string, skip = 
   await updateBonusRounds(combat, rounds => advanceBonusRound(rounds, id, skip, skipRemaining));
 }
 
+async function skipActiveBonusTurn(combat: CombatDnd35e, id: string, revision: number): Promise<void> {
+  await updateBonusRounds(combat, rounds => {
+    const round = rounds.find(candidate => candidate.id === id && candidate.status === 'active');
+    if (!round || round.revision !== revision || round.currentIndex === null) {
+      throw new Error('The bonus turn has changed.');
+    }
+    return advanceBonusRound(rounds, id, true);
+  });
+}
+
 async function advanceOwnedBonusTurn(combat: CombatDnd35e, id: string, revision: number, userId: string): Promise<void> {
   await updateBonusRounds(combat, rounds => {
     const round = rounds.find(candidate => candidate.id === id && candidate.status === 'active');
@@ -138,4 +148,5 @@ export {
   getActiveBonusRound,
   getBonusRounds,
   rewindActiveBonusRound,
+  skipActiveBonusTurn,
 };
