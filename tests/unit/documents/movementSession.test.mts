@@ -18,6 +18,7 @@ describe('getMovementSession', () => {
     expect(getMovementSession(buildCombatant())).toEqual({
       category: null,
       cumulativeCost: 0,
+      movementIds: [],
       spentTiers: [],
       firstOrigin: null,
       messageId: null,
@@ -42,6 +43,7 @@ describe('setMovementSession', () => {
     const session: MovementSession = {
       category: 'step',
       cumulativeCost: 5,
+      movementIds: ['movement1'],
       spentTiers: ['move'],
       firstOrigin: { x: 100, y: 200, elevation: 0 },
       messageId: 'msg1',
@@ -70,6 +72,7 @@ describe('resetMovementSession', () => {
     expect(getMovementSession(combatant)).toEqual({
       category: null,
       cumulativeCost: 0,
+      movementIds: [],
       spentTiers: [],
       firstOrigin: null,
       messageId: null,

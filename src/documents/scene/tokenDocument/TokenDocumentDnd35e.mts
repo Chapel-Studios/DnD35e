@@ -9,7 +9,7 @@ import { SIZE_REACH, SIZE_TOKEN_DIMENSIONS } from '@constants/sizes.mjs';
 import { clearChargedThisTurn, getActionEconomy, markChargedThisTurn, refundAction, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { MovementSession, MovementSessionCategory } from '@documents/combat/combatant/movementSession.mjs';
-import { getMovementSession, resetMovementSession, setMovementSession } from '@documents/combat/combatant/movementSession.mjs';
+import { getMovementSession, setMovementSession } from '@documents/combat/combatant/movementSession.mjs';
 import { getDisplayName } from '@documents/document/logic/index.mjs';
 import { getDocumentMasks } from '@documents/document/sheet/maskMap.mjs';
 import { getTokenGmViewMode } from '@documents/token/logic/gmViewMode.mjs';
@@ -209,7 +209,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
       return;
     }
 
-    await this.#consumeSessionMovement(combatant, actor, movementAction, cost, priorPosition);
+    await this.#consumeSessionMovement(combatant, actor, movementAction, cost, priorPosition, movement.id);
   }
 
   /**
@@ -278,7 +278,8 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     actor: ActorDnd35e,
     movementAction: string,
     stepCost: number,
-    priorPosition: { x: number; y: number; elevation: number }
+    priorPosition: { x: number; y: number; elevation: number },
+    movementId: string
   ): Promise<void> {
     if (stepCost <= 0) return; // a zero-length confirming drag has nothing to account for
 
@@ -345,6 +346,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     const updatedSession: MovementSession = {
       category,
       cumulativeCost,
+      movementIds: session.movementIds.includes(movementId) ? session.movementIds : [...session.movementIds, movementId],
       spentTiers,
       firstOrigin,
       messageId: session.messageId,
@@ -425,7 +427,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * Rather than trying to subtract the exact amount undone (Foundry doesn't hand this hook
    * the specific recorded segment being reverted, and repeated Ctrl+Z presses can walk back
    * through several of this turn's drags one at a time), the remaining cumulative cost is
-   * re-derived from the combatant's own `movementHistory` — already rolled back by Foundry by
+   * re-derived from this session's movement IDs in `movementHistory` — already rolled back by Foundry by
    * the time this runs, and expressed in the same scene distance-unit domain as the session's
    * `cumulativeCost` (see `TokenRulerDnd35e`'s matching use of native waypoint cost). Full-round
    * waypoints are excluded — they're accounted for separately by `#reconcileFullRoundMove()`
@@ -435,19 +437,29 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     const session = getMovementSession(combatant);
     if (session.spentTiers.length === 0 && session.cumulativeCost === 0) return; // nothing of ours to reconcile
 
-    const remainingCost = this.movementHistory
-      .filter((waypoint) => !NON_SESSION_MOVEMENT_ACTIONS.has(waypoint.action))
-      .reduce((total, waypoint) => total + waypoint.cost, 0);
+    const remainingWaypoints = this.movementHistory
+      .filter((waypoint) => session.movementIds.includes(waypoint.movementId) && !NON_SESSION_MOVEMENT_ACTIONS.has(waypoint.action));
+    const remainingCost = remainingWaypoints.reduce((total, waypoint) => total + waypoint.cost, 0);
 
     if (remainingCost <= 0) {
       await refundAction(combatant, session.spentTiers);
-      await resetMovementSession(combatant);
+      await setMovementSession(combatant, {
+        ...session,
+        category: null,
+        cumulativeCost: 0,
+        movementIds: [],
+        spentTiers: [],
+        firstOrigin: null,
+        messageId: null,
+        lastMovementAction: null,
+        stepProtectionLost: false,
+      });
       await this.#markMoveActionCardUndone(combatant, session.messageId);
       return;
     }
 
     const { measurement: { convertToLocalizedDistance } } = useSettingsStore();
-    const movementAction = session.lastMovementAction ?? WALK_MOVEMENT_ACTION;
+    const movementAction = remainingWaypoints.at(-1)?.action ?? session.lastMovementAction ?? WALK_MOVEMENT_ACTION;
     const category = movementAction === FIVE_FOOT_STEP_MOVEMENT_ACTION
       || (movementAction === WALK_MOVEMENT_ACTION && remainingCost <= convertToLocalizedDistance(1))
       ? 'step'
@@ -475,7 +487,12 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     };
     const messageId = await upsertMoveActionCard(combatant, actor, displayMovementAction, cardData, session.firstOrigin, session.messageId);
 
-    await setMovementSession(combatant, { ...session, category, cumulativeCost: remainingCost, spentTiers, messageId, stepProtectionLost: cardData.stepProtectionLost });
+    const remainingIds = new Set(remainingWaypoints.map(waypoint => waypoint.movementId));
+    await setMovementSession(combatant, {
+      ...session, category, cumulativeCost: remainingCost, spentTiers, messageId,
+      movementIds: session.movementIds.filter(id => remainingIds.has(id)),
+      lastMovementAction: movementAction, stepProtectionLost: cardData.stepProtectionLost,
+    });
   }
 
   /** Marks an existing Move Action card `undone` in place — no position snap-back needed here, Foundry's native Undo already repositioned the token. */

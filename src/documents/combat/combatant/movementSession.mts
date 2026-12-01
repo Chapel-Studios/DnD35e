@@ -31,6 +31,8 @@ interface MovementSession {
   stepProtectionLost?: boolean;
   /** Total distance (scene distance units) covered by this turn's tracked movement so far. */
   cumulativeCost: number;
+  /** Foundry movement IDs belonging to this session, in completion order. */
+  movementIds: string[];
   /** Action-economy pools already spent by this turn's movement (see `combatantActionEconomy.mts`). */
   spentTiers: ActionEconomyType[];
   /** The token's position before any movement this turn — where a full Undo snaps back to. */
@@ -52,6 +54,7 @@ interface MovementSession {
 const DEFAULT_MOVEMENT_SESSION: MovementSession = {
   category: null,
   cumulativeCost: 0,
+  movementIds: [],
   spentTiers: [],
   firstOrigin: null,
   messageId: null,

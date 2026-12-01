@@ -5,7 +5,7 @@ import type { DatabaseUpdateOperation } from '@common/abstract/_types.mjs';
 import { MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT, type WieldedHand } from '@constants/equipmentSlots.mjs';
 import { canUseHandAttack, getActionEconomy, refundAttackAction, resetActionEconomy, spendAction, spendAttackAction, spendHandBab } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import { getMovementSession } from '@documents/combat/combatant/movementSession.mjs';
+import { getMovementSession, setMovementSession } from '@documents/combat/combatant/movementSession.mjs';
 import type { SceneDnd35e } from '@scene/SceneDnd35e.mjs';
 import { TokenDocumentDnd35e } from '@scene/tokenDocument/TokenDocumentDnd35e.mjs';
 import { upsertMoveActionCard } from '@source/dice/index.mjs';
@@ -24,10 +24,10 @@ vi.mock('@source/dice/index.mjs', () => ({
 }));
 
 class TestTokenDocument extends TokenDocumentDnd35e {
-  completeMovement(action: string, cost: number, isUndo = false): void {
+  completeMovement(action: string, cost: number, isUndo = false, movementId = 'movement'): void {
     const operation: Partial<DatabaseUpdateOperation<SceneDnd35e | null>> & { isUndo: boolean } = { isUndo };
     this._onUpdateMovement({
-      id: 'movement',
+      id: movementId,
       origin: { x: 0, y: 0, elevation: 0 },
       passed: { cost, waypoints: [{ action }] },
     } as unknown as DeepReadonly<TokenMovementOperation>, operation, {} as User);
@@ -56,9 +56,9 @@ async function buildTurn(bab = 11) {
   vi.stubGlobal('game', { ...game, combat: { started: true, getCombatantsByToken: () => [combatant] } });
   await resetActionEconomy(combatant, actor);
 
-  async function move(cost: number, action = 'walk') {
+  async function move(cost: number, action = 'walk', movementId = 'movement') {
     const expectedCost = getMovementSession(combatant).cumulativeCost + cost;
-    token.completeMovement(action, cost);
+    token.completeMovement(action, cost, false, movementId);
     await vi.waitFor(() => expect(getMovementSession(combatant).cumulativeCost).toBe(expectedCost));
   }
 
@@ -116,10 +116,49 @@ describe('automatic five-foot steps', () => {
   it('reclassifies a native Undo back to 5 feet as a protected step', async () => {
     const { combatant, token, move } = await buildTurn();
     await move(10);
-    Object.assign(token, { movementHistory: [{ action: 'walk', cost: 5 }] });
+    Object.assign(token, { movementHistory: [{ movementId: 'movement', action: 'walk', cost: 5 }] });
     token.completeMovement('walk', 0, true);
     await vi.waitFor(() => expect(getMovementSession(combatant).cumulativeCost).toBe(5));
     expect(getMovementSession(combatant)).toMatchObject({ category: 'step', stepProtectionLost: false, spentTiers: ['move'] });
+  });
+
+  it('reconciles only movement belonging to this session after native Undo', async () => {
+    const { combatant, token, move } = await buildTurn();
+    await move(20, 'walk', 'first');
+    await move(20, 'walk', 'second');
+    expect(getActionEconomy(combatant).actions).toMatchObject({ move: 0, standard: 0 });
+
+    Object.assign(token, { movementHistory: [
+      { movementId: 'first', action: 'walk', cost: 20 },
+      { movementId: 'otherBudget', action: 'walk', cost: 30 },
+    ] });
+    token.completeMovement('walk', 0, true);
+    await vi.waitFor(() => expect(getMovementSession(combatant).cumulativeCost).toBe(20));
+    expect(getMovementSession(combatant).movementIds).toEqual(['first']);
+    expect(getActionEconomy(combatant).actions).toMatchObject({ move: 0, standard: 1 });
+  });
+
+  it('refunds the session when only another budget has recorded movement remaining', async () => {
+    const { combatant, token, move } = await buildTurn();
+    await move(20, 'walk', 'owned');
+    Object.assign(token, { movementHistory: [{ movementId: 'otherBudget', action: 'walk', cost: 20 }] });
+    token.completeMovement('walk', 0, true);
+    await vi.waitFor(() => expect(getMovementSession(combatant).cumulativeCost).toBe(0));
+    expect(getActionEconomy(combatant).actions).toMatchObject({ move: 1, standard: 1 });
+  });
+
+  it('retains a surviving full-round move when the ordinary session is undone', async () => {
+    const { combatant, token, move } = await buildTurn();
+    await move(20, 'walk', 'ordinary');
+    const fullRoundMove = { movementId: 'charge', spentTiers: ['move', 'standard'] as const, messageId: null };
+    await setMovementSession(combatant, {
+      ...getMovementSession(combatant),
+      fullRoundMove: { ...fullRoundMove, spentTiers: [...fullRoundMove.spentTiers] },
+    });
+    Object.assign(token, { movementHistory: [{ movementId: 'charge', action: 'charge', cost: 30 }] });
+    token.completeMovement('walk', 0, true);
+    await vi.waitFor(() => expect(getMovementSession(combatant).cumulativeCost).toBe(0));
+    expect(getMovementSession(combatant).fullRoundMove).toEqual(fullRoundMove);
   });
 });
 
