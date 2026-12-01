@@ -4,6 +4,7 @@ import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
 import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, setActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import { getMovementSession, setMovementSession } from '@documents/combat/combatant/movementSession.mjs';
 import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
 import { isMovementActionAffordable } from '@documents/token/logic/movementActionGating.mjs';
 import type { ProneToggleCardFlags } from '@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs';
@@ -66,8 +67,60 @@ function setup() {
       return message;
     },
   });
-  return { actor, token, combatant, round, message, getCard: () => cardFlags };
+  return { actor, token, combatant, combat, round, message, getCard: () => cardFlags };
 }
+
+describe('bonus movement HUD affordability', () => {
+  it('uses the current round budget and movement session instead of the normal turn', async () => {
+    const { actor, token, combatant, round } = setup();
+    const normal = getActionEconomy(combatant);
+    normal.actions.move = 0;
+    normal.actions.standard = 0;
+    await setActionEconomy(combatant, normal);
+    await setMovementSession(combatant, { ...getMovementSession(combatant), category: 'normal', cumulativeCost: 20 });
+    await initializeBonusRoundBudget(combatant, 'first', ['fullRound'], 3);
+    await initializeBonusRoundBudget(combatant, 'second', ['move'], 3);
+
+    expect(isMovementActionAffordable(actor, 'fiveFootStep', token.id)).toBe(true);
+    expect(isMovementActionAffordable(actor, 'run', token.id)).toBe(true);
+    expect(isMovementActionAffordable(actor, 'charge', token.id)).toBe(true);
+    await setMovementSession(combatant, { ...getMovementSession(combatant, 'first'), category: 'step', cumulativeCost: 5 }, 'first');
+    expect(isMovementActionAffordable(actor, 'run', token.id)).toBe(false);
+    expect(isMovementActionAffordable(actor, 'charge', token.id)).toBe(false);
+
+    round.currentRound = 1;
+    expect(isMovementActionAffordable(actor, 'run', token.id)).toBe(true);
+    expect(isMovementActionAffordable(actor, 'charge', token.id)).toBe(false);
+    expect(getActionEconomy(combatant)).toEqual(normal);
+    expect(getMovementSession(combatant).cumulativeCost).toBe(20);
+  });
+
+  it('uses the HUD token combatant for linked actors and disables other bonus participants', async () => {
+    const { actor, token, combatant, combat, round } = setup();
+    await initializeBonusRoundBudget(combatant, 'first', ['fullRound'], 3);
+    const other = { id: 'other', actor } as unknown as CombatantDnd35e;
+    combat.getCombatantsByActor = () => [other, combatant];
+    combat.getCombatantsByToken = (id: string) => id === token.id ? [combatant] : [other];
+    expect(isMovementActionAffordable(actor, 'charge', token.id)).toBe(true);
+    expect(isMovementActionAffordable(actor, 'charge', 'otherToken')).toBe(false);
+    round.currentIndex = null;
+    expect(isMovementActionAffordable(actor, 'run', token.id)).toBe(false);
+    expect(isMovementActionAffordable(actor, 'fiveFootStep', token.id)).toBe(false);
+  });
+
+  it('lets a standard grant cover movement but does not grant movement for AoO alone', async () => {
+    const { actor, token, combatant, round } = setup();
+    await initializeBonusRoundBudget(combatant, 'first', ['standard'], 3);
+    round.participants[0].grants = ['standard'];
+    expect(isMovementActionAffordable(actor, 'run', token.id)).toBe(true);
+    expect(isMovementActionAffordable(actor, 'charge', token.id)).toBe(false);
+    await initializeBonusRoundBudget(combatant, 'second', ['aoo'], 3);
+    round.currentRound = 1;
+    round.participants[0].grants = ['aoo'];
+    expect(isMovementActionAffordable(actor, 'run', token.id)).toBe(false);
+    expect(isMovementActionAffordable(actor, 'fiveFootStep', token.id)).toBe(false);
+  });
+});
 
 describe('standing up in a bonus sequence', () => {
   it('uses the current round grant and refunds that same budget after the sequence ends', async () => {

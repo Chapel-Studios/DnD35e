@@ -23,7 +23,7 @@ describe('getMovementSession', () => {
       firstOrigin: null,
       messageId: null,
       lastMovementAction: null,
-      fullRoundMove: null,
+      fullRoundMoves: [],
     });
   });
 
@@ -33,7 +33,7 @@ describe('getMovementSession', () => {
     expect(session.category).toBe('normal');
     expect(session.cumulativeCost).toBe(15);
     expect(session.spentTiers).toEqual([]);
-    expect(session.fullRoundMove).toBeNull();
+    expect(session.fullRoundMoves).toEqual([]);
   });
 });
 
@@ -48,7 +48,7 @@ describe('setMovementSession', () => {
       firstOrigin: { x: 100, y: 200, elevation: 0 },
       messageId: 'msg1',
       lastMovementAction: 'fiveFootStep',
-      fullRoundMove: null,
+      fullRoundMoves: [],
     };
     await setMovementSession(combatant, session);
     expect(getMovementSession(combatant)).toEqual(session);
@@ -65,7 +65,7 @@ describe('resetMovementSession', () => {
         firstOrigin: { x: 0, y: 0, elevation: 0 },
         messageId: 'msg1',
         lastMovementAction: 'walk',
-        fullRoundMove: { movementId: 'm1', spentTiers: ['move', 'standard'], messageId: 'msg1' },
+        fullRoundMoves: [{ movementId: 'm1', spentTiers: ['move', 'standard'], messageId: 'msg1', charged: true }],
       },
     });
     await resetMovementSession(combatant);
@@ -77,7 +77,7 @@ describe('resetMovementSession', () => {
       firstOrigin: null,
       messageId: null,
       lastMovementAction: null,
-      fullRoundMove: null,
+      fullRoundMoves: [],
     });
   });
 });

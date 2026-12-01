@@ -58,7 +58,7 @@
   }
 
   function toggleFullRoundSpentTier (tier: ActionEconomyType, checked: boolean): void {
-    const move = form.movementSession.fullRoundMove;
+    const move = fullRoundMove.value;
     if (!move) return;
     const index = move.spentTiers.indexOf(tier);
     if (checked && index === -1) move.spentTiers.push(tier);
@@ -93,18 +93,23 @@
     },
   });
 
+  const fullRoundMove = computed(() => form.movementSession.fullRoundMoves.at(-1));
   const hasFullRoundMove = computed<boolean>({
-    get: () => form.movementSession.fullRoundMove !== null,
+    get: () => fullRoundMove.value !== undefined,
     set: (value) => {
-      form.movementSession.fullRoundMove = value ? { movementId: '', spentTiers: [], messageId: null } : null;
+      if (value && !fullRoundMove.value) {
+        form.movementSession.fullRoundMoves.push({ movementId: '', spentTiers: [], messageId: null, charged: false });
+      } else if (!value) {
+        form.movementSession.fullRoundMoves.pop();
+      }
     },
   });
 
   const fullRoundMessageId = computed<string>({
-    get: () => form.movementSession.fullRoundMove?.messageId ?? '',
+    get: () => fullRoundMove.value?.messageId ?? '',
     set: (value) => {
-      if (!form.movementSession.fullRoundMove) return;
-      form.movementSession.fullRoundMove.messageId = value === '' ? null : value;
+      if (!fullRoundMove.value) return;
+      fullRoundMove.value.messageId = value === '' ? null : value;
     },
   });
 
@@ -277,10 +282,10 @@
             {{ localize('dnd35e.COMBAT.CONFIG.Movement.HasFullRoundMove') }}
           </label>
         </div>
-        <template v-if="hasFullRoundMove && form.movementSession.fullRoundMove">
+        <template v-if="hasFullRoundMove && fullRoundMove">
           <div class="form-group">
             <label for="combatant-config-fr-movement-id">{{ localize('dnd35e.COMBAT.CONFIG.Movement.FullRoundMovementId') }}</label>
-            <input id="combatant-config-fr-movement-id" v-model="form.movementSession.fullRoundMove.movementId" type="text">
+            <input id="combatant-config-fr-movement-id" v-model="fullRoundMove.movementId" type="text">
           </div>
           <div class="form-group">
             <span class="label">{{ localize('dnd35e.COMBAT.CONFIG.Movement.SpentTiers') }}</span>
@@ -288,7 +293,7 @@
               <label v-for="tier in spentTierOptions" :key="tier" class="checkbox">
                 <input
                   type="checkbox"
-                  :checked="form.movementSession.fullRoundMove.spentTiers.includes(tier)"
+                  :checked="fullRoundMove.spentTiers.includes(tier)"
                   @change="toggleFullRoundSpentTier(tier, ($event.target as HTMLInputElement).checked)"
                 >
                 {{ tier }}

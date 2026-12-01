@@ -1,9 +1,10 @@
 import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
 import type { TokenMovementActionConfig } from '@client/_types.mjs';
+import { FULL_ROUND_ACTION, MOVE_ACTION, STANDARD_ACTION } from '@constants/actionEconomy.mjs';
 import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
 import type { SpeedType } from '@constants/speeds.mjs';
-import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
-import { canUseAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
+import { getActiveBonusBudgetId, getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
+import { canUseAction, getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import { getMovementSession } from '@documents/combat/combatant/movementSession.mjs';
 
@@ -120,6 +121,18 @@ const isInActiveCombat = (): boolean => game.combat?.started ?? false;
 const getCombatantForActor = (actor: ActorDnd35e | null | undefined): CombatantDnd35e | undefined =>
   actor ? (game.combat?.getCombatantsByActor(actor.id)[0] as CombatantDnd35e | undefined) : undefined;
 
+const getMovementBudgetScope = (actor: ActorDnd35e | null | undefined, tokenId?: string): {
+  combatant: CombatantDnd35e;
+  budgetId: string | null | undefined;
+} | undefined => {
+  const combatant = tokenId
+    ? game.combat?.getCombatantsByToken(tokenId)[0] as CombatantDnd35e | undefined
+    : getCombatantForActor(actor);
+  if (!combatant) return undefined;
+  const budgetId = game.combat?.started ? getActiveBonusBudgetId(game.combat, combatant.id) : undefined;
+  return { combatant, budgetId };
+};
+
 /**
  * A 5-foot step only makes sense during an active encounter — combat-only, same as
  * `withdraw`/`charge`/`doubleMove` below. This is deliberately a *structural* applicability
@@ -151,40 +164,53 @@ const canSelectDoubleMoveMovementAction = (): boolean => isInActiveCombat();
  * pool alone can't distinguish "never moved" from "already used a 5-foot step" or block a
  * later normal move from following one (SRD: the two are mutually exclusive for the round).
  */
-const isFiveFootStepAffordable = (actor: ActorDnd35e | null | undefined): boolean => {
-  const combatant = getCombatantForActor(actor);
-  if (!combatant) return true;
-  const session = getMovementSession(combatant);
-  return session.category === null && !session.fullRoundMove;
+const isFiveFootStepAffordable = (actor: ActorDnd35e | null | undefined, tokenId?: string): boolean => {
+  const scope = getMovementBudgetScope(actor, tokenId);
+  if (!scope) return true;
+  const { combatant, budgetId } = scope;
+  if (budgetId === null) return false;
+  if (budgetId !== undefined) {
+    const round = getActiveBonusRound(game.combat!);
+    const participant = round?.currentIndex === null || round?.currentIndex === undefined
+      ? undefined
+      : round.participants[round.currentIndex];
+    if (!participant?.grants.some(grant => grant === MOVE_ACTION || grant === STANDARD_ACTION || grant === FULL_ROUND_ACTION)) return false;
+  }
+  const session = getMovementSession(combatant, budgetId);
+  return session.category === null && session.fullRoundMoves.length === 0;
 };
 
 /** `run` is ordinary movement — only affordable while the move action (and this turn's movement category) is still available. */
-const isRunAffordable = (actor: ActorDnd35e | null | undefined): boolean => {
-  const combatant = getCombatantForActor(actor);
-  if (!combatant) return true;
-  const session = getMovementSession(combatant);
-  return combatant.actionEconomy.actions.move > 0 && session.category !== 'step';
+const isRunAffordable = (actor: ActorDnd35e | null | undefined, tokenId?: string): boolean => {
+  const scope = getMovementBudgetScope(actor, tokenId);
+  if (!scope) return true;
+  const { combatant, budgetId } = scope;
+  if (budgetId === null) return false;
+  const session = getMovementSession(combatant, budgetId);
+  const canMove = budgetId === undefined
+    ? combatant.actionEconomy.actions.move > 0
+    : canUseAction(combatant, ['move'], budgetId) !== null;
+  return canMove && session.category !== 'step';
 };
 
 /** `withdraw`/`charge`/`doubleMove` are full-round actions — only affordable while both the move and standard actions are still unspent (and this turn hasn't been locked into a 5-foot-step-only session). */
-const isFullRoundMoveAffordable = (actor: ActorDnd35e | null | undefined): boolean => {
-  const combatant = getCombatantForActor(actor);
-  if (!combatant) return true;
-  const session = getMovementSession(combatant);
-  return combatant.actionEconomy.actions.move > 0
-    && combatant.actionEconomy.actions.standard > 0
+const isFullRoundMoveAffordable = (actor: ActorDnd35e | null | undefined, tokenId?: string): boolean => {
+  const scope = getMovementBudgetScope(actor, tokenId);
+  if (!scope) return true;
+  const { combatant, budgetId } = scope;
+  if (budgetId === null) return false;
+  const session = getMovementSession(combatant, budgetId);
+  const economy = budgetId === undefined ? combatant.actionEconomy : getActionEconomy(combatant, budgetId);
+  return economy.actions.move > 0
+    && economy.actions.standard > 0
     && session.category !== 'step';
 };
 
 /** `standUp` costs a move action, which can also be paid with a standard action. */
 const isStandUpAffordable = (actor: ActorDnd35e | null | undefined, tokenId?: string): boolean => {
-  const combatant = tokenId
-    ? game.combat?.getCombatantsByToken(tokenId)[0] as CombatantDnd35e | undefined
-    : getCombatantForActor(actor);
-  if (!combatant) return true;
-  const combat = game.combat;
-  if (!combat?.started) return true;
-  const budgetId = getActiveBonusBudgetId(combat, combatant.id);
+  const scope = getMovementBudgetScope(actor, tokenId);
+  if (!scope || !game.combat?.started) return true;
+  const { combatant, budgetId } = scope;
   return budgetId !== null && canUseAction(combatant, ['move'], budgetId) !== null;
 };
 

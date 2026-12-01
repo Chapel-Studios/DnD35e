@@ -111,11 +111,14 @@ export interface TokenMeasuredMovementWaypoint {
     /** The ID of the user that moved the token to from the previous to this waypoint. */
     userId: string;
 
+    /** The ID of the movement from the previous to this waypoint. */
+    movementId: string;
+
     /** The movement cost from the previous to this waypoint (nonnegative). */
     cost: number;
 }
 
-export type TokenMovementWaypoint = Omit<TokenMeasuredMovementWaypoint, 'terrain' | 'intermediate' | 'userId' | 'cost'>;
+export type TokenMovementWaypoint = Omit<TokenMeasuredMovementWaypoint, 'terrain' | 'intermediate' | 'userId' | 'movementId' | 'cost'>;
 
 export interface TokenMeasureMovementPathWaypoint {
     /** The top-left x-coordinate in pixels (integer). Default: the previous or source x-coordinate. */

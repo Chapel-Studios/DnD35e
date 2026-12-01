@@ -74,6 +74,21 @@ const getMovementBudget = (actor: ActorDnd35e | null | undefined, action: string
  */
 const isOverBudget = (cumulativeCost: number, budget: number): boolean => cumulativeCost > budget;
 
+function getScopedMovementCost(
+  totalCost: number,
+  path: readonly { movementId: string; cost: number }[],
+  recordedIds: ReadonlySet<string>,
+  sessionIds: ReadonlySet<string>
+): number {
+  const otherCost = path.reduce((total, waypoint) =>
+    total + (recordedIds.has(waypoint.movementId) && !sessionIds.has(waypoint.movementId) ? waypoint.cost : 0), 0);
+  if (!Number.isFinite(otherCost) && !Number.isFinite(totalCost)) {
+    return path.reduce((total, waypoint) =>
+      total + (!recordedIds.has(waypoint.movementId) || sessionIds.has(waypoint.movementId) ? waypoint.cost : 0), 0);
+  }
+  return Math.max(0, totalCost - otherCost);
+}
+
 /**
  * Movement actions whose budget never escalates across a turn's cumulative movement
  * session (`movementSession.mts`): full-round actions already resolve to their doubled
@@ -131,5 +146,5 @@ const getSessionAwareBudget = (
   return { totalCost, budget: doubleBudget, overBudget: totalCost > doubleBudget, isDoubleMove: true };
 };
 
-export { getMovementBudget, getSessionAwareBudget, isOverBudget };
+export { getMovementBudget, getScopedMovementCost, getSessionAwareBudget, isOverBudget };
 export type { SessionAwareBudget };

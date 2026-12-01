@@ -6,6 +6,7 @@ import type { DatabaseCreateCallbackOptions, DatabaseUpdateOperation } from '@co
 import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
 import { CHARGED_CONDITION_ID } from '@constants/conditions.mjs';
 import { SIZE_REACH, SIZE_TOKEN_DIMENSIONS } from '@constants/sizes.mjs';
+import { getActiveBonusBudgetId, getActiveBonusRound, getBonusRounds } from '@documents/combat/bonusRoundStore.mjs';
 import { clearChargedThisTurn, getActionEconomy, markChargedThisTurn, refundAction, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { MovementSession, MovementSessionCategory } from '@documents/combat/combatant/movementSession.mjs';
@@ -160,7 +161,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     // generic `DatabaseUpdateOperation` here, but Token updates always carry the richer
     // `EmbeddedTokenUpdateOperation` shape at runtime (see `scene.d.mts`), which does.
     if ((operation as { isUndo?: boolean }).isUndo) {
-      void this.#reconcileUndoneMovement(actor);
+      void this.#reconcileUndoneMovement(movement, actor);
       return;
     }
 
@@ -199,17 +200,33 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     const movementAction = (movement.passed?.waypoints ?? []).at(-1)?.action;
     if (!movementAction || movementAction === 'displace') return;
 
+    const bonusRoundId = getActiveBonusBudgetId(combat, combatant.id);
+    if (bonusRoundId === null) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
+      return;
+    }
+    if (bonusRoundId !== undefined) {
+      const round = getActiveBonusRound(combat);
+      const participant = round?.currentIndex === null || round?.currentIndex === undefined
+        ? undefined
+        : round.participants[round.currentIndex];
+      if (!participant?.grants.some(grant => grant === 'move' || grant === 'standard' || grant === 'fullRound')) {
+        ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NoMovementGrant'));
+        return;
+      }
+      if (!combat.uuid) throw new Error('Cannot track bonus movement without a combat UUID.');
+    }
     const { measurement: { convertToLocalizedDistance } } = useSettingsStore();
     const cost = movement.passed?.cost ?? 0;
     const priorPosition = { x: movement.origin.x, y: movement.origin.y, elevation: movement.origin.elevation };
 
     if (FULL_ROUND_MOVEMENT_ACTIONS.has(movementAction)) {
       const budget = convertToLocalizedDistance(getMovementBudget(actor, movementAction));
-      await this.#performFullRoundMove(combatant, actor, movementAction, cost, budget, priorPosition, movement.id);
+      await this.#performFullRoundMove(combatant, actor, movementAction, cost, budget, priorPosition, movement.id, bonusRoundId);
       return;
     }
 
-    await this.#consumeSessionMovement(combatant, actor, movementAction, cost, priorPosition, movement.id);
+    await this.#consumeSessionMovement(combatant, actor, movementAction, cost, priorPosition, movement.id, bonusRoundId);
   }
 
   /**
@@ -233,35 +250,36 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     cost: number,
     budget: number,
     priorPosition: { x: number; y: number; elevation: number },
-    movementId: string
+    movementId: string,
+    bonusRoundId?: string
   ): Promise<void> {
-    const spent = await spendAction(combatant, ['move', 'standard']);
+    const spent = await spendAction(combatant, ['move', 'standard'], bonusRoundId);
     if (!spent) {
       const data: MoveActionCardData = { spent: [], cost, budget, overBudget: true, overBudgetReason: 'insufficientActions' };
-      await buildMoveActionCard(combatant, actor, movementAction, data, null);
+      await buildMoveActionCard(combatant, actor, movementAction, data, null, ...(bonusRoundId === undefined ? [] : [bonusRoundId]));
       return;
     }
 
-    const messageId = await buildMoveActionCard(combatant, actor, movementAction, { spent, cost, budget, overBudget: false }, priorPosition);
-    const session = getMovementSession(combatant);
-    await setMovementSession(combatant, { ...session, fullRoundMove: { movementId, spentTiers: spent, messageId } });
-
-    if (movementAction !== CHARGE_MOVEMENT_ACTION) return;
-
+    const messageId = await buildMoveActionCard(combatant, actor, movementAction, { spent, cost, budget, overBudget: false, movementIds: [movementId] }, priorPosition, ...(bonusRoundId === undefined ? [] : [bonusRoundId]));
     // dnd35e type-fix: `TokenDocument#object` reports the core `Token<this>` type, not the
     // registered `CONFIG.Token.objectClass` subclass (see CombatDnd35e's matching
     // Combatant cast) — same for `canvas.tokens.placeables`, which is core-typed too.
     const attackerToken = this.object as unknown as TokenDnd35e | null;
     const reach = SIZE_REACH[actor.system.size] ?? 1;
-    const reachedTarget = attackerToken
+    const reachedTarget = movementAction === CHARGE_MOVEMENT_ACTION && attackerToken
       ? (canvas.tokens?.placeables ?? []).some((target) =>
         target.actor
           && target.document.disposition !== this.disposition
           && isWithinReach(attackerToken, target as unknown as TokenDnd35e, reach)
       )
       : false;
+    const session = getMovementSession(combatant, bonusRoundId);
+    await setMovementSession(combatant, {
+      ...session,
+      fullRoundMoves: [...session.fullRoundMoves, { movementId, spentTiers: spent, messageId, charged: reachedTarget }],
+    }, bonusRoundId);
     if (reachedTarget) {
-      await markChargedThisTurn(combatant);
+      await markChargedThisTurn(combatant, bonusRoundId);
       await applyChargedAE(actor);
     }
   }
@@ -279,24 +297,25 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     movementAction: string,
     stepCost: number,
     priorPosition: { x: number; y: number; elevation: number },
-    movementId: string
+    movementId: string,
+    bonusRoundId?: string
   ): Promise<void> {
     if (stepCost <= 0) return; // a zero-length confirming drag has nothing to account for
 
     const { measurement: { convertToLocalizedDistance } } = useSettingsStore();
-    const session = getMovementSession(combatant);
+    const session = getMovementSession(combatant, bonusRoundId);
     const cumulativeCost = session.cumulativeCost + stepCost;
     const stepBudget = convertToLocalizedDistance(1);
     const explicitStep = movementAction === FIVE_FOOT_STEP_MOVEMENT_ACTION;
     const category: MovementSessionCategory = explicitStep
-      || (movementAction === WALK_MOVEMENT_ACTION && cumulativeCost <= stepBudget && session.category !== 'normal' && !session.fullRoundMove)
+      || (movementAction === WALK_MOVEMENT_ACTION && cumulativeCost <= stepBudget && session.category !== 'normal' && !session.fullRoundMoves.length)
       ? 'step'
       : 'normal';
     const budget = category === 'step'
       ? convertToLocalizedDistance(1)
       : convertToLocalizedDistance(getMovementBudget(actor, movementAction));
 
-    const mixedCategory = (explicitStep && (session.category === 'normal' || !!session.fullRoundMove))
+    const mixedCategory = (explicitStep && (session.category === 'normal' || session.fullRoundMoves.length > 0))
       || (session.lastMovementAction === FIVE_FOOT_STEP_MOVEMENT_ACTION && !explicitStep);
     const firstOrigin = session.firstOrigin ?? priorPosition;
 
@@ -311,11 +330,13 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
       if (cumulativeCost > budget) {
         overBudget = true;
         overBudgetReason = 'fiveFootStep';
-      } else if (session.fullRoundMove || getActionEconomy(combatant).used.chargedThisTurn) {
+      } else if (session.fullRoundMoves.length || getActionEconomy(combatant, bonusRoundId).used.chargedThisTurn) {
         overBudget = true;
         overBudgetReason = 'mixedMovement';
-      } else if (!spentTiers.includes('move') && !getActionEconomy(combatant).used.fullAttackUsed && getActionEconomy(combatant).actions.move > 0) {
-        const spent = await spendAction(combatant, ['move']);
+      } else if (spentTiers.length === 0 && !getActionEconomy(combatant, bonusRoundId).used.fullAttackUsed
+        && (getActionEconomy(combatant, bonusRoundId).actions.move > 0
+          || (bonusRoundId !== undefined && getActionEconomy(combatant, bonusRoundId).actions.standard > 0))) {
+        const spent = await spendAction(combatant, ['move'], bonusRoundId);
         if (spent) spentTiers = [...spentTiers, ...spent];
         else {
           overBudget = true;
@@ -333,7 +354,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
       } else {
         const missingTiers = requiredTiers.slice(spentTiers.length);
         if (missingTiers.length > 0) {
-          const spent = await spendAction(combatant, missingTiers);
+          const spent = await spendAction(combatant, missingTiers, bonusRoundId);
           if (spent) spentTiers = [...spentTiers, ...spent];
           else {
             overBudget = true;
@@ -351,7 +372,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
       firstOrigin,
       messageId: session.messageId,
       lastMovementAction: movementAction,
-      fullRoundMove: session.fullRoundMove,
+      fullRoundMoves: session.fullRoundMoves,
     };
 
     // Once a session spends two actions, it's mechanically a
@@ -368,11 +389,12 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
       spent: spentTiers, cost: cumulativeCost, budget: displayBudget, overBudget, overBudgetReason,
       provokes: category !== 'step',
       stepProtectionLost: category === 'normal' && (session.category === 'step' || session.stepProtectionLost),
+      movementIds: updatedSession.movementIds,
     };
     updatedSession.stepProtectionLost = cardData.stepProtectionLost;
-    updatedSession.messageId = await upsertMoveActionCard(combatant, actor, displayMovementAction, cardData, firstOrigin, session.messageId);
+    updatedSession.messageId = await upsertMoveActionCard(combatant, actor, displayMovementAction, cardData, firstOrigin, session.messageId, ...(bonusRoundId === undefined ? [] : [bonusRoundId]));
 
-    await setMovementSession(combatant, updatedSession);
+    await setMovementSession(combatant, updatedSession, bonusRoundId);
   }
 
   /**
@@ -386,17 +408,32 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * distance-based) are reconciled independently, since either could have accumulated this
    * turn before the drag that just got undone.
    */
-  async #reconcileUndoneMovement(actor: ActorDnd35e): Promise<void> {
-    const combat = game.combat;
-    if (!combat?.started) return;
-
+  async #reconcileUndoneMovement(movement: DeepReadonly<TokenMovementOperation>, actor: ActorDnd35e): Promise<void> {
     const tokenId = this.id;
     if (!tokenId) return;
-    const combatant = combat.getCombatantsByToken(tokenId)[0] as CombatantDnd35e | undefined;
-    if (!combatant) return;
+    const remaining = new Set(this.movementHistory.map(waypoint => waypoint.movementId));
+    const removed = new Set(movement.history.recorded.waypoints.map(waypoint => waypoint.movementId).filter(id => !remaining.has(id)));
+    if (!removed.size) return;
 
-    await this.#reconcileFullRoundMove(combatant, actor);
-    await this.#reconcileSessionMovement(combatant, actor);
+    const combats = [...(game.combats?.contents ?? [])];
+    if (game.combat && !combats.includes(game.combat)) combats.push(game.combat);
+    for (const combat of combats) {
+      if (!combat.started) continue;
+      const combatant = combat.getCombatantsByToken(tokenId)[0] as CombatantDnd35e | undefined;
+      if (!combatant || (this.uuid && combatant.token?.uuid !== this.uuid)) continue;
+      const bonusIds = getBonusRounds(combat)
+        .filter(round => round.status !== 'pending' && round.participants.some(participant => participant.combatantId === combatant.id))
+        .flatMap(round => round.roundIds);
+      for (const budgetId of [undefined, ...bonusIds]) {
+        const session = getMovementSession(combatant, budgetId);
+        if (session.fullRoundMoves.some(move => removed.has(move.movementId))) {
+          await this.#reconcileFullRoundMove(combatant, actor, removed, [undefined, ...bonusIds], budgetId);
+        }
+        if (session.movementIds.some(id => removed.has(id))) {
+          await this.#reconcileSessionMovement(combatant, actor, budgetId);
+        }
+      }
+    }
   }
 
   /**
@@ -406,21 +443,27 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * back to a position still covered by an earlier ordinary move could leave a nonzero total
    * cost behind that has nothing to do with the full-round move itself.
    */
-  async #reconcileFullRoundMove(combatant: CombatantDnd35e, actor: ActorDnd35e): Promise<void> {
-    const session = getMovementSession(combatant);
-    const fullRoundMove = session.fullRoundMove;
-    if (!fullRoundMove) return;
-
-    const stillPresent = this.movementHistory.some((waypoint) => waypoint.movementId === fullRoundMove.movementId);
-    if (stillPresent) return;
-
-    await refundAction(combatant, fullRoundMove.spentTiers);
-    if (getActionEconomy(combatant).used.chargedThisTurn) {
-      await clearChargedThisTurn(combatant);
-      await actor.toggleStatusEffect(CHARGED_CONDITION_ID, { active: false });
+  async #reconcileFullRoundMove(
+    combatant: CombatantDnd35e,
+    actor: ActorDnd35e,
+    removed: ReadonlySet<string>,
+    budgetIds: (string | undefined)[],
+    bonusRoundId?: string
+  ): Promise<void> {
+    const session = getMovementSession(combatant, bonusRoundId);
+    const undone = session.fullRoundMoves.filter(move => removed.has(move.movementId));
+    const remaining = session.fullRoundMoves.filter(move => !removed.has(move.movementId));
+    for (const move of undone) {
+      await refundAction(combatant, move.spentTiers, bonusRoundId);
+      await this.#markMoveActionCardUndone(combatant, move.messageId);
     }
-    await this.#markMoveActionCardUndone(combatant, fullRoundMove.messageId);
-    await setMovementSession(combatant, { ...session, fullRoundMove: null });
+    await setMovementSession(combatant, { ...session, fullRoundMoves: remaining }, bonusRoundId);
+    if (undone.some(move => move.charged) && !remaining.some(move => move.charged)) {
+      await clearChargedThisTurn(combatant, bonusRoundId);
+      if (!budgetIds.some(id => getActionEconomy(combatant, id).used.chargedThisTurn)) {
+        await actor.toggleStatusEffect(CHARGED_CONDITION_ID, { active: false });
+      }
+    }
   }
 
   /**
@@ -433,8 +476,8 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * waypoints are excluded — they're accounted for separately by `#reconcileFullRoundMove()`
    * and never counted toward the ordinary session's budget.
    */
-  async #reconcileSessionMovement(combatant: CombatantDnd35e, actor: ActorDnd35e): Promise<void> {
-    const session = getMovementSession(combatant);
+  async #reconcileSessionMovement(combatant: CombatantDnd35e, actor: ActorDnd35e, bonusRoundId?: string): Promise<void> {
+    const session = getMovementSession(combatant, bonusRoundId);
     if (session.spentTiers.length === 0 && session.cumulativeCost === 0) return; // nothing of ours to reconcile
 
     const remainingWaypoints = this.movementHistory
@@ -442,7 +485,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     const remainingCost = remainingWaypoints.reduce((total, waypoint) => total + waypoint.cost, 0);
 
     if (remainingCost <= 0) {
-      await refundAction(combatant, session.spentTiers);
+      await refundAction(combatant, session.spentTiers, bonusRoundId);
       await setMovementSession(combatant, {
         ...session,
         category: null,
@@ -453,7 +496,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
         messageId: null,
         lastMovementAction: null,
         stepProtectionLost: false,
-      });
+      }, bonusRoundId);
       await this.#markMoveActionCardUndone(combatant, session.messageId);
       return;
     }
@@ -468,11 +511,11 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
       ? convertToLocalizedDistance(1)
       : convertToLocalizedDistance(getMovementBudget(actor, movementAction));
 
-    const requiredTiers: ActionEconomyType[] = category === 'step' && getActionEconomy(combatant).used.fullAttackUsed
+    const requiredTiers: ActionEconomyType[] = category === 'step' && getActionEconomy(combatant, bonusRoundId).used.fullAttackUsed
       ? []
       : remainingCost <= budget ? ['move'] : ['move', 'standard'];
     const tiersToRefund = session.spentTiers.slice(requiredTiers.length);
-    if (tiersToRefund.length > 0) await refundAction(combatant, tiersToRefund);
+    if (tiersToRefund.length > 0) await refundAction(combatant, tiersToRefund, bonusRoundId);
     const spentTiers = session.spentTiers.slice(0, requiredTiers.length);
 
     const isDoubleMoveEscalation = category === 'normal' && spentTiers.length >= 2;
@@ -484,15 +527,16 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     const cardData: MoveActionCardData = {
       spent: spentTiers, cost: remainingCost, budget: displayBudget, overBudget: false,
       provokes: category !== 'step', stepProtectionLost: category !== 'step' && session.stepProtectionLost,
+      movementIds: session.movementIds.filter(id => remainingWaypoints.some(waypoint => waypoint.movementId === id)),
     };
-    const messageId = await upsertMoveActionCard(combatant, actor, displayMovementAction, cardData, session.firstOrigin, session.messageId);
+    const messageId = await upsertMoveActionCard(combatant, actor, displayMovementAction, cardData, session.firstOrigin, session.messageId, ...(bonusRoundId === undefined ? [] : [bonusRoundId]));
 
     const remainingIds = new Set(remainingWaypoints.map(waypoint => waypoint.movementId));
     await setMovementSession(combatant, {
       ...session, category, cumulativeCost: remainingCost, spentTiers, messageId,
       movementIds: session.movementIds.filter(id => remainingIds.has(id)),
       lastMovementAction: movementAction, stepProtectionLost: cardData.stepProtectionLost,
-    });
+    }, bonusRoundId);
   }
 
   /** Marks an existing Move Action card `undone` in place — no position snap-back needed here, Foundry's native Undo already repositioned the token. */

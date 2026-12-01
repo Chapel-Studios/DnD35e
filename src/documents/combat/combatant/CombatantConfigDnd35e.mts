@@ -80,7 +80,7 @@ const DEFAULT_CONTEXT: CombatantConfigContext = {
     firstOrigin: null,
     messageId: null,
     lastMovementAction: null,
-    fullRoundMove: null,
+    fullRoundMoves: [],
   },
 };
 

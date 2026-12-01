@@ -1,13 +1,14 @@
 import type { TokenRulerWaypoint } from '@client/_module.mjs';
 import type { DeepReadonly } from '@common/_shared-types.mjs';
+import { getActiveBonusBudgetId, getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
 import { getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import { getMovementSession } from '@documents/combat/combatant/movementSession.mjs';
 import { useSettingsStore } from '@settings/index.mjs';
 
-import { WALK_MOVEMENT_ACTION } from './logic/movementActionGating.mjs';
+import { CHARGE_MOVEMENT_ACTION, DOUBLE_MOVE_MOVEMENT_ACTION, WALK_MOVEMENT_ACTION, WITHDRAW_MOVEMENT_ACTION } from './logic/movementActionGating.mjs';
 import type { SessionAwareBudget } from './logic/movementBudget.mjs';
-import { getMovementBudget, getSessionAwareBudget } from './logic/movementBudget.mjs';
+import { getMovementBudget, getScopedMovementCost, getSessionAwareBudget } from './logic/movementBudget.mjs';
 import waypointLabelTemplateSource from './templates/waypoint-label.hbs?raw';
 import type { TokenDnd35e } from './TokenDnd35e.mjs';
 
@@ -49,8 +50,10 @@ class TokenRulerDnd35e extends foundry.canvas.placeables.tokens.TokenRuler {
     const actor = this.token.actor;
     if (!actor) return context;
 
-    const { budget } = this.#resolveSessionBudget(waypoint);
+    const { budget, totalCost } = this.#resolveSessionBudget(waypoint);
     context.budget = { total: budget.toNearest(0.01).toLocaleString(game.i18n.lang) };
+    const cost = context.cost as { total: string } | undefined;
+    if (cost) cost.total = Number.isFinite(totalCost) ? totalCost.toNearest(0.01).toLocaleString(game.i18n.lang) : '∞';
     return context;
   }
 
@@ -90,25 +93,48 @@ class TokenRulerDnd35e extends foundry.canvas.placeables.tokens.TokenRuler {
     const combatant = tokenId
       ? (game.combat?.getCombatantsByToken(tokenId)[0] as CombatantDnd35e | undefined)
       : undefined;
+    const budgetId = combatant && game.combat?.started ? getActiveBonusBudgetId(game.combat, combatant.id) : undefined;
+    if (budgetId === null) return getSessionAwareBudget(0, waypoint.action, waypoint.measurement.cost, false);
+    if (budgetId !== undefined && game.combat) {
+      const round = getActiveBonusRound(game.combat);
+      const participant = round?.currentIndex === null || round?.currentIndex === undefined
+        ? undefined
+        : round.participants[round.currentIndex];
+      if (!participant?.grants.some(grant => grant === 'move' || grant === 'standard' || grant === 'fullRound')) {
+        return getSessionAwareBudget(0, waypoint.action, waypoint.measurement.cost, false);
+      }
+    }
+    let totalCost = waypoint.measurement.cost;
+    const session = combatant && game.combat?.started ? getMovementSession(combatant, budgetId) : undefined;
+    const economy = combatant && game.combat?.started ? getActionEconomy(combatant, budgetId) : undefined;
+    if (session) {
+      const recordedIds = new Set(this.token.document.movementHistory.map(entry => entry.movementId));
+      const fullRound = [CHARGE_MOVEMENT_ACTION, WITHDRAW_MOVEMENT_ACTION, DOUBLE_MOVE_MOVEMENT_ACTION].includes(waypoint.action);
+      const sessionIds = new Set(fullRound ? [] : session.movementIds);
+      const path: { movementId: string; cost: number }[] = [];
+      let current: DeepReadonly<TokenRulerWaypoint> | null = waypoint;
+      while (current) {
+        path.push({ movementId: current.movementId, cost: current.cost });
+        current = current.previous;
+      }
+      totalCost = getScopedMovementCost(totalCost, path, recordedIds, sessionIds);
+    }
     if (combatant && game.combat?.started && waypoint.action === WALK_MOVEMENT_ACTION) {
-      const session = getMovementSession(combatant);
-      const economy = getActionEconomy(combatant);
-      const stepOnly = economy.used.fullAttackUsed
-        || (economy.actions.move <= 0 && economy.actions.standard <= 0 && session.spentTiers.length === 0);
+      const stepOnly = economy!.used.fullAttackUsed
+        || (economy!.actions.move <= 0 && economy!.actions.standard <= 0 && session!.spentTiers.length === 0);
       if (stepOnly) {
-        const budget = session.fullRoundMove || session.category === 'normal'
+        const budget = session!.fullRoundMoves.length || session!.category === 'normal'
           ? 0
           : convertToLocalizedDistance(1);
-        return getSessionAwareBudget(budget, waypoint.action, waypoint.measurement.cost, false);
+        return getSessionAwareBudget(budget, waypoint.action, totalCost, false);
       }
     }
     // Once the standard action is actually spent (committing an escalated Double Move),
     // `actionEconomy.actions.standard` flips to unavailable — so we need to check if this turn
     // has already-escalated the budget, accidently converting back to a single move's budget.
-    const isBudgetEscalatable = (combatant?.actionEconomy.actions.standard ?? 0) > 0
-      || (combatant ? getMovementSession(combatant).spentTiers.length >= 2 : false);
+    const isBudgetEscalatable = (economy?.actions.standard ?? 0) > 0 || (session?.spentTiers.length ?? 0) >= 2;
 
-    return getSessionAwareBudget(singleBudget, waypoint.action, waypoint.measurement.cost, isBudgetEscalatable);
+    return getSessionAwareBudget(singleBudget, waypoint.action, totalCost, isBudgetEscalatable);
   }
 }
 

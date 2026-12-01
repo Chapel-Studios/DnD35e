@@ -31,6 +31,8 @@
         "UndoBudgetUnavailable": "The original bonus-round combatant is unavailable; this action cannot be undone.",
         "ItemOutsideTurn": "The item changed, but this combatant is not the current bonus-round participant; no action was spent.",
         "NoStandAction": "No move or standard action is available to stand up.",
+        "NoMovementGrant": "This bonus turn does not grant movement; no action was spent.",
+        "MovementUndoUnavailable": "Movement cannot be undone safely because its recorded path has changed or later movement intervened.",
         "AwaitingEnd": "All bonus turns are complete. A GM must end the bonus round.",
         "FirstTurn": "The bonus round is already at its first turn.",
         "FirstRound": "The bonus sequence is already at its first round."

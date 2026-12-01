@@ -31,6 +31,7 @@ class TestTokenDocument extends TokenDocumentDnd35e {
       id: 'movement',
       origin: { x: 0, y: 0, elevation: 0 },
       passed: { cost: 6, waypoints: [{ action }] },
+      history: { recorded: { waypoints: isUndo ? [{ movementId: 'movement' }] : [] } },
     } as unknown as DeepReadonly<TokenMovementOperation>, operation, {} as User);
   }
 }
@@ -59,7 +60,7 @@ const buildMovement = (standard = 1) => {
   Object.assign(token, { id: 'attacker', actor, disposition: 1, object: {}, movementHistory: [] });
   vi.stubGlobal('game', {
     ...game,
-    combat: { started: true, getCombatantsByToken: () => [combatant] },
+    combat: { started: true, getFlag: () => undefined, getCombatantsByToken: () => [combatant] },
   });
   vi.stubGlobal('canvas', { tokens: { placeables: [{ actor: {}, document: { disposition: -1 } }] } });
   return { token, combatant, toggleStatusEffect };

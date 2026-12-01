@@ -1,8 +1,31 @@
 import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
-import { getMovementBudget, getSessionAwareBudget, isOverBudget } from '@documents/token/logic/movementBudget.mjs';
+import { getMovementBudget, getScopedMovementCost, getSessionAwareBudget, isOverBudget } from '@documents/token/logic/movementBudget.mjs';
 import { describe, expect, it } from 'vitest';
 
 const actorWithLandSpeed = (land: number): ActorDnd35e => ({ system: { speed: { land } } }) as unknown as ActorDnd35e;
+
+describe('getScopedMovementCost', () => {
+  it('excludes only other budgets on the path through the current waypoint', () => {
+    const recorded = new Set(['normal', 'bonus']);
+    const session = new Set(['bonus']);
+    const path = [
+      { movementId: 'normal', cost: 10 },
+      { movementId: 'bonus', cost: 15 },
+      { movementId: 'current', cost: 5 },
+    ];
+    expect(getScopedMovementCost(30, path, recorded, session)).toBe(20);
+    expect(getScopedMovementCost(10, path.slice(0, 1), recorded, session)).toBe(0);
+    expect(getScopedMovementCost(25, path.slice(0, 2), recorded, session)).toBe(15);
+    expect(getScopedMovementCost(30, path, recorded, new Set(['normal']))).toBe(15);
+  });
+
+  it('does not turn a finite current budget cost into NaN when excluded history has infinite cost', () => {
+    expect(getScopedMovementCost(Infinity, [
+      { movementId: 'old', cost: Infinity },
+      { movementId: 'current', cost: 5 },
+    ], new Set(['old']), new Set<string>())).toBe(5);
+  });
+});
 
 describe('getMovementBudget', () => {
   it('returns land speed for the walk action', () => {

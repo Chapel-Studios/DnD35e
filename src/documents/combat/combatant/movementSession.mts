@@ -41,14 +41,8 @@ interface MovementSession {
   messageId: string | null;
   /** The most recent movement action used this turn — needed to recompute the right budget when Foundry's native movement Undo (Ctrl+Z) reconciles the session (see `TokenDocumentDnd35e#reconcileUndoneMovement`). */
   lastMovementAction: string | null;
-  /**
-   * The most recent full-round move (Charge/Withdraw/Double Move) this turn, if any — tracked
-   * separately from the fields above since full-round moves are atomic one-shot spends that
-   * bypass the cumulative session entirely (see `TokenDocumentDnd35e#performFullRoundMove`).
-   * `movementId` is the drag's `movement.id`, used to detect whether Foundry's native Undo
-   * (Ctrl+Z) has reverted this specific drag (it's no longer present in `movementHistory`).
-   */
-  fullRoundMove: { movementId: string; spentTiers: ActionEconomyType[]; messageId: string | null } | null;
+  /** Atomic full-round moves and their individual refund and charge provenance. */
+  fullRoundMoves: { movementId: string; spentTiers: ActionEconomyType[]; messageId: string | null; charged: boolean }[];
 }
 
 const DEFAULT_MOVEMENT_SESSION: MovementSession = {
@@ -59,7 +53,7 @@ const DEFAULT_MOVEMENT_SESSION: MovementSession = {
   firstOrigin: null,
   messageId: null,
   lastMovementAction: null,
-  fullRoundMove: null,
+  fullRoundMoves: [],
 };
 
 function getMovementSession(combatant: CombatantDnd35e, bonusRoundId?: string): MovementSession {

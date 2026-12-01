@@ -245,7 +245,7 @@ function canUseHandAttack(combatant: CombatantDnd35e, hand: WieldedHand, bonusRo
   if (!economy.used.standardAttackUsed) return economy.actions.standard > 0;
   if (economy.used.movedAfterAttack) return false;
   const session = getMovementSession(combatant, bonusRoundId);
-  if (session.category === 'normal' || session.fullRoundMove) return false;
+  if (session.category === 'normal' || session.fullRoundMoves.length) return false;
   const reservedMove = session.category === 'step' && session.spentTiers.includes(MOVE_ACTION);
   if (!economy.used.fullAttackUsed && economy.actions.move <= 0 && !reservedMove) return false;
   // Two-handed wielding needs BAB remaining in *both* pools — spendHandBab()'s 'both' case draws from both at once.
@@ -274,7 +274,7 @@ async function spendAttackAction(combatant: CombatantDnd35e, bonusRoundId?: stri
   }
 
   const session = getMovementSession(combatant, bonusRoundId);
-  if (session.category === 'normal' || session.fullRoundMove || economy.used.movedAfterAttack) return null;
+  if (session.category === 'normal' || session.fullRoundMoves.length || economy.used.movedAfterAttack) return null;
   if (economy.used.fullAttackUsed) {
     economy.used.attackCount = (economy.used.attackCount ?? 2) + 1;
     await setActionEconomy(combatant, economy, bonusRoundId);
