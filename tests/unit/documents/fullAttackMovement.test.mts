@@ -36,7 +36,7 @@ class TestTokenDocument extends TokenDocumentDnd35e {
       origin: { x: 0, y: 0, elevation: 0 },
       passed: { cost, waypoints: [{ action }] },
       history: { recorded: { waypoints: recorded } },
-    } as unknown as DeepReadonly<TokenMovementOperation>, operation, {} as User);
+    } as unknown as DeepReadonly<TokenMovementOperation>, operation, { id: game.user?.id } as User);
   }
 }
 
@@ -93,34 +93,40 @@ describe('automatic five-foot steps', () => {
     async function setup() {
       const actor = { system: { bab: 3, aooCount: 1, speed: { land: 6 }, size: 'medium' } } as unknown as Creature;
       const flags: Record<string, unknown> = {};
-      const token = new TestTokenDocument();
-      Object.assign(token, { id: 'attacker', uuid: 'Scene.scene.Token.attacker', actor, movementHistory: [] });
-      const combatant = {
-        id: 'combatant', token, actor,
+      const nestedFlag = (store: Record<string, unknown>) => ({
         getFlag: (_scope: string, key: string) => key.split('.').reduce<unknown>((node, part) =>
-          node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined, flags),
+          node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined, store),
         setFlag: async (_scope: string, key: string, value: unknown) => {
           const parts = key.split('.');
           const last = parts.pop()!;
-          let node = flags;
+          let node = store;
           for (const part of parts) {
             node[part] ??= {};
             node = node[part] as Record<string, unknown>;
           }
           node[last] = structuredClone(value);
         },
-      } as unknown as CombatantDnd35e;
+      });
+      const token = new TestTokenDocument();
+      Object.assign(token, { id: 'attacker', uuid: 'Scene.scene.Token.attacker', actor, movementHistory: [] });
+      const combatant = { id: 'combatant', token, actor, ...nestedFlag(flags) } as unknown as CombatantDnd35e;
       const round: BonusRound = {
         id: 'first', status: 'active', currentRound: 0, currentIndex: 0, revision: 0,
         roundIds: ['first', 'second'],
         participants: [{ combatantId: combatant.id, grants: ['move'], statuses: ['pending', 'pending'] }],
       };
+      const combatFlags = nestedFlag({});
       const combat = {
-        uuid: 'Combat.original', started: true, getFlag: () => [round],
+        uuid: 'Combat.original', started: true,
+        getFlag: (scope: string, key: string) => key === 'bonusRounds' ? [round] : combatFlags.getFlag(scope, key),
+        setFlag: combatFlags.setFlag,
         getCombatantsByToken: (id: string) => id === token.id ? [combatant] : [],
       };
       Object.assign(combatant, { combat });
-      vi.stubGlobal('game', { ...game, combat, combats: { contents: [combat] } });
+      vi.stubGlobal('game', {
+        ...game, combat, combats: { contents: [combat] },
+        user: { id: 'gm', isGM: true }, users: { activeGM: { id: 'gm' } },
+      });
       vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
       await resetActionEconomy(combatant, actor);
       return { actor, combatant, token, round, combat };

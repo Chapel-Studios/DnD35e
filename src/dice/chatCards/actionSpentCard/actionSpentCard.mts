@@ -121,7 +121,9 @@ async function onUndoItemActionSpent(message: ChatMessage, flags: ItemActionSpen
         throw new Error('Bonus item Undo requires containers owned by the original combatant.');
       }
     }
-    await syncContainmentAe(item as PhysicalItem, priorContainer, true);
+    if (!await syncContainmentAe(item as PhysicalItem, priorContainer, true)) {
+      throw new Error('Could not restore the item to its prior container.');
+    }
   }
   await refundAction(combatant, flags.spent, flags.bonusRoundId);
 

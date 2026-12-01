@@ -77,7 +77,7 @@ function findBonusMovementCombat(token: TokenDocumentDnd35e, movementId: string)
   if (game.combat && !combats.includes(game.combat)) combats.push(game.combat);
   return combats.find(candidate => {
     const receipt = candidate.getFlag(SYSTEM_ID, path) as BonusMovementReceipt | undefined;
-    return receipt?.tokenUuid === token.uuid;
+    return !!receipt && receipt.tokenUuid === token.uuid;
   }) as CombatDnd35e | undefined;
 }
 

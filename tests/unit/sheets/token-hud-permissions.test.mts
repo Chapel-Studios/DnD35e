@@ -21,6 +21,7 @@ const maneuverMocks = vi.hoisted(() => ({
   getActiveCombatant: vi.fn(),
   spendAction: vi.fn(),
   applyTotalDefenseAE: vi.fn(),
+  requestBonusTotalDefense: vi.fn(),
 }));
 const movementMocks = vi.hoisted(() => ({ performStandUpOrDropProne: vi.fn() }));
 vi.mock('@actors/creature/index.mjs', () => ({ Creature: CreatureStub }));
@@ -30,6 +31,10 @@ vi.mock('@vueApps/VueAppBaseMixin.mjs', () => ({
 vi.mock('@actors/creature/Actions/ChangeProneStatus.mjs', () => movementMocks);
 vi.mock('@actors/creature/logic/combatConditionAEs.mjs', () => ({ applyTotalDefenseAE: maneuverMocks.applyTotalDefenseAE }));
 vi.mock('@documents/combat/combatant/combatantActionEconomy.mjs', () => ({ spendAction: maneuverMocks.spendAction }));
+vi.mock('@documents/combat/bonusRoundActions.mjs', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@documents/combat/bonusRoundActions.mjs')>(),
+  requestBonusTotalDefense: maneuverMocks.requestBonusTotalDefense,
+}));
 vi.mock('@documents/token/hud/TokenHudApp.vue', () => ({ default: {} }));
 vi.mock('@effects/secret/playerEditSecret.mjs', () => ({
   findOrCreatePlayerEditSecret: vi.fn().mockResolvedValue({}),
@@ -69,7 +74,7 @@ vi.stubGlobal('foundry', {
     },
   },
 });
-vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
+vi.stubGlobal('ui', { notifications: { warn: vi.fn(), error: vi.fn() } });
 
 function setManeuverCombat(round?: BonusRound): void {
   Object.defineProperty(game, 'combat', {
@@ -88,6 +93,7 @@ const mountHud = () => {
   vi.spyOn(actor, 'getFlag').mockImplementation(() => flags);
   const token = {
     isOwner: true,
+    uuid: 'Scene.scene.Token.hud',
     getFlag: (() => false) as (scope?: string, key?: string) => boolean | string,
     setFlag: vi.fn(),
     object: { id: 'hud-token' },
@@ -237,8 +243,8 @@ describe('Token HUD combat maneuver ownership', () => {
   });
 
   it('spends the current bonus-round budget and rejects a stale participant click', async () => {
-    const { actor, maneuver } = mountHud();
-    const combatant = { id: 'combatant' };
+    const { token, maneuver } = mountHud();
+    const combatant = { id: 'combatant', token: { uuid: token.uuid } };
     const round: BonusRound = {
       id: 'sequence', status: 'active', currentRound: 1, currentIndex: 0, revision: 0,
       roundIds: ['first', 'second'],
@@ -246,16 +252,14 @@ describe('Token HUD combat maneuver ownership', () => {
     };
     setManeuverCombat(round);
     maneuverMocks.getActiveCombatant.mockReturnValue(combatant);
-    maneuverMocks.spendAction.mockResolvedValue(['standard']);
     await maneuver();
-    expect(maneuverMocks.spendAction).toHaveBeenCalledWith(combatant, ['standard'], 'second');
-    expect(maneuverMocks.applyTotalDefenseAE).toHaveBeenCalledWith(actor);
-    maneuverMocks.spendAction.mockClear();
-    maneuverMocks.applyTotalDefenseAE.mockClear();
-    round.currentIndex = null;
-    await maneuver();
+    expect(maneuverMocks.requestBonusTotalDefense).toHaveBeenCalledWith(game.combat, combatant.id);
     expect(maneuverMocks.spendAction).not.toHaveBeenCalled();
     expect(maneuverMocks.applyTotalDefenseAE).not.toHaveBeenCalled();
+    maneuverMocks.requestBonusTotalDefense.mockClear();
+    round.currentIndex = null;
+    await maneuver();
+    expect(maneuverMocks.requestBonusTotalDefense).not.toHaveBeenCalled();
     expect(ui.notifications.warn).toHaveBeenCalledWith('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant');
   });
 

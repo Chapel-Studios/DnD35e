@@ -125,12 +125,17 @@ export async function removeItemFromContainer (item: ContainmentAeTarget, contai
  * - Staying in the same container with changed weight/qty → updates AE in place.
  * - Moving to a new container → cleans up old AE, creates on new container.
  * - container = null → removes AE from any actor container.
+ *
+ * World/actor items commit their `containerUuid` backlink before any AE mutation, so a
+ * cancelled update (e.g. bonus-round authorization in `PhysicalItem._preUpdate`) leaves
+ * both the backlink and the contribution AEs untouched. Resolves false when the change
+ * was rejected or cancelled.
  */
 export async function syncContainmentAe (
   item: ContainmentAeTarget,
   container: Container | null,
   isUndo?: boolean
-): Promise<void> {
+): Promise<boolean> {
   const { count, weight, price } = computeItemContribution(item);
 
   const updateMetadata: DocumentUpdateMetadata | null = isUndo
@@ -171,27 +176,26 @@ export async function syncContainmentAe (
     }
   };
   
-  const addToContainer = async (container: Container): Promise<void> => {
-    if (container.canAddItemToContents(item)) {
-      await container.createEmbeddedDocuments('ActiveEffect', [{
-        name: buildContainmentAeName(item.id ?? 'unknown'),
-        disabled: false,
-        type: containmentEffectType,
-        system: {
-          label: item.name,          
-          sourceItemUuid: item.uuid,
-          contributedWeight: weight,
-          contributedCount: count,
-          contributedPrice: price,
-        } as Partial<ContainmentSystemSource>,
-        flags: { dnd35e: { systemManaged: true } },
-      } as Partial<Containment>]);
+  const setBacklink = async (containerUuid: string | null): Promise<boolean> => {
+    const options = updateMetadata ? { updateMetadata } : undefined;
+    return !!await item.update({ 'system.containerUuid': containerUuid }, options);
+  };
 
-      if (!item.pack && item.system.containerUuid !== container.uuid) {
-        await item.update({ 'system.containerUuid': container.uuid }, updateMetadata ? { updateMetadata } : undefined);
-      }
-      await cascadeUpward(container);
-    }
+  const createContribution = async (container: Container): Promise<void> => {
+    await container.createEmbeddedDocuments('ActiveEffect', [{
+      name: buildContainmentAeName(item.id ?? 'unknown'),
+      disabled: false,
+      type: containmentEffectType,
+      system: {
+        label: item.name,          
+        sourceItemUuid: item.uuid,
+        contributedWeight: weight,
+        contributedCount: count,
+        contributedPrice: price,
+      } as Partial<ContainmentSystemSource>,
+      flags: { dnd35e: { systemManaged: true } },
+    } as Partial<Containment>]);
+    await cascadeUpward(container);
   };
 
   const updateContribution = async (existing: Containment | undefined): Promise<void> => {
@@ -218,36 +222,32 @@ export async function syncContainmentAe (
 
   // Pack Items are templates, not mutable instances. Membership lives only on the bag.
   if (item.pack) {
-    if (!container) return;
+    if (!container) return true;
     const existing = findContainmentAeByItemUuid(container, item.uuid);
     if (existing) await updateContribution(existing);
-    else await addToContainer(container);
-    return;
+    else if (container.canAddItemToContents(item)) await createContribution(container);
+    else return false;
+    return true;
   }
 
   if (shouldBeInContainer) {
     // Case 3: it should be in a container and isn't, add it to the container
     if (!itemHasContainerUuidSet) {
-      await addToContainer(container);
-      return;
+      if (!container.canAddItemToContents(item) || !await setBacklink(container.uuid)) return false;
+      await createContribution(container);
+      return true;
     }
     // Case 3 End
 
     // Case 4: it should be in a container and is in the wrong container
     if (container.uuid !== item.system.containerUuid) {
       // Verify that the new container can accept the item before removing it from the old container.
-      if (!container.canAddItemToContents(item)) {
-        // todo: move this to a foundry warning
-        console.warn(`Cannot move item ${item.name} to container ${container.name}: would exceed capacity.`);
-        return;
-      }
-      // remove it from the old container and add it to the new one
+      if (!container.canAddItemToContents(item)) return false;
       const wrongContainer = await foundry.utils.fromUuid(item.system.containerUuid!) as Container | null;
-      if (wrongContainer) {
-        await removeFromWrongContainer(wrongContainer);
-      }
-      await addToContainer(container);
-      return;
+      if (!await setBacklink(container.uuid)) return false;
+      if (wrongContainer) await removeFromWrongContainer(wrongContainer);
+      await createContribution(container);
+      return true;
     }
     // Case 4 End
 
@@ -255,17 +255,18 @@ export async function syncContainmentAe (
     // update the AE if needed
     await updateContribution(findContainmentAeByItemUuid(container, item.uuid));
     // Case 5 End
+    return true;
   }
   else { // aka shouldn't be in a container
     // Case 1: it shouldn't be in a container and isn't, do nothing
-    if (!itemHasContainerUuidSet) return;
+    if (!itemHasContainerUuidSet) return true;
     // Case 1 End
 
     // Case 2: it shouldn't be in a container and is, remove it from the container
     const wrongContainer = await foundry.utils.fromUuid(item.system.containerUuid!) as Container | null;
+    if (!await setBacklink(null)) return false;
     if (wrongContainer) await removeFromWrongContainer(wrongContainer);
-
-    await item.update({ 'system.containerUuid': null }, updateMetadata ? { updateMetadata } : undefined);
     // Case 2 End
+    return true;
   }
 }
