@@ -2,6 +2,8 @@ import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
 import type { TokenMovementActionConfig } from '@client/_types.mjs';
 import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
 import type { SpeedType } from '@constants/speeds.mjs';
+import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
+import { canUseAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import { getMovementSession } from '@documents/combat/combatant/movementSession.mjs';
 
@@ -174,11 +176,16 @@ const isFullRoundMoveAffordable = (actor: ActorDnd35e | null | undefined): boole
     && session.category !== 'step';
 };
 
-/** `standUp` costs a move action (SRD) — only affordable in combat while the move action pool is still available; free/always-affordable outside combat, mirroring `TokenHudDnd35e#onMovementAction`'s own no-combatant skip. */
-const isStandUpAffordable = (actor: ActorDnd35e | null | undefined): boolean => {
-  const combatant = getCombatantForActor(actor);
+/** `standUp` costs a move action, which can also be paid with a standard action. */
+const isStandUpAffordable = (actor: ActorDnd35e | null | undefined, tokenId?: string): boolean => {
+  const combatant = tokenId
+    ? game.combat?.getCombatantsByToken(tokenId)[0] as CombatantDnd35e | undefined
+    : getCombatantForActor(actor);
   if (!combatant) return true;
-  return combatant.actionEconomy.actions.move > 0;
+  const combat = game.combat;
+  if (!combat?.started) return true;
+  const budgetId = getActiveBonusBudgetId(combat, combatant.id);
+  return budgetId !== null && canUseAction(combatant, ['move'], budgetId) !== null;
 };
 
 /**
@@ -188,7 +195,7 @@ const isStandUpAffordable = (actor: ActorDnd35e | null | undefined): boolean => 
  * affordable once structurally selectable — walk/crawl remain selectable regardless of
  * remaining action economy by design.
  */
-const MOVEMENT_ACTION_AFFORDABILITY: Partial<Record<string, (actor: ActorDnd35e | null | undefined) => boolean>> = {
+const MOVEMENT_ACTION_AFFORDABILITY: Partial<Record<string, (actor: ActorDnd35e | null | undefined, tokenId?: string) => boolean>> = {
   [RUN_MOVEMENT_ACTION]: isRunAffordable,
   [FIVE_FOOT_STEP_MOVEMENT_ACTION]: isFiveFootStepAffordable,
   [WITHDRAW_MOVEMENT_ACTION]: isFullRoundMoveAffordable,
@@ -198,8 +205,8 @@ const MOVEMENT_ACTION_AFFORDABILITY: Partial<Record<string, (actor: ActorDnd35e 
 };
 
 /** Whether the given movement action, already offered (structurally applicable), is currently affordable given the actor's remaining action economy this turn. */
-const isMovementActionAffordable = (actor: ActorDnd35e | null | undefined, action: string): boolean =>
-  (MOVEMENT_ACTION_AFFORDABILITY[action] ?? (() => true))(actor);
+const isMovementActionAffordable = (actor: ActorDnd35e | null | undefined, action: string, tokenId?: string): boolean =>
+  (MOVEMENT_ACTION_AFFORDABILITY[action] ?? (() => true))(actor, tokenId);
 
 
 

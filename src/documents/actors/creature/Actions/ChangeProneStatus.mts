@@ -1,4 +1,5 @@
 import { type ActionEconomyType,MOVE_ACTION } from '@constants/actionEconomy.mjs';
+import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import { DROP_PRONE_MOVEMENT_ACTION, STAND_UP_MOVEMENT_ACTION } from '@documents/token/logic/movementActionGating.mjs';
@@ -32,17 +33,24 @@ const performStandUpOrDropProne = async (
   // Standing up is a move action (SRD); dropping prone is free. Spend before toggling
   // so a combatant with no move action left can't stand up at all.
   let spentTiers: ActionEconomyType[] = [];
+  let bonusRoundId: string | undefined;
   if (!droppedProne && combatant) {
-    const spent = await spendAction(combatant, [MOVE_ACTION]);
+    const budgetId = getActiveBonusBudgetId(combat!, combatant.id);
+    if (budgetId === null) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
+      return false;
+    }
+    bonusRoundId = budgetId;
+    const spent = await spendAction(combatant, [MOVE_ACTION], bonusRoundId);
     if (!spent) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
+      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NoStandAction'));
       return false;
     }
     spentTiers = spent;
   }
 
   await applyProneToggle(actor, token, droppedProne);
-  if (combatant) await buildProneToggleCard(combatant, actor, droppedProne, !droppedProne, spentTiers);
+  if (combatant) await buildProneToggleCard(combatant, actor, droppedProne, !droppedProne, spentTiers, bonusRoundId);
   return true;
 };
 

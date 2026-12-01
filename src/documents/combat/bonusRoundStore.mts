@@ -23,6 +23,17 @@ function getActiveBonusRound(combat: CombatDnd35e): BonusRound | undefined {
   return active[0];
 }
 
+/** Undefined means normal combat; null means a bonus sequence is active but this combatant cannot act. */
+function getActiveBonusBudgetId(combat: CombatDnd35e, combatantId: string): string | null | undefined {
+  const round = getActiveBonusRound(combat);
+  if (!round) return undefined;
+  if (round.currentIndex === null || round.currentRound === null) return null;
+  const participant = round.participants[round.currentIndex];
+  const roundId = round.roundIds[round.currentRound];
+  if (!participant || !roundId) throw new Error('Invalid active bonus-round position.');
+  return participant.combatantId === combatantId ? roundId : null;
+}
+
 function requireBonusRoundAuthority(): void {
   if (!game.user?.isGM || game.users?.activeGM?.id !== game.user.id) {
     throw new Error('Only the active GM can manage bonus rounds.');
@@ -145,6 +156,7 @@ export {
   canEndOwnedBonusTurn,
   createPendingBonusRound,
   endActiveBonusRound,
+  getActiveBonusBudgetId,
   getActiveBonusRound,
   getBonusRounds,
   rewindActiveBonusRound,

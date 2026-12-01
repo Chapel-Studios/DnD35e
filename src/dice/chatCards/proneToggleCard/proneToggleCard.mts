@@ -35,6 +35,8 @@ interface ProneToggleCardFlags {
   priorActive: boolean;
   /** Action-economy tiers spent for this toggle (see `spendAction`'s return value) — empty for Drop Prone (free) or a Stand Up performed outside combat. */
   spentTiers: ActionEconomyType[];
+  /** Budget charged when the action was performed, independent of the current tracker position. */
+  bonusRoundId?: string;
   undone: boolean;
 }
 
@@ -56,13 +58,15 @@ async function buildProneToggleCard(
   actor: ActorDnd35e,
   droppedProne: boolean,
   priorActive: boolean,
-  spentTiers: ActionEconomyType[] = []
+  spentTiers: ActionEconomyType[] = [],
+  bonusRoundId?: string
 ): Promise<string | null> {
   const flags: ProneToggleCardFlags = {
     combatantId: combatant.id,
     droppedProne,
     priorActive,
     spentTiers,
+    ...(bonusRoundId === undefined ? {} : { bonusRoundId }),
     undone: false,
   };
 
@@ -81,7 +85,7 @@ async function onUndoProneToggle(message: ChatMessage, flags: ProneToggleCardFla
   const actor = combatant.actor as ActorDnd35e | null;
   const token = combatant.token as TokenDocumentDnd35e | null;
   if (actor && token) await applyProneToggle(actor, token, flags.priorActive);
-  if (flags.spentTiers.length > 0) await refundAction(combatant, flags.spentTiers);
+  if (flags.spentTiers.length > 0) await refundAction(combatant, flags.spentTiers, flags.bonusRoundId);
 
   const updatedFlags: ProneToggleCardFlags = { ...flags, undone: true };
   await message.update({

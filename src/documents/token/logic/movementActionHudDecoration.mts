@@ -28,7 +28,7 @@ function decorateMovementActionChoices(hud: TokenHUD, element: HTMLElement): voi
   for (const entry of entries) {
     const action = entry.dataset.movementAction;
     if (!action) continue;
-    const affordable = isMovementActionAffordable(actor, action);
+    const affordable = isMovementActionAffordable(actor, action, hud.document.id ?? undefined);
     entry.classList.toggle(UNAFFORDABLE_CLASS, !affordable);
     entry.setAttribute('aria-disabled', affordable ? 'false' : 'true');
     if (affordable) entry.removeAttribute('tabindex');

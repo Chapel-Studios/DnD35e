@@ -26,6 +26,8 @@
           "aoo": "Attack of opportunity"
         },
         "ActiveGmOnly": "Only the active GM can navigate a bonus round.",
+        "NotCurrentParticipant": "Only the current bonus-round participant can spend an action.",
+        "NoStandAction": "No move or standard action is available to stand up.",
         "AwaitingEnd": "All bonus turns are complete. A GM must end the bonus round.",
         "FirstTurn": "The bonus round is already at its first turn.",
         "FirstRound": "The bonus sequence is already at its first round."
