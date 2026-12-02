@@ -1,0 +1,377 @@
+import type { Creature } from '@actors/creature/Creature.mjs';
+import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
+import type { Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
+import {
+  activateScene, controlToken, getGridHighlightData, panToPoint, placeToken, releaseAllTokens,
+} from './helpers/canvas.mjs';
+import { clearWorld, createActor, updateDocument } from './helpers/documents.mjs';
+import { gotoGame, loginAs } from './helpers/session.mjs';
+import { getSystemSetting, setSystemSetting } from './helpers/setSystemSetting.mjs';
+import { closeAllSheets, openDocumentSheet } from './helpers/sheets.mjs';
+import { dismissOverlays } from './helpers/ui.mjs';
+
+const LAYER = 'dnd35e-threat';
+const ORANGE = 0xff9900;
+const RED = 0xff3333;
+const SCENE_NAME = 'Threat visualization test';
+let sceneId: string;
+let sceneName: string;
+let combatId: string | undefined;
+let originalDisplay: boolean;
+let originalTiming: string;
+
+async function createFighter(
+  page: Page,
+  disposition: number,
+  x: number,
+  options: { large?: boolean; reach?: boolean; playerId?: string } = {}
+) {
+  const actorUuid = await createActor(page, 'character', {
+    name: `Threat fighter ${x}`,
+    system: { size: options.large ? 'large' : 'medium' },
+    prototypeToken: { disposition, actorLink: true },
+    ownership: options.playerId ? { default: 0, [options.playerId]: 3 } : { default: 0 },
+    items: [{
+      name: 'Threat weapon', type: 'weapon',
+      system: {
+        isCarried: true, equippedSlotIds: ['mainHand'], weaponSubtype: 'oneHanded',
+        actions: [{
+          _id: 'ThreatAttack0001', type: 'melee_weapon_attack', isTopLevel: true,
+          isSystemCreated: false, requiresEquipped: true,
+          name: { formula: 'Threat attack', expectedType: 'string' },
+          attackFormula: { formula: '0', expectedType: 'rollFormula' },
+          damageFormula: { formula: '1d4', expectedType: 'rollFormula' },
+          reachLength: options.large ? 4 : 2,
+          properties: options.reach ? ['reach'] : [],
+        }],
+      },
+    }],
+  });
+  const tokenId = await placeToken(page, actorUuid, { x, y: 600 });
+  const weaponUuid = await page.evaluate(async uuid => {
+    const actor = await fromUuid<Creature>(uuid);
+    const weapon = actor?.items.getName('Threat weapon');
+    if (!weapon) throw new Error('Missing threat fixture weapon');
+    return weapon.uuid;
+  }, actorUuid);
+  return { actorUuid, tokenId, weaponUuid, tokenUuid: `Scene.${sceneId}.Token.${tokenId}` };
+}
+
+test.beforeEach(async ({ page }) => {
+  await gotoGame(page);
+  originalDisplay = await getSystemSetting<boolean>(page, 'threatened-show-squares');
+  originalTiming = await getSystemSetting<string>(page, 'threatened-display-mode');
+  await setSystemSetting(page, 'threatened-show-squares', true);
+  sceneName = `${SCENE_NAME} ${Date.now()}`;
+  sceneId = await page.evaluate(async name => {
+    const scene = await foundry.documents.Scene.create(new foundry.documents.Scene({
+      name, width: 2000, height: 2000, padding: 0,
+      grid: { type: 1, size: 100, distance: 5 }, tokenVision: false,
+    }).toObject());
+    if (!scene) throw new Error('Missing threat test scene');
+    return scene.id;
+  }, sceneName);
+  await activateScene(page, sceneName);
+});
+
+test.afterEach(async ({ page }) => {
+  await closeAllSheets(page);
+  await releaseAllTokens(page);
+  if (combatId) {
+    await page.evaluate(async id => { await game.combats.get(id)?.delete(); }, combatId);
+    combatId = undefined;
+  }
+  await activateScene(page, 'Test Scene');
+  await page.evaluate(async id => { await game.scenes.get(id)?.delete(); }, sceneId);
+  await setSystemSetting(page, 'threatened-show-squares', originalDisplay);
+  await setSystemSetting(page, 'threatened-display-mode', originalTiming);
+  await clearWorld(page);
+});
+
+test('GM selects multiple sides and the overlay follows equipment, disposition, settings and release', async ({ page }) => {
+  await setSystemSetting(page, 'threatened-display-mode', 'onSelection');
+  const friendly = await createFighter(page, 1, 200);
+  const hostile = await createFighter(page, -1, 600);
+  const read = () => getGridHighlightData(page, LAYER);
+  await controlToken(page, friendly.tokenId);
+  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  expect((await read()).positions).toContain('700,600');
+  expect((await read()).colors).toEqual([ORANGE]);
+
+  await updateDocument(page, hostile.weaponUuid, { 'system.equippedSlotIds': [] });
+  await expect.poll(async () => (await read()).positions).toEqual([]);
+  await updateDocument(page, hostile.weaponUuid, { 'system.equippedSlotIds': ['mainHand'] });
+  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+
+  await page.evaluate(id => canvas.tokens.get(id)?.control({ releaseOthers: false }), hostile.tokenId);
+  await expect.poll(async () => (await read()).positions).toHaveLength(18);
+  await controlToken(page, friendly.tokenId);
+  await updateDocument(page, hostile.tokenUuid, { disposition: 0 });
+  await expect.poll(async () => (await read()).positions).toEqual([]);
+  await updateDocument(page, hostile.tokenUuid, { disposition: -1 });
+  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+
+  await setSystemSetting(page, 'threatened-show-squares', false);
+  await expect.poll(async () => (await read()).positions).toEqual([]);
+  await setSystemSetting(page, 'threatened-show-squares', true);
+  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  await releaseAllTokens(page);
+  await expect.poll(async () => (await read()).positions).toEqual([]);
+});
+
+test('GM sees a Large reach weapon threaten from its favorable footprint edge without filling its dead zone', async ({ page }) => {
+  await setSystemSetting(page, 'threatened-display-mode', 'onSelection');
+  const friendly = await createFighter(page, 1, 200);
+  const hostile = await createFighter(page, -1, 600, { large: true, reach: true });
+  await controlToken(page, friendly.tokenId);
+  const read = () => getGridHighlightData(page, LAYER);
+  await expect.poll(async () => (await read()).positions).toContain('1100,600');
+  expect((await read()).positions).toContain('1000,600');
+  expect((await read()).positions).not.toContain('900,600');
+  expect((await read()).positions).not.toContain('1200,600');
+  await page.evaluate(async uuid => {
+    const weapon = await fromUuid<Weapon>(uuid);
+    if (!weapon) throw new Error('Missing reach weapon');
+    const actions = weapon.system.actions.map(action => ({
+      ...action.toObject(), properties: [...action.properties, 'threatensAdjacent'],
+    }));
+    await weapon.update({ 'system.actions': actions });
+  }, hostile.weaponUuid);
+  await expect.poll(async () => (await read()).positions).toContain('900,600');
+});
+
+test('GM sees red only for the available token-specific AoO pool, refreshing when that pool changes', async ({ page }) => {
+  await setSystemSetting(page, 'threatened-display-mode', 'onSelection');
+  const friendly = await createFighter(page, 1, 500);
+  const hostile = await createFighter(page, -1, 600);
+  const secondId = await placeToken(page, hostile.actorUuid, { x: 1200, y: 600 });
+  combatId = await page.evaluate(async ({ sceneId, first, second }) => {
+    const combat = await foundry.documents.Combat.create(new foundry.documents.Combat({
+      scene: sceneId, active: true, round: 1, turn: 0,
+      combatants: [{ tokenId: first, initiative: 20 }, { tokenId: second, initiative: 10 }],
+    }).toObject());
+    if (!combat) throw new Error('Missing threat test combat');
+    await combat.updateEmbeddedDocuments('Combatant', combat.combatants.map(combatant => ({
+      _id: combatant.id, 'flags.dnd35e.actionEconomy.actions.aoo': combatant.tokenId === second ? 1 : 0,
+    })));
+    return combat.id;
+  }, { sceneId, first: hostile.tokenId, second: secondId });
+  await controlToken(page, friendly.tokenId);
+  const read = () => getGridHighlightData(page, LAYER);
+  await expect.poll(async () => (await read()).colors).toEqual([ORANGE, RED].sort());
+  const badge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
+  await updateDocument(page, friendly.tokenUuid, { x: 1100 });
+  await expect(badge).toHaveCSS('color', 'rgb(255, 51, 51)');
+  await page.evaluate(async id => {
+    const combatant = game.combat?.getCombatantsByToken(id)[0];
+    if (!combatant) throw new Error('Missing second token combatant');
+    await combatant.setFlag('dnd35e', 'actionEconomy.actions.aoo', 0);
+  }, secondId);
+  await expect.poll(async () => (await read()).colors).toEqual([ORANGE]);
+  await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
+});
+
+test('Player sees only orange and a hidden emitter never leaks its threatened squares', async ({ page, browser }) => {
+  test.slow(); // Two full Foundry client boots can exceed 60 seconds with software rendering.
+  await setSystemSetting(page, 'threatened-display-mode', 'onSelection');
+  const playerId = await page.evaluate(() => {
+    const player = game.users.find(user => user.name?.toLowerCase() === 'player');
+    if (!player) throw new Error('Missing player fixture user');
+    return player.id;
+  });
+  const friendly = await createFighter(page, 1, 500, { playerId });
+  const hostile = await createFighter(page, -1, 600);
+  await updateDocument(page, hostile.tokenUuid, { hidden: true });
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  try {
+    const playerPage = await loginAs(context, 'player');
+    await activateScene(playerPage, sceneName);
+    await controlToken(playerPage, friendly.tokenId);
+    const read = () => getGridHighlightData(playerPage, LAYER);
+    const badge = playerPage.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+    await expect.poll(async () => (await read()).positions).toEqual([]);
+    await expect(badge).toHaveCount(0);
+    await updateDocument(page, hostile.tokenUuid, { hidden: false });
+    await expect.poll(async () => (await read()).positions).toHaveLength(9);
+    expect((await read()).colors).toEqual([ORANGE]);
+    await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
+    await updateDocument(page, hostile.tokenUuid, { hidden: true });
+    await expect.poll(async () => (await read()).positions).toEqual([]);
+    await expect(badge).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test('GM sees a readable badge above a threatened token, with a tooltip that tracks pan and zoom', async ({ page }, testInfo) => {
+  await setSystemSetting(page, 'threatened-display-mode', 'onSelection');
+  const friendly = await createFighter(page, 1, 500);
+  await createFighter(page, -1, 600);
+  await panToPoint(page, { x: 600, y: 650 });
+  await controlToken(page, friendly.tokenId);
+  const badge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  await expect(badge).toBeVisible();
+  await expect(badge.locator('i.fa-swords')).toHaveCount(1);
+  const alignmentError = () => page.evaluate(id => {
+    const token = canvas.tokens.get(id);
+    const element = document.querySelector<HTMLElement>(`.dnd35e-threat-badge[data-token-id="${id}"]`);
+    if (!token || !element) throw new Error('Missing positioned threat badge fixture');
+    const { x, y, width } = token.bounds;
+    const expected = canvas.clientCoordinatesFromCanvas({ x: x + width / 2, y });
+    const actual = element.getBoundingClientRect();
+    return Math.max(Math.abs(actual.x + actual.width / 2 - expected.x), Math.abs(actual.bottom + 6 - expected.y));
+  }, friendly.tokenId);
+  await expect.poll(alignmentError).toBeLessThan(1);
+  await dismissOverlays(page);
+  await badge.hover();
+  const tooltipText = await badge.getAttribute('aria-label');
+  if (!tooltipText) throw new Error('Threat badge has no accessible description');
+  await expect(page.locator('#tooltip.active')).toHaveText(tooltipText);
+  await page.screenshot({ path: testInfo.outputPath('threatened-token-badge.png') });
+
+  await page.evaluate(() => canvas.pan({ x: 700, y: 800, scale: 0.6 }));
+  await expect.poll(alignmentError).toBeLessThan(1);
+  await expect(badge).toHaveCSS('width', '24px');
+  await setSystemSetting(page, 'threatened-show-squares', false);
+  await expect(badge).toHaveCount(0);
+  await setSystemSetting(page, 'threatened-show-squares', true);
+  await expect(badge).toBeVisible();
+  await updateDocument(page, friendly.tokenUuid, { x: 1000 });
+  await expect(badge).toHaveCount(0);
+  await updateDocument(page, friendly.tokenUuid, { x: 500 });
+  await expect(badge).toBeVisible();
+  await releaseAllTokens(page);
+  await expect(page.locator('.dnd35e-threat-badges')).toHaveCount(0);
+});
+
+async function setThreatTimingFromMenu(page: Page, mode: 'combatOnly' | 'onSelection') {
+  const id = await page.evaluate(async () => {
+    const menu = game.settings.menus.get('dnd35e.combatConfig');
+    if (!menu) throw new Error('Missing combat settings menu');
+    const SettingsConfig = menu.type;
+    const app = new SettingsConfig();
+    await app.render(true);
+    return app.id;
+  });
+  const app = page.locator(`#${id}`);
+  await app.locator('#threatened-display-mode').selectOption(mode);
+  await dismissOverlays(page);
+  await app.locator('button[type="submit"]').click();
+  await expect(app).toBeHidden();
+  await expect.poll(() => getSystemSetting(page, 'threatened-display-mode')).toBe(mode);
+}
+
+test('GM gets combat-only shading by default, can change its timing, and sees combat start/end refresh without reselection', async ({ page }) => {
+  const friendly = await createFighter(page, 1, 500);
+  const hostile = await createFighter(page, -1, 600);
+  await controlToken(page, friendly.tokenId);
+  const badge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  const read = () => getGridHighlightData(page, LAYER);
+  await expect(badge).toBeVisible();
+  expect((await read()).positions).toEqual([]);
+  await setThreatTimingFromMenu(page, 'onSelection');
+  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  await setThreatTimingFromMenu(page, 'combatOnly');
+  await expect.poll(async () => (await read()).positions).toEqual([]);
+  await expect(badge).toBeVisible();
+  combatId = await page.evaluate(async ({ sceneId, tokenId }) => {
+    const combat = await foundry.documents.Combat.create(new foundry.documents.Combat({
+      scene: sceneId, active: true, round: 0, turn: null,
+      combatants: [{ tokenId, initiative: 10 }],
+    }).toObject());
+    if (!combat) throw new Error('Missing combat timing fixture');
+    return combat.id;
+  }, { sceneId, tokenId: hostile.tokenId });
+  expect((await read()).positions).toEqual([]);
+  await page.evaluate(async id => { await game.combats.get(id)?.update({ round: 1, turn: 0 }); }, combatId);
+  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  await page.evaluate(async id => { await game.combats.get(id)?.delete(); }, combatId);
+  combatId = undefined;
+  await expect.poll(async () => (await read()).positions).toEqual([]);
+  await expect(badge).toBeVisible();
+});
+
+test('GM saves a placed token emitted-threat switch without changing the weapon or incoming-threat display', async ({ page }) => {
+  await setSystemSetting(page, 'threatened-display-mode', 'onSelection');
+  const friendly = await createFighter(page, 1, 500);
+  const hostile = await createFighter(page, -1, 600);
+  await controlToken(page, friendly.tokenId);
+  const read = () => getGridHighlightData(page, LAYER);
+  const badge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  let sheet = page.locator(await openDocumentSheet(page, hostile.tokenUuid));
+  const field = 'input[name="flags.dnd35e.displayEmittedThreat"]';
+  await expect(sheet.locator(field)).toBeChecked();
+  await dismissOverlays(page);
+  await sheet.locator(field).uncheck();
+  await sheet.locator('button[type="submit"]').click();
+  await expect(sheet).toBeHidden();
+  await controlToken(page, friendly.tokenId);
+  const readFlag = () => page.evaluate(async uuid => {
+    const token = await fromUuid(uuid);
+    if (!token) throw new Error('Missing emitted-threat token');
+    return token.getFlag('dnd35e', 'displayEmittedThreat');
+  }, hostile.tokenUuid);
+  await expect.poll(readFlag).toBe(false);
+  await expect.poll(async () => (await read()).positions).toEqual([]);
+  await expect(badge).toHaveCount(0);
+  const weaponState = await page.evaluate(async uuid => {
+    const weapon = await fromUuid<Weapon>(uuid);
+    if (!weapon) throw new Error('Missing emitted-threat source weapon');
+    return {
+      equipped: weapon.system.isEquipped,
+      actionTypes: weapon.system.actions.map(action => action.type),
+      reach: weapon.system.actions.map(action => 'reachLength' in action ? action.reachLength : null),
+    };
+  }, hostile.weaponUuid);
+  expect(weaponState).toMatchObject({ equipped: true, actionTypes: ['melee_weapon_attack'], reach: [2] });
+  sheet = page.locator(await openDocumentSheet(page, hostile.tokenUuid));
+  await expect(sheet.locator(field)).not.toBeChecked();
+  await dismissOverlays(page);
+  await sheet.locator(field).check();
+  await sheet.locator('button[type="submit"]').click();
+  await expect(sheet).toBeHidden();
+  await expect.poll(readFlag).toBe(true);
+  await controlToken(page, friendly.tokenId);
+  await updateDocument(page, friendly.tokenUuid, { 'flags.dnd35e.displayEmittedThreat': false });
+  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  await expect(badge).toBeVisible();
+});
+
+test('GM saves prototype emitted-threat defaults and only newly placed tokens inherit them', async ({ page }) => {
+  await setSystemSetting(page, 'threatened-display-mode', 'onSelection');
+  const friendly = await createFighter(page, 1, 500);
+  const hostile = await createFighter(page, -1, 600);
+  await controlToken(page, friendly.tokenId);
+  const id = await page.evaluate(async uuid => {
+    const actor = await fromUuid<Creature>(uuid);
+    if (!actor) throw new Error('Missing threat prototype actor');
+    const PrototypeConfig = CONFIG.Token.prototypeSheetClass;
+    const app = new PrototypeConfig({ prototype: actor.prototypeToken });
+    await app.render(true);
+    return app.id;
+  }, hostile.actorUuid);
+  const sheet = page.locator(`#${id}`);
+  const checkbox = sheet.locator('input[name="flags.dnd35e.displayEmittedThreat"]');
+  await expect(checkbox).toBeChecked();
+  await dismissOverlays(page);
+  await checkbox.uncheck();
+  await sheet.locator('button[type="submit"]').click();
+  await expect(sheet).toBeHidden();
+  await expect.poll(() => page.evaluate(async uuid => {
+    const actor = await fromUuid<Creature>(uuid);
+    return actor?.prototypeToken.getFlag('dnd35e', 'displayEmittedThreat');
+  }, hostile.actorUuid)).toBe(false);
+  const secondId = await placeToken(page, hostile.actorUuid, { x: 1200, y: 600 });
+  const flags = await page.evaluate(({ first, second }) => ({
+    first: canvas.tokens.get(first)?.document.getFlag('dnd35e', 'displayEmittedThreat'),
+    second: canvas.tokens.get(second)?.document.getFlag('dnd35e', 'displayEmittedThreat'),
+  }), { first: hostile.tokenId, second: secondId });
+  expect(flags.first).not.toBe(false);
+  expect(flags.second).toBe(false);
+  await expect.poll(async () => (await getGridHighlightData(page, LAYER)).positions).toHaveLength(9);
+  expect((await getGridHighlightData(page, LAYER)).positions).not.toContain('1300,600');
+});

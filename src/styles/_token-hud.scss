@@ -20,3 +20,30 @@
   position: relative;
 }
 
+.dnd35e-threat-badges {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-index-canvas) + 2);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dnd35e-threat-badge {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, calc(-100% - 6px));
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: rgb(15 15 15 / 90%);
+  box-shadow: 0 1px 5px #000;
+  font-size: 14px;
+  line-height: 1;
+  pointer-events: auto;
+
+  i {
+    pointer-events: none;
+  }
+}

@@ -1,0 +1,153 @@
+import type { SquareFootprint } from '@documents/token/logic/squareFootprint.mjs';
+import { refreshThreatenedSquares, registerThreatenedSquares } from '@documents/token/logic/threatenedSquares.mjs';
+import { clearThreatenedTokenBadges, positionThreatenedTokenBadges, updateThreatenedTokenBadges } from '@documents/token/logic/threatenedTokenBadges.mjs';
+import { AVAILABLE_AOO_COLOR, THREAT_COLOR, THREAT_HIGHLIGHT_LAYER } from '@documents/token/logic/threatHighlights.mjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@documents/token/logic/threatHighlights.mjs', async importOriginal => ({
+  ...await importOriginal<typeof import('@documents/token/logic/threatHighlights.mjs')>(),
+  getActorMeleeReaches: vi.fn(() => [{ baseReach: 1, reachLength: 2, hasReach: false, threatensAdjacent: false }]),
+}));
+
+vi.mock('@documents/token/logic/threatenedTokenBadges.mjs', () => ({
+  clearThreatenedTokenBadges: vi.fn(),
+  positionThreatenedTokenBadges: vi.fn(),
+  updateThreatenedTokenBadges: vi.fn(),
+}));
+
+const makeToken = (id: string, disposition: number) => ({
+  id, actor: { type: 'character' }, isVisible: true,
+  bounds: [0, 0, 1, 1] as SquareFootprint,
+  document: { disposition, getFlag: vi.fn((_scope: string, _key: string): unknown => undefined) },
+});
+
+function setupCanvas() {
+  const selected = makeToken('selected', 1);
+  const hostile = makeToken('hostile', -1);
+  const layer = {
+    clearHighlightLayer: vi.fn(), addHighlightLayer: vi.fn(),
+    highlightPosition: vi.fn(), destroyHighlightLayer: vi.fn(),
+  };
+  const grid = {
+    isSquare: true, getOffsetRange: (bounds: SquareFootprint) => bounds,
+    getTopLeftPoint: ({ i, j }: GridOffset) => ({ x: j * 100, y: i * 100 }),
+  };
+  const tokens = { controlled: [selected], placeables: [selected, hostile] };
+  const settings = { get: vi.fn((_scope: string, key: string): unknown =>
+    key === 'threatened-display-mode' ? 'onSelection' : true) };
+  const user = { isGM: false };
+  const combatant = { getFlag: vi.fn(() => ({ actions: { aoo: 1 } })) };
+  const combat = { started: true, scene: { id: 'scene' }, getCombatantsByToken: vi.fn((id: string) => id === hostile.id ? [combatant] : []) };
+  vi.stubGlobal('canvas', { ready: true, scene: { id: 'scene' }, grid, tokens, interface: { grid: layer } });
+  vi.stubGlobal('game', { settings, user, combat });
+  return { selected, hostile, layer, grid, tokens, settings, user, combatant, combat };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal('CONST', { ...CONST, TOKEN_DISPOSITIONS: { FRIENDLY: 1, HOSTILE: -1, NEUTRAL: 0 } });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('threat overlay integration', () => {
+  it('renders actual grid top-left points and resolves availability by token, not actor', () => {
+    const { layer, user, combat } = setupCanvas();
+    refreshThreatenedSquares();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([{ id: 'selected', color: THREAT_COLOR }]);
+    expect(layer.highlightPosition).toHaveBeenCalledWith(
+      THREAT_HIGHLIGHT_LAYER, { x: 100, y: 0, color: THREAT_COLOR, alpha: 0.25 }
+    );
+    user.isGM = true;
+    refreshThreatenedSquares();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([{ id: 'selected', color: AVAILABLE_AOO_COLOR }]);
+    expect(combat.getCombatantsByToken).toHaveBeenCalledWith('hostile');
+    expect(layer.highlightPosition).toHaveBeenLastCalledWith(
+      THREAT_HIGHLIGHT_LAYER, expect.objectContaining({ color: AVAILABLE_AOO_COLOR })
+    );
+  });
+
+  it.each(['unseen-source', 'unseen-selection', 'released', 'setting-off', 'non-square'])(
+    'clears and does not render for %s',
+    reason => {
+      const { layer, hostile, selected, tokens, grid, settings } = setupCanvas();
+      if (reason === 'unseen-source') hostile.isVisible = false;
+      if (reason === 'unseen-selection') selected.isVisible = false;
+      if (reason === 'released') tokens.controlled = [];
+      if (reason === 'setting-off') settings.get.mockReturnValue(false);
+      if (reason === 'non-square') grid.isSquare = false;
+      refreshThreatenedSquares();
+      expect(layer.clearHighlightLayer).toHaveBeenCalledWith(THREAT_HIGHLIGHT_LAYER);
+      expect(layer.highlightPosition).not.toHaveBeenCalled();
+      if (reason === 'unseen-source') expect(updateThreatenedTokenBadges).toHaveBeenCalledWith([]);
+      else expect(clearThreatenedTokenBadges).toHaveBeenCalled();
+    }
+  );
+
+  it('limits square shading to a started encounter on this scene while keeping the badge outside combat', () => {
+    const { layer, settings, combat } = setupCanvas();
+    settings.get.mockImplementation((_scope, key) => key === 'threatened-display-mode' ? 'combatOnly' : true);
+    combat.started = false;
+    refreshThreatenedSquares();
+    expect(layer.highlightPosition).not.toHaveBeenCalled();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([{ id: 'selected', color: THREAT_COLOR }]);
+    combat.started = true;
+    refreshThreatenedSquares();
+    expect(layer.highlightPosition).toHaveBeenCalled();
+    layer.highlightPosition.mockClear();
+    combat.scene.id = 'other-scene';
+    refreshThreatenedSquares();
+    expect(layer.highlightPosition).not.toHaveBeenCalled();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([{ id: 'selected', color: THREAT_COLOR }]);
+  });
+
+  it('keeps on-selection shading available outside combat', () => {
+    const { layer, combat } = setupCanvas();
+    combat.started = false;
+    refreshThreatenedSquares();
+    expect(layer.highlightPosition).toHaveBeenCalled();
+  });
+
+  it('suppresses only the flagged source visualization, not incoming threats to that token', () => {
+    const { layer, hostile, selected } = setupCanvas();
+    hostile.document.getFlag.mockReturnValue(false);
+    refreshThreatenedSquares();
+    expect(layer.highlightPosition).not.toHaveBeenCalled();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([]);
+    hostile.document.getFlag.mockReturnValue(true);
+    selected.document.getFlag.mockReturnValue(false);
+    refreshThreatenedSquares();
+    expect(layer.highlightPosition).toHaveBeenCalled();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([{ id: 'selected', color: THREAT_COLOR }]);
+  });
+
+  it('coalesces hooks, redraws settings changes and cancels queued rendering on teardown', async () => {
+    const { layer } = setupCanvas();
+    const callbacks = new Map<string, (...args: unknown[]) => void>();
+    vi.stubGlobal('Hooks', { on: (name: string, callback: (...args: unknown[]) => void) => callbacks.set(name, callback) });
+    const fire = (name: string, ...args: unknown[]) => callbacks.get(name)!(...args);
+    registerThreatenedSquares();
+    fire('canvasReady');
+    fire('controlToken');
+    fire('refreshToken');
+    await Promise.resolve();
+    expect(layer.clearHighlightLayer).toHaveBeenCalledTimes(1);
+    layer.clearHighlightLayer.mockClear();
+    for (const hook of ['updateItem', 'updateActor', 'updateActiveEffect', 'updateCombatant', 'sightRefresh']) fire(hook);
+    await Promise.resolve();
+    expect(layer.clearHighlightLayer).toHaveBeenCalledTimes(1);
+    fire('updateSetting', { key: 'dnd35e.threatened-show-squares' });
+    await Promise.resolve();
+    expect(layer.clearHighlightLayer).toHaveBeenCalledTimes(2);
+    fire('updateSetting', { key: 'dnd35e.threatened-display-mode' });
+    await Promise.resolve();
+    expect(layer.clearHighlightLayer).toHaveBeenCalledTimes(3);
+    fire('canvasPan');
+    expect(positionThreatenedTokenBadges).toHaveBeenCalledOnce();
+    fire('controlToken');
+    fire('canvasTearDown');
+    await Promise.resolve();
+    expect(layer.destroyHighlightLayer).toHaveBeenCalledWith(THREAT_HIGHLIGHT_LAYER);
+    expect(clearThreatenedTokenBadges).toHaveBeenCalled();
+    expect(layer.clearHighlightLayer).toHaveBeenCalledTimes(3);
+  });
+});

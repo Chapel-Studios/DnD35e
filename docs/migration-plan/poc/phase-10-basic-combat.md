@@ -1509,7 +1509,19 @@ The GM can start, skip and end the bonus sequence and opt in for combatants. Sep
 
 Story Q highlights threat relative to selected tokens, not just tokens with a globally hostile disposition: orange for threatened squares, with a GM-only red indication where the threatening combatant has an AoO available. When multiple tokens are selected, combine the threats against them. Initially only friendly and hostile tokens oppose each other; neutral tokens are not automatically treated as opponents. Threat geometry must account for eligible melee reach, including reach-weapon adjacent dead zones, rather than only `SIZE_REACH`. Do not reveal hidden or unseen tokens through the overlay. Where highlights overlap, red takes priority for GMs; players see orange.
 
-The existing world-level `THREATENED_SHOW_SQUARES` setting gates the display. A **Display Emitted Threat** switch in token and prototype-token settings defaults on and suppresses that token's emitted visualization only; it must not disable actual threat or AoO detection. Neither display control conceals names or eligibility on Story G's public card. Story Q supports square grids; [hex-grid and gridless support are deferred](../post-release/WISHLIST.md#hex-grid-and-gridless-threat-geometry-and-visualization). Foundry v14 provides named grid-highlight layers; their lifecycle and refresh integration remain implementation work.
+The existing world-level `THREATENED_SHOW_SQUARES` setting gates the display. A **Display Emitted Threat** switch in token and prototype-token settings defaults on and suppresses that token's emitted visualization only; it must not disable actual threat or AoO detection. Neither display control conceals names or eligibility on Story G's public card. Story Q supports square grids; [hex-grid and gridless support are deferred](../post-release/WISHLIST.md#hex-grid-and-gridless-threat-geometry-and-visualization).
+
+**Approved world-level display timing**: A game-level choice between **Only in combat** (default) and **Whenever a token is selected** limits full-square coloration to reduce visual clutter. Both modes still require a selected token and respect the existing world enable/disable and per-token emitted-threat controls. This controls visualization only, not Story G's threat/provocation mechanics. Changing the mode and starting/ending combat must redraw or clear the highlights without requiring reselection.
+
+**Confirmed timing scope**: Timing applies to full-square highlights only. The occupied-space badge remains available on selection outside combat.
+
+**Approved overlay implementation**: `threatHighlights.mts` resolves carried weapons' contributed, valid, top-level melee actions, requiring equipment unless the action explicitly opts out. Ordinary action/BAB exhaustion does not remove geometric threat. `threatenedSquares.mts` renders the combined result through `canvas.interface.grid`'s named `dnd35e-threat` layer, filters source tokens through viewer-specific visibility, and checks active combatants by token for GM-only red availability. Coalesced hooks refresh selection, token/vision, document, combatant and world-setting changes; release clears the overlay and canvas teardown destroys its layer.
+
+**Approved display controls**: Combat Settings > Automation contains the world-level timing choice, defaulting to **Only in combat**. Combat-only shading requires a started encounter for the viewed scene (or a scene-independent encounter); badges remain available outside combat. Token and prototype-token Identity settings contain the default-on **Display Emitted Threat** checkbox beside disposition. Native form submission saves `flags.dnd35e.displayEmittedThreat`; prototype changes affect newly placed tokens without rewriting existing tokens. The flag filters visualization sources only and does not remove incoming warnings on that token or alter its weapon/action data.
+
+**Occupied-space indicator**: Selected tokens whose current footprint intersects an opposing threat also show a crossed-swords badge just above their artwork, with the localized tooltip "Your current space is threatened." Players see orange; GMs see red only when an available opposing source actually reaches that token. Each token is checked against its own opponents, not the combined highlight union, so mixed selections cannot warn about their own allied threats. Badges keep a readable screen size through pan/zoom and follow the overlay's visibility, world-setting and cleanup rules. Square highlights remain beneath token artwork.
+
+**Validation**: The initial overlay passed 73 targeted unit tests and the isolated `build:dist`. The occupied-space badge follow-up passed 27 focused badge/melee unit tests, another isolated build and five real-Foundry E2E tests. The final controls passed 37 focused threat/geometry/range unit tests, isolated `build:dist` (including lint/typecheck) and all eight real-Foundry E2E tests from a clean private world. Coverage includes combined selection, equipment/disposition/world-setting refresh, Large reach-weapon footprints and dead zones, token-specific AoO pools, player visibility, badge color/cleanup/tooltip/pan/zoom, timing dropdown persistence and combat start/end refresh without reselection, native token flag save/reopen, incoming warnings with emitted display disabled, and prototype inheritance. Foundry's native placed-token configuration releases selection for its preview; those tests explicitly reselect after saving. An earlier dual-client navigation failure did not recur in the clean full run. All Story Q implementation and combined verification are user-approved.
 
 ### Flanking-bonus square highlighting (green)
 
@@ -2049,15 +2061,17 @@ Unarmed trip, mounted-opponent trip and other maneuvers remain alpha.3 scope. Do
 ---
 
 ### Story Q — Threat detection and visualization
+**Status**: ✅ Complete. Implemented, automatically verified, and user-approved.
 **User**: Player / GM
 
 **Delivers**: Shared threat geometry and selected-token-relative threat overlays with world and per-token visualization controls. Detecting provoking actions and handling reactions belong to Story G.
 
 - [x] Implement shared square-grid footprint/reach geometry, including reach-weapon dead zones, and align melee validation; approved after 56 targeted tests and an isolated dist build
-- [ ] Resolve eligible melee attacks into shared threat geometry for visualization and later reuse by Story G
-- [ ] Show threatened squares in orange and GM-only availability in red; respect the existing world setting
-- [ ] Add the default-on Display Emitted Threat option to token and prototype-token settings without changing mechanical threat or AoO detection
-- [ ] Verify combined selected-token-relative threats, disposition, visibility, reach weapons, display controls and square-grid scope
+- [x] Resolve eligible melee attacks into shared threat geometry for visualization and later reuse by Story G
+- [x] Show threatened squares in orange and GM-only availability in red; respect the existing world setting
+- [x] Add world-level threatened-square display timing: Only in combat (default) / Whenever a token is selected; keep badges available outside combat, and verify setting changes and combat start/end refresh without reselection
+- [x] Add the default-on Display Emitted Threat option to token and prototype-token settings without changing mechanical threat or AoO detection
+- [x] Verify combined selected-token-relative threats, disposition, visibility, reach weapons, display controls and square-grid scope
 
 ---
 

@@ -227,7 +227,13 @@
       },
       "ThreatenedShowSquares": {
         "Name": "Show Threatened Squares",
-        "Hint": "Highlight threatened squares on the grid."
+        "Hint": "Show threatened-square highlights and threatened-space badges for selected tokens."
+      },
+      "ThreatenedDisplayMode": {
+        "Name": "Threatened-Square Display Timing",
+        "Hint": "Choose when to show full-square threat highlights. Threatened-space badges remain available outside combat.",
+        "CombatOnly": "Only in combat",
+        "OnSelection": "Whenever a token is selected"
       },
       "AutomateFlankingThreat": {
         "Name": "Automate Flanking & Threat",

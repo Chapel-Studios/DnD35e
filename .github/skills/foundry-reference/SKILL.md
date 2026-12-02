@@ -143,6 +143,52 @@ for (const [name, field] of schema.entries()) {
 const data = item.toObject();  // Flattened for sheets
 ```
 
+### Canvas Grid Highlight Layers (Foundry v14)
+
+Manage rendered grid highlights through `canvas.interface.grid`, not `canvas.grid`:
+
+```typescript
+const grid = canvas.interface.grid;
+grid.addHighlightLayer("my-highlight");
+grid.highlightPosition("my-highlight", { x, y, color });
+grid.clearHighlightLayer("my-highlight");
+grid.destroyHighlightLayer("my-highlight");
+```
+
+In Foundry v14.365, square-highlight `x` and `y` are top-left pixel coordinates. A
+`GridHighlight` stores positions under string keys in the form `${x},${y}`; when the same
+position is highlighted more than once, the first color wins. If overlapping sources need
+priority (for example, GM-only availability shown in red), combine positions and resolve
+their colors before calling `highlightPosition`. Clear a reusable layer when refreshing it;
+destroy the named layer when its owning canvas lifecycle ends.
+
+**Verified against Foundry v14.365 core**: `client/canvas/layers/grid.mjs` and
+`client/canvas/containers/elements/grid-highlight.mjs`.
+
+When positioning fixed DOM overlays in response to `canvasPan`, use
+`canvas.stage.toGlobal()` to convert canvas points: the pan event fires after the
+stage pivot and scale are updated but before renderer traversal, so a cached
+`stage.worldTransform` may not yet reflect the new view.
+
+### Token Configuration Flags and Preview Selection (Foundry v14)
+
+For a custom token checkbox persisted as `flags.dnd35e.displayEmittedThreat`, register
+both `renderTokenConfig` and `renderPrototypeTokenConfig` and let the native form submit
+save the flag. Use `app.token` to read the token being configured, including prototype
+configuration; do not assume the selected canvas token is the config target.
+
+Placed-token previews run through `PlaceableConfig._createPreview`, which calls
+`preview.object.layer.releaseAll()`. `_resetPreview` only re-controls the configured
+token if it was controlled before previewing; it does not restore an unrelated selected
+token. Tests that configure an enemy while a friendly is selected should explicitly
+reselect the friendly after saving rather than interpreting the missing selection as a
+visualization bug.
+
+**Verified**: Eight passing real-Foundry tests in
+`tests/e2e/threatened-squares.spec.ts`, including token save/reopen and prototype
+inheritance. Preview behavior verified in Foundry v14.365 core at
+`client/applications/sheets/placeable-config.mjs` (lines 117–174).
+
 ## Common Tasks
 
 ### Task: Add Custom Property to Actor
