@@ -139,6 +139,23 @@ export async function getGridInfo (page: Page): Promise<{ size: number; distance
   });
 }
 
+/** Read the real rendered highlight layer, not a system-side geometry cache. */
+export async function getGridHighlightData (
+  page: Page,
+  name: string
+): Promise<{ positions: string[]; colors: number[] }> {
+  return page.evaluate(layerName => {
+    const layer = canvas.interface.grid.getHighlightLayer(layerName);
+    if (!layer) return { positions: [], colors: [] };
+    if (!('geometry' in layer)) throw new Error('Grid highlight layer has no rendered geometry');
+    const geometry = layer.geometry as { graphicsData: { fillStyle: { color: number } }[] };
+    return {
+      positions: [...layer.positions].sort(),
+      colors: [...new Set(geometry.graphicsData.map(shape => shape.fillStyle.color))].sort(),
+    };
+  }, name);
+}
+
 /**
  * Instantly (no animation) recenter the canvas camera on the given world point, at
  * 100% zoom. Needed before any test converts a canvas-space point to a client point

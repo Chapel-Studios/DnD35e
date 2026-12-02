@@ -3,7 +3,8 @@ import deepmerge from 'deepmerge';
 import fg from 'fast-glob';
 import fs from 'fs-extra';
 import path from 'path';
-import { createLogger, defineConfig, Plugin } from 'vite';
+import type { Plugin } from 'vite';
+import { createLogger, defineConfig } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
 import { compilePacks } from './vite-plugin-compile-packs';
@@ -51,16 +52,16 @@ let buildOutDir = foundrySystemDir ? path.join(foundrySystemDir, 'dnd35e') : pat
 
 // Replace Vite's built-in emptyOutDir with a mode-aware alternative.
 // Prod: hard-deletes the full output dir (mirrors emptyOutDir:true behaviour).
-// Dev: skips the packs/ subdirectory so Foundry's LevelDB locks can't abort the build.
-//      Pack compilation is handled (with soft-fail) by the compilePacks plugin.
-function cleanOutputDir (mode: string): Plugin {
+// Watch: never touches packs, including stale ones held open by Foundry.
+// One-shot dev: preserves active packs and best-effort prunes stale ones.
+export function cleanOutputDir (mode: string): Plugin {
   return {
     name: 'clean-output-dir',
     apply: 'build',
     enforce: 'pre',
     async buildStart () {
       if (!(await fs.pathExists(buildOutDir))) return;
-      if (mode === 'production' || mode === 'dist') {
+      if (!this.meta.watchMode && (mode === 'production' || mode === 'dist')) {
         await fs.emptyDir(buildOutDir);
         return;
       }
@@ -73,6 +74,7 @@ function cleanOutputDir (mode: string): Plugin {
         if (entry.name === 'macros') continue;
         await fs.remove(path.join(buildOutDir, entry.name));
       }
+      if (this.meta.watchMode) return;
       // Dev: best-effort prune of pack directories no longer in the manifest
       const packsDir = path.join(buildOutDir, 'packs');
       if (await fs.pathExists(packsDir)) {

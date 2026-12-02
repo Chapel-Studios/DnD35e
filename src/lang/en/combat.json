@@ -6,6 +6,9 @@
       "Rejected": "The GM could not process the request. The turn or your permissions may have changed."
     },
     "COMBAT": {
+      "ThreatenedSpace": "Your current space is threatened.",
+      "ThreatenedSpaceAoOAvailable": "Your current space is threatened. An opposing creature has an attack of opportunity available.",
+      "ThreatenedSpaceAoOUnavailable": "Your current space is threatened. No opposing creature threatening this space currently has an attack of opportunity available.",
       "BONUS_ROUND": {
         "Label": "Bonus Round",
         "Create": "Set Up Bonus Round",

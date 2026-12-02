@@ -101,6 +101,10 @@ Affects: `init` hook registration, new enricher/listener functions, journal/item
 
 ## Weapons & Combat
 
+### Hex-grid and gridless threat geometry and visualization
+
+Extend [poc.10 Story Q](../poc/phase-10-basic-combat.md#story-q--threat-detection-and-visualization) threat geometry and visualization, and Story G's provoking-action detection, to hex-grid and gridless scenes. Design and verify reach, token footprints, movement paths and overlap behavior for each scene type against the same mechanical threat rules used by attacks of opportunity. Gridless support needs a continuous-space interpretation of square-based rules and an appropriate overlay shape. Until then, these features support square grids only; GMs handle opportunities manually elsewhere.
+
 ### Multiple GM sessions and bonus-round failover
 
 Remove the single-active-GM-browser limitation for bonus rounds and allow safe operation with multiple GM sessions and GM handoff. Multiple GM users may be connected today, but bonus-round mutations and player requests are handled by Foundry's designated active GM; only one browser session for that GM is supported.

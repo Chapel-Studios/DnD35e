@@ -94,7 +94,7 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
       const warning = game.i18n.localize('dnd35e.WEAPON.ACTIONS.rangeNotCalculated');
       ui.notifications.warn(warning);
       result.warnings.push(warning);
-    } else if (rangeIncrement > this.maxRange) {
+    } else if (rangeIncrement >= this.maxRange) {
       const warning = game.i18n.localize('dnd35e.WEAPON.ACTIONS.outOfRange');
       ui.notifications.warn(warning);
       result.warnings.push(warning);

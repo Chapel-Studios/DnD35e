@@ -10,7 +10,7 @@ import { createApp } from 'vue';
 import type { SettingsSection } from '../../core/index.mjs';
 import { SYSTEM_ID } from '../../shared.mjs';
 import { GenericSettingsApp } from '../../shared/sheet/index.mjs';
-import { COMBAT_KEYS } from '../constants.mjs';
+import { COMBAT_KEYS, THREAT_DISPLAY_CHOICES } from '../constants.mjs';
 
 // Foundry global UI reference
 declare const ui: typeof foundry.ui;
@@ -89,6 +89,13 @@ class CombatSettingsConfig extends VueSettingsBase {
         { key: COMBAT_KEYS.REPEAT_ANIMATIONS, label: 'dnd35e.SETTINGS.RepeatAnimations.Name', hint: 'dnd35e.SETTINGS.RepeatAnimations.Hint', type: 'boolean' },
         { key: COMBAT_KEYS.AUTOMATE_FLANKING_THREAT, label: 'dnd35e.SETTINGS.AutomateFlankingThreat.Name', hint: 'dnd35e.SETTINGS.AutomateFlankingThreat.Hint', type: 'boolean' },
         { key: COMBAT_KEYS.THREATENED_SHOW_SQUARES, label: 'dnd35e.SETTINGS.ThreatenedShowSquares.Name', hint: 'dnd35e.SETTINGS.ThreatenedShowSquares.Hint', type: 'boolean' },
+        {
+          key: COMBAT_KEYS.THREATENED_DISPLAY_MODE,
+          label: 'dnd35e.SETTINGS.ThreatenedDisplayMode.Name',
+          hint: 'dnd35e.SETTINGS.ThreatenedDisplayMode.Hint',
+          type: 'string',
+          choices: Object.entries(THREAT_DISPLAY_CHOICES).map(([value, label]) => ({ value, label })),
+        },
         { key: COMBAT_KEYS.RANDOMIZE_HP, label: 'dnd35e.SETTINGS.RandomizeHp.Name', hint: 'dnd35e.SETTINGS.RandomizeHp.Hint', type: 'boolean' },
       ],
     },
