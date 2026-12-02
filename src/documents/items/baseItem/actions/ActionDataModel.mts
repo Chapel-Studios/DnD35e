@@ -59,6 +59,7 @@ const {
 abstract class ActionDataModel<TResult extends ActionResult = ActionResult> extends foundry.abstract.DataModel {
   declare readonly _source: ActionSourceData;
   declare abstract isTargetRequired: boolean;
+  declare canBeUsedAsAoO: boolean;
   declare maxTargets: number | null;
 
   static override defineSchema(): Record<string, any> {
@@ -100,6 +101,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
         required: true,
       }),
       provokes: new BooleanField({ required: true, initial: false }),
+      canBeUsedAsAoO: new BooleanField({ required: true, initial: false }),
       maxTargets: new NumberField({ required: true, initial: 1, integer: true, min: 1, nullable: true }),
       isTargetRequired: new BooleanField({ required: true, initial: true }),
       description: new HTMLField(),
@@ -317,6 +319,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
       itemUuid,
       type: this.type,
       isSystem,
+      canBeUsedAsAoO: this.canBeUsedAsAoO,
     };
     return {
       key: `system.actions.${itemId}_${this._id}`,

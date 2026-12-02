@@ -46,7 +46,7 @@ const mountSection = () => {
   };
   const items = ref([weapon]);
   const actorActions = ref<IAction[]>([
-    { id: 'attack-1', itemUuid: weapon.uuid, type: 'melee_weapon_attack', isSystem: true },
+    { id: 'attack-1', itemUuid: weapon.uuid, type: 'melee_weapon_attack', isSystem: true, canBeUsedAsAoO: true },
   ]);
   const wrapper = mount(ActionsSection, {
     global: {
@@ -113,7 +113,7 @@ describe('ActionsSection permissions', () => {
 
     // Confirms it's the missing stub (not some other filter) gating the row: adding a
     // matching stub makes it appear.
-    actorActions.value.push({ id: 'broken-attack', itemUuid: weapon.uuid, type: 'melee_weapon_attack', isSystem: true });
+    actorActions.value.push({ id: 'broken-attack', itemUuid: weapon.uuid, type: 'melee_weapon_attack', isSystem: true, canBeUsedAsAoO: true });
     await wrapper.vm.$nextTick();
     expect(wrapper.findAll('.weapon-row')).toHaveLength(2);
     wrapper.unmount();
@@ -138,8 +138,8 @@ describe('ActionsSection permissions', () => {
     };
     items.value.push(stowedWeapon);
     actorActions.value.push(
-      { id: 'stowed-attack', itemUuid: stowedWeapon.uuid, type: 'melee_weapon_attack', isSystem: true },
-      { id: 'chained-attack', itemUuid: stowedWeapon.uuid, type: 'melee_weapon_attack', isSystem: true }
+      { id: 'stowed-attack', itemUuid: stowedWeapon.uuid, type: 'melee_weapon_attack', isSystem: true, canBeUsedAsAoO: true },
+      { id: 'chained-attack', itemUuid: stowedWeapon.uuid, type: 'melee_weapon_attack', isSystem: true, canBeUsedAsAoO: true }
     );
     await wrapper.vm.$nextTick();
 
@@ -196,8 +196,8 @@ describe('ActionsSection permissions', () => {
     };
     items.value.push(equippedWeapon, rangedWeapon);
     actorActions.value.push(
-      { id: 'equipped-attack', itemUuid: equippedWeapon.uuid, type: 'melee_weapon_attack', isSystem: true },
-      { id: 'projectile-attack', itemUuid: rangedWeapon.uuid, type: 'projectile_attack', isSystem: true }
+      { id: 'equipped-attack', itemUuid: equippedWeapon.uuid, type: 'melee_weapon_attack', isSystem: true, canBeUsedAsAoO: true },
+      { id: 'projectile-attack', itemUuid: rangedWeapon.uuid, type: 'projectile_attack', isSystem: true, canBeUsedAsAoO: false }
     );
     await wrapper.vm.$nextTick();
 

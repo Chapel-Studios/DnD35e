@@ -21,6 +21,7 @@ import type { MeleeAttackData, MeleeAttackSourceData } from './MeleeAttackSource
 
 const {
   fields: {
+    BooleanField,
     NumberField,
     StringField,
     SetField,
@@ -40,6 +41,7 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
       initial: ACTION_TYPE.MELEE,
       validate: (value: unknown) => value === ACTION_TYPE.MELEE,
     });
+    schema.canBeUsedAsAoO = new BooleanField({ required: true, initial: true });
     // Same contexts as the base `name` field - only the default text differs.
     schema.name.initial = () => ({
       formula: '#self.name $l(dnd35e.WEAPON.ACTIONS.Type.melee_weapon_attack)',

@@ -57,7 +57,7 @@ Phase 10 is the proof that a full manual combat exchange works end-to-end. It si
 - `CombatantDnd35e` with per-round action economy tracked in `flags.dnd35e.actionEconomy` (Combatant has no `system`/TypeDataModel support in this Foundry version — verified against the bundled v14 type defs)
 - Custom `rollInitiative()` mirroring `rollSave()`'s dialog → roll → chat-card pipeline (no `CONFIG.Combat.initiative.formula`, since there's no roll-data bridge to feed it)
 - Combat tracker rows show action pips (standard/move/AoO) sourced from combatant flags; pips reset on turn start
-- `ActionDataModel` first cut: attack actions (melee, ranged/thrown) with `check`/`damage`/`chain`/`requiresEquipped`/`provokes`/`maxTargets` — no stored `hand`/`defaultSlotId` fields; both are derived live at execution time (§10.3)
+- `ActionDataModel` first cut: attack actions (melee, ranged/thrown) with `check`/`damage`/`chain`/`requiresEquipped`/`provokes`/`canBeUsedAsAoO`/`maxTargets` — no stored `hand`/`defaultSlotId` fields; both are derived live at execution time (§10.3)
 - Weapons get real, stored attack actions; the current leaves are `MeleeWeaponAttack` and `ProjectileAttack`, with shared ranged behavior on abstract `RangedWeaponAttack`. A separate thrown leaf remains Story F follow-up work and is not registered yet. System-created actions are auto-created/deleted as weapon classification changes; user-edited actions remain permanent
 - Actions tab/interface on the weapon sheet for authoring/editing actions
 - `SIZE_REACH` constant: size → reach in grid squares
@@ -70,7 +70,7 @@ Phase 10 is the proof that a full manual combat exchange works end-to-end. It si
 - Story J: typed damage components via a new `$typed(damageType, formula)` formula function — a weapon/AE can express multiple typed damage components (e.g. a flaming longsword's slashing base + fire bonus), displayed consistently across the weapon sheet, attack action editor, and damage roll. No DR/resistance mechanic attached yet — that lands in alpha alongside the Black Dragon's build (see Story J below for the rescope).
 - New `Ammo` item type + equippable Quiver support; ranged/thrown actions consume ammo
 - Stories O/G/P/Q/R: reusable bonus rounds, AoO detection and public opt-in, weapon-based trip, threat geometry and highlighting, and flanking (§10.10)
-- Token HUD bottom row (new, alongside Foundry's existing left/right HUD columns): **Weapon Attacks** and **Combat Maneuvers** controls, each expanding a list on click the same way the existing Movement Action control does; Story P will decide how weapon-based trip is invoked. Other maneuvers remain alpha.3 work.
+- Token HUD bottom row (new, alongside Foundry's existing left/right HUD columns): **Weapon Attacks**, **Combat Maneuvers**, and **AoO Attacks** controls, each expanding a list on click the same way the existing Movement Action control does. AoO Attacks lists actions whose `canBeUsedAsAoO` flag is true. Story P will decide how weapon-based trip is invoked. Other maneuvers remain alpha.3 work.
 
 ### Scope boundaries — deliberately excluded
 | Feature | Deferred to |
@@ -1493,7 +1493,9 @@ Check AoO availability at card creation, opt-in, round start, and before committ
 
 ### Detection and historical movement
 
-Movement provokes when the creature **leaves** a threatened square, not merely when it enters one. A 5-foot step does not provoke; Withdraw protects the starting square, not later threatened squares. Standing up and a ranged attack while threatened are separate non-spatial provoking actions. `provokes` is useful metadata, but the existing blanket Withdraw `false` and the non-spatial stand-up flow require explicit handling.
+Movement provokes when the creature **leaves** a threatened square, not merely when it enters one. A 5-foot step does not provoke; Withdraw protects the starting square, not later threatened squares. Standing up is a separate non-spatial provoking action. Projectile attack execution supplies the ranged-provocation signal in Story F; Story G consumes it to create opportunities. `provokes` is useful metadata, but the existing blanket Withdraw `false` and the non-spatial stand-up flow require explicit handling.
+
+AoO response eligibility is separate from provoking: `ActionDataModel.canBeUsedAsAoO` defaults to `false`; `MeleeWeaponAttack` defaults to `true`, while projectile attacks are explicitly `false`. Future thrown attacks are also `false` by default. Other action types may opt in through their own schema or authored action data.
 
 Movement completes before reactions. Record provoking positions in path order, with each threatening combatant assigned to its **first** qualifying position for that movement. Resolve different positions in path order and combatants at the same position in initiative order. A later action that provokes creates its own bonus round. Attacks against a moved target use its recorded position for the opportunity; simply validating against its eventual position is insufficient.
 
@@ -1543,10 +1545,11 @@ Gated by the same `THREATENED_SHOW_SQUARES` setting as the orange/red highlight 
 
 ### Token HUD attack-trigger row
 
-A new bottom row of controls on the token, alongside Foundry's existing left/right HUD columns — not reusing the right column's Movement Action control, but following the same interaction pattern: a single button that expands into a list on click, rather than one HUD-row button per weapon. Two controls in this row:
+A new bottom row of controls on the token, alongside Foundry's existing left/right HUD columns — not reusing the right column's Movement Action control, but following the same interaction pattern: a single button that expands into a list on click, rather than one HUD-row button per weapon. Three controls in this row:
 
 - **Weapon Attacks** — expands to one entry per eligible weapon action from `system.attacks.actions` (§10.3/§10.4), plus the always-available generic "Throw" action (§10.4). Eligibility per entry: `item.system.isCarried && (item.system.isEquipped || action.requiresEquipped === false)` — not-carried items never contribute an entry. A dual-wielding character sees separate entries for the main-hand and off-hand actions. Entry enabled state: `canUseHandAttack(combatant, wieldModeToBabHand(detectWieldMode(actor, item)))` (§10.1/§10.3). Selecting an entry targets the current target (or prompts to pick one) and calls `actor.useAction(itemId, actionId, targetId)`.
 - **Combat Maneuvers** — currently exposes **Total Defense** (§10.7). Story P will decide the weapon-trip interaction; other maneuvers remain alpha.3 work.
+- **AoO Attacks** — available on the reactor's bonus turn; lists only actions with `canBeUsedAsAoO === true`. The reactor chooses an action on their turn, not when opting in. AoO execution spends the shared AoO pool only when the attack is committed; it does not spend ordinary actions or iterative BAB.
 
 ### Sheet weapon-row trigger
 
@@ -1877,7 +1880,7 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 ### Story F — Ranged attacks & ammo
 **User**: Player (during combat)  
 **Status**: 🔶 Partial — projectile data model through the Attack Roll Dialog only; not complete end-to-end  
-**Delivers when complete**: "Distinct projectile and thrown attacks apply range-increment penalties and consume ammo (or the thrown weapon itself); a character carrying multiple eligible ammo types picks which one to consume before rolling; missed ammo is tracked per-combatant and a GM can recover it with a single post-combat roll"  
+**Delivers when complete**: "Distinct projectile and thrown attacks apply range-increment penalties and consume ammo (or the thrown weapon itself); a character carrying multiple eligible ammo types picks which one to consume before rolling; missed ammo is tracked per-combatant and a GM can recover it with a single post-combat roll. Projectile execution provides the ranged-provocation signal consumed by Story G."
 **Routing**: Lead dev (attack models, execution/resolution, ammo lifecycle) + Jr dev (action editor, dialog/card UI)  
 **Depends on**: Story C (action hierarchy), Story D (Attack Roll Dialog and attack-card infrastructure), Story E (defense/resolution infrastructure). In the agreed execution order, also consumes Story H's severity tiers and Story J's typed-damage behavior.
 
@@ -1914,6 +1917,7 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 - [ ] Work through **all projectile Roll Defense Dialog behavior** and its context/modifier/critical handling
 - [ ] Work through **all projectile Resolution card behavior**, including damage, application, and Undo; preserve typed-damage behavior while adapting the melee pipeline
 - [ ] Implement ammo consumption: decrement the **selected** `Ammo` item's quantity per attack (hit or miss), snapshot its reference for resolution/recovery, and skip consumption for `isAmmoRequired === false`
+- [ ] Emit the ranged-provocation signal from projectile attack execution for Story G to consume; projectile attacks are not themselves eligible AoO responses
 - [ ] Implement `combatantAmmoTracking.mts`: `recordRetrievableAmmo()`/`getRetrievableAmmo()`/`clearRetrievableAmmo()` combatant-flags helpers (§10.9)
 - [ ] Wire `ActionDataModel#continue()` to call `recordRetrievableAmmo()` for ammo-consuming attacks on a miss, or always when the ammo is `alwaysRecoverable` — gated to party-member attackers only (`system.settings.isPartyMember === true`)
 - [ ] Register a `preDeleteCombat` hook that posts the Ammo Recovery prompt card (snapshotting every combatant's non-empty `retrievableAmmo` tally into the message's own flags) before the Combat document disappears
@@ -2002,9 +2006,11 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 
 **Delivers**: Provoking actions create public opt-in cards and ordered AoO opportunities using Story O's bonus rounds; movement resolves against recorded positions.
 
-**Depends on**: Story B (movement/action economy), Stories D/E (attack and defense), Story O (bonus rounds) and Story Q (threat geometry); ranged triggers use Story F's completed attack flow.
+**Depends on**: Story B (movement/action economy), Stories D/E (attack and defense), Story O (bonus rounds), Story Q (threat geometry), and Story F's ranged-provocation signal.
 
-- [ ] Detect qualifying movement and non-spatial provoking actions, including standing and ranged attacks; handle 5-foot steps and Withdraw's starting-square exception
+- [x] Add `canBeUsedAsAoO` to the action schema and actor-side action projection; melee attacks default to eligible, projectile/thrown attacks do not, and other action types may opt in
+- [ ] Add a dedicated AoO Attacks HUD palette containing only eligible actions; select the reaction action on the bonus turn
+- [ ] Detect qualifying movement and non-spatial provoking actions, including standing; consume Story F's ranged-provocation signal; handle 5-foot steps and Withdraw's starting-square exception
 - [ ] Record each threatening combatant's first qualifying position per movement; order positions by path and same-position reactors by initiative
 - [ ] Create public, round-ID-specific opt-in cards; allow owners or the GM to opt in and the GM to start now or later with the selected participants
 - [ ] Recheck availability at card creation, opt-in, start and attack commitment; permit one AoO per combatant per provoking action, including separate rounds for later actions

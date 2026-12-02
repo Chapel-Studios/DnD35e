@@ -40,6 +40,7 @@ class ProjectileAttack extends RangedWeaponAttack {
       initial: RANGED_ACTION_TYPE.PROJECTILE,
       validate: (value: unknown) => value === RANGED_ACTION_TYPE.PROJECTILE,
     });
+    schema.canBeUsedAsAoO = new BooleanField({ required: true, initial: false });
     schema.isAmmoRequired = new BooleanField({ required: true, nullable: false, initial: false });
     schema.strRating = requiredNumberField(0);
     schema.allowedAmmoBaseTypes = new SetField(new StringField({ required: true, blank: false }));

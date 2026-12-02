@@ -39,6 +39,7 @@ interface IAction {
   itemUuid: string;
   type: ActionType;
   isSystem: boolean;
+  canBeUsedAsAoO: boolean;
 }
 
 type WeaponAction = MeleeWeaponAttack

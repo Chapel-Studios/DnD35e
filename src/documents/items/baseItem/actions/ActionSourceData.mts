@@ -19,6 +19,7 @@ type ActionSourceData = {
   maxTargets: number | null;
   isTargetRequired: boolean;
   provokes: boolean;
+  canBeUsedAsAoO: boolean;
   description: string;
 };
 
