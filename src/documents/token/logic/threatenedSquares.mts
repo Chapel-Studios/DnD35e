@@ -34,12 +34,16 @@ function refreshThreatenedSquares(): void {
       && (!game.combat.scene || game.combat.scene.id === canvas.scene?.id)
       ? game.combat.getCombatantsByToken(token.id)[0] as CombatantDnd35e | undefined
       : undefined;
+    const creature = actor as Creature;
     emitters.push({
       disposition: token.document.disposition,
       footprint: canvas.grid.getOffsetRange(token.bounds),
-      reaches: getActorMeleeReaches(actor as Creature),
-      aooAvailable: game.user.isGM && !!combatant
-        && !actor.statuses.has(TOTAL_DEFENSE_CONDITION_ID) && canUseAoO(combatant),
+      reaches: getActorMeleeReaches(creature),
+      aooAvailable: game.user.isGM
+        && !!combatant
+        && creature.system.aooCount > 0
+        && !actor.statuses.has(TOTAL_DEFENSE_CONDITION_ID)
+        && canUseAoO(combatant),
     });
   }
 

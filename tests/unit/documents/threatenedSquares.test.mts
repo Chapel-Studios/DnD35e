@@ -17,7 +17,7 @@ vi.mock('@documents/token/logic/threatenedTokenBadges.mjs', () => ({
 }));
 
 const makeToken = (id: string, disposition: number) => ({
-  id, actor: { type: 'character', statuses: new Set<string>() }, isVisible: true,
+  id, actor: { type: 'character', statuses: new Set<string>(), system: { aooCount: 1 } }, isVisible: true,
   bounds: [0, 0, 1, 1] as SquareFootprint,
   document: { disposition, getFlag: vi.fn((_scope: string, _key: string): unknown => undefined) },
 });
@@ -108,14 +108,49 @@ describe('threat overlay integration', () => {
     );
   });
 
-  it('does not change player highlights or badge state when an opponent enters Total Defense', () => {
+  it('requires both a positive effective AoO count and an unspent pool for GM availability', () => {
+    const { layer, user, hostile, combatant } = setupCanvas();
+    user.isGM = true;
+    refreshThreatenedSquares();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([
+      { id: 'selected', color: AVAILABLE_AOO_COLOR, aooAvailable: true },
+    ]);
+    hostile.actor.system.aooCount = 0;
+    layer.highlightPosition.mockClear();
+    refreshThreatenedSquares();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([
+      { id: 'selected', color: THREAT_COLOR, aooAvailable: false },
+    ]);
+    expect(layer.highlightPosition).toHaveBeenCalledWith(
+      THREAT_HIGHLIGHT_LAYER, expect.objectContaining({ color: THREAT_COLOR })
+    );
+    expect(layer.highlightPosition).not.toHaveBeenCalledWith(
+      THREAT_HIGHLIGHT_LAYER, expect.objectContaining({ color: AVAILABLE_AOO_COLOR })
+    );
+    hostile.actor.system.aooCount = 1;
+    refreshThreatenedSquares();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([
+      { id: 'selected', color: AVAILABLE_AOO_COLOR, aooAvailable: true },
+    ]);
+    combatant.getFlag.mockReturnValue({ actions: { aoo: 0 } });
+    hostile.actor.system.aooCount = 0;
+    refreshThreatenedSquares();
+    hostile.actor.system.aooCount = 1;
+    refreshThreatenedSquares();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([
+      { id: 'selected', color: THREAT_COLOR, aooAvailable: false },
+    ]);
+  });
+
+  it.each(['totalDefense', 'zeroAooCount'])('does not change player highlights or badge state for %s', blocker => {
     const { layer, hostile } = setupCanvas();
     refreshThreatenedSquares();
     const highlights = layer.highlightPosition.mock.calls.slice();
     expect(highlights.length).toBeGreaterThan(0);
     expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([{ id: 'selected', color: THREAT_COLOR }]);
     layer.highlightPosition.mockClear();
-    hostile.actor.statuses.add(TOTAL_DEFENSE_CONDITION_ID);
+    if (blocker === 'totalDefense') hostile.actor.statuses.add(TOTAL_DEFENSE_CONDITION_ID);
+    else hostile.actor.system.aooCount = 0;
     refreshThreatenedSquares();
     expect(layer.highlightPosition.mock.calls).toEqual(highlights);
     expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([{ id: 'selected', color: THREAT_COLOR }]);

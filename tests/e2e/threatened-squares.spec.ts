@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 import {
   activateScene, controlToken, getGridHighlightData, panToPoint, placeToken, releaseAllTokens,
 } from './helpers/canvas.mjs';
-import { createCombatForTokens } from './helpers/combat.mjs';
+import { createCombatForTokens, getCombatantActionEconomy } from './helpers/combat.mjs';
 import { clearWorld, createActor, updateDocument } from './helpers/documents.mjs';
 import { gotoGame, loginAs } from './helpers/session.mjs';
 import { getSystemSetting, setSystemSetting } from './helpers/setSystemSetting.mjs';
@@ -60,12 +60,19 @@ async function createFighter(
   return { actorUuid, tokenId, weaponUuid, tokenUuid: `Scene.${sceneId}.Token.${tokenId}` };
 }
 
-async function setTotalDefense(page: Page, actorUuid: string, active: boolean) {
-  await page.evaluate(async ({ actorUuid, active }) => {
+async function setActorCondition(page: Page, actorUuid: string, conditionId: string, active: boolean) {
+  await page.evaluate(async ({ actorUuid, conditionId, active }) => {
     const actor = await fromUuid<Creature>(actorUuid);
-    if (!actor) throw new Error('Missing Total Defense threat actor');
-    await actor.toggleStatusEffect('totalDefense', { active });
-  }, { actorUuid, active });
+    if (!actor) throw new Error(`Missing threat actor for condition "${conditionId}"`);
+    await actor.toggleStatusEffect(conditionId, { active });
+  }, { actorUuid, conditionId, active });
+}
+
+async function readThreatDescriptions(page: Page) {
+  return page.evaluate(() => ({
+    available: game.i18n.localize('dnd35e.COMBAT.ThreatenedSpaceAoOAvailable'),
+    unavailable: game.i18n.localize('dnd35e.COMBAT.ThreatenedSpaceAoOUnavailable'),
+  }));
 }
 
 test.beforeEach(async ({ page }) => {
@@ -171,10 +178,7 @@ test('GM sees red only for the available token-specific AoO pool, refreshing whe
   const read = () => getGridHighlightData(page, LAYER);
   await expect.poll(async () => (await read()).colors).toEqual([ORANGE, RED].sort());
   const badge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
-  const descriptions = await page.evaluate(() => ({
-    available: game.i18n.localize('dnd35e.COMBAT.ThreatenedSpaceAoOAvailable'),
-    unavailable: game.i18n.localize('dnd35e.COMBAT.ThreatenedSpaceAoOUnavailable'),
-  }));
+  const descriptions = await readThreatDescriptions(page);
   await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
   await expect(badge).toHaveAttribute('aria-label', descriptions.unavailable);
   await updateDocument(page, friendly.tokenUuid, { x: 1100 });
@@ -186,13 +190,13 @@ test('GM sees red only for the available token-specific AoO pool, refreshing whe
   await expect(page.locator('#tooltip.active')).toHaveText(descriptions.available);
   await page.screenshot({ path: testInfo.outputPath('available-threat-badge.png') });
   const threatenedSquares = (await read()).positions;
-  await setTotalDefense(page, hostile.actorUuid, true);
+  await setActorCondition(page, hostile.actorUuid, 'totalDefense', true);
   await expect.poll(async () => (await read()).colors).toEqual([ORANGE]);
   expect((await read()).positions).toEqual(threatenedSquares);
   await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
   await expect(badge).toHaveAttribute('aria-label', descriptions.unavailable);
   await expect(page.locator('#tooltip.active')).toHaveText(descriptions.unavailable);
-  await setTotalDefense(page, hostile.actorUuid, false);
+  await setActorCondition(page, hostile.actorUuid, 'totalDefense', false);
   await expect(badge).toHaveCSS('color', 'rgb(255, 51, 51)');
   await expect(badge).toHaveAttribute('aria-label', descriptions.available);
   await expect(page.locator('#tooltip.active')).toHaveText(descriptions.available);
@@ -206,6 +210,51 @@ test('GM sees red only for the available token-specific AoO pool, refreshing whe
   await expect(badge).toHaveAttribute('aria-label', descriptions.unavailable);
   await expect(badge).toHaveAttribute('data-tooltip-text', descriptions.unavailable);
   await expect(page.locator('#tooltip.active')).toHaveText(descriptions.unavailable);
+});
+
+test('GM applies Flat-Footed after pool refill and availability follows the effective count without refilling spent uses', async ({ page }) => {
+  await setSystemSetting(page, 'threatened-display-mode', 'onSelection');
+  const friendly = await createFighter(page, 1, 500);
+  const hostile = await createFighter(page, -1, 600);
+  const encounter = await createCombatForTokens(page, sceneId, [hostile.tokenId]);
+  combatId = encounter.combatId;
+  const combatantUuid = `Combat.${combatId}.Combatant.${encounter.combatantIds[0]}`;
+  await updateDocument(page, `Combat.${combatId}`, { round: 1, turn: 0 });
+  await updateDocument(page, combatantUuid, { 'flags.dnd35e.actionEconomy.actions.aoo': 1 });
+  await controlToken(page, friendly.tokenId);
+  const read = () => getGridHighlightData(page, LAYER);
+  const readPool = async () => (await getCombatantActionEconomy(page, encounter.combatId, encounter.combatantIds[0])).actions.aoo;
+  const readCount = () => page.evaluate(async uuid => {
+    const actor = await fromUuid<Creature>(uuid);
+    if (!actor) throw new Error('Missing effective-AoO threat actor');
+    return actor.system.aooCount;
+  }, hostile.actorUuid);
+  const descriptions = await readThreatDescriptions(page);
+  const badge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  await expect.poll(async () => (await read()).colors).toEqual([RED]);
+  await expect(badge).toHaveAttribute('aria-label', descriptions.available);
+  const threatenedSquares = (await read()).positions;
+
+  await setActorCondition(page, hostile.actorUuid, 'flatFooted', true);
+  await expect.poll(readCount).toBe(0);
+  await expect.poll(async () => (await read()).colors).toEqual([ORANGE]);
+  expect((await read()).positions).toEqual(threatenedSquares);
+  await expect(badge).toHaveAttribute('aria-label', descriptions.unavailable);
+  expect(await readPool()).toBe(1);
+
+  await setActorCondition(page, hostile.actorUuid, 'flatFooted', false);
+  await expect.poll(readCount).toBe(1);
+  await expect.poll(async () => (await read()).colors).toEqual([RED]);
+  await expect(badge).toHaveAttribute('aria-label', descriptions.available);
+  expect(await readPool()).toBe(1);
+
+  await updateDocument(page, combatantUuid, { 'flags.dnd35e.actionEconomy.actions.aoo': 0 });
+  await setActorCondition(page, hostile.actorUuid, 'flatFooted', true);
+  await setActorCondition(page, hostile.actorUuid, 'flatFooted', false);
+  await expect.poll(readCount).toBe(1);
+  await expect.poll(async () => (await read()).colors).toEqual([ORANGE]);
+  await expect(badge).toHaveAttribute('aria-label', descriptions.unavailable);
+  expect(await readPool()).toBe(0);
 });
 
 test('Player sees only orange and a hidden emitter never leaks its threatened squares', async ({ page, browser }) => {
