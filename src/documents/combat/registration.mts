@@ -5,12 +5,14 @@
  */
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
+import { registerBonusRoundRequests } from './bonusRoundRequests.mjs';
 import { CombatantConfigDnd35e } from './combatant/CombatantConfigDnd35e.mjs';
 import { CombatantDnd35e } from './combatant/CombatantDnd35e.mjs';
 import { CombatDnd35e } from './CombatDnd35e.mjs';
 import { CombatTrackerDnd35e } from './CombatTrackerDnd35e.mjs';
 
 export const registerCombat = () => {
+  registerBonusRoundRequests();
   foundry.helpers.Hooks.once('init', () => {
     CONFIG.Combat.documentClass = CombatDnd35e;
     CONFIG.Combatant.documentClass = CombatantDnd35e;
@@ -20,5 +22,10 @@ export const registerCombat = () => {
     foundry.applications.apps.DocumentSheetConfig.registerSheet(foundry.documents.Combatant, SYSTEM_ID, CombatantConfigDnd35e, {
       makeDefault: true,
     });
+  });
+  foundry.helpers.Hooks.on('updateCombat', (combat, changes) => {
+    if (ui.combat.viewed?.id === combat.id && foundry.utils.getProperty(changes, `flags.${SYSTEM_ID}.bonusRounds`) !== undefined) {
+      ui.combat.render();
+    }
   });
 };

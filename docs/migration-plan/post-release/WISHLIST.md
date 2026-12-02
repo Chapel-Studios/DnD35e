@@ -101,6 +101,14 @@ Affects: `init` hook registration, new enricher/listener functions, journal/item
 
 ## Weapons & Combat
 
+### Multiple GM sessions and bonus-round failover
+
+Remove the single-active-GM-browser limitation for bonus rounds and allow safe operation with multiple GM sessions and GM handoff. Multiple GM users may be connected today, but bonus-round mutations and player requests are handled by Foundry's designated active GM; only one browser session for that GM is supported.
+
+The restriction exists because [`runBonusRoundTask`](../../../src/documents/combat/bonusRoundStore.mts) serializes work in a per-client `WeakMap`, not a shared lock. Two browser sessions for the same active GM user both pass the user-ID authority check but have independent queues, so overlapping read/modify/write operations can overwrite each other. [`gmRequests.mts`](../../../src/helpers/gmRequests.mts) also keeps request deduplication in client memory; it is bounded and does not survive a disconnect or authority handoff. Bonus attacks, items, movement and their recovery receipts involve multiple document writes, so interrupted operations may require manual reconciliation rather than an automatic rollback.
+
+Design and verify a coordinated authority and durable idempotency/recovery strategy, including simultaneous GM sessions, overlapping player requests, disconnects, failover during each operation, retries and reloads. Preserve bonus budgets and avoid duplicated effects, lost updates or double spending. See [poc.10 Story O](../poc/phase-10-basic-combat.md#story-o--bonus-round-foundation) for the current implementation.
+
 ### Wielding ammo as an improvised weapon
 SRD allows ammunition (arrows, bolts, etc.) to be wielded in melee as an improvised weapon (e.g. stabbing with an arrow), at the standard improvised-weapon −4 penalty. poc.10 (`docs/migration-plan/poc/phase-10-basic-combat.md` §10.9) only wires `Ammo` items into the ranged attack/ammo-consumption pipeline — no melee action is generated for an `Ammo` item itself. Revisit alongside the generic "Throw" ad hoc action (poc.10 §10.4) once a broader improvised-weapon story exists; likely the same ad hoc −4/no-bonus-crit math, but as a melee variant rather than a thrown one.
 

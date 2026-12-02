@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 function template () {
   return {
     id: 'arrows', name: 'Arrows', uuid: 'Compendium.source.items.Item.arrows', pack: 'source.items', type: ammoItemType,
-    system: { quantity: 20, weight: 0.1, price: { stacks: [] }, containerUuid: null },
+    system: { quantity: 20, weight: 0.1, price: { stacks: [] }, containerUuid: null as string | null },
     update: vi.fn(),
   };
 }
@@ -79,5 +79,64 @@ describe('reference-only compendium containment', () => {
     await syncContainmentAe(item as unknown as PhysicalItemLike, bag as unknown as Container);
     expect(effect.update).not.toHaveBeenCalled();
     expect(bag.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+});
+
+describe('world item containment backlinks', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  function worldItem (containerUuid: string | null, updateResult: unknown) {
+    const item = { ...template(), uuid: 'Actor.hero.Item.arrows', pack: null, update: vi.fn() };
+    item.system.containerUuid = containerUuid;
+    item.update.mockResolvedValue(updateResult === 'self' ? item : updateResult);
+    return item;
+  }
+
+  function stubContainers (...bags: ReturnType<typeof container>[]) {
+    vi.spyOn(CurrencyData, 'fromStacks').mockImplementation(stacks => ({ stacks }) as CurrencyData);
+    vi.stubGlobal('foundry', { ...foundry, utils: {
+      ...foundry.utils,
+      fromUuid: vi.fn(async (uuid: string) => bags.find(bag => bag.uuid === uuid) ?? null),
+    } });
+  }
+
+  function bagWithEffect (uuid: string, itemUuid: string) {
+    const bag = { ...container(), uuid };
+    bag.effects.push({ id: 'effect', type: containmentEffectType, system: { sourceItemUuid: itemUuid }, update: vi.fn() });
+    return bag;
+  }
+
+  it('leaves containment effects untouched when the stow update is cancelled', async () => {
+    const item = worldItem(null, undefined);
+    const bag = container();
+    stubContainers(bag);
+    await expect(syncContainmentAe(item as unknown as PhysicalItemLike, bag as unknown as Container)).resolves.toBe(false);
+    expect(item.update).toHaveBeenCalledWith({ 'system.containerUuid': bag.uuid }, undefined);
+    expect(bag.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+
+  it('leaves the old container effect in place when a retrieve or move is cancelled', async () => {
+    const item = worldItem('Item.old', undefined);
+    const oldBag = bagWithEffect('Item.old', item.uuid);
+    const newBag = container();
+    stubContainers(oldBag, newBag);
+    await expect(syncContainmentAe(item as unknown as PhysicalItemLike, null)).resolves.toBe(false);
+    await expect(syncContainmentAe(item as unknown as PhysicalItemLike, newBag as unknown as Container)).resolves.toBe(false);
+    expect(oldBag.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(newBag.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+
+  it('commits the backlink before moving the contribution effect', async () => {
+    const item = worldItem('Item.old', 'self');
+    const oldBag = bagWithEffect('Item.old', item.uuid);
+    const newBag = container();
+    stubContainers(oldBag, newBag);
+    await expect(syncContainmentAe(item as unknown as PhysicalItemLike, newBag as unknown as Container)).resolves.toBe(true);
+    const backlinkOrder = item.update.mock.invocationCallOrder[0];
+    expect(backlinkOrder).toBeLessThan(oldBag.deleteEmbeddedDocuments.mock.invocationCallOrder[0]);
+    expect(backlinkOrder).toBeLessThan(newBag.createEmbeddedDocuments.mock.invocationCallOrder[0]);
   });
 });

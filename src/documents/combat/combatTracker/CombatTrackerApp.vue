@@ -81,7 +81,7 @@
 
     <div class="encounter-controls" :class="{ combat: context.hasCombat }">
       <div class="control-buttons left flexrow">
-        <template v-if="context.isGM">
+        <template v-if="context.isGM && !context.bonusRound">
           <button
             type="button"
             class="inline-control combat-control icon fa-solid fa-users"
@@ -106,14 +106,32 @@
       </div>
 
       <strong class="encounter-title">
-        <template v-if="context.combats.length">
-          {{ context.combatRound ? localize('COMBAT.Round', { round: context.combatRound }) : localize('COMBAT.NotStarted') }}
-        </template>
-        <template v-else>{{ localize('COMBAT.None') }}</template>
+        <Transition :name="context.bonusRound ? 'to-bonus' : 'to-normal'">
+          <span :key="context.bonusRound ? 'bonus' : 'normal'">
+            <template v-if="context.bonusRound">
+              {{ localize('dnd35e.COMBAT.BONUS_ROUND.TrackerRound', { round: context.bonusRound.round, total: context.bonusRound.total }) }}
+            </template>
+            <template v-else-if="context.combats.length">
+              {{ context.combatRound ? localize('COMBAT.Round', { round: context.combatRound }) : localize('COMBAT.NotStarted') }}
+            </template>
+            <template v-else>{{ localize('COMBAT.None') }}</template>
+          </span>
+        </Transition>
       </strong>
 
       <div class="control-buttons right flexrow">
-        <div class="spacer" />
+        <button
+          v-if="context.bonusRound && context.isGM"
+          type="button"
+          class="inline-control"
+          data-action="skipBonusTurn"
+          :data-bonus-id="context.bonusRound.id"
+          :data-bonus-revision="context.bonusRound.revision"
+          :disabled="context.bonusRound.awaitingEnd"
+        >
+          {{ localize('dnd35e.COMBAT.BONUS_ROUND.Skip') }}
+        </button>
+        <div v-else class="spacer" />
         <button
           type="button"
           class="encounter-context-menu inline-control combat-control icon fa-solid fa-ellipsis-vertical"
@@ -123,16 +141,51 @@
     </div>
   </header>
 
-  <ol class="combat-tracker plain">
-    <CombatTrackerRow
-      v-for="turn in context.turns"
-      :key="turn.id"
-      :turn="turn"
-      :is-g-m="context.isGM"
-      :has-decimals="context.hasDecimals"
-      :initiative-icon="context.initiativeIcon"
-    />
-  </ol>
+  <section v-if="context.isGM && context.combatRound" class="bonus-round">
+    <button type="button" class="inline-control" data-action="createBonusRound">
+      {{ localize('dnd35e.COMBAT.BONUS_ROUND.Create') }}
+    </button>
+    <div v-for="pending in context.pendingBonusRounds" :key="pending.id" class="bonus-pending">
+      <span>{{ localize('dnd35e.COMBAT.BONUS_ROUND.PendingSummary', { count: pending.total }) }}: {{ pending.participants.join(', ') }}</span>
+      <button type="button" data-action="editBonusRound" :data-bonus-id="pending.id">
+        {{ localize('dnd35e.COMBAT.BONUS_ROUND.Edit') }}
+      </button>
+      <button type="button" data-action="startBonusRound" :data-bonus-id="pending.id" :disabled="!!context.bonusRound">
+        {{ localize('dnd35e.COMBAT.BONUS_ROUND.Start') }}
+      </button>
+      <button type="button" data-action="discardBonusRound" :data-bonus-id="pending.id">
+        {{ localize('dnd35e.COMBAT.BONUS_ROUND.Discard') }}
+      </button>
+    </div>
+  </section>
+
+  <section v-if="context.bonusRound && (context.bonusRound.awaitingEnd || (context.isGM && context.pendingBonusOperations.length))" class="bonus-round">
+    <p v-if="context.bonusRound.awaitingEnd">{{ localize('dnd35e.COMBAT.BONUS_ROUND.AwaitingEnd') }}</p>
+    <div v-if="context.isGM && context.pendingBonusOperations.length">
+      <p>{{ localize('dnd35e.COMBAT.BONUS_ROUND.PendingActions') }}</p>
+      <div v-for="operation in context.pendingBonusOperations" :key="`${operation.flag}-${operation.id}`">
+        <small>{{ operation.flag }} / {{ operation.id }} / {{ operation.status }}</small>
+        <button type="button" data-action="reconcileBonusOperation" :data-receipt-flag="operation.flag" :data-receipt-id="operation.id">
+          {{ localize('dnd35e.COMBAT.BONUS_ROUND.Reconcile') }}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="tracker-stage">
+    <Transition :name="context.bonusRound ? 'to-bonus' : 'to-normal'">
+      <ol :key="context.bonusRound ? 'bonus' : 'normal'" class="combat-tracker plain">
+        <CombatTrackerRow
+          v-for="turn in context.bonusRound ? context.bonusTurns : context.turns"
+          :key="turn.id"
+          :turn="turn"
+          :is-g-m="context.isGM"
+          :has-decimals="context.hasDecimals"
+          :initiative-icon="context.initiativeIcon"
+        />
+      </ol>
+    </Transition>
+  </div>
 
   <nav v-if="context.hasCombat && context.combatRound" class="combat-controls end-turn-controls">
     <button
@@ -152,13 +205,18 @@
         <template v-if="context.combatRound">
           <button type="button" class="inline-control combat-control icon fa-solid fa-backward-step" data-action="previousRound" data-tooltip :aria-label="localize('COMBAT.RoundPrev')" />
           <button type="button" class="inline-control combat-control icon fa-solid fa-arrow-left" data-action="previousTurn" data-tooltip :aria-label="localize('COMBAT.TurnPrev')" />
-          <button type="button" class="combat-control combat-control-lg" data-action="endCombat">
+          <button v-if="context.bonusRound" type="button" class="combat-control combat-control-lg" data-action="endBonusRound">
+            <i class="fa-solid fa-xmark" inert />
+            <span>{{ localize('dnd35e.COMBAT.BONUS_ROUND.End') }}</span>
+          </button>
+          <button v-else type="button" class="combat-control combat-control-lg" data-action="endCombat">
             <i class="fa-solid fa-xmark" inert />
             <span>{{ localize('COMBAT.End') }}</span>
           </button>
           <button type="button" class="inline-control combat-control icon fa-solid fa-arrow-right" data-action="nextTurn" data-tooltip :aria-label="localize('COMBAT.TurnNext')" />
           <button type="button" class="inline-control combat-control icon fa-solid fa-forward-step" data-action="nextRound" data-tooltip :aria-label="localize('COMBAT.RoundNext')" />
         </template>
+
         <template v-else>
           <button type="button" class="combat-control combat-control-lg" data-action="startCombat">
             <i class="fa-solid fa-swords" inert />
@@ -167,7 +225,7 @@
         </template>
       </template>
       <template v-else-if="context.control">
-        <button type="button" class="inline-control combat-control icon fa-solid fa-arrow-left" data-action="previousTurn" data-tooltip :aria-label="localize('COMBAT.TurnPrev')" />
+        <button v-if="!context.bonusRound" type="button" class="inline-control combat-control icon fa-solid fa-arrow-left" data-action="previousTurn" data-tooltip :aria-label="localize('COMBAT.TurnPrev')" />
         <button type="button" class="combat-control combat-control-lg" data-action="nextTurn">
           <i class="fa-solid fa-check" />
           <span>{{ localize('COMBAT.TurnEnd') }}</span>
@@ -177,3 +235,48 @@
     </template>
   </nav>
 </template>
+
+<style scoped lang="scss">
+  .bonus-round {
+    padding: 0.5rem;
+    border-block: 1px solid var(--color-border-light-2);
+  }
+
+  .bonus-pending {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .tracker-stage {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .tracker-stage > .combat-tracker {
+    grid-area: 1 / 1;
+    min-height: 0;
+  }
+
+  .encounter-title {
+    display: grid;
+    overflow: hidden;
+  }
+  .encounter-title > span { grid-area: 1 / 1; }
+
+  .to-bonus-enter-active, .to-bonus-leave-active,
+  .to-normal-enter-active, .to-normal-leave-active {
+    transition: transform 250ms ease;
+  }
+  .to-bonus-leave-active, .to-normal-leave-active { pointer-events: none; }
+  .to-bonus-enter-from, .to-normal-leave-to { transform: translateX(-100%); }
+  .to-bonus-leave-to, .to-normal-enter-from { transform: translateX(100%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .to-bonus-enter-active, .to-bonus-leave-active,
+    .to-normal-enter-active, .to-normal-leave-active { transition: none; }
+  }
+</style>

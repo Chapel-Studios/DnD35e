@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
 import type { FieldOverrides } from '@vc/fields/formGroups/fieldPermissions.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,6 +21,7 @@ const maneuverMocks = vi.hoisted(() => ({
   getActiveCombatant: vi.fn(),
   spendAction: vi.fn(),
   applyTotalDefenseAE: vi.fn(),
+  requestBonusTotalDefense: vi.fn(),
 }));
 const movementMocks = vi.hoisted(() => ({ performStandUpOrDropProne: vi.fn() }));
 vi.mock('@actors/creature/index.mjs', () => ({ Creature: CreatureStub }));
@@ -29,6 +31,10 @@ vi.mock('@vueApps/VueAppBaseMixin.mjs', () => ({
 vi.mock('@actors/creature/Actions/ChangeProneStatus.mjs', () => movementMocks);
 vi.mock('@actors/creature/logic/combatConditionAEs.mjs', () => ({ applyTotalDefenseAE: maneuverMocks.applyTotalDefenseAE }));
 vi.mock('@documents/combat/combatant/combatantActionEconomy.mjs', () => ({ spendAction: maneuverMocks.spendAction }));
+vi.mock('@documents/combat/bonusRoundActions.mjs', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@documents/combat/bonusRoundActions.mjs')>(),
+  requestBonusTotalDefense: maneuverMocks.requestBonusTotalDefense,
+}));
 vi.mock('@documents/token/hud/TokenHudApp.vue', () => ({ default: {} }));
 vi.mock('@effects/secret/playerEditSecret.mjs', () => ({
   findOrCreatePlayerEditSecret: vi.fn().mockResolvedValue({}),
@@ -68,6 +74,14 @@ vi.stubGlobal('foundry', {
     },
   },
 });
+vi.stubGlobal('ui', { notifications: { warn: vi.fn(), error: vi.fn() } });
+
+function setManeuverCombat(round?: BonusRound): void {
+  Object.defineProperty(game, 'combat', {
+    configurable: true,
+    value: { started: true, getFlag: () => round ? [round] : undefined },
+  });
+}
 
 const { TokenHudDnd35e } = await import('@documents/token/hud/TokenHudDnd35e.mjs');
 const { findOrCreatePlayerEditSecret, addOrUpdatePlayerEditMask } = await import('@effects/secret/playerEditSecret.mjs');
@@ -79,6 +93,7 @@ const mountHud = () => {
   vi.spyOn(actor, 'getFlag').mockImplementation(() => flags);
   const token = {
     isOwner: true,
+    uuid: 'Scene.scene.Token.hud',
     getFlag: (() => false) as (scope?: string, key?: string) => boolean | string,
     setFlag: vi.fn(),
     object: { id: 'hud-token' },
@@ -150,6 +165,7 @@ afterEach(() => {
   maneuverMocks.getActiveCombatant.mockReset();
   maneuverMocks.spendAction.mockReset();
   (game.user as { isGM: boolean }).isGM = false;
+  Reflect.deleteProperty(game, 'combat');
 });
 
 describe('Token HUD movement ownership', () => {
@@ -207,20 +223,44 @@ describe('Token HUD combat maneuver ownership', () => {
     (game.user as { isGM: boolean }).isGM = isGM;
     token.isOwner = !isGM;
     const combatant = { id: 'combatant' };
+    setManeuverCombat();
     maneuverMocks.getActiveCombatant.mockReturnValue(combatant);
     maneuverMocks.spendAction.mockResolvedValue(['standard']);
     await maneuver();
     expect(maneuverMocks.getActiveCombatant).toHaveBeenCalledWith(token.object);
-    expect(maneuverMocks.spendAction).toHaveBeenCalledWith(combatant, ['standard']);
+    expect(maneuverMocks.spendAction).toHaveBeenCalledWith(combatant, ['standard'], undefined);
     expect(maneuverMocks.applyTotalDefenseAE).toHaveBeenCalledWith(actor);
   });
 
   it('does not apply Total Defense when the existing action budget denies spending', async () => {
     const { maneuver } = mountHud();
+    setManeuverCombat();
     maneuverMocks.getActiveCombatant.mockReturnValue({ id: 'combatant' });
     maneuverMocks.spendAction.mockResolvedValue(null);
     await maneuver();
     expect(maneuverMocks.applyTotalDefenseAE).not.toHaveBeenCalled();
+    expect(ui.notifications.warn).toHaveBeenCalledWith('dnd35e.COMBAT.Maneuver.NoStandardAction');
+  });
+
+  it('spends the current bonus-round budget and rejects a stale participant click', async () => {
+    const { token, maneuver } = mountHud();
+    const combatant = { id: 'combatant', token: { uuid: token.uuid } };
+    const round: BonusRound = {
+      id: 'sequence', status: 'active', currentRound: 1, currentIndex: 0, revision: 0,
+      roundIds: ['first', 'second'],
+      participants: [{ combatantId: combatant.id, grants: ['standard'], statuses: ['completed', 'pending'] }],
+    };
+    setManeuverCombat(round);
+    maneuverMocks.getActiveCombatant.mockReturnValue(combatant);
+    await maneuver();
+    expect(maneuverMocks.requestBonusTotalDefense).toHaveBeenCalledWith(game.combat, combatant.id);
+    expect(maneuverMocks.spendAction).not.toHaveBeenCalled();
+    expect(maneuverMocks.applyTotalDefenseAE).not.toHaveBeenCalled();
+    maneuverMocks.requestBonusTotalDefense.mockClear();
+    round.currentIndex = null;
+    await maneuver();
+    expect(maneuverMocks.requestBonusTotalDefense).not.toHaveBeenCalled();
+    expect(ui.notifications.warn).toHaveBeenCalledWith('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant');
   });
 
   it('preserves the disabled-entry guard', async () => {

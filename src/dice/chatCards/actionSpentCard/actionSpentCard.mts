@@ -10,8 +10,11 @@ import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
 import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
 import { DOCUMENT_UPDATE_TYPES } from '@constants/documentUpdateTypes.mjs';
 import { syncContainmentAe } from '@documents/activeEffects/containment/logic/containmentAe.mjs';
+import { requestBonusCardUndo, runBonusCardUndo } from '@documents/combat/bonusRoundCardUndo.mjs';
+import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { refundAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import type { Container } from '@items/physical/container/index.mjs';
 import type { EquippableItem } from '@items/physical/equippableItem/index.mjs';
 import type { PhysicalItem } from '@items/physical/physicalItem/index.mjs';
@@ -35,9 +38,12 @@ interface ItemActionSpentCardFlags {
   actionLabel: string;
   spent: ActionEconomyType[];
   itemUuid: string;
+  bonusRoundId?: string;
+  combatUuid: string;
   /** Which field to restore, and to what value, on Undo — distinct shapes since equip and stow touch different `system` fields. */
   revert: { kind: 'equip'; priorSlotIds: string[] } | { kind: 'stow'; priorContainerUuid: string | null };
   undone: boolean;
+  undoPending?: boolean;
 }
 
 /** Shared by the initial post and the Undo click handler's re-render. */
@@ -59,11 +65,14 @@ async function buildItemActionSpentCard(
   actor: ActorDnd35e,
   actionLabel: string,
   spent: ActionEconomyType[],
-  revertData: Pick<ItemActionSpentCardFlags, 'itemUuid' | 'revert'>
+  revertData: Pick<ItemActionSpentCardFlags, 'itemUuid' | 'revert' | 'bonusRoundId'>
 ): Promise<string | null> {
+  const combatUuid = combatant.combat?.uuid;
+  if (!combatUuid) throw new Error('Cannot create an item action card without a combat UUID.');
   const flags: ItemActionSpentCardFlags = {
     ...revertData,
     combatantId: combatant.id,
+    combatUuid,
     actionLabel,
     spent,
     undone: false,
@@ -77,6 +86,11 @@ async function buildItemActionSpentCard(
   return message?.id ?? null;
 }
 
+function haveSameSlots(current: readonly string[] | undefined, prior: readonly string[]): boolean {
+  const currentSlots = current ?? [];
+  return currentSlots.length === prior.length && currentSlots.every(slot => prior.includes(slot));
+}
+
 /**
  * Refunds the action-economy spend and reverts the item's own equip/stow state — tagged
  * `isUndo: true` so `equipped.mts`/`stowed.mts`'s listeners don't re-spend for this same
@@ -86,29 +100,52 @@ async function buildItemActionSpentCard(
 async function onUndoItemActionSpent(message: ChatMessage, flags: ItemActionSpentCardFlags, combatant: CombatantDnd35e): Promise<void> {
   if (flags.undone) return;
 
-  await refundAction(combatant, flags.spent);
-
+  if (flags.bonusRoundId !== undefined) getBonusRoundBudget(combatant, flags.bonusRoundId);
   const item = await foundry.utils.fromUuid(flags.itemUuid) as (EquippableItem | PhysicalItem) | null;
-  if (item) {
-    if (flags.revert.kind === 'equip') {
-      await item.update(
-        { 'system.equippedSlotIds': flags.revert.priorSlotIds },
-        { updateMetadata: { updateType: DOCUMENT_UPDATE_TYPES.EQUIP_STATUS_UPDATE, isUndo: true } }
-      );
-    }
-    else {
-      const priorContainer = flags.revert.priorContainerUuid
-        ? await foundry.utils.fromUuid(flags.revert.priorContainerUuid) as Container | null
-        : null;
-      await syncContainmentAe(item as PhysicalItem, priorContainer, true);
+  if (!item) throw new Error('Cannot undo an item action without the original item.');
+  if (flags.bonusRoundId !== undefined && (!item.actor || item.actor.uuid !== combatant.actor?.uuid)) {
+    throw new Error('The original item does not belong to this bonus combatant.');
+  }
+  if (flags.revert.kind === 'equip') {
+    const priorSlotIds = flags.revert.priorSlotIds;
+    const restored = await item.update(
+      { 'system.equippedSlotIds': priorSlotIds },
+      { updateMetadata: { updateType: DOCUMENT_UPDATE_TYPES.EQUIP_STATUS_UPDATE, isUndo: true } }
+    );
+    // Foundry resolves both cancelled and no-op updates to undefined; only a no-op is a successful restore.
+    if (!restored && !haveSameSlots((item as EquippableItem).system.equippedSlotIds, priorSlotIds)) {
+      throw new Error('Could not restore the item\'s prior equipment slots.');
     }
   }
+  else {
+    const priorContainer = flags.revert.priorContainerUuid
+      ? await foundry.utils.fromUuid(flags.revert.priorContainerUuid) as Container | null
+      : null;
+    if (flags.revert.priorContainerUuid && !priorContainer) throw new Error('Cannot undo an item action without the original container.');
+    if (flags.bonusRoundId !== undefined) {
+      const currentContainerUuid = item.system.containerUuid;
+      const currentContainer = currentContainerUuid ? await foundry.utils.fromUuid(currentContainerUuid) as Container | null : null;
+      if ((currentContainerUuid && !currentContainer)
+        || (currentContainer && currentContainer.actor?.uuid !== item.actor?.uuid)
+        || (priorContainer && priorContainer.actor?.uuid !== item.actor?.uuid)) {
+        throw new Error('Bonus item Undo requires containers owned by the original combatant.');
+      }
+    }
+    if (!await syncContainmentAe(item as PhysicalItem, priorContainer, true)) {
+      throw new Error('Could not restore the item to its prior container.');
+    }
+  }
+  await refundAction(combatant, flags.spent, flags.bonusRoundId);
 
-  const updatedFlags: ItemActionSpentCardFlags = { ...flags, undone: true };
+  const updatedFlags: ItemActionSpentCardFlags = { ...flags, undone: true, ...(flags.bonusRoundId ? { undoPending: false } : {}) };
   await message.update({
     content: buildItemActionSpentCardContent(combatant.name, updatedFlags),
     'flags.dnd35e.itemActionSpentCard': updatedFlags,
   });
+}
+
+async function undoBonusItemAction(messageId: string, userId: string): Promise<void> {
+  await runBonusCardUndo<ItemActionSpentCardFlags>(messageId, 'itemActionSpentCard', userId, onUndoItemActionSpent);
 }
 
 /** Wires the "Undo" button, gated to GM/combatant-owner — see registerChatCardActions.mts. */
@@ -117,13 +154,37 @@ function wireItemActionSpentCardButton(message: ChatMessage, html: HTMLElement):
   if (!undoItemActionButton) return;
 
   const flags = message.getFlag(SYSTEM_ID, 'itemActionSpentCard') as ItemActionSpentCardFlags | undefined;
-  const combatant = flags ? (game.combat?.combatants.get(flags.combatantId) as CombatantDnd35e | undefined) : undefined;
+  const combat = flags?.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(flags.combatUuid) : null;
+  const combatant = flags ? combat?.combatants.get(flags.combatantId) as CombatantDnd35e | undefined : undefined;
   if (!flags || !combatant || !(game.user?.isGM || combatant.isOwner)) {
     undoItemActionButton.remove();
     return;
   }
-  undoItemActionButton.addEventListener('click', () => { void onUndoItemActionSpent(message, flags, combatant); });
+  let pending = false;
+  undoItemActionButton.addEventListener('click', () => {
+    if (pending) return;
+    const current = message.getFlag(SYSTEM_ID, 'itemActionSpentCard') as ItemActionSpentCardFlags | undefined;
+    if (!current || current.undone) return;
+    const currentCombat = current.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(current.combatUuid) : null;
+    const currentCombatant = currentCombat?.combatants.get(current.combatantId) as CombatantDnd35e | undefined;
+    if (!currentCombatant || !(game.user?.isGM || currentCombatant.isOwner)) {
+      ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.ItemUndoUnavailable', { localize: true });
+      return;
+    }
+    if (current.bonusRoundId !== undefined && !message.author?.isGM) {
+      ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ItemUndoNeedsAuthority', { localize: true });
+      return;
+    }
+    pending = true;
+    const operation = current.bonusRoundId !== undefined
+      ? requestBonusCardUndo('item', message, undoBonusItemAction)
+      : onUndoItemActionSpent(message, current, currentCombatant);
+    void operation.catch((error: unknown) => {
+      console.error('dnd35e | Could not undo item action', error);
+      ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.ItemUndoUnavailable', { localize: true });
+    }).finally(() => { pending = false; });
+  });
 }
 
-export { buildItemActionSpentCard, buildItemActionSpentCardContent, wireItemActionSpentCardButton };
+export { buildItemActionSpentCard, buildItemActionSpentCardContent, undoBonusItemAction, wireItemActionSpentCardButton };
 export type { ItemActionSpentCardFlags };

@@ -54,6 +54,7 @@ describe('referenced source contribution updates', () => {
     vi.mocked(requireWritableContainerPack).mockReset();
     vi.mocked(syncContainmentAe).mockReset().mockImplementation(async (_item, bag) => {
       if (bag?.pack) requireWritableContainerPack(bag.pack);
+      return true;
     });
     vi.stubGlobal('game', { user: { id: 'writer', isGM: true } });
     vi.stubGlobal('fromUuid', vi.fn(async uuid => documents.get(uuid) ?? null));

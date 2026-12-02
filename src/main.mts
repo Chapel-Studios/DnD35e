@@ -6,6 +6,7 @@ import { registerEffects } from '@documents/activeEffects/registration.mjs';
 import { registerActors } from '@documents/actors/registration.mjs';
 import { registerCombat } from '@documents/combat/registration.mjs';
 import { registerScenes } from '@documents/scene/registration.mjs';
+import { activateGmRequests } from '@helpers/gmRequests.mjs';
 import { preLocalizeConfig } from '@helpers/localization/preLocalizeConfig.mjs';
 import { AmmoTypeCache } from '@items/physical/ammo/logic/AmmoTypeCache.mjs';
 import { BaseWeaponNameCache } from '@items/physical/weapon/logic/BaseWeaponNameCache.mjs';
@@ -56,6 +57,7 @@ Hooks.once('i18nInit', () => {
 // In dev builds, warn when pack compilation was skipped because Foundry was open.
 // The compile-packs Vite plugin writes build-warnings.json when any pack fails to compile.
 Hooks.once('ready', async () => {
+  activateGmRequests();
   // Cross-client canvas vision refresh broadcast (D35E `redrawCanvas` socket event parity).
   // Needed because Foundry's core perception pipeline doesn't watch actor flags/world settings
   // for changes - e.g. shared-vision scope edits (see `sharedVisionPool.mts`).

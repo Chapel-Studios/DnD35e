@@ -42,6 +42,7 @@ const buildFakeCombatant = (
 const stubCombat = (started: boolean, combatant?: CombatantDnd35e): void => {
   (globalThis as any).game.combat = {
     started,
+    getFlag: () => undefined,
     getCombatantsByActor: () => (combatant ? [combatant] : []),
   };
 };

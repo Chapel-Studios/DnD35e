@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
 
 import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import { requestBonusAttackReservation } from '@documents/combat/bonusRoundAttack.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
-import { appendAttackCardWarnings, buildAttackCardContent, wireAttackRollCardButton } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
+import { appendAttackCardWarnings, buildAttackCard, buildAttackCardContent, wireAttackRollCardButton } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import type { D20Roll } from '@source/dice/D20Roll.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@documents/combat/bonusRoundAttack.mjs', () => ({ requestBonusAttackReservation: vi.fn() }));
 
 vi.hoisted(async () => {
   const handlebars = (await import('handlebars')).default;
@@ -39,6 +42,30 @@ afterEach(() => {
 
 describe('attack card warnings', () => {
   it.each([
+    { mode: 'public', whisper: [], blind: false },
+    { mode: 'gm', whisper: ['gm'], blind: false },
+    { mode: 'blind', whisper: ['gm'], blind: true },
+    { mode: 'self', whisper: ['owner'], blind: false },
+  ])('preserves Foundry-prepared bonus attack visibility: $mode', async ({ mode, whisper, blind }) => {
+    const { flags, roll } = fixture([]);
+    flags.bonusSettlement = {
+      combatUuid: 'Combat.test', combatantId: 'one', sequenceId: 'sequence', roundRevision: 0,
+      budgetId: 'budget', isFree: false, charge: false, defensiveFighting: false, twoWeaponFighting: null, status: 'pending',
+    };
+    const prepared = { whisper, blind, rolls: ['serialized roll'] };
+    const toMessage = vi.fn().mockResolvedValue(prepared);
+    Object.assign(roll, { toMessage });
+    const message = { id: 'reservedId' };
+    const create = vi.fn().mockResolvedValue(message);
+    vi.stubGlobal('ChatMessage', { getSpeaker: () => ({}), create });
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, randomID: () => 'reservedId' } });
+    await expect(buildAttackCard({} as ActorDnd35e, roll, [], flags, mode)).resolves.toBe(message);
+    expect(requestBonusAttackReservation).toHaveBeenCalledWith('reservedId', flags);
+    expect(toMessage).toHaveBeenCalledWith(expect.anything(), { messageMode: mode, create: false });
+    expect(create).toHaveBeenCalledWith({ ...prepared, _id: 'reservedId' }, { keepId: true });
+  });
+
+  it.each([
     { existing: ['Out of range'] },
     { existing: ['Out of range', 'Out of range'] },
   ])('renders and deduplicates advisory warnings: $existing', async ({ existing }) => {
@@ -50,7 +77,7 @@ describe('attack card warnings', () => {
     expect(message.update).not.toHaveBeenCalled();
     await appendAttackCardWarnings(message, ['Out of range', 'No action remaining']);
     expect(message.update).toHaveBeenCalledWith(expect.objectContaining({
-      'flags.dnd35e.attackCard': expect.objectContaining({ warnings: ['Out of range', 'No action remaining'] }),
+      'flags.dnd35e.attackCard.warnings': ['Out of range', 'No action remaining'],
     }));
     const update = vi.mocked(message.update).mock.calls[0][0];
     expect(update?.content).toContain('No action remaining');

@@ -71,8 +71,8 @@ export async function addItemToContainer (
     if (!created.length) return; // The contents-copy dialog may cancel creation.
     containedItem = created[0] as PhysicalItemLike;
   } else if (!item.pack) {
-    if (item instanceof EquippableItem && item.system.equippedSlotIds.length) await item.performUnequip();
-    if (item.system.isCarried !== isCarried) await item.update({ 'system.isCarried': isCarried });
+    if (item instanceof EquippableItem && item.system.equippedSlotIds.length && !await item.performUnequip()) return;
+    if (item.system.isCarried !== isCarried && !await item.update({ 'system.isCarried': isCarried })) return;
   }
   await syncContainmentAe(containedItem, container);
 }

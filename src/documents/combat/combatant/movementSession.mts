@@ -18,6 +18,7 @@
 import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
+import { getBonusRoundBudget, setBonusRoundMovementSession } from './bonusRoundBudget.mjs';
 import type { CombatantDnd35e } from './CombatantDnd35e.mjs';
 
 const MOVEMENT_SESSION_FLAG = 'movementSession';
@@ -30,6 +31,8 @@ interface MovementSession {
   stepProtectionLost?: boolean;
   /** Total distance (scene distance units) covered by this turn's tracked movement so far. */
   cumulativeCost: number;
+  /** Foundry movement IDs belonging to this session, in completion order. */
+  movementIds: string[];
   /** Action-economy pools already spent by this turn's movement (see `combatantActionEconomy.mts`). */
   spentTiers: ActionEconomyType[];
   /** The token's position before any movement this turn — where a full Undo snaps back to. */
@@ -38,38 +41,36 @@ interface MovementSession {
   messageId: string | null;
   /** The most recent movement action used this turn — needed to recompute the right budget when Foundry's native movement Undo (Ctrl+Z) reconciles the session (see `TokenDocumentDnd35e#reconcileUndoneMovement`). */
   lastMovementAction: string | null;
-  /**
-   * The most recent full-round move (Charge/Withdraw/Double Move) this turn, if any — tracked
-   * separately from the fields above since full-round moves are atomic one-shot spends that
-   * bypass the cumulative session entirely (see `TokenDocumentDnd35e#performFullRoundMove`).
-   * `movementId` is the drag's `movement.id`, used to detect whether Foundry's native Undo
-   * (Ctrl+Z) has reverted this specific drag (it's no longer present in `movementHistory`).
-   */
-  fullRoundMove: { movementId: string; spentTiers: ActionEconomyType[]; messageId: string | null } | null;
+  /** Atomic full-round moves and their individual refund and charge provenance. */
+  fullRoundMoves: { movementId: string; spentTiers: ActionEconomyType[]; messageId: string | null; charged: boolean }[];
 }
 
 const DEFAULT_MOVEMENT_SESSION: MovementSession = {
   category: null,
   cumulativeCost: 0,
+  movementIds: [],
   spentTiers: [],
   firstOrigin: null,
   messageId: null,
   lastMovementAction: null,
-  fullRoundMove: null,
+  fullRoundMoves: [],
 };
 
-function getMovementSession(combatant: CombatantDnd35e): MovementSession {
-  const stored = combatant.getFlag(SYSTEM_ID, MOVEMENT_SESSION_FLAG) as Partial<MovementSession> | undefined;
+function getMovementSession(combatant: CombatantDnd35e, bonusRoundId?: string): MovementSession {
+  const stored = bonusRoundId !== undefined
+    ? getBonusRoundBudget(combatant, bonusRoundId).movementSession
+    : combatant.getFlag(SYSTEM_ID, MOVEMENT_SESSION_FLAG) as Partial<MovementSession> | undefined;
   return { ...DEFAULT_MOVEMENT_SESSION, ...stored };
 }
 
-async function setMovementSession(combatant: CombatantDnd35e, session: MovementSession): Promise<void> {
-  await combatant.setFlag(SYSTEM_ID, MOVEMENT_SESSION_FLAG, session);
+async function setMovementSession(combatant: CombatantDnd35e, session: MovementSession, bonusRoundId?: string): Promise<void> {
+  if (bonusRoundId !== undefined) await setBonusRoundMovementSession(combatant, bonusRoundId, session);
+  else await combatant.setFlag(SYSTEM_ID, MOVEMENT_SESSION_FLAG, session);
 }
 
 /** Called from `CombatDnd35e._onStartTurn()` alongside `resetActionEconomy()`. */
-async function resetMovementSession(combatant: CombatantDnd35e): Promise<void> {
-  await setMovementSession(combatant, DEFAULT_MOVEMENT_SESSION);
+async function resetMovementSession(combatant: CombatantDnd35e, bonusRoundId?: string): Promise<void> {
+  await setMovementSession(combatant, DEFAULT_MOVEMENT_SESSION, bonusRoundId);
 }
 
 export { getMovementSession, resetMovementSession, setMovementSession };

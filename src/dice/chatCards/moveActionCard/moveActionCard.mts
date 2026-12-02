@@ -8,11 +8,9 @@
 import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
 import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
-import { CHARGED_CONDITION_ID } from '@constants/conditions.mjs';
-import { clearChargedThisTurn, getActionEconomy, refundAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import { getMovementSession, resetMovementSession } from '@documents/combat/combatant/movementSession.mjs';
-import { snapTokenToPosition } from '@documents/token/logic/snapTokenPosition.mjs';
+import { getMovementSession } from '@documents/combat/combatant/movementSession.mjs';
+import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import { useSettingsStore } from '@settings/index.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
@@ -30,6 +28,7 @@ interface MoveActionCardData {
   overBudget: boolean;
   provokes?: boolean;
   stepProtectionLost?: boolean;
+  movementIds?: string[];
   /**
    * Which over-budget message to show — distinct from the generic "moved further than
    * allowed" message for a 5-foot step (fixed 1-square allowance), mixing a 5-foot step
@@ -44,6 +43,8 @@ interface MoveActionCardData {
 /** Persisted in `message.flags.dnd35e.moveActionCard` — everything needed to re-render the card after Undo, without re-deriving anything from the (possibly since-changed) combatant/actor. */
 interface MoveActionCardFlags extends MoveActionCardData {
   combatantId: string;
+  combatUuid: string;
+  bonusRoundId?: string;
   movementActionLabel: string;
   priorPosition: { x: number; y: number; elevation: number } | null;
   undone: boolean;
@@ -103,13 +104,18 @@ async function buildMoveActionCard(
   actor: ActorDnd35e,
   movementAction: string,
   data: MoveActionCardData,
-  priorPosition: { x: number; y: number; elevation: number } | null
+  priorPosition: { x: number; y: number; elevation: number } | null,
+  bonusRoundId?: string
 ): Promise<string | null> {
+  const combatUuid = combatant.combat?.uuid;
+  if (!combatUuid) throw new Error('Cannot create a movement card without a combat UUID.');
   const movementActionLabel = game.i18n.localize(CONFIG.Token.movement.actions[movementAction]?.label ?? movementAction);
   const flags: MoveActionCardFlags = {
     ...data,
     provokes: data.provokes ?? (CONFIG.Token.movement.actions[movementAction] as { provokes?: boolean } | undefined)?.provokes,
     combatantId: combatant.id,
+    combatUuid,
+    ...(bonusRoundId === undefined ? {} : { bonusRoundId }),
     movementActionLabel,
     priorPosition: data.spent.length > 0 ? priorPosition : null,
     undone: false,
@@ -142,12 +148,17 @@ async function upsertMoveActionCard(
   movementAction: string,
   data: MoveActionCardData,
   firstOrigin: { x: number; y: number; elevation: number } | null,
-  existingMessageId: string | null
+  existingMessageId: string | null,
+  bonusRoundId?: string
 ): Promise<string | null> {
+  const combatUuid = combatant.combat?.uuid;
+  if (!combatUuid) throw new Error('Cannot create a movement card without a combat UUID.');
   const movementActionLabel = game.i18n.localize(CONFIG.Token.movement.actions[movementAction]?.label ?? movementAction);
   const flags: MoveActionCardFlags = {
     ...data,
     combatantId: combatant.id,
+    combatUuid,
+    ...(bonusRoundId === undefined ? {} : { bonusRoundId }),
     movementActionLabel,
     priorPosition: firstOrigin,
     undone: false,
@@ -171,40 +182,24 @@ async function upsertMoveActionCard(
   return created?.id ?? null;
 }
 
-async function onUndoMoveAction(message: ChatMessage, flags: MoveActionCardFlags, combatant: CombatantDnd35e): Promise<void> {
+async function onUndoMoveAction(flags: MoveActionCardFlags, combatant: CombatantDnd35e): Promise<void> {
   if (flags.undone) return;
-
-  await refundAction(combatant, flags.isSessionCard ? getMovementSession(combatant).spentTiers : flags.spent);
-  if (!flags.isSessionCard && getActionEconomy(combatant).used.chargedThisTurn) {
-    await clearChargedThisTurn(combatant);
-    await combatant.actor?.toggleStatusEffect(CHARGED_CONDITION_ID, { active: false });
+  const token = combatant.token;
+  const ids = flags.movementIds ?? [];
+  const history = token?.movementHistory ?? [];
+  const first = history.findIndex(waypoint => ids.includes(waypoint.movementId));
+  if (!token || !ids.length || first < 0 || history.slice(first).some(waypoint => !ids.includes(waypoint.movementId))) {
+    ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementUndoUnavailable'));
+    return;
   }
-
-  // The token physically moved — refunding the action(s) without also undoing the displacement
-  // would leave the character standing somewhere its action economy says it never went. Routed
-  // through the `displace`-action movement operation (same trick as the Drop Prone/Stand Up
-  // snap-back) rather than a plain field update — a plain update still runs through the full
-  // movement pipeline and would be mistaken for a fresh, chargeable move, posting a spurious
-  // second "Move Action Spent" card for what is actually an undo.
-  if (flags.priorPosition && combatant.token) {
-    await snapTokenToPosition(combatant.token as TokenDocument, flags.priorPosition);
+  if (!await token.revertRecordedMovement(history[first].movementId)) {
+    ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementUndoUnavailable'));
   }
-
-  // Session cards (5-foot step / walk / run / crawl) track cumulative cost and spent tiers
-  // across the whole turn — undoing one must clear that session entirely so the combatant can
-  // move freely again this turn, not just refund this single card's own `spent` list.
-  if (flags.isSessionCard) await resetMovementSession(combatant);
-
-  const updatedFlags: MoveActionCardFlags = { ...flags, undone: true };
-  await message.update({
-    content: buildMoveActionCardContent(combatant.name, updatedFlags),
-    'flags.dnd35e.moveActionCard': updatedFlags,
-  });
 }
 
 /** Keep the movement card's refund ledger in sync when its reserved move funds a full attack. */
-async function syncMovementCardSpend(combatant: CombatantDnd35e): Promise<void> {
-  const session = getMovementSession(combatant);
+async function syncMovementCardSpend(combatant: CombatantDnd35e, bonusRoundId?: string): Promise<void> {
+  const session = getMovementSession(combatant, bonusRoundId);
   const message = session.messageId ? game.messages?.get(session.messageId) : undefined;
   const flags = message?.getFlag(SYSTEM_ID, 'moveActionCard') as MoveActionCardFlags | undefined;
   if (!message || !flags || flags.undone) return;
@@ -221,12 +216,13 @@ function wireMoveActionCardButton(message: ChatMessage, html: HTMLElement): void
   if (!undoButton) return;
 
   const flags = message.getFlag(SYSTEM_ID, 'moveActionCard') as MoveActionCardFlags | undefined;
-  const combatant = flags ? (game.combat?.combatants.get(flags.combatantId) as CombatantDnd35e | undefined) : undefined;
+  const combat = flags?.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(flags.combatUuid) : null;
+  const combatant = flags ? combat?.combatants.get(flags.combatantId) as CombatantDnd35e | undefined : undefined;
   if (!flags || !combatant || !(game.user?.isGM || combatant.isOwner)) {
     undoButton.remove();
     return;
   }
-  undoButton.addEventListener('click', () => { void onUndoMoveAction(message, flags, combatant); });
+  undoButton.addEventListener('click', () => { void onUndoMoveAction(flags, combatant); });
 }
 
 export {

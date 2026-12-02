@@ -56,6 +56,7 @@ type DocumentEvent<TPayload extends {} = {}> = {
   event: string,
   payload: TPayload,
   priority: number,
+  userId?: string,
 };
 
 export type {

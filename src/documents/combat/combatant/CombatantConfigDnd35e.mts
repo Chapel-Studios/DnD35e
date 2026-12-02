@@ -75,11 +75,12 @@ const DEFAULT_CONTEXT: CombatantConfigContext = {
   movementSession: {
     category: null,
     cumulativeCost: 0,
+    movementIds: [],
     spentTiers: [],
     firstOrigin: null,
     messageId: null,
     lastMovementAction: null,
-    fullRoundMove: null,
+    fullRoundMoves: [],
   },
 };
 

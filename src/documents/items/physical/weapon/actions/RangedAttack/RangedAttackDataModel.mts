@@ -79,7 +79,8 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
       && combatant
       && !context.isFree
       && this.type !== ACTION_TYPE.MELEE
-      && getActionEconomy(combatant).used.chargedThisTurn
+      && context.bonusRoundId !== null
+      && getActionEconomy(combatant, context.bonusRoundId).used.chargedThisTurn
     ) {
       ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.ChargeMeleeOnly'));
       result.cancelled = true;

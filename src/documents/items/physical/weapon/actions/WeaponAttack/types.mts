@@ -12,6 +12,11 @@ interface UseWeaponAttackContext extends UseActionContext {
   /** Raw BAB pool for each hand (main/off/both), snapshotted once in `PrepareActionContext` — feeds the dialog's live per-hand preview and the post-dialog `availableBab` refresh when the player overrides Wield Mode. */
   handBab: Record<WieldedHand, number>;
   isFree: boolean;
+  /** Snapshot of the bonus budget at dialog creation; null means another participant is active. */
+  bonusRoundId?: string | null;
+  bonusCombatUuid?: string;
+  bonusSequenceId?: string;
+  bonusRoundRevision?: number;
   damageSituationalModifier: string;  // formula
   attackSituationalModifier: string;  // formula
 }

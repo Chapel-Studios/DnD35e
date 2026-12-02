@@ -1,5 +1,8 @@
 import type { DocumentConstructionContext } from '@common/_types.mjs';
 import type { DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';
+import { requestBonusItemReservation } from '@documents/combat/bonusRoundItems.mjs';
+import { getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
+import type { DocumentUpdateOptions } from '@documents/document/DocumentDnd35e.mjs';
 import { DocumentMixin } from '@documents/document/DocumentDnd35e.mjs';
 import type { IdentifiableDocumentSourceProps } from '@documents/identifiable/IdentifiableDocument.mjs';
 import { IdentifiableDocumentMixin } from '@documents/identifiable/IdentifiableDocument.mjs';
@@ -12,10 +15,13 @@ import { ItemDnd35e as ItemDnd35eClass } from '@items/baseItem/ItemDnd35e.mjs';
 import type { ItemType } from '@items/index.mjs';
 
 import type { Container } from '../container/Container.mjs';
+import type { EquippedItemEvent } from '../equippableItem/events/equipped.mjs';
 import type { PhysicalItemSystemData, PhysicalItemSystemSource } from './data/PhysicalItemSystemData.mjs';
 import { registerPhysicalItemEventChecks } from './events/index.mjs';
+import { getItemActionBudget } from './events/itemActionBudget.mjs';
 import { PhysicalItemLifeCycle } from './events/PhysicalItemLifeCycle.mjs';
 import { registerPhysicalItemEvents } from './events/registerPhysicalItemEvents.mjs';
+import type { StowedItemEvent } from './events/stowed.mjs';
 
 type PhysicalItemSourceProps = {
   system: PhysicalItemSystemSource;
@@ -68,6 +74,45 @@ abstract class PhysicalItem extends IdentifiableItemBase {
     ...IdentifiableItemBase.LifeCycle,
     ...PhysicalItemLifeCycle,
   } as const;
+
+  protected override async _preUpdate(
+    updateData: Record<string, unknown>, options: DocumentUpdateOptions, user: foundry.documents.BaseUser
+  ): Promise<boolean | void> {
+    const result = await super._preUpdate(updateData, options, user);
+    if (result === false) return false;
+    const combat = game.combat;
+    const actor = this.actor;
+    if (!combat?.started || !actor || !getActiveBonusRound(combat)
+      || !combat.getCombatantsByActor(actor.id).some(combatant => combatant.actor?.uuid === actor.uuid)) return;
+    const events = (options.updateMetadata?.pendingEvents ?? []).filter(event =>
+      ['itemEquipped', 'itemUnequipped', 'itemStowed', 'itemRetrieved'].includes(event.event)
+      && !event.payload?.isUndo);
+    if (!events.length) return;
+    const scope = getItemActionBudget(actor);
+    if (!scope?.bonusRoundId) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
+      return false;
+    }
+    try {
+      for (const event of events) {
+        if (event.event === 'itemEquipped' || event.event === 'itemUnequipped') {
+          const payload = (event as EquippedItemEvent).payload;
+          payload.bonusItemAction = await requestBonusItemReservation(scope.combatant.id, this.uuid, {
+            kind: 'equip', priorSlotIds: payload.priorSlotIds, slotIds: payload.slotIds,
+          });
+        } else {
+          const payload = (event as StowedItemEvent).payload;
+          payload.bonusItemAction = await requestBonusItemReservation(scope.combatant.id, this.uuid, {
+            kind: 'stow', priorContainerUuid: payload.priorContainerUuid, containerUuid: payload.containerUuid,
+          });
+        }
+      }
+    } catch (error) {
+      console.error('dnd35e | Could not authorize bonus item action', error);
+      ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ItemAuthorizationFailed'));
+      return false;
+    }
+  }
 
   /**
    * Weight/value contributed by carried items must apply in the 'initial' phase (not

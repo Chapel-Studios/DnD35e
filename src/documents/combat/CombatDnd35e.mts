@@ -30,12 +30,70 @@ import type { RollInitiativeOptions } from '@client/documents/combat.mjs';
 import type EmbeddedCollection from '@common/abstract/embedded-collection.mjs';
 import { FLAT_FOOTED_CONDITION_ID } from '@constants/conditions.mjs';
 
+import { requestBonusTurn } from './bonusRoundRequests.mjs';
+import { advanceActiveBonusRound, getActiveBonusRound, rewindActiveBonusRound } from './bonusRoundStore.mjs';
 import { resetActionEconomy } from './combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from './combatant/CombatantDnd35e.mjs';
 import { resetMovementSession } from './combatant/movementSession.mjs';
 
 class CombatDnd35e extends foundry.documents.Combat {
   declare readonly combatants: EmbeddedCollection<CombatantDnd35e<this>>;
+
+  private async navigateBonusRound(direction: 'next' | 'previous' | 'nextRound' | 'previousRound'): Promise<boolean> {
+    const active = getActiveBonusRound(this);
+    if (!active) return false;
+    if (!game.user?.isGM && direction === 'next' && active.currentIndex !== null) {
+      try {
+        await requestBonusTurn(this, active);
+      } catch (error) {
+        console.error('dnd35e | Could not advance bonus turn', error);
+        ui.notifications.error(error instanceof Error ? error.message : String(error));
+      }
+      return true;
+    }
+    if (!game.user?.isGM || game.users?.activeGM?.id !== game.user.id) {
+      ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ActiveGmOnly', { localize: true });
+      return true;
+    }
+    if (direction === 'next' || direction === 'nextRound') {
+      if (active.currentIndex === null) {
+        ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.AwaitingEnd', { localize: true });
+        return true;
+      }
+      await advanceActiveBonusRound(this, active.id, direction === 'nextRound', direction === 'nextRound');
+    } else {
+      if (direction === 'previousRound' && active.currentRound === 0) {
+        ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.FirstRound', { localize: true });
+        return true;
+      }
+      if (active.currentRound === 0 && active.currentIndex === 0) {
+        ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.FirstTurn', { localize: true });
+        return true;
+      }
+      await rewindActiveBonusRound(this, active.id, direction === 'previousRound');
+    }
+    return true;
+  }
+
+  override async nextTurn(): Promise<this> {
+    if (!await this.navigateBonusRound('next')) return super.nextTurn();
+    return this;
+  }
+
+  override async nextRound(): Promise<this> {
+    if (!await this.navigateBonusRound('nextRound')) return super.nextRound();
+    return this;
+  }
+
+  override async previousTurn(): Promise<this> {
+    if (!await this.navigateBonusRound('previous')) return super.previousTurn();
+    return this;
+  }
+
+  override async previousRound(): Promise<this> {
+    if (!await this.navigateBonusRound('previousRound')) return super.previousRound();
+    return this;
+  }
 
   protected override async _onStartRound(context: CombatRoundEventContext): Promise<void> {
     await super._onStartRound(context);

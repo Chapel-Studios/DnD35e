@@ -5,6 +5,7 @@
  *
  * @module
  */
+import type { BonusParticipantStatus, BonusRoundGrant } from './bonusRounds.mjs';
 import type { CombatantActionEconomy } from './combatant/combatantActionEconomy.mjs';
 
 interface CombatTrackerCombatSummary {
@@ -32,6 +33,27 @@ interface CombatTrackerTurn {
   resource: string | number | null;
   effects: { icons: CombatTrackerEffect[]; tooltip: string };
   actionEconomy: CombatantActionEconomy | null;
+  bonus?: {
+    id: string;
+    revision: number;
+    budgetId: string;
+    grants: BonusRoundGrant[];
+  };
+}
+
+interface CombatTrackerBonusRound {
+  id: string;
+  revision: number;
+  round: number;
+  total: number;
+  awaitingEnd: boolean;
+  participants: {
+    id: string;
+    name: string | null;
+    grants: BonusRoundGrant[];
+    status: BonusParticipantStatus;
+    active: boolean;
+  }[];
 }
 
 interface CombatTrackerContext {
@@ -49,7 +71,32 @@ interface CombatTrackerContext {
   nextId: string | undefined;
   previousId: string | undefined;
   turns: CombatTrackerTurn[];
+  bonusTurns: CombatTrackerTurn[];
   hasDecimals: boolean;
+  bonusRound: CombatTrackerBonusRound | null;
+  pendingBonusRounds: { id: string; participants: string[]; total: number }[];
+  pendingBonusOperations: { flag: string; id: string; status: string }[];
 }
 
-export type { CombatTrackerCombatSummary, CombatTrackerContext, CombatTrackerEffect, CombatTrackerTurn };
+interface BonusRoundPlanRow {
+  combatantId: string;
+  name: string;
+  active: boolean;
+  unavailable: boolean;
+  grants: BonusRoundGrant[];
+}
+
+interface BonusRoundPlan {
+  roundCount: number;
+  participants: BonusRoundPlanRow[];
+}
+
+export type {
+  BonusRoundPlan,
+  BonusRoundPlanRow,
+  CombatTrackerBonusRound,
+  CombatTrackerCombatSummary,
+  CombatTrackerContext,
+  CombatTrackerEffect,
+  CombatTrackerTurn,
+};

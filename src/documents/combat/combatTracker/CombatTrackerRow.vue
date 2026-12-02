@@ -24,6 +24,12 @@
 
   const hasResource = computed(() => props.turn.resource !== null && props.turn.resource !== undefined);
   const hasInitiative = computed(() => props.turn.initiative !== null && props.turn.initiative !== undefined);
+  const visiblePips = computed(() => {
+    const grants = props.turn.bonus?.grants;
+    if (!grants) return ACTION_PIPS;
+    return ACTION_PIPS.filter(pip => (pip.flag !== 'swift' && grants.includes(pip.flag))
+      || (grants.includes('fullRound') && (pip.flag === 'standard' || pip.flag === 'move')));
+  });
 </script>
 
 <template>
@@ -70,13 +76,16 @@
 
         <div v-if="turn.actionEconomy" class="action-economy-pips">
           <i
-            v-for="pip in ACTION_PIPS"
+            v-for="pip in visiblePips"
             :key="pip.flag"
             class="fas action-economy-pip"
-            :class="[pip.icon, { 'is-spent': (turn.actionEconomy?.actions[pip.flag] ?? 0) <= 0, clickable: isGM }]"
+            :class="[pip.icon, { 'is-spent': (turn.actionEconomy?.actions[pip.flag] ?? 0) <= 0, clickable: isGM && !(turn.bonus && pip.flag === 'aoo') }]"
             :data-tooltip="localize(pip.labelKey)"
-            :data-action="isGM ? 'toggleActionEconomy' : undefined"
+            :data-action="isGM && !(turn.bonus && pip.flag === 'aoo') ? 'toggleActionEconomy' : undefined"
             :data-action-flag="pip.flag"
+            :data-bonus-id="turn.bonus?.id"
+            :data-bonus-revision="turn.bonus?.revision"
+            :data-bonus-budget-id="turn.bonus?.budgetId"
           />
         </div>
 

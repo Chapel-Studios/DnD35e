@@ -2,7 +2,6 @@ import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
 import { getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import { getMovementSession } from '@documents/combat/combatant/movementSession.mjs';
-import { snapTokenToPosition } from '@documents/token/logic/snapTokenPosition.mjs';
 import type { MoveActionCardFlags } from '@source/dice/chatCards/moveActionCard/moveActionCard.mjs';
 import { syncMovementCardSpend, upsertMoveActionCard, wireMoveActionCardButton } from '@source/dice/chatCards/moveActionCard/moveActionCard.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,8 +9,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@settings/index.mjs', () => ({
   useSettingsStore: () => ({ measurement: { distanceDisplayShortLabel: { value: 'ft' } } }),
 }));
-vi.mock('@documents/token/logic/snapTokenPosition.mjs', () => ({ snapTokenToPosition: vi.fn() }));
-
 afterEach(() => vi.unstubAllGlobals());
 
 describe('movement-card full attack bookkeeping', () => {
@@ -26,8 +23,10 @@ describe('movement-card full attack bookkeeping', () => {
       actionEconomy: { actions: { standard: 0, move: 0 }, used: { standardAttackUsed: true, fullAttackUsed: true } },
       movementSession: { category: 'step', cumulativeCost: 5, spentTiers: [], messageId: 'step-card' },
     };
+    const revertRecordedMovement = vi.fn().mockResolvedValue(true);
     const combatant = {
-      id: 'combatant', name: 'Attacker', token: {}, isOwner: true,
+      id: 'combatant', name: 'Attacker', combat: { uuid: 'Combat.original' },
+      token: { movementHistory: [{ movementId: 'step' }], revertRecordedMovement }, isOwner: true,
       getFlag: (_scope: string, key: string) => flags[key],
       setFlag: async (_scope: string, key: string, value: unknown) => { flags[key] = value; },
     } as unknown as CombatantDnd35e;
@@ -40,8 +39,9 @@ describe('movement-card full attack bookkeeping', () => {
     vi.stubGlobal('game', {
       ...game, combat: { combatants: { get: () => combatant } },
     });
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: () => game.combat } });
     await upsertMoveActionCard(combatant, {} as ActorDnd35e, 'fiveFootStep',
-      { spent: [], cost: 5, budget: 5, overBudget: false, provokes: false }, origin, null);
+      { spent: [], cost: 5, budget: 5, overBudget: false, provokes: false, movementIds: ['step'] }, origin, null);
     expect(cardFlags?.priorPosition).toEqual(origin);
 
     let click: (() => void) | undefined;
@@ -51,10 +51,49 @@ describe('movement-card full attack bookkeeping', () => {
     wireMoveActionCardButton(chatMessage, html);
     expect(click).toBeDefined();
     click!();
-    await vi.waitFor(() => expect(cardFlags?.undone).toBe(true));
-    expect(snapTokenToPosition).toHaveBeenCalledWith(combatant.token, origin);
-    expect(getMovementSession(combatant).category).toBeNull();
+    await vi.waitFor(() => expect(revertRecordedMovement).toHaveBeenCalledWith('step'));
+    expect(getMovementSession(combatant).category).toBe('step');
     expect(getActionEconomy(combatant).actions).toMatchObject({ standard: 0, move: 0 });
+  });
+
+  it('refuses chat Undo if later movement belongs to another budget', async () => {
+    const warn = vi.fn();
+    const revertRecordedMovement = vi.fn();
+    const flags = {
+      combatantId: 'combatant', combatUuid: 'Combat.original', movementIds: ['first'], undone: false, isSessionCard: true,
+    } as MoveActionCardFlags;
+    const combatant = {
+      id: 'combatant', isOwner: true,
+      token: { movementHistory: [{ movementId: 'first' }, { movementId: 'later' }], revertRecordedMovement },
+    } as unknown as CombatantDnd35e;
+    vi.stubGlobal('game', { ...game, combat: { combatants: { get: () => combatant } } });
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: () => game.combat } });
+    vi.stubGlobal('ui', { notifications: { warn } });
+    let click: (() => void) | undefined;
+    const button = { addEventListener: (_event: string, callback: () => void) => { click = callback; }, remove: vi.fn() };
+    wireMoveActionCardButton({ getFlag: () => flags } as unknown as ChatMessage, { querySelector: () => button } as unknown as HTMLElement);
+    click!();
+    await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+    expect(revertRecordedMovement).not.toHaveBeenCalled();
+  });
+
+  it('resolves Undo against the original combat after combat selection changes', async () => {
+    const revertRecordedMovement = vi.fn().mockResolvedValue(true);
+    const combatant = {
+      id: 'combatant', isOwner: true,
+      token: { movementHistory: [{ movementId: 'original' }], revertRecordedMovement },
+    } as unknown as CombatantDnd35e;
+    const original = { combatants: { get: () => combatant } };
+    vi.stubGlobal('game', { ...game, combat: { combatants: { get: () => undefined } } });
+    const fromUuidSync = vi.fn(() => original);
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync } });
+    let click: (() => void) | undefined;
+    const button = { addEventListener: (_event: string, callback: () => void) => { click = callback; }, remove: vi.fn() };
+    const flags = { combatUuid: 'Combat.original', combatantId: 'combatant', movementIds: ['original'] } as MoveActionCardFlags;
+    wireMoveActionCardButton({ getFlag: () => flags } as unknown as ChatMessage, { querySelector: () => button } as unknown as HTMLElement);
+    click!();
+    await vi.waitFor(() => expect(revertRecordedMovement).toHaveBeenCalledWith('original'));
+    expect(fromUuidSync).toHaveBeenCalledWith('Combat.original');
   });
 
   it('updates the card ledger when the step reservation is reassigned', async () => {

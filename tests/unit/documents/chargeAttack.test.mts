@@ -1,6 +1,7 @@
 import type { Creature } from '@actors/creature/index.mjs';
 import { CHARGED_CONDITION_ID, DEFENSIVE_FIGHTING_CONDITION_ID } from '@constants/conditions.mjs';
 import { BOTH_HANDS_EQUIP_SLOT, MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT } from '@constants/equipmentSlots.mjs';
+import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { canUseHandAttack, getActionEconomy, getHandBab, markChargedThisTurn, refundAction, resetActionEconomy, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import { getWeaponActionChoices } from '@documents/token/hud/tokenHudActions.mjs';
@@ -48,7 +49,7 @@ const buildCharge = async (bab: number) => {
   const token = { id: 'attacker', actor } as unknown as TokenDnd35e;
   vi.stubGlobal('game', {
     ...game,
-    combat: { started: true, getCombatantsByToken: () => [combatant] },
+    combat: { started: true, getCombatantsByToken: () => [combatant], getFlag: () => undefined },
   });
   vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
   await resetActionEconomy(combatant, actor);
@@ -69,6 +70,14 @@ function attackContext(token: TokenDnd35e, isFree = false): UseWeaponAttackConte
 }
 
 describe('action availability', () => {
+  it('does not resolve a bonus attack until its GM settlement completes', async () => {
+    vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
+    const message = { getFlag: () => ({ bonusSettlement: { status: 'processing' } }) } as unknown as ChatMessage;
+    const result = await new TestWeaponAttack()._continue('damage', message, 'target');
+    expect(result).toMatchObject({ cancelled: true, reason: 'bonusAttackUnsettled' });
+    expect(ui.notifications.warn).toHaveBeenCalled();
+  });
+
   it('allows a generic move action to spend an available standard tier, blocks exhaustion, and bypasses inactive combat', async () => {
     const { ActionDataModel } = await import('@items/baseItem/actions/ActionDataModel.mjs');
     class TestGenericAction extends ActionDataModel {
@@ -124,6 +133,75 @@ describe('action availability', () => {
     else if (mode === 'notStarted') Object.assign(combatant.combat!, { started: false });
     else Object.assign(combatant, { initiative: null });
     expect(new TestWeaponAttack().canExecute(attackContext(token)).cancelled).toBe(false);
+  });
+
+  it('uses the bonus attack budget even without initiative and rejects stale turns', async () => {
+    const { combatant, token } = await buildCharge(6);
+    const flags: Record<string, unknown> = {};
+    Object.assign(combatant, {
+      id: 'attacker',
+      initiative: null,
+      getFlag: (_scope: string, key: string) => key.split('.').reduce<unknown>((node, part) =>
+        typeof node === 'object' && node !== null ? (node as Record<string, unknown>)[part] : undefined, flags),
+      setFlag: async (_scope: string, key: string, value: unknown) => {
+        const parts = key.split('.');
+        const last = parts.pop()!;
+        let node = flags;
+        for (const part of parts) {
+          node[part] ??= {};
+          node = node[part] as Record<string, unknown>;
+        }
+        node[last] = structuredClone(value);
+      },
+    });
+    await resetActionEconomy(combatant, token.actor as Creature);
+    const round = { id: 'sequence', status: 'active', currentIndex: 0, currentRound: 0, participants: [{ combatantId: 'attacker' }], roundIds: ['round'], revision: 1 };
+    const tokenDocument = { uuid: 'Scene.scene.Token.attacker' };
+    Object.assign(token, { document: tokenDocument });
+    Object.assign(combatant, { actor: token.actor, token: tokenDocument });
+    const card = {
+      attackerTokenUuid: tokenDocument.uuid, hand: MAIN_HAND_EQUIP_SLOT, actionEconomySpent: null,
+      bonusSettlement: {
+        combatUuid: 'Combat.original', combatantId: 'attacker', sequenceId: 'sequence', roundRevision: 1,
+        budgetId: 'round', isFree: false, twoWeaponFighting: null, charge: false, defensiveFighting: false, status: 'pending',
+      },
+    };
+    const message = {
+      id: 'attack', author: { id: 'gm' }, getFlag: () => card,
+      update: async (data: Record<string, unknown>) => {
+        for (const [path, value] of Object.entries(data)) foundry.utils.setProperty(card, path.replace('flags.dnd35e.attackCard.', ''), value);
+      },
+    };
+    const combatFlags: Record<string, unknown> = {};
+    const combat = {
+      started: true, uuid: 'Combat.original', combatants: new Map([['attacker', combatant]]),
+      getCombatantsByToken: () => [combatant],
+      getFlag: (_scope: string, key: string) => key === 'bonusRounds' ? [round] : foundry.utils.getProperty(combatFlags, key),
+      setFlag: async (_scope: string, key: string, value: unknown) => foundry.utils.setProperty(combatFlags, key, structuredClone(value)),
+    };
+    Object.assign(combatant, { combat });
+    foundry.utils.setProperty(combatFlags, 'bonusAttackReceipts.attack', {
+      status: 'reserved', combatantId: 'attacker', budgetId: 'round', sequenceId: 'sequence',
+      attackerTokenUuid: tokenDocument.uuid, attackerActorUuid: token.actor?.uuid, spent: null,
+    });
+    await initializeBonusRoundBudget(combatant, 'round', ['standard'], 6);
+    const gm = { id: 'gm', isGM: true };
+    vi.stubGlobal('game', {
+      ...game, combat, user: gm, users: { activeGM: gm, get: () => gm }, messages: new Map([['attack', message]]),
+    });
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: () => combat } });
+    const context = { ...attackContext(token), bonusRoundId: 'round', bonusCombatUuid: 'Combat.original', bonusSequenceId: 'sequence', bonusRoundRevision: 1 };
+    const action = new TestWeaponAttack();
+    expect(action.canExecute(context).cancelled).toBe(false);
+    await action.postExecute(context, { cancelled: false, reason: '', warnings: [], attackMessage: message as unknown as ChatMessage });
+    expect(getActionEconomy(combatant, 'round').actions.standard).toBe(0);
+    expect(getActionEconomy(combatant).actions.standard).toBe(1);
+    expect(action.canExecute(context).cancelled).toBe(true);
+
+    round.revision++;
+    await action.postExecute({ ...context, isFree: true }, { cancelled: false, reason: '', warnings: [] });
+    expect(ui.notifications.warn).toHaveBeenCalled();
+    expect(action.canExecute({ ...context, bonusRoundId: null, isFree: true }).cancelled).toBe(true);
   });
 });
 

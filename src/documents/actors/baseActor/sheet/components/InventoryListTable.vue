@@ -525,8 +525,8 @@
 
     // If the item was in a container, pull it out regardless of drag source key.
     if (currentContainerUuid) {
-      await syncContainmentAe(dropped as PhysicalItemLike, null); 
-      if (dropped.system.isCarried !== props.isCarried) {
+      const retrieved = await syncContainmentAe(dropped as PhysicalItemLike, null);
+      if (retrieved && dropped.system.isCarried !== props.isCarried) {
         await dropped.update({ 'system.isCarried': props.isCarried });
       }
       endDragPreview();

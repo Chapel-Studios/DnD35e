@@ -91,13 +91,9 @@ abstract class EquippableItem extends PhysicalItem {
         ?? `${game.i18n.localize('dnd35e.EQUIPPABLE.EVENTS.itemEquipped.label')}: ${this.name}`,
     };
 
-    if (isItemContained(this)) {
-      await syncContainmentAe(this, null);
-    }
+    if (isItemContained(this) && !await syncContainmentAe(this, null)) return false;
 
-    await this.update(updateObj, { updateMetadata });
-
-    return true;
+    return !!await this.update(updateObj, { updateMetadata });
   }
 
   async performUnequip(equipMetadata?: Partial<EquipmentChangeMetadata>): Promise<boolean> {
@@ -112,9 +108,7 @@ abstract class EquippableItem extends PhysicalItem {
         ?? `${game.i18n.localize('dnd35e.EQUIPPABLE.EVENTS.itemUnequipped.label')}: ${this.name}`,
     };
     
-    await this.update(updateObj, { updateMetadata });
-
-    return true;
+    return !!await this.update(updateObj, { updateMetadata });
   }
 
   /**
