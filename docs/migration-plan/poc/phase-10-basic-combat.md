@@ -69,7 +69,7 @@ Phase 10 is the proof that a full manual combat exchange works end-to-end. It si
 - `buildAttackCard()` chat card, mirroring `buildSaveCard()`'s precompiled-Handlebars pattern
 - Story J: typed damage components via a new `$typed(damageType, formula)` formula function — a weapon/AE can express multiple typed damage components (e.g. a flaming longsword's slashing base + fire bonus), displayed consistently across the weapon sheet, attack action editor, and damage roll. No DR/resistance mechanic attached yet — that lands in alpha alongside the Black Dragon's build (see Story J below for the rescope).
 - New `Ammo` item type + equippable Quiver support; ranged/thrown actions consume ammo
-- Stories O/G/P/Q/R: reusable bonus rounds, AoO detection and public opt-in, weapon-based trip, threatened-square highlighting, and flanking (§10.10)
+- Stories O/G/P/Q/R: reusable bonus rounds, AoO detection and public opt-in, weapon-based trip, threat geometry and highlighting, and flanking (§10.10)
 - Token HUD bottom row (new, alongside Foundry's existing left/right HUD columns): **Weapon Attacks** and **Combat Maneuvers** controls, each expanding a list on click the same way the existing Movement Action control does; Story P will decide how weapon-based trip is invoked. Other maneuvers remain alpha.3 work.
 
 ### Scope boundaries — deliberately excluded
@@ -632,15 +632,9 @@ Values are in **grid squares** — the system's canonical storage unit for every
 
 ### Target validation
 
-Before executing an attack action, the execution engine validates that the target is within reach. `canvas.grid.measurePath().distance` is expressed in the **scene's** configured grid distance units (ft or m, per `grid.distance` — see `registerScenes()`), not squares, so `reachSquares` is converted the same way `TokenRulerDnd35e#getLocalizedBudget()` already converts a stored square count for comparison against Foundry's own measurement:
+Before executing a melee attack, the action validates the target's reach. On square grids, `meleeThreat.mts` compares occupied grid-square footprints using the 5-10 diagonal rule, including the Small/Medium reach-weapon second-diagonal exception and the weapon's dead zone. A target occupying multiple squares is in reach if any of them can be attacked. The same geometry is available to Story Q's overlay and Story G's later opportunity detection.
 
-```typescript
-function isWithinReach(attacker: TokenDnd35e, target: TokenDnd35e, reachSquares: number): boolean {
-  const { measurement: { convertToLocalizedDistance } } = useSettingsStore();
-  const distance = canvas.grid.measurePath([attacker.center, target.center]).distance;
-  return distance <= convertToLocalizedDistance(reachSquares);
-}
-```
+On other grid types, melee attacks retain the existing center-to-center `isWithinReach()` measurement. Charge's existing target check also continues to use that helper. It converts stored square counts into the scene's localized distance units before comparing them to `canvas.grid.measurePath().distance`.
 
 ---
 
@@ -732,7 +726,7 @@ Charge (a movement action, not a combat maneuver — SRD lists it under "Special
 
 ### Where AoO detection hooks in
 
-Story G connects completed movement and non-spatial provoking actions to the detection flow in §10.10. Movement needs path-aware checks, including Withdraw's first-square exception; standing up is a non-spatial action and cannot rely solely on `_onUpdateMovement()`.
+Story G connects completed movement and non-spatial provoking actions to the detection flow in §10.10, using Story Q's threat geometry. Movement needs path-aware checks, including Withdraw's first-square exception; standing up is a non-spatial action and cannot rely solely on `_onUpdateMovement()`.
 
 ---
 
@@ -1466,7 +1460,7 @@ New `Ammo` physical item type (extends `PhysicalItem` directly, not `EquippableI
 
 ### Ammo consumption & range penalty
 
-- **Implemented through the dialog**: range increment penalty of `-2` per full increment beyond the first, using the action's `rangeIncrement`. Missing placed tokens produce the explicit manual-range warning described above; full projectile resolution/retargeting verification remains pending.
+- **Implemented through the dialog**: range increment penalty of `-2` for each increment beyond the first, using the action's `rangeIncrement`. On square grids, range is measured between the closest squares of the attacker's and target's footprints; other grids retain center-to-center measurement. The first increment includes its exact endpoint, and the maximum range includes the endpoint of the last permitted increment. Missing placed tokens produce the explicit manual-range warning described above; full projectile resolution/retargeting verification remains pending.
 - **Pending**: on a projectile action requiring ammunition, decrement 1 from the **selected** `Ammo` item's quantity per attack attempt (consumed on **both** hit and miss, per SRD). The attack card (§10.8) must store which ammo was consumed (`{ itemUuid, name }`) so resolution/recovery can track it.
 - **Thrown follow-up**: thrown weapons consume the weapon item's own quantity instead of a separate `Ammo` item and skip the Ammo picker. Only true `Ammo` items participate in the recovery tracking below.
 - `isAmmoRequired` is the current action-level flag; `false` omits the Ammo picker. Consumption bypass must be implemented alongside consumption, rather than relying on the earlier design's `noAmmoRequired`/`range.ammoType` fields.
@@ -1503,6 +1497,8 @@ Movement provokes when the creature **leaves** a threatened square, not merely w
 
 Movement completes before reactions. Record provoking positions in path order, with each threatening combatant assigned to its **first** qualifying position for that movement. Resolve different positions in path order and combatants at the same position in initiative order. A later action that provokes creates its own bonus round. Attacks against a moved target use its recorded position for the opportunity; simply validating against its eventual position is insufficient.
 
+Story Q provides threat geometry for visualization and reuse; it does not detect provoking actions. Story G detects movement and non-spatial opportunities, records and orders them, and handles reactions. Initially, automated detection requires a square grid; on gridless or hex-grid scenes, the GM handles opportunities manually. [Support for both scene types is deferred](../post-release/WISHLIST.md#hex-grid-and-gridless-threat-geometry-and-visualization).
+
 The SRD resolves an AoO as an interruption; post-movement resolution is an intentional approximation. Plan for action results that end movement: return the defender to the triggering position, cancel later-position opportunities, and retain other reactions at that same position. If subsequent movement or other later events make automatic correction unsafe, warn and leave correction to the GM rather than rewinding intervening play. Story P is the planned first consumer via weapon-based trip; until then this is a documented gap, not an assertion that ordinary hits stop movement. Reconciliation with movement history, action spending and Undo is part of the future design.
 
 ### GM manual override
@@ -1511,7 +1507,9 @@ The GM can start, skip and end the bonus sequence and opt in for combatants. Sep
 
 ### Threatened-square highlighting
 
-Story Q highlights threat relative to the selected creature, not just tokens with a globally hostile disposition: orange for threatened squares, with a GM-only red indication where the threatening combatant has an AoO available. Threat geometry must account for eligible melee reach, including reach-weapon adjacent dead zones, rather than only `SIZE_REACH`. The existing world-level `THREATENED_SHOW_SQUARES` setting gates the display. A per-token switch suppresses that token's emitted visualization only; it must not disable actual threat or AoO detection. It does not conceal names or eligibility on the public card. The Foundry v14 rendering API remains a Story Q investigation.
+Story Q highlights threat relative to selected tokens, not just tokens with a globally hostile disposition: orange for threatened squares, with a GM-only red indication where the threatening combatant has an AoO available. When multiple tokens are selected, combine the threats against them. Initially only friendly and hostile tokens oppose each other; neutral tokens are not automatically treated as opponents. Threat geometry must account for eligible melee reach, including reach-weapon adjacent dead zones, rather than only `SIZE_REACH`. Do not reveal hidden or unseen tokens through the overlay. Where highlights overlap, red takes priority for GMs; players see orange.
+
+The existing world-level `THREATENED_SHOW_SQUARES` setting gates the display. A **Display Emitted Threat** switch in token and prototype-token settings defaults on and suppresses that token's emitted visualization only; it must not disable actual threat or AoO detection. Neither display control conceals names or eligibility on Story G's public card. Story Q supports square grids; [hex-grid and gridless support are deferred](../post-release/WISHLIST.md#hex-grid-and-gridless-threat-geometry-and-visualization). Foundry v14 provides named grid-highlight layers; their lifecycle and refresh integration remain implementation work.
 
 ### Flanking-bonus square highlighting (green)
 
@@ -1990,7 +1988,7 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 
 **Delivers**: Provoking actions create public opt-in cards and ordered AoO opportunities using Story O's bonus rounds; movement resolves against recorded positions.
 
-**Depends on**: Story B (movement/action economy), Stories D/E (attack and defense), Story O (bonus rounds); ranged triggers use Story F's completed attack flow.
+**Depends on**: Story B (movement/action economy), Stories D/E (attack and defense), Story O (bonus rounds) and Story Q (threat geometry); ranged triggers use Story F's completed attack flow.
 
 - [ ] Detect qualifying movement and non-spatial provoking actions, including standing and ranged attacks; handle 5-foot steps and Withdraw's starting-square exception
 - [ ] Record each threatening combatant's first qualifying position per movement; order positions by path and same-position reactors by initiative
@@ -2050,15 +2048,16 @@ Unarmed trip, mounted-opponent trip and other maneuvers remain alpha.3 scope. Do
 
 ---
 
-### Story Q — Threat visualization
+### Story Q — Threat detection and visualization
 **User**: Player / GM
 
-**Delivers**: Selected-creature-relative threat overlays with world and per-token visualization controls.
+**Delivers**: Shared threat geometry and selected-token-relative threat overlays with world and per-token visualization controls. Detecting provoking actions and handling reactions belong to Story G.
 
-- [ ] Investigate the Foundry v14 highlight API and share accurate threat geometry with AoO detection
+- [x] Implement shared square-grid footprint/reach geometry, including reach-weapon dead zones, and align melee validation; approved after 56 targeted tests and an isolated dist build
+- [ ] Resolve eligible melee attacks into shared threat geometry for visualization and later reuse by Story G
 - [ ] Show threatened squares in orange and GM-only availability in red; respect the existing world setting
-- [ ] Add per-token visualization suppression without changing mechanical threat or AoO detection
-- [ ] Verify selected-creature-relative disposition, reach weapons, display controls and unchanged detection
+- [ ] Add the default-on Display Emitted Threat option to token and prototype-token settings without changing mechanical threat or AoO detection
+- [ ] Verify combined selected-token-relative threats, disposition, visibility, reach weapons, display controls and square-grid scope
 
 ---
 
@@ -2157,13 +2156,13 @@ $typed(slashing, 2d6) + $typed(fire, 1d6)
 
 #### Remaining work and execution order
 
-Story E is merged. Story H (✅), Story I (✅), and Story J (✅) are complete. Story F remains partial. The former F → G delivery plan predates the split: O is a prerequisite for G, and P builds on O/G; Q and R are separate visualization/flanking stories. The detailed sequence among remaining work has not been agreed. Story letters identify work, not delivery order. The uniform undo/Ctrl+Z architecture remains in the post-release wishlist.
+Story E is merged. Story H (✅), Story I (✅), and Story J (✅) are complete. Story F remains partial. The former F → G delivery plan predates the split: O and Q are prerequisites for G, and P builds on O/G; R owns flanking. The detailed sequence among remaining work has not been agreed. Story letters identify work, not delivery order. The uniform undo/Ctrl+Z architecture remains in the post-release wishlist.
 
 - **H first** establishes advisory/banner semantics before F adds Container diagnostics. *(Complete.)*
 - **I second**: exposed Secret AE authoring on Character/Creature sheets (previously engine-ready but UI-gated to items only). *(Complete — no longer a Story J prerequisite now that J no longer touches secret resolution.)*
 - **J** implements `$typed(damageType, formula)` and typed-damage display — see Story J's rescope above for why DR/resistance/disclosure moved to alpha instead. *(Complete.)*
 - **F** is partial: ammo/container foundations and projectile model/roll-dialog groundwork are implemented. Next are the projectile action editor, all projectile chat-card/defense/resolution work, and the separate thrown implementation; recovery remains open. F adopts H's severity model; its Ammo Recovery card ships its own simple Undo button rather than depending on a shared cross-card contract.
-- **O / G / P / Q / R** reserve the bonus-round, AoO, weapon-trip, threat-visualization and flanking stories respectively. Their detailed execution order and story-level design remain to be agreed.
+- **O / G / P / Q / R** reserve the bonus-round, AoO, weapon-trip, threat geometry/visualization and flanking stories respectively. Their detailed execution order and story-level design remain to be agreed.
 
 #### Structural dependencies and historical parallelization
 
@@ -2182,10 +2181,11 @@ Story C (ActionDataModel + TWF)      ──┤
 Story H (PreparationWarning alerts/warnings split — structurally independent; complete)
 Story I (Secrets as a Character capability — structurally independent; complete)
 Story J (typed damage via `$typed()` — follows D/E's existing damage-roll pipeline; no longer dependent on Story I)
-Story O (bonus-round foundation) ──► Story G (AoO) ──► Story P (weapon trip)
-Story Q (threat visualization) and Story R (flanking) — separately planned
+Story O (bonus-round foundation) ──┐
+Story Q (threat geometry) ─────────┴──► Story G (AoO detection/reactions) ──► Story P (weapon trip)
+Story R (flanking) — separately planned
 ```
 
-Spikes 1, 2, and 3 (already resolved above) were fully independent research tasks that informed downstream scope. Historically, B and C could start simultaneously; A consumed B's action-economy shape; D joined the attack trigger, execution engine and attack card; E followed D with defense/resolution. G additionally needs B's movement foundation and O's bonus sequencing; F supplies completed ranged attacks. H and I were both structurally independent and are now complete.
+Spikes 1, 2, and 3 (already resolved above) were fully independent research tasks that informed downstream scope. Historically, B and C could start simultaneously; A consumed B's action-economy shape; D joined the attack trigger, execution engine and attack card; E followed D with defense/resolution. G additionally needs B's movement foundation, O's bonus sequencing and Q's threat geometry; F supplies completed ranged attacks. H and I were both structurally independent and are now complete.
 
 Story J depends only on D/E's existing damage-roll pipeline — its original dependency on Story I's Secret-authoring UI no longer applies, since DR/resistance/disclosure moved to alpha (see Story J's rescope above). (The uniform undo/Ctrl+Z architecture once drafted for this phase under a story letter since reassigned to Story I above was pushed to the post-release wishlist rather than scheduled in this phase; Resolution, Move Action, and Story F's Ammo Recovery cards each ship their own independent button-based Undo.)

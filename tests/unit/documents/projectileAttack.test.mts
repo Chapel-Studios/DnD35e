@@ -134,13 +134,13 @@ describe('projectile range handling', () => {
     }
   });
 
-  it.each([10, 12])('warns without cancellation only beyond the maximum: %s increments', async increments => {
+  it.each([9, 10, 12])('warns without cancellation only beyond the maximum: %s increments', async increments => {
     const { context, action } = fixture();
     vi.mocked(getRangeIncrement).mockReturnValue(increments);
     const result = await action.executeAction(context);
     expect(result.cancelled).toBe(false);
-    expect(result.warnings).toEqual(increments > 10 ? ['dnd35e.WEAPON.ACTIONS.outOfRange'] : []);
-    expect(ui.notifications.warn).toHaveBeenCalledTimes(increments > 10 ? 1 : 0);
+    expect(result.warnings).toEqual(increments >= 10 ? ['dnd35e.WEAPON.ACTIONS.outOfRange'] : []);
+    expect(ui.notifications.warn).toHaveBeenCalledTimes(increments >= 10 ? 1 : 0);
     expect(action.modifiers).toContainEqual(expect.objectContaining({ id: 'rangePenalty', value: increments * -2 }));
   });
 

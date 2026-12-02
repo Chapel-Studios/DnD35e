@@ -1,8 +1,7 @@
 import { DEX } from '@constants/abilities.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
 import { BOTH_HANDS_EQUIP_SLOT } from '@constants/equipmentSlots.mjs';
-import type { Size } from '@constants/sizes.mjs';
-import { SIZE_REACH } from '@constants/sizes.mjs';
+import { getMeleeReach, getMeleeReachResult } from '@documents/token/logic/meleeThreat.mjs';
 import { isWithinReach } from '@documents/token/logic/reach.mjs';
 import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
@@ -172,25 +171,34 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
 
     const attackerToken = participantToken(context.actor);
     const attackerActor = participantActor(context.actor);
-    const hasReach = this.properties?.has(MELEE_WEAPON_PROPERTY.REACH) ?? false;
-    const threatensAdjacent = this.properties?.has(MELEE_WEAPON_PROPERTY.THREATENS_ADJACENT) ?? false;
-    const baseReach = SIZE_REACH[attackerActor.system.size as Size] ?? 1;
+    const reach = getMeleeReach(attackerActor.system.size, this);
     // `reachLength` is authored as the weapon's total effective reach (defaults to
     // double the wielder's size at creation - see weaponActionSync.mts - but stays
     // editable for homebrew reach weapons longer than the standard double).
-    const effectiveReach = hasReach ? this.reachLength : baseReach;
+    const effectiveReach = reach.hasReach ? reach.reachLength : reach.baseReach;
 
     for (const targetParticipant of context.target ?? []) {
       const targetToken = participantToken(targetParticipant);
       if (!attackerToken || !targetToken) continue;
 
-      if (!isWithinReach(attackerToken, targetToken, effectiveReach)) {
+      const reachResult = canvas.grid.isSquare
+        ? getMeleeReachResult(
+          canvas.grid.getOffsetRange(attackerToken.bounds),
+          canvas.grid.getOffsetRange(targetToken.bounds),
+          reach
+        )
+        : !isWithinReach(attackerToken, targetToken, effectiveReach)
+          ? 'outOfReach'
+          : reach.hasReach && !reach.threatensAdjacent && isWithinReach(attackerToken, targetToken, reach.baseReach)
+            ? 'reachDeadZone'
+            : 'inReach';
+      if (reachResult === 'outOfReach') {
         ui.notifications.warn(game.i18n.format('dnd35e.COMBAT.TargetOutOfReach', { target: participantName(targetParticipant) }));
         result.cancelled = true;
         result.reason = 'outOfReach';
         return result;
       }
-      if (hasReach && !threatensAdjacent && isWithinReach(attackerToken, targetToken, baseReach)) {
+      if (reachResult === 'reachDeadZone') {
         ui.notifications.warn(game.i18n.format('dnd35e.COMBAT.TargetTooCloseForReach', { target: participantName(targetParticipant) }));
         result.cancelled = true;
         result.reason = 'reachDeadZone';
