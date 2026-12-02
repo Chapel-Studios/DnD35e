@@ -60,6 +60,14 @@ async function createFighter(
   return { actorUuid, tokenId, weaponUuid, tokenUuid: `Scene.${sceneId}.Token.${tokenId}` };
 }
 
+async function setTotalDefense(page: Page, actorUuid: string, active: boolean) {
+  await page.evaluate(async ({ actorUuid, active }) => {
+    const actor = await fromUuid<Creature>(actorUuid);
+    if (!actor) throw new Error('Missing Total Defense threat actor');
+    await actor.toggleStatusEffect('totalDefense', { active });
+  }, { actorUuid, active });
+}
+
 test.beforeEach(async ({ page }) => {
   await gotoGame(page);
   originalDisplay = await getSystemSetting<boolean>(page, 'threatened-show-squares');
@@ -177,6 +185,17 @@ test('GM sees red only for the available token-specific AoO pool, refreshing whe
   await badge.hover();
   await expect(page.locator('#tooltip.active')).toHaveText(descriptions.available);
   await page.screenshot({ path: testInfo.outputPath('available-threat-badge.png') });
+  const threatenedSquares = (await read()).positions;
+  await setTotalDefense(page, hostile.actorUuid, true);
+  await expect.poll(async () => (await read()).colors).toEqual([ORANGE]);
+  expect((await read()).positions).toEqual(threatenedSquares);
+  await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
+  await expect(badge).toHaveAttribute('aria-label', descriptions.unavailable);
+  await expect(page.locator('#tooltip.active')).toHaveText(descriptions.unavailable);
+  await setTotalDefense(page, hostile.actorUuid, false);
+  await expect(badge).toHaveCSS('color', 'rgb(255, 51, 51)');
+  await expect(badge).toHaveAttribute('aria-label', descriptions.available);
+  await expect(page.locator('#tooltip.active')).toHaveText(descriptions.available);
   await page.evaluate(async id => {
     const combatant = game.combat?.getCombatantsByToken(id)[0];
     if (!combatant) throw new Error('Missing second token combatant');

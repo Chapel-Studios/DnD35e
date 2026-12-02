@@ -1,3 +1,4 @@
+import { TOTAL_DEFENSE_CONDITION_ID } from '@constants/conditions.mjs';
 import type { SquareFootprint } from '@documents/token/logic/squareFootprint.mjs';
 import { refreshThreatenedSquares, registerThreatenedSquares } from '@documents/token/logic/threatenedSquares.mjs';
 import { clearThreatenedTokenBadges, positionThreatenedTokenBadges, updateThreatenedTokenBadges } from '@documents/token/logic/threatenedTokenBadges.mjs';
@@ -16,7 +17,7 @@ vi.mock('@documents/token/logic/threatenedTokenBadges.mjs', () => ({
 }));
 
 const makeToken = (id: string, disposition: number) => ({
-  id, actor: { type: 'character' }, isVisible: true,
+  id, actor: { type: 'character', statuses: new Set<string>() }, isVisible: true,
   bounds: [0, 0, 1, 1] as SquareFootprint,
   document: { disposition, getFlag: vi.fn((_scope: string, _key: string): unknown => undefined) },
 });
@@ -81,6 +82,43 @@ describe('threat overlay integration', () => {
     expect(layer.highlightPosition).not.toHaveBeenCalledWith(
       THREAT_HIGHLIGHT_LAYER, expect.objectContaining({ color: AVAILABLE_AOO_COLOR })
     );
+  });
+
+  it('keeps GM threat geometry but suppresses availability during Total Defense and restores it when removed', () => {
+    const { layer, user, hostile } = setupCanvas();
+    user.isGM = true;
+    hostile.actor.statuses.add(TOTAL_DEFENSE_CONDITION_ID);
+    refreshThreatenedSquares();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([
+      { id: 'selected', color: THREAT_COLOR, aooAvailable: false },
+    ]);
+    expect(layer.highlightPosition).toHaveBeenCalledWith(
+      THREAT_HIGHLIGHT_LAYER, expect.objectContaining({ color: THREAT_COLOR })
+    );
+    expect(layer.highlightPosition).not.toHaveBeenCalledWith(
+      THREAT_HIGHLIGHT_LAYER, expect.objectContaining({ color: AVAILABLE_AOO_COLOR })
+    );
+    hostile.actor.statuses.delete(TOTAL_DEFENSE_CONDITION_ID);
+    refreshThreatenedSquares();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([
+      { id: 'selected', color: AVAILABLE_AOO_COLOR, aooAvailable: true },
+    ]);
+    expect(layer.highlightPosition).toHaveBeenCalledWith(
+      THREAT_HIGHLIGHT_LAYER, expect.objectContaining({ color: AVAILABLE_AOO_COLOR })
+    );
+  });
+
+  it('does not change player highlights or badge state when an opponent enters Total Defense', () => {
+    const { layer, hostile } = setupCanvas();
+    refreshThreatenedSquares();
+    const highlights = layer.highlightPosition.mock.calls.slice();
+    expect(highlights.length).toBeGreaterThan(0);
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([{ id: 'selected', color: THREAT_COLOR }]);
+    layer.highlightPosition.mockClear();
+    hostile.actor.statuses.add(TOTAL_DEFENSE_CONDITION_ID);
+    refreshThreatenedSquares();
+    expect(layer.highlightPosition.mock.calls).toEqual(highlights);
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([{ id: 'selected', color: THREAT_COLOR }]);
   });
 
   it.each(['unseen-source', 'unseen-selection', 'released', 'setting-off', 'non-square'])(

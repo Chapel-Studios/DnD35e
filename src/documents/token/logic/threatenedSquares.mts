@@ -1,5 +1,6 @@
 import { characterActorType } from '@actors/actorTypes.mjs';
 import type { Creature } from '@actors/creature/Creature.mjs';
+import { TOTAL_DEFENSE_CONDITION_ID } from '@constants/conditions.mjs';
 import { canUseAoO } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import { COMBAT_KEYS, THREAT_DISPLAY_MODE } from '@settings/combat/constants.mjs';
@@ -37,7 +38,8 @@ function refreshThreatenedSquares(): void {
       disposition: token.document.disposition,
       footprint: canvas.grid.getOffsetRange(token.bounds),
       reaches: getActorMeleeReaches(actor as Creature),
-      aooAvailable: !!combatant && canUseAoO(combatant),
+      aooAvailable: game.user.isGM && !!combatant
+        && !actor.statuses.has(TOTAL_DEFENSE_CONDITION_ID) && canUseAoO(combatant),
     });
   }
 
