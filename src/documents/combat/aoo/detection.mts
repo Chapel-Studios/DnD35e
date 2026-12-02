@@ -21,6 +21,7 @@ import type { ProneToggleCardFlags } from '@source/dice/chatCards/proneToggleCar
 import { getActiveBonusBudgetId, runBonusRoundTask } from '../bonusRoundStore.mjs';
 import { canUseAoO } from '../combatant/combatantActionEconomy.mjs';
 import type { CombatDnd35e } from '../CombatDnd35e.mjs';
+import { getAoOProvocations } from './eligibility.mjs';
 import {
   type AoOProvocation,
   type AoOReactor,
@@ -31,17 +32,10 @@ import {
   type ProvocationPosition,
   reconcileMovementProvocations,
 } from './provocations.mjs';
+import { persistAoOProvocations } from './rounds.mjs';
 
-const AOO_PROVOCATIONS_FLAG = 'aooProvocations';
 const RANGED_PROVOCATION_REQUEST = 'rangedProvocation';
 const FULL_ROUND_MOVES = new Set([CHARGE_MOVEMENT_ACTION, WITHDRAW_MOVEMENT_ACTION, DOUBLE_MOVE_MOVEMENT_ACTION]);
-
-function getAoOProvocations(combat: CombatDnd35e): readonly AoOProvocation[] {
-  const stored = combat.getFlag(SYSTEM_ID, AOO_PROVOCATIONS_FLAG);
-  if (stored === undefined) return [];
-  if (!Array.isArray(stored)) throw new Error('Invalid AoO provocation state.');
-  return stored as AoOProvocation[];
-}
 
 function getSquareGrid(token: TokenDocumentDnd35e) {
   const scene = token.parent;
@@ -117,7 +111,7 @@ async function observeProvokingMovement(
       .filter(id => !remainingIds.has(id)));
     if (!removed.size) return;
     await runBonusRoundTask(combat, async () => {
-      await combat.setFlag(SYSTEM_ID, AOO_PROVOCATIONS_FLAG,
+      await persistAoOProvocations(combat,
         reconcileMovementProvocations(getAoOProvocations(combat), token.uuid, removed));
     });
     return;
@@ -146,7 +140,7 @@ async function observeProvokingMovement(
       segments: [{ movementId: movement.id, pathLength: path.length - 1, cost: movement.passed.cost, action, protected: protectedStep }],
       opportunities,
     };
-    await combat.setFlag(SYSTEM_ID, AOO_PROVOCATIONS_FLAG,
+    await persistAoOProvocations(combat,
       appendMovementProvocation(records, record, historyIds, new Set(reactors.map(reactor => reactor.combatantId))));
   });
 }
@@ -165,7 +159,7 @@ async function recordStationaryProvocation(
   await runBonusRoundTask(combat, async () => {
     const records = getAoOProvocations(combat);
     if (records.some(record => record.id === id)) return;
-    await combat.setFlag(SYSTEM_ID, AOO_PROVOCATIONS_FLAG, [...records, {
+    await persistAoOProvocations(combat, [...records, {
       id, kind, provokerCombatantId: combatant.id, provokerTokenUuid: token.uuid,
       bonusBudgetId: bonusBudgetId ?? null, state: 'pending', segments: [], opportunities,
     } satisfies AoOProvocation]);

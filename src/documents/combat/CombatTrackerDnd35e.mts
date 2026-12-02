@@ -154,7 +154,7 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
       hasDecimals: raw.hasDecimals,
       bonusRound: bonusView,
       pendingBonusRounds: raw.user.isGM && combat
-        ? getBonusRounds(combat).filter(round => round.status === 'pending').map(round => ({
+        ? getBonusRounds(combat).filter(round => round.status === 'pending' && !round.aoo).map(round => ({
           id: round.id,
           participants: round.participants.map(participant =>
             raw.turns.find(turn => turn.id === participant.combatantId)?.name

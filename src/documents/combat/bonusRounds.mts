@@ -14,6 +14,7 @@ interface BonusRoundParticipant {
 
 interface BonusRound {
   id: string;
+  aoo?: { provocationId: string; optedIn: string[] };
   status: BonusRoundStatus;
   participants: BonusRoundParticipant[];
   roundIds: string[];

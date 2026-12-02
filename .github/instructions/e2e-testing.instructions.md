@@ -150,6 +150,10 @@ const sheetSelector = await openDocumentSheet(page, weaponUuid);
 
 `openDocumentSheet` polls until the sheet element is actually attached (AppV2's `render({force: true})` resolves before mount in some cases) and returns a `#sheet-id` selector. **Scope every subsequent locator to that selector** — multiple sheets can be open at once.
 
+## Chat Message Selector Scope
+
+Foundry can render the same chat message in both the chat sidebar and a notification, so a global selector such as `.aoo-card` may match twice for one persisted message. Open the chat log with `openChatLog(page)` and scope message assertions to `#chat` (for example, `page.locator('#chat .aoo-card')`); do not infer duplicate messages from an unscoped count.
+
 ## Authentication
 
 - `global-setup.ts` joins as `gm` once, saves `storageState` — all tests start as GM by default.

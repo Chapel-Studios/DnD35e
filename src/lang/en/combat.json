@@ -6,6 +6,17 @@
       "Rejected": "The GM could not process the request. The turn or your permissions may have changed."
     },
     "COMBAT": {
+      "AOO_CARD": {
+        "Title": "Attack of Opportunity",
+        "Pending": "Choose whether to react. A GM may start this round now or later.",
+        "Closed": "This opportunity is no longer accepting responses.",
+        "OptIn": "Opt In",
+        "Withdraw": "Withdraw Response",
+        "Selected": "Opted in",
+        "Unavailable": "Unavailable",
+        "Start": "Start with Opted-In Combatants",
+        "Failed": "Could not update this opportunity. Check the original combat, eligibility, ownership, and active bonus round before retrying."
+      },
       "AoODetectionFailed": "Attack-of-opportunity detection could not be recorded. A GM must check the provoking action and resolve any opportunities manually.",
       "ThreatenedSpace": "Your current space is threatened.",
       "ThreatenedSpaceAoOAvailable": "Your current space is threatened. An opposing creature has an attack of opportunity available.",

@@ -1,0 +1,49 @@
+import { Creature } from '@actors/creature/Creature.mjs';
+import { AOO_ACTION } from '@constants/actionEconomy.mjs';
+import { TOTAL_DEFENSE_CONDITION_ID } from '@constants/conditions.mjs';
+import { areOpposed } from '@documents/token/logic/threatHighlights.mjs';
+import { SYSTEM_ID } from '@settings/shared.mjs';
+
+import type { BonusRound, BonusRoundParticipant } from '../bonusRounds.mjs';
+import { canUseAoO } from '../combatant/combatantActionEconomy.mjs';
+import type { CombatDnd35e } from '../CombatDnd35e.mjs';
+import type { AoOOpportunity, AoOProvocation } from './provocations.mjs';
+
+const AOO_PROVOCATIONS_FLAG = 'aooProvocations';
+
+function getAoOProvocations(combat: CombatDnd35e): readonly AoOProvocation[] {
+  const stored = combat.getFlag(SYSTEM_ID, AOO_PROVOCATIONS_FLAG);
+  if (stored === undefined) return [];
+  if (!Array.isArray(stored)) throw new Error('Invalid AoO provocation state.');
+  return stored as AoOProvocation[];
+}
+
+function isAoOOpportunityAvailable(combat: CombatDnd35e, record: AoOProvocation, opportunity: AoOOpportunity): boolean {
+  const provoker = combat.combatants.get(record.provokerCombatantId)?.token;
+  const combatant = combat.combatants.get(opportunity.combatantId);
+  const token = combatant?.token;
+  const actor = combatant?.actor;
+  return !!(combatant && combat.started && record.state === 'pending'
+    && provoker?.uuid === record.provokerTokenUuid && token?.uuid === opportunity.tokenUuid
+    && token.parent?.id === provoker.parent?.id && (!combat.scene || combat.scene.id === token.parent?.id)
+    && areOpposed(provoker.disposition, token.disposition)
+    && actor instanceof Creature && actor.system.aooCount > 0
+    && !actor.statuses.has(TOTAL_DEFENSE_CONDITION_ID) && canUseAoO(combatant)
+    && Object.values(actor.system.actions).some(action => action.isTopLevel && action.canBeUsedAsAoO));
+}
+
+function prepareAoORound(combat: CombatDnd35e, round: BonusRound): BonusRound {
+  const invitation = round.aoo;
+  if (!invitation) return round;
+  const record = getAoOProvocations(combat).find(record => record.id === invitation.provocationId);
+  if (!record || record.state !== 'pending') throw new Error('The provoking action is no longer available.');
+  const participants: BonusRoundParticipant[] = record.opportunities.filter(opportunity =>
+    invitation.optedIn.includes(opportunity.combatantId) && isAoOOpportunityAvailable(combat, record, opportunity))
+    .map(opportunity => ({
+      combatantId: opportunity.combatantId, grants: [AOO_ACTION], statuses: ['pending'],
+    }));
+  if (!participants.length) throw new Error('No opted-in combatants have an attack of opportunity available.');
+  return { ...round, participants };
+}
+
+export { AOO_PROVOCATIONS_FLAG, getAoOProvocations, isAoOOpportunityAvailable, prepareAoORound };

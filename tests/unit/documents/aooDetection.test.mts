@@ -10,6 +10,8 @@ import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDo
 import { ACTION_CHAIN_ID_SEPARATOR } from '@source/dice/chatCards/attackRollCard/actionChainSteps.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@source/dice/chatCards/aooCard/aooCard.mjs', () => ({ createAoOCard: vi.fn(async () => {}) }));
+
 function setup() {
   const scene = { id: 'scene', grid: { type: 1, size: 100, distance: 5, units: 'ft' } };
   const actor = (uuid: string, actions: object): Creature => Object.defineProperties(Object.create(Creature.prototype), {
@@ -40,7 +42,12 @@ function setup() {
   const flags: Record<string, unknown> = {};
   const write = vi.fn(async (_scope: string, key: string, value: unknown) => { flags[key] = value; });
   const combat = {
-    started: true, scene, turns: combatants, getFlag: (_scope: string, key: string) => flags[key],
+    started: true, scene, turns: combatants, combatants: new Map(combatants.map(combatant => [combatant.id, combatant])),
+    getFlag: (_scope: string, key: string) => flags[key],
+    update: vi.fn(async (changes: Record<string, unknown>) => {
+      await write('dnd35e', 'aooProvocations', changes['flags.dnd35e.aooProvocations']);
+      flags.bonusRounds = changes['flags.dnd35e.bonusRounds'];
+    }),
     setFlag: write, getCombatantsByToken: (id: string) => combatants.filter(combatant => combatant.token.id === id),
   } as unknown as CombatDnd35e;
   const attackFlags = {
@@ -61,7 +68,7 @@ function setup() {
     },
   });
   vi.stubGlobal('foundry', {
-    ...foundry, grid: {
+    ...foundry, utils: { ...foundry.utils, randomID: () => 'aooround' }, grid: {
       SquareGrid: class {
         size = 100;
         getOffsetRange(rectangle: { x: number; y: number; width: number; height: number }) {

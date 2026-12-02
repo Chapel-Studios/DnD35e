@@ -1,6 +1,7 @@
 import type User from '@client/documents/user.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
+import { prepareAoORound } from './aoo/eligibility.mjs';
 import { requireNoPendingBonusOperations } from './bonusRoundPending.mjs';
 import type { BonusRound, BonusRoundParticipantInput } from './bonusRounds.mjs';
 import { advanceBonusRound, createBonusRound, endBonusRound, rewindBonusRound, startBonusRound } from './bonusRounds.mjs';
@@ -134,6 +135,7 @@ async function editPendingBonusRoundUnlocked(
     if (!round || round.status !== 'pending' || round.revision !== revision) {
       throw new Error('The pending bonus round has changed.');
     }
+    if (round.aoo) throw new Error('AoO participants must be selected through their opportunity card.');
     if (participants.some(participant => !combat.combatants.has(participant.combatantId))) {
       throw new Error('Bonus-round participant is no longer in combat.');
     }
@@ -160,10 +162,11 @@ async function activateBonusRound(combat: CombatDnd35e, id: string): Promise<voi
 
 async function activateBonusRoundUnlocked(combat: CombatDnd35e, id: string): Promise<void> {
   await persistBonusRounds(combat, async rounds => {
-    const round = rounds.find(candidate => candidate.id === id);
+    const stored = rounds.find(candidate => candidate.id === id);
     if (!combat.started) throw new Error('Combat must be started before a bonus round.');
-    const updated = startBonusRound(rounds, id);
-    if (!round) throw new Error('Bonus round is not pending.');
+    if (!stored || stored.status !== 'pending') throw new Error('Bonus round is not pending.');
+    const round = prepareAoORound(combat, stored);
+    const updated = startBonusRound(rounds.map(candidate => candidate.id === id ? round : candidate), id);
     const participants = round.participants.map(participant => {
       const combatant = combat.combatants.get(participant.combatantId);
       if (!combatant) throw new Error('Bonus-round participant is no longer in combat.');
