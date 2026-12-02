@@ -29,6 +29,8 @@
 
 Build output is written to `<foundryRootPath>/Data/systems/dnd35e/` (or `<foundryDataPath>/systems/dnd35e/` if `foundryDataPath` is set) when `local.config.json` is present. Without it (e.g. CI), the build falls back to `dist/` automatically.
 
+`npm run dev:watch` leaves all pack databases untouched: it neither compiles packs nor removes stale pack directories. To rebuild packs, stop Foundry and run `npm run packs:build`.
+
 ## Build & Release Process
 
 ### CI (GitHub Actions)
