@@ -12,7 +12,7 @@ import { MeleeAttackRollDialogConfig } from '@source/rollDialogs/MeleeAttackRoll
 import type { AttackRollDialogResult, WeaponAttackRollDialogData } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
 
 import { WEAPON_SUBTYPE } from '../../data/constants.mjs';
-import type { WeaponAttackActionResult } from '../WeaponAttack/types.mjs';
+import type { IMeleeWeaponAction, WeaponAttackActionResult } from '../WeaponAttack/types.mjs';
 import type { UseWeaponAttackContext } from '../WeaponAttack/types.mjs';
 import { type FormulaContext,WeaponAttackDataModel } from '../WeaponAttack/WeaponAttackDataModel.mjs';
 import { createMeleeCombatModifiers } from './combatModifiers.mjs';
@@ -31,6 +31,14 @@ const {
 class MeleeWeaponAttack extends WeaponAttackDataModel {
   declare readonly _source: MeleeAttackSourceData;
   declare properties: MeleeAttackData['properties'];
+
+  protected override get actionIndexData(): IMeleeWeaponAction | null {
+    const entry = super.actionIndexData;
+    const actor = this.item?.actor;
+    return entry && actor
+      ? { ...entry, type: ACTION_TYPE.MELEE, meleeReach: getMeleeReach(actor.system.size, this) }
+      : null;
+  }
 
   static override defineSchema(): Record<string, any> {
     const schema = super.defineSchema();

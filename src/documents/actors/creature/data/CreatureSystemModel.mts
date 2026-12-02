@@ -264,6 +264,12 @@ abstract class CreatureSystemModel extends ActorSystemModel {
       img: new StringField({ required: true, nullable: true, initial: null }),
       isTopLevel: new BooleanField({ required: true, initial: true }),
       wieldedHand: new StringField({ required: false, nullable: false, choices: [...WIELD_HANDS] }),
+      meleeReach: new SchemaField({
+        baseReach: requiredNumberField(0, 0),
+        reachLength: requiredNumberField(0, 0),
+        hasReach: new BooleanField({ required: true, initial: false }),
+        threatensAdjacent: new BooleanField({ required: true, initial: false }),
+      }, { required: false, initial: undefined }),
       isSystem: new BooleanField({ required: true, initial: true }),
       canBeUsedAsAoO: new BooleanField({ required: true, initial: false }),
     }), {

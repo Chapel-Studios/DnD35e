@@ -5,6 +5,7 @@
  */
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
+import { registerProvocationDetection } from './aoo/detection.mjs';
 import { registerBonusRoundRequests } from './bonusRoundRequests.mjs';
 import { CombatantConfigDnd35e } from './combatant/CombatantConfigDnd35e.mjs';
 import { CombatantDnd35e } from './combatant/CombatantDnd35e.mjs';
@@ -13,6 +14,7 @@ import { CombatTrackerDnd35e } from './CombatTrackerDnd35e.mjs';
 
 export const registerCombat = () => {
   registerBonusRoundRequests();
+  registerProvocationDetection();
   foundry.helpers.Hooks.once('init', () => {
     CONFIG.Combat.documentClass = CombatDnd35e;
     CONFIG.Combatant.documentClass = CombatantDnd35e;

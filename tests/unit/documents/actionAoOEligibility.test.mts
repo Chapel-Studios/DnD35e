@@ -15,7 +15,7 @@ vi.hoisted(() => {
 
 const item = {
   id: 'weapon', uuid: 'Actor.hero.Item.weapon', name: 'Sword', img: 'sword.webp',
-  actor: { uuid: 'Actor.hero' },
+  actor: { uuid: 'Actor.hero', system: { size: 'medium' } },
   system: { isCarried: true, isEquipped: true, equippedSlotIds: ['mainHand'] },
 };
 
@@ -41,6 +41,8 @@ function makeAction() {
   action.canBeUsedAsAoO = true;
   action.isTopLevel = true;
   action.requiresEquipped = true;
+  action.reachLength = 2;
+  action.properties = new Set();
   Object.defineProperty(action, 'name', { value: { resolvedValue: 'Sword attack' } });
   return action;
 }
@@ -55,6 +57,7 @@ describe('AoO action eligibility', () => {
     expect(change?.value).toMatchObject({
       id: 'melee', itemId: 'weapon', itemUuid: item.uuid, name: 'Sword attack',
       img: 'sword.webp', isTopLevel: true, wieldedHand: 'mainHand', canBeUsedAsAoO: true,
+      meleeReach: { baseReach: 1, reachLength: 2, hasReach: false, threatensAdjacent: false },
     });
   });
 

@@ -217,6 +217,7 @@ Run unit tests fast: `npx vitest run`. Run a single file: `npx vitest run tests/
 4. **Check commit timing** — did you wait for the document update to round-trip, or only for the DOM to redraw?
 5. **Compendium returns null** — check for stale LevelDB LOCK files (`packs/materials/LOCK`, `packs/documentation/LOCK`). Foundry leaves these behind if it was running during a build. Remove them and rebuild. See `../repo-memory/e2e-leveldb-lock-files.md`.
 6. **`_onUpdate` hook not firing** — check that you're using **nested** object paths (`{ system: { hp: { current: 0 } } }`), not flat dot-notation (`{ 'system.hp.current': 0 }`). Foundry's diff object only populates `changed.system` when the update is nested. See `../repo-memory/foundry-onupdate-nested-path.md`.
+7. **Instant action mistaken for a staged action** — actions such as standing up can resolve immediately and reset movement state without entering the staged-action flow. Use `clickMovementAction` and poll the resulting state; `selectMovementAction` waits for a staged action and is the wrong helper here.
 
 ### Identifying Pre-Existing Flaky Failures (Dual-Browser Tests)
 

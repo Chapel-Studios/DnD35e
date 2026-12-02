@@ -1,4 +1,6 @@
 import type { Creature } from '@actors/creature/Creature.mjs';
+import type { AoOProvocation } from '@documents/combat/aoo/provocations.mjs';
+import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
@@ -11,6 +13,7 @@ import { clearWorld, createActor, updateDocument } from './helpers/documents.mjs
 import { gotoGame, loginAs } from './helpers/session.mjs';
 import { getSystemSetting, setSystemSetting } from './helpers/setSystemSetting.mjs';
 import { closeAllSheets, openDocumentSheet } from './helpers/sheets.mjs';
+import { clickMovementAction, openTokenHud } from './helpers/tokenHud.mjs';
 import { dismissOverlays } from './helpers/ui.mjs';
 
 const LAYER = 'dnd35e-threat';
@@ -167,6 +170,67 @@ test('GM sees a Large reach weapon threaten from its favorable footprint edge wi
     await weapon.update({ 'system.actions': actions });
   }, hostile.weaponUuid);
   await expect.poll(async () => (await read()).positions).toContain('900,600');
+});
+
+test('GM extends a protected step and records the original AoO position, then standing provokes without movement', async ({ page }) => {
+  const mover = await createFighter(page, 1, 500);
+  const early = await createFighter(page, -1, 400);
+  const later = await createFighter(page, -1, 900);
+  await updateDocument(page, early.tokenUuid, { 'flags.dnd35e.displayEmittedThreat': false });
+  await setSystemSetting(page, 'threatened-show-squares', false);
+  combatId = await page.evaluate(async ({ sceneId, mover, early, later }) => {
+    const combat = await foundry.documents.Combat.create(new foundry.documents.Combat({
+      scene: sceneId, active: true, round: 1, turn: 1,
+      combatants: [
+        { tokenId: early, initiative: 20 }, { tokenId: mover, initiative: 10 }, { tokenId: later, initiative: 5 },
+      ],
+    }).toObject());
+    if (!combat) throw new Error('Missing AoO detection combat');
+    await combat.updateEmbeddedDocuments('Combatant', combat.combatants.map(combatant => ({
+      _id: combatant.id, 'flags.dnd35e.actionEconomy.actions.aoo': 1,
+    })));
+    game.togglePause(false, true);
+    return combat.id;
+  }, { sceneId, mover: mover.tokenId, early: early.tokenId, later: later.tokenId });
+  const read = () => page.evaluate(id => {
+    const combat = game.combats.get(id);
+    if (!combat) throw new Error('Missing AoO detection combat');
+    return (combat.getFlag('dnd35e', 'aooProvocations') ?? []) as AoOProvocation[];
+  }, combatId!);
+  const move = (x: number) => page.evaluate(async ({ uuid, x }) => {
+    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    if (!token) throw new Error('Missing AoO moving token');
+    return token.move({ x, y: 600, action: 'walk' });
+  }, { uuid: mover.tokenUuid, x });
+  expect(await move(600)).toBe(true);
+  await expect.poll(read).toMatchObject([{
+    state: 'protected', opportunities: [{ tokenUuid: early.tokenUuid, position: { x: 500 } }],
+  }]);
+  expect(await move(1000)).toBe(true);
+  await expect.poll(read).toMatchObject([{
+    state: 'pending', opportunities: [
+      { tokenUuid: early.tokenUuid, pathIndex: 0, position: { x: 500 } },
+      { tokenUuid: later.tokenUuid, pathIndex: 3, position: { x: 800 } },
+    ],
+  }]);
+  const movementRecord = (await read())[0];
+  expect(movementRecord.segments).toHaveLength(2);
+  expect(movementRecord.opportunities).toHaveLength(2);
+  expect(await page.evaluate(() => game.combat!.combatants.contents.every(combatant =>
+    combatant.getFlag('dnd35e', 'actionEconomy.actions.aoo') === 1))).toBe(true);
+
+  await setActorCondition(page, mover.actorUuid, 'prone', true);
+  await panToPoint(page, { x: 1000, y: 600 });
+  await controlToken(page, mover.tokenId);
+  await openTokenHud(page, mover.tokenId);
+  await clickMovementAction(page, 'standUp');
+  await expect.poll(async () => (await read()).filter(record => record.kind === 'standUp')).toMatchObject([{
+    state: 'pending', provokerTokenUuid: mover.tokenUuid,
+    opportunities: [{ tokenUuid: later.tokenUuid, position: { x: 1000 } }],
+  }]);
+  await page.reload();
+  await gotoGame(page);
+  expect((await read())[0]).toEqual(movementRecord);
 });
 
 test('GM sees red only for the available token-specific AoO pool, refreshing when that pool changes', async ({ page }, testInfo) => {
