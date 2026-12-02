@@ -18,6 +18,14 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { computed, ref } from 'vue';
 
+function indexedAction(id: string, itemUuid: string, type: IAction['type'] = 'melee_weapon_attack'): IAction {
+  return {
+    id, itemId: itemUuid.split('.').at(-1)!, itemUuid, type, isSystem: true,
+    name: 'Test attack', img: null, isTopLevel: true,
+    canBeUsedAsAoO: type === 'melee_weapon_attack',
+  };
+}
+
 /**
  * Rows are sourced from `actorActions` (the actor-side `IAction` stub aggregation) and
  * resolved back to a live weapon/action via `itemUuid` - mirrors `createActionChange()`'s
@@ -46,7 +54,7 @@ const mountSection = () => {
   };
   const items = ref([weapon]);
   const actorActions = ref<IAction[]>([
-    { id: 'attack-1', itemUuid: weapon.uuid, type: 'melee_weapon_attack', isSystem: true, canBeUsedAsAoO: true },
+    indexedAction('attack-1', weapon.uuid),
   ]);
   const wrapper = mount(ActionsSection, {
     global: {
@@ -113,7 +121,7 @@ describe('ActionsSection permissions', () => {
 
     // Confirms it's the missing stub (not some other filter) gating the row: adding a
     // matching stub makes it appear.
-    actorActions.value.push({ id: 'broken-attack', itemUuid: weapon.uuid, type: 'melee_weapon_attack', isSystem: true, canBeUsedAsAoO: true });
+    actorActions.value.push(indexedAction('broken-attack', weapon.uuid));
     await wrapper.vm.$nextTick();
     expect(wrapper.findAll('.weapon-row')).toHaveLength(2);
     wrapper.unmount();
@@ -138,8 +146,8 @@ describe('ActionsSection permissions', () => {
     };
     items.value.push(stowedWeapon);
     actorActions.value.push(
-      { id: 'stowed-attack', itemUuid: stowedWeapon.uuid, type: 'melee_weapon_attack', isSystem: true, canBeUsedAsAoO: true },
-      { id: 'chained-attack', itemUuid: stowedWeapon.uuid, type: 'melee_weapon_attack', isSystem: true, canBeUsedAsAoO: true }
+      indexedAction('stowed-attack', stowedWeapon.uuid),
+      { ...indexedAction('chained-attack', stowedWeapon.uuid), isTopLevel: false }
     );
     await wrapper.vm.$nextTick();
 
@@ -196,8 +204,8 @@ describe('ActionsSection permissions', () => {
     };
     items.value.push(equippedWeapon, rangedWeapon);
     actorActions.value.push(
-      { id: 'equipped-attack', itemUuid: equippedWeapon.uuid, type: 'melee_weapon_attack', isSystem: true, canBeUsedAsAoO: true },
-      { id: 'projectile-attack', itemUuid: rangedWeapon.uuid, type: 'projectile_attack', isSystem: true, canBeUsedAsAoO: false }
+      indexedAction('equipped-attack', equippedWeapon.uuid),
+      indexedAction('projectile-attack', rangedWeapon.uuid, 'projectile_attack')
     );
     await wrapper.vm.$nextTick();
 

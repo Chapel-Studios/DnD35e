@@ -64,7 +64,7 @@ function fixture() {
   const token = Object.assign(Object.create(null) as TokenDnd35e, { actor, id: 'attacker' });
   const target = Object.assign(Object.create(null) as TokenDnd35e, { actor, id: 'target' });
   const context: UseWeaponAttackContext = {
-    actor: token, target: [target], wieldedHand: 'mainHand', isFree: false,
+    actor: token, target: [target], wieldedHand: 'mainHand', isFree: false, isAoO: false,
     availableBab: 4, handBab: { mainHand: 4, offHand: 4, bothHands: 4 },
     attackAbility: 'dex', damageAbility: 'str',
     attackSituationalModifier: '', damageSituationalModifier: '',

@@ -88,6 +88,7 @@ interface AttackCardFlags {
     roundRevision: number;
     budgetId: string;
     isFree: boolean;
+    isAoO: boolean;
     twoWeaponFighting: boolean | null;
     charge: boolean;
     defensiveFighting: boolean;

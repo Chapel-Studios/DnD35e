@@ -111,14 +111,25 @@ test('GM selects multiple sides and the overlay follows equipment, disposition, 
   const friendly = await createFighter(page, 1, 200);
   const hostile = await createFighter(page, -1, 600);
   const read = () => getGridHighlightData(page, LAYER);
+  const readIndexedAttack = () => page.evaluate(async ({ actorUuid, weaponUuid }) => {
+    const actor = await fromUuid<Creature>(actorUuid);
+    if (!actor) throw new Error('Missing threat actor');
+    return Object.values(actor.system.actions).find(action => action.itemUuid === weaponUuid) ?? null;
+  }, hostile);
+  await expect.poll(readIndexedAttack).toMatchObject({
+    itemUuid: hostile.weaponUuid, type: 'melee_weapon_attack', name: 'Threat attack',
+    isTopLevel: true, canBeUsedAsAoO: true, wieldedHand: 'mainHand',
+  });
   await controlToken(page, friendly.tokenId);
   await expect.poll(async () => (await read()).positions).toHaveLength(9);
   expect((await read()).positions).toContain('700,600');
   expect((await read()).colors).toEqual([ORANGE]);
 
   await updateDocument(page, hostile.weaponUuid, { 'system.equippedSlotIds': [] });
+  await expect.poll(readIndexedAttack).toBeNull();
   await expect.poll(async () => (await read()).positions).toEqual([]);
   await updateDocument(page, hostile.weaponUuid, { 'system.equippedSlotIds': ['mainHand'] });
+  await expect.poll(readIndexedAttack).toMatchObject({ wieldedHand: 'mainHand', canBeUsedAsAoO: true });
   await expect.poll(async () => (await read()).positions).toHaveLength(9);
 
   await page.evaluate(id => canvas.tokens.get(id)?.control({ releaseOthers: false }), hostile.tokenId);

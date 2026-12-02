@@ -1,8 +1,7 @@
-import type { IAction } from '@items/baseItem/actions/types.mjs';
 import { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeAttack/MeleeAttackDataModel.mjs';
 import { ProjectileAttack } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackDataModel.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
   vi.stubGlobal('foundry', {
@@ -14,11 +13,15 @@ vi.hoisted(() => {
   });
 });
 
-const item = { id: 'weapon', uuid: 'Item.weapon' } as unknown as Weapon;
+const item = {
+  id: 'weapon', uuid: 'Actor.hero.Item.weapon', name: 'Sword', img: 'sword.webp',
+  actor: { uuid: 'Actor.hero' },
+  system: { isCarried: true, isEquipped: true, equippedSlotIds: ['mainHand'] },
+};
 
 class FixtureMeleeAttack extends MeleeWeaponAttack {
   override get item(): Weapon {
-    return item;
+    return item as unknown as Weapon;
   }
 
   override get hasCriticalPreparationIssue(): boolean {
@@ -26,17 +29,47 @@ class FixtureMeleeAttack extends MeleeWeaponAttack {
   }
 }
 
+beforeEach(() => {
+  item.system.isCarried = true;
+  item.system.isEquipped = true;
+});
+
+function makeAction() {
+  const action = new FixtureMeleeAttack({});
+  action._id = 'melee';
+  action.type = 'melee_weapon_attack';
+  action.canBeUsedAsAoO = true;
+  action.isTopLevel = true;
+  action.requiresEquipped = true;
+  Object.defineProperty(action, 'name', { value: { resolvedValue: 'Sword attack' } });
+  return action;
+}
+
 describe('AoO action eligibility', () => {
   it('defaults melee weapon attacks to eligible and projects the flag to actor actions', () => {
     const defaultValue = MeleeWeaponAttack.defineSchema().canBeUsedAsAoO.options.initial;
-    const action = new FixtureMeleeAttack({});
-    action._id = 'melee';
-    action.type = 'melee_weapon_attack';
-    action.canBeUsedAsAoO = true;
+    const action = makeAction();
     const change = action.createActionChange();
 
     expect(defaultValue).toBe(true);
-    expect((change?.value as IAction).canBeUsedAsAoO).toBe(true);
+    expect(change?.value).toMatchObject({
+      id: 'melee', itemId: 'weapon', itemUuid: item.uuid, name: 'Sword attack',
+      img: 'sword.webp', isTopLevel: true, wieldedHand: 'mainHand', canBeUsedAsAoO: true,
+    });
+  });
+
+  it('omits unavailable weapons from the actor index and restores eligible carried actions', () => {
+    const action = makeAction();
+    item.system.isEquipped = false;
+    expect(action.createActionChange()).toBeNull();
+    action.requiresEquipped = false;
+    expect(action.createActionChange()).not.toBeNull();
+    item.system.isCarried = false;
+    expect(action.createActionChange()).toBeNull();
+    item.system.isCarried = true;
+    item.system.isEquipped = true;
+    action.requiresEquipped = true;
+    expect(action.createActionChange()).not.toBeNull();
   });
 
   it('defaults projectile attacks to ineligible', () => {

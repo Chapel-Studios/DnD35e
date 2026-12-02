@@ -17,7 +17,9 @@ import { DAMAGE_TYPES, SIZE_MODIFIERS, STR } from '@constants/index.mjs';
 import { findBonusAttackReceipt, getBonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
 import { requestBonusAttackSettlement } from '@documents/combat/bonusRoundAttack.mjs';
 import { getActiveBonusBudgetId, getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
+import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import {
+  canUseAoO,
   canUseHandAttack,
   getActionEconomy,
   getHandBab,
@@ -39,6 +41,7 @@ import { buildDocumentDataMap } from '@helpers/formulae/utils.mjs';
 import type { Override } from '@helpers/stacking.mjs';
 import { formatBonusTypeLabel, parseNumericChangeValue, STACK_RESULT_IGNORED } from '@helpers/stacking.mjs';
 import { ActionDataModel } from '@items/baseItem/actions/ActionDataModel.mjs';
+import { WEAPON_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { participantActor, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
@@ -75,7 +78,7 @@ import type {
 
 import type { Weapon } from '../../Weapon.mjs';
 import { WEAPON_PROPERTIES, WEAPON_PROPERTY } from './constants.mjs';
-import type { UseWeaponAttackContext, WeaponAttackActionResult } from './types.mjs';
+import type { IWeaponAction, UseWeaponAttackContext, WeaponAttackActionResult } from './types.mjs';
 import type { WeaponAttackData, WeaponAttackSourceData } from './WeaponAttackSourceData.mjs';
 
 const { BooleanField, NumberField, StringField, SetField } = foundry.data.fields;
@@ -122,6 +125,16 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     return super.item as Weapon | undefined;
   }
 
+  protected override get actionIndexData(): IWeaponAction | null {
+    const item = this.item;
+    const actor = item?.actor;
+    if (!item || !actor || !item.system.isCarried || (!item.system.isEquipped && this.requiresEquipped)) return null;
+    const entry = super.actionIndexData;
+    return entry
+      ? { ...entry, wieldedHand: detectWieldedHand(actor, item) }
+      : null;
+  }
+
   /**
    * Rule-violation notices for the attack card (poc.10 §10.7 follow-up) — surfaced even though
    * the dialog already let the override through, so the GM notices a RAW-illegal Wield Mode or
@@ -129,7 +142,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
    */
   private _buildWieldModeWarnings(context: UseWeaponAttackContext, item: Weapon): string[] {
     const warnings: string[] = [];
-    if (isCombatEconomyActive(this.getCombatant(context)) && !context.isFree && context.availableBab <= 0) {
+    if (isCombatEconomyActive(this.getCombatant(context)) && !context.isFree && !context.isAoO && context.availableBab <= 0) {
       warnings.push(game.i18n.localize('dnd35e.COMBAT.WieldMode.InsufficientBab'));
     }
     const mismatch = getWieldModeMismatchReason(participantActor(context.actor), item, context.wieldedHand);
@@ -139,6 +152,15 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
 
   protected override _isActionAvailable(context: UseWeaponAttackContext): boolean {
     const combatant = this.getCombatant(context);
+
+    if (context.isAoO) {
+      return this.canBeUsedAsAoO
+        && this.type === WEAPON_ACTION_TYPE.MELEE
+        && !!combatant
+        && typeof context.bonusRoundId === 'string'
+        && getBonusRoundBudget(combatant, context.bonusRoundId).aooAvailable
+        && canUseAoO(combatant);
+    }
 
     return context.bonusRoundId !== null && (context.isFree
       || (context.bonusRoundId === undefined && !isCombatEconomyActive(combatant))
@@ -161,10 +183,8 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
   }
 
   protected override _canExecute(context: UseWeaponAttackContext): WeaponAttackActionResult {
-    //requires equipped will go here if we ever mvoe it
-    // `requiresEquipped` is enforced only as HUD-entry eligibility (tokenHudActions.mts) — the
-    // sheet's Actions tab intentionally allows firing this action regardless of equip state
-    // (§10.11), so execution itself never re-gates on it here.
+    // Carry/equip eligibility is owned by the actor index. Item-sheet authoring
+    // may still invoke this action directly without those discovery requirements.
 
     return super._canExecute(context);
   }
@@ -583,7 +603,9 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
         ? { bonusSettlement: {
           combatUuid: context.bonusCombatUuid, combatantId: combatant.id, sequenceId: context.bonusSequenceId,
           roundRevision: context.bonusRoundRevision, budgetId: context.bonusRoundId, isFree: context.isFree,
-          twoWeaponFighting: chosen('twoWeaponFighting') ?? null, charge: !!chosen('charge'),
+          isAoO: context.isAoO,
+          twoWeaponFighting: context.isAoO ? null : chosen('twoWeaponFighting') ?? null,
+          charge: !context.isAoO && !!chosen('charge'),
           defensiveFighting: !!chosen('defensiveFighting'), status: 'pending' as const,
         } }
         : {}),
@@ -742,7 +764,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     };
   }
 
-  public static PrepareActionContext(attacker: ActionParticipant, item: Weapon, targets: ActionParticipant[], isFree?: boolean): UseWeaponAttackContext | null {
+  public static PrepareActionContext(attacker: ActionParticipant, item: Weapon, targets: ActionParticipant[], isFree?: boolean, isAoO?: boolean): UseWeaponAttackContext | null {
     const actor = participantActor(attacker);
     if (!actor || !(actor instanceof Creature) || !item) return null;
     const hand = detectWieldedHand(actor, item);
@@ -754,12 +776,15 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       : undefined;
     const activeRound = game.combat ? getActiveBonusRound(game.combat) : undefined;
     if (bonusRoundId && !game.combat?.uuid) throw new Error('Cannot track an attack without a combat UUID.');
+    if (isAoO && (!combatant || typeof bonusRoundId !== 'string' || !getBonusRoundBudget(combatant, bonusRoundId).aooAvailable)) {
+      return null;
+    }
     const handBab = {
       [MAIN_HAND_EQUIP_SLOT]: actor.system.bab,
       [OFF_HAND_EQUIP_SLOT]: actor.system.bab,
       [BOTH_HANDS_EQUIP_SLOT]: actor.system.bab,
     };
-    if (bonusRoundId !== null && (isCombatEconomyActive(combatant) || bonusRoundId !== undefined)) {
+    if (!isAoO && bonusRoundId !== null && (isCombatEconomyActive(combatant) || bonusRoundId !== undefined)) {
       for (const wieldedHand of WIELD_HANDS) handBab[wieldedHand] = getHandBab(combatant!, wieldedHand, bonusRoundId);
     }
 
@@ -768,9 +793,10 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       target: targets,
       wieldedHand: hand,
       isFree: !!isFree,
+      isAoO: !!isAoO,
       bonusRoundId,
       ...(bonusRoundId ? { bonusCombatUuid: game.combat!.uuid!, bonusSequenceId: activeRound?.id, bonusRoundRevision: activeRound?.revision } : {}),
-      availableBab: handBab[hand],
+      availableBab: isAoO ? actor.system.bab : handBab[hand],
       handBab,
       attackSituationalModifier: '',
       damageSituationalModifier: '',

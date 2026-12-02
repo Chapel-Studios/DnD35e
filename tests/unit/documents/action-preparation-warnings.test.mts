@@ -24,7 +24,10 @@ function makeAction(id = 'one', owned = true, itemId = 'sword') {
     _preparationWarnings: [] as PreparationWarning[],
   };
   const action = new FixtureAction({});
-  Object.defineProperties(action, { _id: { value: id }, parent: { value: { parent: item } } });
+  Object.defineProperties(action, {
+    _id: { value: id }, parent: { value: { parent: item } },
+    name: { value: { resolvedValue: 'Sword attack' } },
+  });
   return { action, item };
 }
 

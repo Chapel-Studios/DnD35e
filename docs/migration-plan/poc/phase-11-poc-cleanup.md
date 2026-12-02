@@ -123,6 +123,19 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 
 ---
 
+### Task 11.8 — Token HUD store integration and shared HP bars
+
+**Objective**: Bring the Token HUD into line with the Pinia store patterns used elsewhere, and reuse the character sheet's HP bar presentation for token HP bars.
+
+**Draft acceptance criteria**:
+- Move reactive HUD state, derived display data, and action-palette data into Pinia stores following existing sheet-store conventions, reducing hardcoded view data and direct data preparation in [`TokenHudDnd35e.mts`](../../../src/documents/token/hud/TokenHudDnd35e.mts). Keep the Foundry application class focused on lifecycle integration and forwarding interactions.
+- Preserve token-specific action economy, selection changes, ownership checks, field permissions, and masked/true-value behavior when moving data into stores.
+- Reuse the HP bar presentation and segment/value logic from the character sheet's [`CreatureHP.vue`](../../../src/documents/actors/creature/sheet/components/CreatureHP.vue) for token HP bars, extracting shared pieces where needed instead of maintaining separate implementations. This covers the token bars themselves, not only the compact HUD HP updater.
+- Verify consistent current/max HP, temporary HP, and nonlethal-damage presentation between sheet and token bars, respecting token bar visibility settings and field masking.
+- Add focused coverage for reactive HUD updates and sheet/token HP bar consistency.
+
+---
+
 ## Checklist
 
 ### ✅ Complete
@@ -139,6 +152,7 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - [ ] 11.5 Advanced Change Editor; slim down `EffectChangesList` inline columns (move Type/Bonus Type/Condition/Priority to a per-row advanced dialog).
 - [ ] 11.6 Remove redundant per-component `localize` redeclarations now that `app.config.globalProperties.localize` covers template-only usage.
 - [ ] 11.7 Show total stack value on item sheets in display modes when quantity > 1, respecting visibility and masking.
+- [ ] 11.8 Refactor Token HUD data into Pinia stores and reuse the character-sheet HP bar presentation for token HP bars.
 - [ ] Add more POC cleanup tasks as they are discovered during final POC work.
 
 ---

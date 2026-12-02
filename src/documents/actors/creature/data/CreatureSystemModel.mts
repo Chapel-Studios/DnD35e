@@ -1,5 +1,6 @@
 import { ActorSystemModel } from '@actors/baseActor/data/index.mjs';
 import { computeEncumbranceTier } from '@constants/carryingCapacity.mjs';
+import { WIELD_HANDS } from '@constants/equipmentSlots.mjs';
 import {
   getCarryingCapacity,
   LAW_AXES,
@@ -245,10 +246,10 @@ abstract class CreatureSystemModel extends ActorSystemModel {
       proficiencies: new ArrayField(new StringField({ required: true, blank: false }), { initial: [], persisted: false }),
     });
 
-    // Actor-side stub bag (poc.10 §10.4) — live-merged one entry at a time by each
+    // Available-action index (poc.10 §10.4) — live-merged one entry at a time by each
     // owned action's own `ActionDataModel.createActionChange()` (`system.actions.<id>`,
-    // `EFFECT_CHANGE_PHASE.POST`, no backing AE document). Resolved data stays on the
-    // source item; looked up live via `itemUuid`, never duplicated here.
+    // `EFFECT_CHANGE_PHASE.FINAL`, no backing AE document). Discovery metadata is
+    // projected here; execution formulas remain on the source item.
     // `formulaVisible: false` — a `TypedObjectField` isn't recognized by the schema
     // walker's default array-classification; a proper `actions` FieldAspect
     // (`arrayElement.kind: 'embeddedModel'`, materialized via `Object.values()`) is
@@ -256,9 +257,15 @@ abstract class CreatureSystemModel extends ActorSystemModel {
     // registration.
     const actionsField =  new TypedObjectField(new SchemaField({
       id: new StringField({ required: true, blank: false }),
+      itemId: requiredStringField(),
       itemUuid: new StringField({ required: true, blank: false }),
       type: new StringField({ required: true, blank: false }),
+      name: requiredStringField(),
+      img: new StringField({ required: true, nullable: true, initial: null }),
+      isTopLevel: new BooleanField({ required: true, initial: true }),
+      wieldedHand: new StringField({ required: false, nullable: false, choices: [...WIELD_HANDS] }),
       isSystem: new BooleanField({ required: true, initial: true }),
+      canBeUsedAsAoO: new BooleanField({ required: true, initial: false }),
     }), {
       initial: {},
       persisted: false,

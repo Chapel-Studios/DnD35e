@@ -10,6 +10,9 @@ interface BonusAttackReceipt {
   sequenceId: string;
   attackerTokenUuid: string;
   attackerActorUuid: string;
+  isAoO: boolean;
+  actionChainId: string;
+  targetTokenUuid: string | null;
   spent: (AttackActionSpend & { hand: WieldedHand; babSpent: number }) | null;
 }
 

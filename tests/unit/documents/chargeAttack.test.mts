@@ -63,7 +63,7 @@ afterEach(() => vi.unstubAllGlobals());
 function attackContext(token: TokenDnd35e, isFree = false): UseWeaponAttackContext {
   return {
     actor: token, target: [], wieldedHand: MAIN_HAND_EQUIP_SLOT,
-    isFree, availableBab: 6, handBab: { mainHand: 6, offHand: 6, bothHands: 6 },
+    isFree, isAoO: false, availableBab: 6, handBab: { mainHand: 6, offHand: 6, bothHands: 6 },
     attackAbility: 'str', damageAbility: 'str',
     attackSituationalModifier: '', damageSituationalModifier: '',
   };
@@ -160,10 +160,10 @@ describe('action availability', () => {
     Object.assign(token, { document: tokenDocument });
     Object.assign(combatant, { actor: token.actor, token: tokenDocument });
     const card = {
-      attackerTokenUuid: tokenDocument.uuid, hand: MAIN_HAND_EQUIP_SLOT, actionEconomySpent: null,
+      actionChainId: 'attack-chain', attackerTokenUuid: tokenDocument.uuid, hand: MAIN_HAND_EQUIP_SLOT, actionEconomySpent: null,
       bonusSettlement: {
         combatUuid: 'Combat.original', combatantId: 'attacker', sequenceId: 'sequence', roundRevision: 1,
-        budgetId: 'round', isFree: false, twoWeaponFighting: null, charge: false, defensiveFighting: false, status: 'pending',
+        budgetId: 'round', isFree: false, isAoO: false, twoWeaponFighting: null, charge: false, defensiveFighting: false, status: 'pending',
       },
     };
     const message = {
@@ -182,7 +182,8 @@ describe('action availability', () => {
     Object.assign(combatant, { combat });
     foundry.utils.setProperty(combatFlags, 'bonusAttackReceipts.attack', {
       status: 'reserved', combatantId: 'attacker', budgetId: 'round', sequenceId: 'sequence',
-      attackerTokenUuid: tokenDocument.uuid, attackerActorUuid: token.actor?.uuid, spent: null,
+      attackerTokenUuid: tokenDocument.uuid, attackerActorUuid: token.actor?.uuid, isAoO: false,
+      actionChainId: card.actionChainId, targetTokenUuid: null, spent: null,
     });
     await initializeBonusRoundBudget(combatant, 'round', ['standard'], 6);
     const gm = { id: 'gm', isGM: true };
@@ -356,23 +357,19 @@ describe('charge attack spending', () => {
 
   it('shows BAB 0 and disables every HUD weapon action after the charge attack', async () => {
     const { combatant, token } = await buildCharge(16);
-    const weapons = [MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT].map((hand) => ({
+    const actions = [MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT].map((hand) => ({
       id: hand,
-      uuid: `Item.${hand}`,
-      type: 'weapon',
+      itemId: hand,
+      itemUuid: `Item.${hand}`,
+      type: WEAPON_ACTION_TYPE.MELEE,
       name: hand,
-      system: {
-        isCarried: true,
-        isEquipped: true,
-        equippedSlotIds: [hand],
-        actions: [{ _id: hand, type: WEAPON_ACTION_TYPE.MELEE, isTopLevel: true, name: { resolvedValue: hand } }],
-      },
+      img: null,
+      isTopLevel: true,
+      wieldedHand: hand,
+      isSystem: true,
+      canBeUsedAsAoO: true,
     }));
-    Object.assign(token.actor!.system, {
-      actions: weapons.map((weapon) => ({ type: WEAPON_ACTION_TYPE.MELEE, itemUuid: weapon.uuid, id: weapon.id })),
-    });
-    Object.assign(token.actor!, { items: weapons });
-    vi.stubGlobal('fromUuid', async (uuid: string) => weapons.find((weapon) => weapon.uuid === uuid));
+    Object.assign(token.actor!.system, { actions: Object.fromEntries(actions.map(action => [action.id, action])) });
 
     expect(await getWeaponActionChoices(token.actor as Creature, token)).toEqual([
       expect.objectContaining({ label: `${MAIN_HAND_EQUIP_SLOT} (16)`, enabled: true }),

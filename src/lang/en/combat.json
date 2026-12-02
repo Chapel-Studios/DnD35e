@@ -150,6 +150,7 @@
       "NoActionAvailable": "No action available for this attack.",
       "ChargeMeleeOnly": "A charge permits only a single melee attack.",
       "SelectTargetFirst": "Select a target before attacking.",
+      "SelectSingleAoOTarget": "Select exactly one target for an attack of opportunity.",
       "NoTargets": "This action normally requires a target.",
       "TooManyTargets": "This action allows at most {max} target(s).",
       "TargetOutOfReach": "{target} is out of reach.",
@@ -165,7 +166,9 @@
       "HUD": {
         "WeaponAttacks": "Weapon Attacks",
         "CombatManeuvers": "Combat Maneuvers",
+        "AoOAttacks": "Attacks of Opportunity",
         "NoWeaponAttacks": "No weapons carried",
+        "NoAoOAttacks": "No eligible attacks of opportunity",
         "Concealment": "Concealment",
         "ConcealmentNone": "None",
         "ConcealmentConcealed": "Concealed (20%)",

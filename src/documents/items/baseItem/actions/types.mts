@@ -29,15 +29,17 @@ interface ActionResult {
 /**
  * The actor-side projection of an action, live-merged onto `system.actions.<id>` by
  * `ActionDataModel.createActionChange()` (an `EFFECT_CHANGE_PHASE.FINAL` change, no
- * backing AE document). Keyed by the source `ActionDataModel`'s own `_id`. Deliberately
- * minimal — the actor only ever holds a pointer back to the source item; resolved
- * `check`/`damage`/`range`-equivalent data (`attackFormula`/`damageFormula`/etc.) stays
- * on the item and is looked up live via `itemUuid`, never duplicated onto the actor.
+ * backing AE document). Keyed by item ID plus action ID. Contains discovery/display
+ * metadata for currently available actions; execution formulas remain on the source item.
  */
 interface IAction {
   id: string;
+  itemId: string;
   itemUuid: string;
   type: ActionType;
+  name: string;
+  img: string | null;
+  isTopLevel: boolean;
   isSystem: boolean;
   canBeUsedAsAoO: boolean;
 }

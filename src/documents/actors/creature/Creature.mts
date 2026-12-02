@@ -346,7 +346,7 @@ abstract class Creature extends ActorDnd35e {
     itemId: string,
     actionId: string,
     targetTokens?: TokenDnd35e[],
-    options: { free?: boolean; actorToken?: TokenDnd35e } = {}
+    options: { free?: boolean; actorToken?: TokenDnd35e; asAoO?: boolean } = {}
   ): Promise<ActionResult> {
     const defaultResult = {
       cancelled: true,
@@ -370,6 +370,10 @@ abstract class Creature extends ActorDnd35e {
       defaultResult.reason = 'actionHasCriticalIssue';
       return defaultResult;
     }
+    if (options.asAoO && (!(action instanceof MeleeWeaponAttack) || !action.canBeUsedAsAoO)) {
+      defaultResult.reason = 'actionNotEligibleForAoO';
+      return defaultResult;
+    }
 
     const actor = this;
     // A caller with a concrete acting token (e.g. the Token HUD) must win over the shell's
@@ -383,7 +387,7 @@ abstract class Creature extends ActorDnd35e {
     // widening it away.
     let context = null;
     if (action instanceof MeleeWeaponAttack) {
-      context = WeaponAttackDataModel.PrepareActionContext(attacker, item, targets, options.free);
+      context = WeaponAttackDataModel.PrepareActionContext(attacker, item, targets, options.free, options.asAoO);
     }
     if (action instanceof ProjectileAttack) {
       context = ProjectileAttack.PrepareActionContext(attacker, item, targets, options.free);

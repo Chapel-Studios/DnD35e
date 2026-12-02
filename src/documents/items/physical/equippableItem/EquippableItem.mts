@@ -43,10 +43,8 @@ abstract class EquippableItem extends PhysicalItem {
 
   protected _buildEquippedChanges(): EffectChangeDataDnd35e[] {
     const changes: EffectChangeDataDnd35e[] = [];
-    // Weapon actions do NOT route through here (poc.10 §10.4) — Weapon.getContributedActorChanges()
-    // merges onto system.actions unconditionally, regardless of equip state (an action's
-    // own requiresEquipped field gates usability at execution time, not at merge time). This stub
-    // stays reserved for a future equip-gated contribution (e.g. an armor's AC bonus).
+    // Weapon actions use their own availability-aware index projection.
+    // This remains reserved for other equipped contributions (e.g. armor AC).
     return changes;
   }
 

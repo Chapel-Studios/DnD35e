@@ -45,7 +45,7 @@ import type { HandlebarsRenderOptions } from '@client/applications/api/handlebar
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
 import { requestBonusTotalDefense } from '@documents/combat/bonusRoundActions.mjs';
 import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
-import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
+import { canUseAoO, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import { getDocumentMasks } from '@documents/document/sheet/maskMap.mjs';
 import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
 import { getTokenGmViewMode, toggleTokenGmViewMode } from '@documents/token/logic/gmViewMode.mjs';
@@ -60,7 +60,15 @@ import type { BottomHudBarProps } from './components/BottomHudBar.vue';
 import type { LeftHudBarProps } from './components/LeftHudBar.vue';
 import type { RightHudBarProps } from './components/RightHudBar.vue';
 import { CONCEALMENT_FIELD, getConcealmentPermissions } from './concealmentPermissions.mjs';
-import { getActiveCombatant, getCombatManeuverChoices, getConcealmentButtonInfo, getConcealmentChoices, getWeaponActionChoices } from './tokenHudActions.mjs';
+import {
+  getActiveCombatant,
+  getAoOActionChoices,
+  getCombatManeuverChoices,
+  getConcealmentButtonInfo,
+  getConcealmentChoices,
+  getWeaponActionChoices,
+  isActiveAoOBonusTurn,
+} from './tokenHudActions.mjs';
 import TokenHudApp from './TokenHudApp.vue';
 import type { MiddleHudBarProps, TokenHudContext } from './tokenHudTypes.mjs';
 
@@ -159,7 +167,9 @@ class TokenHudDnd35e extends TokenHudVueBase {
     bottomHudContext: {
       canShowWeaponAttacks: false,
       canShowCombatManeuvers: false,
+      canShowAoOAttacks: false,
       combatManeuvers: [],
+      aooActions: [],
       weaponActions: [],
     },
   });
@@ -170,6 +180,7 @@ class TokenHudDnd35e extends TokenHudVueBase {
       actions: {
         attackAction: TokenHudDnd35e.#onAttackAction,
         adjustHp: TokenHudDnd35e.#onAdjustHp,
+        aooAttackAction: TokenHudDnd35e.#onAoOAttackAction,
         combatManeuver: TokenHudDnd35e.#onCombatManeuver,
         concealment: TokenHudDnd35e.#onConcealment,
         movementAction: TokenHudDnd35e.#onMovementAction,
@@ -285,11 +296,17 @@ class TokenHudDnd35e extends TokenHudVueBase {
     const combatManeuvers = canUseCreatureControls && isCreature && hudToken
       ? getCombatManeuverChoices(hudToken)
       : [];
+    const canShowAoOAttacks = canUseCreatureControls && !!hudToken && isActiveAoOBonusTurn(hudToken);
+    const aooActions = canShowAoOAttacks && isCreature && hudToken
+      ? await getAoOActionChoices(actor, hudToken)
+      : [];
     const bottomHudContext: BottomHudBarProps = {
       canShowWeaponAttacks: canUseCreatureControls,
       canShowCombatManeuvers: canUseCreatureControls,
+      canShowAoOAttacks,
       weaponActions: weaponActions,
       combatManeuvers: combatManeuvers,
+      aooActions,
     };
 
     return {
@@ -336,6 +353,35 @@ class TokenHudDnd35e extends TokenHudVueBase {
 
     await actor.useAction(itemId, actionId, [...targetTokens] as TokenDnd35e[], {
       actorToken: this.document.object as unknown as TokenDnd35e | undefined,
+    });
+  }
+
+  /** AoO attacks are only executable during the active participant's AoO bonus turn. */
+  static async #onAoOAttackAction (this: TokenHudDnd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
+    if (!game.user.isGM && !this.document.isOwner) {
+      console.warn('Cannot use an attack of opportunity from a token HUD without ownership.');
+      return;
+    }
+    const { itemId, actionId, enabled } = target.dataset;
+    if (!itemId || !actionId || enabled === 'false') return;
+
+    const actor = this.actor;
+    const hudToken = this.document.object as unknown as TokenDnd35e | undefined;
+    if (!(actor instanceof Creature) || !hudToken || !isActiveAoOBonusTurn(hudToken)) return;
+    const choices = await getAoOActionChoices(actor, hudToken);
+    if (!choices.some(action => action.itemId === itemId && action.actionId === actionId && action.enabled)) return;
+
+    const targets = [...(game.user?.targets ?? [])] as TokenDnd35e[];
+    if (targets.length !== 1 || !targets[0].actor || targets[0].document.uuid === hudToken.document.uuid) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.SelectSingleAoOTarget'));
+      return;
+    }
+    const combatant = getActiveCombatant(hudToken);
+    if (!combatant || !canUseAoO(combatant)) return;
+
+    await actor.useAction(itemId, actionId, targets, {
+      actorToken: hudToken,
+      asAoO: true,
     });
   }
 

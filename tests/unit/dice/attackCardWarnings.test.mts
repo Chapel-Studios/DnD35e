@@ -50,7 +50,7 @@ describe('attack card warnings', () => {
     const { flags, roll } = fixture([]);
     flags.bonusSettlement = {
       combatUuid: 'Combat.test', combatantId: 'one', sequenceId: 'sequence', roundRevision: 0,
-      budgetId: 'budget', isFree: false, charge: false, defensiveFighting: false, twoWeaponFighting: null, status: 'pending',
+      budgetId: 'budget', isFree: false, isAoO: false, charge: false, defensiveFighting: false, twoWeaponFighting: null, status: 'pending',
     };
     const prepared = { whisper, blind, rolls: ['serialized roll'] };
     const toMessage = vi.fn().mockResolvedValue(prepared);
