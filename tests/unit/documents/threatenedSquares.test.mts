@@ -59,9 +59,26 @@ describe('threat overlay integration', () => {
     );
     user.isGM = true;
     refreshThreatenedSquares();
-    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([{ id: 'selected', color: AVAILABLE_AOO_COLOR }]);
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([{ id: 'selected', color: AVAILABLE_AOO_COLOR, aooAvailable: true }]);
     expect(combat.getCombatantsByToken).toHaveBeenCalledWith('hostile');
     expect(layer.highlightPosition).toHaveBeenLastCalledWith(
+      THREAT_HIGHLIGHT_LAYER, expect.objectContaining({ color: AVAILABLE_AOO_COLOR })
+    );
+  });
+
+  it('ignores a foreign-scene encounter with a matching token id when showing GM threats on selection', () => {
+    const { layer, user, combat } = setupCanvas();
+    user.isGM = true;
+    combat.scene.id = 'other-scene';
+    refreshThreatenedSquares();
+    expect(combat.getCombatantsByToken).not.toHaveBeenCalled();
+    expect(updateThreatenedTokenBadges).toHaveBeenLastCalledWith([
+      { id: 'selected', color: THREAT_COLOR, aooAvailable: false },
+    ]);
+    expect(layer.highlightPosition).toHaveBeenCalledWith(
+      THREAT_HIGHLIGHT_LAYER, expect.objectContaining({ color: THREAT_COLOR })
+    );
+    expect(layer.highlightPosition).not.toHaveBeenCalledWith(
       THREAT_HIGHLIGHT_LAYER, expect.objectContaining({ color: AVAILABLE_AOO_COLOR })
     );
   });

@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 import {
   activateScene, controlToken, getGridHighlightData, panToPoint, placeToken, releaseAllTokens,
 } from './helpers/canvas.mjs';
+import { createCombatForTokens } from './helpers/combat.mjs';
 import { clearWorld, createActor, updateDocument } from './helpers/documents.mjs';
 import { gotoGame, loginAs } from './helpers/session.mjs';
 import { getSystemSetting, setSystemSetting } from './helpers/setSystemSetting.mjs';
@@ -142,7 +143,7 @@ test('GM sees a Large reach weapon threaten from its favorable footprint edge wi
   await expect.poll(async () => (await read()).positions).toContain('900,600');
 });
 
-test('GM sees red only for the available token-specific AoO pool, refreshing when that pool changes', async ({ page }) => {
+test('GM sees red only for the available token-specific AoO pool, refreshing when that pool changes', async ({ page }, testInfo) => {
   await setSystemSetting(page, 'threatened-display-mode', 'onSelection');
   const friendly = await createFighter(page, 1, 500);
   const hostile = await createFighter(page, -1, 600);
@@ -162,9 +163,20 @@ test('GM sees red only for the available token-specific AoO pool, refreshing whe
   const read = () => getGridHighlightData(page, LAYER);
   await expect.poll(async () => (await read()).colors).toEqual([ORANGE, RED].sort());
   const badge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  const descriptions = await page.evaluate(() => ({
+    available: game.i18n.localize('dnd35e.COMBAT.ThreatenedSpaceAoOAvailable'),
+    unavailable: game.i18n.localize('dnd35e.COMBAT.ThreatenedSpaceAoOUnavailable'),
+  }));
   await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
+  await expect(badge).toHaveAttribute('aria-label', descriptions.unavailable);
   await updateDocument(page, friendly.tokenUuid, { x: 1100 });
   await expect(badge).toHaveCSS('color', 'rgb(255, 51, 51)');
+  await expect(badge).toHaveAttribute('aria-label', descriptions.available);
+  await expect(badge).toHaveText('');
+  await dismissOverlays(page);
+  await badge.hover();
+  await expect(page.locator('#tooltip.active')).toHaveText(descriptions.available);
+  await page.screenshot({ path: testInfo.outputPath('available-threat-badge.png') });
   await page.evaluate(async id => {
     const combatant = game.combat?.getCombatantsByToken(id)[0];
     if (!combatant) throw new Error('Missing second token combatant');
@@ -172,6 +184,9 @@ test('GM sees red only for the available token-specific AoO pool, refreshing whe
   }, secondId);
   await expect.poll(async () => (await read()).colors).toEqual([ORANGE]);
   await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
+  await expect(badge).toHaveAttribute('aria-label', descriptions.unavailable);
+  await expect(badge).toHaveAttribute('data-tooltip-text', descriptions.unavailable);
+  await expect(page.locator('#tooltip.active')).toHaveText(descriptions.unavailable);
 });
 
 test('Player sees only orange and a hidden emitter never leaks its threatened squares', async ({ page, browser }) => {
@@ -184,6 +199,16 @@ test('Player sees only orange and a hidden emitter never leaks its threatened sq
   });
   const friendly = await createFighter(page, 1, 500, { playerId });
   const hostile = await createFighter(page, -1, 600);
+  const encounter = await createCombatForTokens(page, sceneId, [hostile.tokenId]);
+  combatId = encounter.combatId;
+  await updateDocument(page, `Combat.${combatId}`, { round: 1, turn: 0 });
+  await updateDocument(page, `Combat.${combatId}.Combatant.${encounter.combatantIds[0]}`, {
+    'flags.dnd35e.actionEconomy.actions.aoo': 1,
+  });
+  await controlToken(page, friendly.tokenId);
+  const gmBadge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  const availableDescription = await page.evaluate(() => game.i18n.localize('dnd35e.COMBAT.ThreatenedSpaceAoOAvailable'));
+  await expect(gmBadge).toHaveAttribute('aria-label', availableDescription);
   await updateDocument(page, hostile.tokenUuid, { hidden: true });
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   try {
@@ -198,6 +223,10 @@ test('Player sees only orange and a hidden emitter never leaks its threatened sq
     await expect.poll(async () => (await read()).positions).toHaveLength(9);
     expect((await read()).colors).toEqual([ORANGE]);
     await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
+    await expect(gmBadge).toHaveAttribute('aria-label', availableDescription);
+    const genericDescription = await playerPage.evaluate(() => game.i18n.localize('dnd35e.COMBAT.ThreatenedSpace'));
+    await expect(badge).toHaveAttribute('aria-label', genericDescription);
+    await expect(badge).toHaveAttribute('data-tooltip-text', genericDescription);
     await updateDocument(page, hostile.tokenUuid, { hidden: true });
     await expect.poll(async () => (await read()).positions).toEqual([]);
     await expect(badge).toHaveCount(0);

@@ -1,6 +1,7 @@
-interface ThreatenedTokenBadge {
+import type { ThreatenedTokenState } from './threatHighlights.mjs';
+
+interface ThreatenedTokenBadge extends ThreatenedTokenState {
   id: string;
-  color: number;
 }
 
 const badges = new Map<string, HTMLSpanElement>();
@@ -53,15 +54,13 @@ function updateThreatenedTokenBadges(threatened: readonly ThreatenedTokenBadge[]
     removeBadge(element);
     badges.delete(id);
   }
-  for (const { id, color } of threatened) {
+  for (const { id, color, aooAvailable } of threatened) {
     let element = badges.get(id);
     if (!element) {
       element = document.createElement('span');
       element.className = 'dnd35e-threat-badge';
       element.dataset.tokenId = id;
-      element.dataset.tooltipText = game.i18n.localize('dnd35e.COMBAT.ThreatenedSpace');
       element.setAttribute('role', 'img');
-      element.setAttribute('aria-label', element.dataset.tooltipText);
       const icon = document.createElement('i');
       icon.className = 'fa-solid fa-swords';
       icon.setAttribute('aria-hidden', 'true');
@@ -69,6 +68,18 @@ function updateThreatenedTokenBadges(threatened: readonly ThreatenedTokenBadge[]
       container.append(element);
       badges.set(id, element);
     }
+    const availability = game.user.isGM ? aooAvailable : undefined;
+    let tooltipKey = 'dnd35e.COMBAT.ThreatenedSpace';
+    if (availability !== undefined) {
+      tooltipKey = availability
+        ? 'dnd35e.COMBAT.ThreatenedSpaceAoOAvailable'
+        : 'dnd35e.COMBAT.ThreatenedSpaceAoOUnavailable';
+    }
+    const text = game.i18n.localize(tooltipKey);
+    const tooltipChanged = element.dataset.tooltipText !== text;
+    element.dataset.tooltipText = text;
+    element.setAttribute('aria-label', text);
+    if (tooltipChanged && game.tooltip.element === element) game.tooltip.activate(element, { text });
     element.style.color = `#${color.toString(16).padStart(6, '0')}`;
   }
   positionThreatenedTokenBadges();

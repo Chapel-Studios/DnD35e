@@ -22,6 +22,11 @@ interface ThreatHighlight extends GridOffset {
   color: number;
 }
 
+interface ThreatenedTokenState {
+  color: number;
+  aooAvailable?: boolean;
+}
+
 function getActorMeleeReaches(actor: Creature): MeleeReach[] {
   const contributed = new Set(Object.values(actor.system.actions).map(stub => `${stub.itemUuid}#${stub.id}`));
   const reaches: MeleeReach[] = [];
@@ -43,20 +48,22 @@ function areOpposed(first: number | null, second: number | null): boolean {
   return (first === FRIENDLY && second === HOSTILE) || (first === HOSTILE && second === FRIENDLY);
 }
 
-function getThreatenedTokenColor(
+function getThreatenedTokenState(
   disposition: number | null,
   footprint: SquareFootprint,
   emitters: readonly ThreatEmitter[],
   isGM: boolean
-): number | undefined {
-  let color: number | undefined;
+): ThreatenedTokenState | undefined {
+  let state: ThreatenedTokenState | undefined;
   for (const emitter of emitters) {
     if (!areOpposed(disposition, emitter.disposition)
       || !emitter.reaches.some(reach => getMeleeReachResult(emitter.footprint, footprint, reach) === 'inReach')) continue;
-    if (isGM && emitter.aooAvailable) return AVAILABLE_AOO_COLOR;
-    color = THREAT_COLOR;
+    if (isGM && emitter.aooAvailable) return { color: AVAILABLE_AOO_COLOR, aooAvailable: true };
+    state = isGM
+      ? { color: THREAT_COLOR, aooAvailable: false }
+      : { color: THREAT_COLOR };
   }
-  return color;
+  return state;
 }
 
 function buildThreatHighlights(
@@ -83,8 +90,8 @@ export {
   AVAILABLE_AOO_COLOR,
   buildThreatHighlights,
   getActorMeleeReaches,
-  getThreatenedTokenColor,
+  getThreatenedTokenState,
   THREAT_COLOR,
   THREAT_HIGHLIGHT_LAYER,
 };
-export type { ThreatEmitter, ThreatHighlight };
+export type { ThreatEmitter, ThreatenedTokenState, ThreatHighlight };

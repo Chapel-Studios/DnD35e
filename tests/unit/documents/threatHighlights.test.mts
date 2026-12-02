@@ -4,7 +4,7 @@ import {
   AVAILABLE_AOO_COLOR,
   buildThreatHighlights,
   getActorMeleeReaches,
-  getThreatenedTokenColor,
+  getThreatenedTokenState,
   THREAT_COLOR,
   type ThreatEmitter,
 } from '@documents/token/logic/threatHighlights.mjs';
@@ -52,21 +52,22 @@ describe('selected-token-relative threat highlights', () => {
   it('marks each selected footprint only for its own opponents, not its allies in a mixed selection', () => {
     const friendly = emitter(1, true);
     const hostile = { ...emitter(-1), footprint: [0, 4, 1, 5] as const };
-    expect(getThreatenedTokenColor(1, [0, 0, 1, 1], [friendly, hostile], true)).toBeUndefined();
-    expect(getThreatenedTokenColor(-1, [0, 4, 1, 5], [friendly, hostile], true)).toBeUndefined();
-    expect(getThreatenedTokenColor(0, [0, 0, 1, 1], [friendly, hostile], true)).toBeUndefined();
+    expect(getThreatenedTokenState(1, [0, 0, 1, 1], [friendly, hostile], true)).toBeUndefined();
+    expect(getThreatenedTokenState(-1, [0, 4, 1, 5], [friendly, hostile], true)).toBeUndefined();
+    expect(getThreatenedTokenState(0, [0, 0, 1, 1], [friendly, hostile], true)).toBeUndefined();
   });
 
   it('marks partial footprint overlap and uses red only for an available source that reaches this token', () => {
     const spent = emitter(-1);
     const distant = { ...emitter(-1, true), footprint: [10, 10, 11, 11] as const };
     const target = [0, 1, 2, 3] as const;
-    expect(getThreatenedTokenColor(1, target, [spent, distant], true)).toBe(THREAT_COLOR);
+    expect(getThreatenedTokenState(1, target, [spent, distant], true)).toEqual({ color: THREAT_COLOR, aooAvailable: false });
     const available = emitter(-1, true);
-    expect(getThreatenedTokenColor(1, target, [spent, available], true)).toBe(AVAILABLE_AOO_COLOR);
-    expect(getThreatenedTokenColor(1, target, [spent, available], false)).toBe(THREAT_COLOR);
+    expect(getThreatenedTokenState(1, target, [spent, available], true)).toEqual({ color: AVAILABLE_AOO_COLOR, aooAvailable: true });
+    expect(getThreatenedTokenState(1, target, [spent, available], false)).toEqual({ color: THREAT_COLOR });
+    expect(getThreatenedTokenState(1, target, [spent], false)).toEqual({ color: THREAT_COLOR });
     const reachWeapon = { ...spent, reaches: [{ ...medium, hasReach: true }] };
-    expect(getThreatenedTokenColor(1, [0, 1, 1, 2], [reachWeapon], false)).toBeUndefined();
+    expect(getThreatenedTokenState(1, [0, 1, 1, 2], [reachWeapon], false)).toBeUndefined();
   });
 });
 

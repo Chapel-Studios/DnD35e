@@ -189,6 +189,10 @@ visualization bug.
 inheritance. Preview behavior verified in Foundry v14.365 core at
 `client/applications/sheets/placeable-config.mjs` (lines 117–174).
 
+### Combatant Lookup and Scene-Local Token IDs
+
+Before resolving per-token combatant availability with `game.combat.getCombatantsByToken(token.id)`, require a started encounter for the viewed scene or a scene-independent encounter: token IDs are scene-local, so an active encounter in another scene can falsely match an ID collision and supply AoO availability. The foreign-scene ID-collision regression is covered by `tests/unit/documents/threatenedSquares.test.mts`; all 23 focused threat unit tests and `build:dist` pass.
+
 ## Common Tasks
 
 ### Task: Add Custom Property to Actor

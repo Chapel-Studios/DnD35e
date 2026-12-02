@@ -6,7 +6,7 @@ import { COMBAT_KEYS, THREAT_DISPLAY_MODE } from '@settings/combat/constants.mjs
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
 import { clearThreatenedTokenBadges, positionThreatenedTokenBadges, type ThreatenedTokenBadge,updateThreatenedTokenBadges } from './threatenedTokenBadges.mjs';
-import { buildThreatHighlights, getActorMeleeReaches, getThreatenedTokenColor, THREAT_HIGHLIGHT_LAYER, type ThreatEmitter } from './threatHighlights.mjs';
+import { buildThreatHighlights, getActorMeleeReaches, getThreatenedTokenState, THREAT_HIGHLIGHT_LAYER, type ThreatEmitter } from './threatHighlights.mjs';
 import { DISPLAY_EMITTED_THREAT_FLAG } from './tokenConfigThreatOption.mjs';
 
 function refreshThreatenedSquares(): void {
@@ -30,6 +30,7 @@ function refreshThreatenedSquares(): void {
     if (!token.isVisible || actor?.type !== characterActorType
       || token.document.getFlag(SYSTEM_ID, DISPLAY_EMITTED_THREAT_FLAG) === false) continue;
     const combatant = game.combat?.started
+      && (!game.combat.scene || game.combat.scene.id === canvas.scene?.id)
       ? game.combat.getCombatantsByToken(token.id)[0] as CombatantDnd35e | undefined
       : undefined;
     emitters.push({
@@ -42,10 +43,10 @@ function refreshThreatenedSquares(): void {
 
   const threatened: ThreatenedTokenBadge[] = [];
   for (const token of selected) {
-    const color = getThreatenedTokenColor(
+    const state = getThreatenedTokenState(
       token.document.disposition, canvas.grid.getOffsetRange(token.bounds), emitters, game.user.isGM
     );
-    if (color !== undefined) threatened.push({ id: token.id, color });
+    if (state) threatened.push({ id: token.id, ...state });
   }
   updateThreatenedTokenBadges(threatened);
 
