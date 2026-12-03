@@ -348,6 +348,37 @@ test('GM undoes applied damage and attack cost, retargets the retained attack ca
   await expect(page.locator(`#chat [data-message-id="${resolutionMessageId}"]`)).toBeVisible();
 });
 
+test('player retargets their ordinary attack through the active GM', async ({ page, browser }) => {
+  test.slow();
+  const attacker = await createFighter(page, 'Player retarget attacker', 1, 400);
+  const firstTarget = await createFighter(page, 'Player first target', -1, 500);
+  const secondTarget = await createFighter(page, 'Player second target', -1, 400, 700);
+  const playerId = await page.evaluate(() => {
+    const player = (globalThis as any).game.users.find((user: any) => user.name?.toLowerCase() === 'player');
+    if (!player) throw new Error('Missing player fixture user');
+    return player.id as string;
+  });
+  await updateDocument(page, attacker.actorUuid, { [`ownership.${playerId}`]: 3 });
+  const attackMessageId = await attackFromHud(page, attacker.tokenId, firstTarget.tokenId);
+  const playerContext = await browser.newContext({ storageState: undefined });
+  try {
+    const playerPage = await loginAs(playerContext, 'player');
+    await expect.poll(() => playerPage.evaluate((id) => (globalThis as any).canvas.tokens.get(id)?.document.uuid, secondTarget.tokenId))
+      .toBe(secondTarget.tokenUuid);
+    await openChatLog(playerPage);
+    await selectTarget(playerPage, secondTarget.tokenId);
+    const attackCard = playerPage.locator(`#chat [data-message-id="${attackMessageId}"]`);
+    await expect(attackCard.locator('[data-action="retarget"]')).toBeVisible();
+    await attackCard.locator('[data-action="retarget"]').click();
+    await expect.poll(() => latestFlags(page, attackMessageId, 'attackCard')).toMatchObject({
+      targets: [{ actorUuid: secondTarget.actorUuid, tokenUuid: secondTarget.tokenUuid }],
+    });
+    await resolveAttack(page, attackMessageId, secondTarget.actorUuid);
+  } finally {
+    await playerContext.close();
+  }
+});
+
 for (const endReaction of [false, true]) {
   test(`GM corrects a detected AoO ${endReaction ? 'after its reaction ends' : 'during its reaction'} and re-spends the opportunity`, async ({ page, browser }) => {
     test.setTimeout(360_000);

@@ -20,7 +20,7 @@ const reactor = (id: string, x: number, y = 0, initiativeOrder = 0): AoOReactor 
 
 function record(id: string, path: ProvocationPosition[], reactors: AoOReactor[], protectedStep = false): AoOProvocation {
   return {
-    id, kind: 'movement', provokerCombatantId: 'mover', provokerTokenUuid: 'Scene.test.Token.mover',
+    id, kind: 'movement', round: 1, provokerCombatantId: 'mover', provokerTokenUuid: 'Scene.test.Token.mover',
     bonusBudgetId: null, state: protectedStep ? 'protected' : 'pending',
     segments: [{ movementId: id, pathLength: path.length - 1, cost: (path.length - 1) * 5, action: 'walk', protected: protectedStep }],
     opportunities: getMovementOpportunities(path, reactors, id, false),

@@ -75,6 +75,15 @@ async function setActorCondition(page: Page, actorUuid: string, conditionId: str
   }, { actorUuid, conditionId, active });
 }
 
+async function setConditionEffectDisabled(page: Page, actorUuid: string, conditionId: string, disabled: boolean) {
+  await page.evaluate(async ({ actorUuid, conditionId, disabled }) => {
+    const actor = await fromUuid<Creature>(actorUuid);
+    const effect = actor?.effects.find(candidate => candidate.statuses.has(conditionId));
+    if (!effect) throw new Error(`Missing condition effect "${conditionId}"`);
+    await effect.update({ disabled });
+  }, { actorUuid, conditionId, disabled });
+}
+
 async function createAoODetectionCombat(page: Page, tokens: { tokenId: string; initiative: number }[], turn = 0) {
   return page.evaluate(async ({ sceneId, tokens, turn }) => {
     const combat = await foundry.documents.Combat.create(new foundry.documents.Combat({
@@ -318,6 +327,51 @@ test('Player opts into only their own public AoO opportunity and the GM starts t
       .find(round => round.status === 'active')?.participants.map(participant => participant.combatantId)))
       .toEqual([combat.combatantIds[1]]);
     await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test('Movement drags share one opportunity and effect changes refresh the owner card', async ({ page, browser }) => {
+  test.slow();
+  await openChatLog(page);
+  const playerId = await page.evaluate(() => {
+    const player = game.users.find(user => !user.isGM);
+    if (!player) throw new Error('Missing AoO owner test user');
+    return player.id;
+  });
+  const mover = await createFighter(page, 1, 500);
+  const reactor = await createFighter(page, -1, 400, { playerId });
+  const combat = await createAoODetectionCombat(page, [
+    { tokenId: mover.tokenId, initiative: 20 }, { tokenId: reactor.tokenId, initiative: 10 },
+  ]);
+  combatId = combat.combatId;
+  const move = (x: number) => page.evaluate(async ({ uuid, x }) => {
+    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    if (!token || !await token.move({ x, y: 600, action: 'walk' })) throw new Error('AoO fixture movement failed');
+  }, { uuid: mover.tokenUuid, x });
+  await move(700);
+  await expect(page.locator('#chat .aoo-card')).toHaveCount(1);
+  const context = await browser.newContext({ storageState: undefined });
+  try {
+    const playerPage = await loginAs(context, 'player');
+    await openChatLog(playerPage);
+    const card = playerPage.locator('#chat .aoo-card');
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(1);
+    await setActorCondition(page, reactor.actorUuid, 'totalDefense', true);
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(0);
+    await setConditionEffectDisabled(page, reactor.actorUuid, 'totalDefense', true);
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(1);
+    await setConditionEffectDisabled(page, reactor.actorUuid, 'totalDefense', false);
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(0);
+    await setActorCondition(page, reactor.actorUuid, 'totalDefense', false);
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(1);
+    await move(500);
+    await move(600);
+    await expect.poll(() => page.evaluate(() =>
+      (game.combat!.getFlag('dnd35e', 'aooProvocations') as AoOProvocation[]).length)).toBe(3);
+    await expect(page.locator('#chat .aoo-card')).toHaveCount(1);
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(1);
   } finally {
     await context.close();
   }

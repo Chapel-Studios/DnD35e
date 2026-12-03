@@ -113,13 +113,13 @@ async function observeProvokingMovement(
   await runBonusRoundTask(combat, async () => {
     const records = getAoOProvocations(combat);
     const previousSegments = records.filter(record =>
-      record.provokerTokenUuid === token.uuid && record.bonusBudgetId === (budgetId ?? null))
+      record.round === combat.round && record.provokerTokenUuid === token.uuid && record.bonusBudgetId === (budgetId ?? null))
       .flatMap(record => record.segments).filter(segment => historyIds.has(segment.movementId));
     const totalCost = previousSegments.reduce((cost, segment) => cost + segment.cost, movement.passed.cost);
     const protectedStep = (action === WALK_MOVEMENT_ACTION || action === FIVE_FOOT_STEP_MOVEMENT_ACTION)
       && totalCost <= stepBudget && !previousSegments.some(segment => FULL_ROUND_MOVES.has(segment.action));
     const record: AoOProvocation = {
-      id: movement.id, kind: 'movement', provokerCombatantId: combatant.id, provokerTokenUuid: token.uuid,
+      id: movement.id, kind: 'movement', round: combat.round, provokerCombatantId: combatant.id, provokerTokenUuid: token.uuid,
       bonusBudgetId: budgetId ?? null, state: protectedStep ? 'protected' : 'pending',
       segments: [{ movementId: movement.id, pathLength: path.length - 1, cost: movement.passed.cost, action, protected: protectedStep }],
       opportunities,
@@ -144,7 +144,7 @@ async function recordStationaryProvocation(
     const records = getAoOProvocations(combat);
     if (records.some(record => record.id === id)) return;
     await persistAoOProvocations(combat, [...records, {
-      id, kind, provokerCombatantId: combatant.id, provokerTokenUuid: token.uuid,
+      id, kind, round: combat.round, provokerCombatantId: combatant.id, provokerTokenUuid: token.uuid,
       bonusBudgetId: bonusBudgetId ?? null, state: 'pending', segments: [], opportunities,
     } satisfies AoOProvocation]);
   });

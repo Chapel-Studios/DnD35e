@@ -1,4 +1,5 @@
 import { Creature } from '@actors/creature/Creature.mjs';
+import { isAoOOpportunityAvailable } from '@documents/combat/aoo/eligibility.mjs';
 import type { AoOProvocation } from '@documents/combat/aoo/provocations.mjs';
 import { persistAoOProvocations, reconcileStandingProvocations, respondToAoOCard } from '@documents/combat/aoo/rounds.mjs';
 import { activateBonusRound, advanceActiveBonusRound, createPendingBonusRound, editPendingBonusRound, endActiveBonusRound, getActiveBonusBudgetId, getActiveBonusRound, getBonusRounds, rewindActiveBonusRound, runBonusRoundTask, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
@@ -41,7 +42,7 @@ function setup() {
   }
   const position = { x: 0, y: 0, elevation: 0, width: 1, height: 1 };
   const record: AoOProvocation = {
-    id: 'move', kind: 'movement', state: 'pending', provokerCombatantId: 'mover',
+    id: 'move', kind: 'movement', round: 1, state: 'pending', provokerCombatantId: 'mover',
     provokerTokenUuid: 'Scene.scene.Token.mover', bonusBudgetId: null, segments: [],
     opportunities: ['second', 'first'].map((id, index) => ({
       combatantId: id, tokenUuid: `Scene.scene.Token.${id}`, pathIndex: index, initiativeOrder: index,
@@ -200,6 +201,34 @@ describe('AoO invitation rounds', () => {
     expect(getBonusRounds(combat)).toMatchObject([{ id: 'round1', aoo: { provocationId: 'move', optedIn: [] } }]);
     await runBonusRoundTask(combat, () => persistAoOProvocations(combat, [record, { ...record, id: 'stand', kind: 'standUp' }]));
     expect(getBonusRounds(combat).map(round => round.id)).toEqual(['round1', 'round2']);
+  });
+
+  it('limits movement opportunities per reactor and combat round without suppressing new reactors or stationary actions', async () => {
+    const { combat, record } = setup();
+    const first = { ...record, opportunities: [record.opportunities[0]] };
+    const later = { ...record, id: 'later', bonusBudgetId: 'other-budget' };
+    await runBonusRoundTask(combat, () => persistAoOProvocations(combat, [first, later]));
+    expect(getBonusRounds(combat).map(round => round.aoo?.provocationId)).toEqual(['move', 'later']);
+    expect(isAoOOpportunityAvailable(combat, later, later.opportunities[0])).toBe(false);
+    expect(isAoOOpportunityAvailable(combat, later, later.opportunities[1])).toBe(true);
+    expect(isAoOOpportunityAvailable(combat, { ...later, kind: 'ranged' }, later.opportunities[0])).toBe(true);
+    expect(isAoOOpportunityAvailable(combat, { ...later, round: 2 }, later.opportunities[0])).toBe(true);
+  });
+
+  it('restores a later opportunity after movement Undo unless the earlier reaction was committed', async () => {
+    const { combat, record } = setup();
+    const later = { ...record, id: 'later' };
+    const cancelled = { ...record, state: 'cancelled' as const, opportunities: [] };
+    await runBonusRoundTask(combat, () => persistAoOProvocations(combat, [record, later]));
+    expect(getBonusRounds(combat)).toHaveLength(1);
+    await runBonusRoundTask(combat, () => persistAoOProvocations(combat, [cancelled, later]));
+    expect(getBonusRounds(combat)).toHaveLength(2);
+    expect(isAoOOpportunityAvailable(combat, later, later.opportunities[0])).toBe(true);
+    await combat.setFlag('dnd35e', 'bonusAttackReceipts', {
+      attack: { isAoO: true, combatantId: 'second', status: 'settled', aoo: { provocationId: record.id } },
+    });
+    expect(isAoOOpportunityAvailable(combat, later, later.opportunities[0])).toBe(false);
+    expect(isAoOOpportunityAvailable(combat, later, later.opportunities[1])).toBe(true);
   });
 
   it('serializes multiple owners and duplicate opt-ins without allowing another owner or player start', async () => {

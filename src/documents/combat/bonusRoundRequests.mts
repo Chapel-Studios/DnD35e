@@ -1,7 +1,7 @@
 import { BONUS_STAND_UP_REQUEST, performBonusStandUp } from '@actors/creature/Actions/ChangeProneStatus.mjs';
 import { registerGmRequest, requestGm } from '@helpers/gmRequests.mjs';
 import { undoBonusItemAction } from '@source/dice/chatCards/actionSpentCard/actionSpentCard.mjs';
-import { AOO_RETARGET_REQUEST, retargetAoOAttack } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
+import { AOO_RETARGET_REQUEST, ATTACK_RETARGET_REQUEST, retargetAoOAttack, retargetAttack } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import { undoBonusProneToggle } from '@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs';
 import {
   APPLY_DAMAGE_REQUEST,
@@ -27,8 +27,8 @@ function registerBonusRoundRequests(): void {
     if (!payload || typeof payload !== 'object') throw new Error('Invalid attack resolution claim.');
     const data = payload as Record<string, unknown>;
     if (typeof data.messageId !== 'string' || typeof data.targetUuid !== 'string' || typeof data.claimId !== 'string'
-      || typeof data.release !== 'boolean') throw new Error('Invalid attack resolution claim.');
-    await changeResolutionClaim(data.messageId, data.targetUuid, data.claimId, senderId, data.release);
+      || typeof data.release !== 'boolean' || typeof data.snapshot !== 'string') throw new Error('Invalid attack resolution claim.');
+    await changeResolutionClaim(data.messageId, data.targetUuid, data.claimId, senderId, data.release, data.snapshot);
   });
   registerGmRequest(ADVANCE_BONUS_TURN, async (payload, senderId) => {
     if (typeof payload !== 'object' || payload === null) throw new Error('Invalid bonus-turn request.');
@@ -95,6 +95,13 @@ function registerBonusRoundRequests(): void {
       || typeof (payload as Record<string, unknown>).targetTokenUuid !== 'string') throw new Error('Invalid AoO retarget request.');
     const data = payload as { messageId: string; targetTokenUuid: string };
     await retargetAoOAttack(data.messageId, data.targetTokenUuid, senderId);
+  });
+  registerGmRequest(ATTACK_RETARGET_REQUEST, async (payload, senderId) => {
+    if (typeof payload !== 'object' || payload === null) throw new Error('Invalid attack retarget request.');
+    const data = payload as Record<string, unknown>;
+    if (typeof data.messageId !== 'string' || !Array.isArray(data.targetTokenUuids)
+      || !data.targetTokenUuids.every(uuid => typeof uuid === 'string')) throw new Error('Invalid attack retarget request.');
+    await retargetAttack(data.messageId, data.targetTokenUuids, senderId);
   });
   registerGmRequest(BONUS_ITEM_ACTION_REQUEST, async (payload, senderId) => {
     if (!payload || typeof payload !== 'object') throw new Error('Invalid bonus item action request.');

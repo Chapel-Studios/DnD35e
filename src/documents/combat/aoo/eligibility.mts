@@ -5,6 +5,7 @@ import { areOpposed } from '@documents/token/logic/threatHighlights.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import type { ProneToggleCardFlags } from '@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs';
 
+import type { BonusAttackReceipt } from '../bonusAttackReceipt.mjs';
 import type { BonusRound, BonusRoundParticipant } from '../bonusRounds.mjs';
 import { canUseAoO } from '../combatant/combatantActionEconomy.mjs';
 import type { CombatDnd35e } from '../CombatDnd35e.mjs';
@@ -27,7 +28,36 @@ function isAoOProvocationPending(record: AoOProvocation): boolean {
   return flags?.undone !== true;
 }
 
-function isAoOOpportunityAvailable(combat: CombatDnd35e, record: AoOProvocation, opportunity: AoOOpportunity): boolean {
+function isAoOOpportunityAvailable(
+  combat: CombatDnd35e,
+  record: AoOProvocation,
+  opportunity: AoOOpportunity,
+  records: readonly AoOProvocation[] = getAoOProvocations(combat)
+): boolean {
+  if (record.kind === 'movement') {
+    const index = records.findIndex(candidate => candidate.id === record.id);
+    const prior = index < 0 ? records : records.slice(0, index);
+    const receipts = combat.getFlag(SYSTEM_ID, 'bonusAttackReceipts') as Record<string, BonusAttackReceipt> | undefined;
+    if (prior.some(candidate =>
+      candidate.kind === 'movement'
+      && candidate.round === record.round
+      && candidate.provokerTokenUuid === record.provokerTokenUuid
+      && (
+        (
+          candidate.state === 'pending'
+          && candidate.opportunities.some(previous => previous.combatantId === opportunity.combatantId)
+        )
+        || Object.values(receipts ?? {}).some(receipt =>
+          receipt.isAoO
+          && receipt.combatantId === opportunity.combatantId
+          && receipt.aoo?.provocationId === candidate.id
+          && ['settling', 'settled', 'refunding', 'unrefunded'].includes(receipt.status)
+        )
+      )
+    )) {
+      return false;
+    }
+  }
   const provoker = combat.combatants.get(record.provokerCombatantId)?.token;
   const combatant = combat.combatants.get(opportunity.combatantId);
   const token = combatant?.token;

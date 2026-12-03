@@ -42,7 +42,7 @@ function setup() {
   const flags: Record<string, unknown> = {};
   const write = vi.fn(async (_scope: string, key: string, value: unknown) => { flags[key] = value; });
   const combat = {
-    started: true, scene, turns: combatants, combatants: new Map(combatants.map(combatant => [combatant.id, combatant])),
+    started: true, round: 1, scene, turns: combatants, combatants: new Map(combatants.map(combatant => [combatant.id, combatant])),
     getFlag: (_scope: string, key: string) => flags[key],
     update: vi.fn(async (changes: Record<string, unknown>) => {
       await write('dnd35e', 'aooProvocations', changes['flags.dnd35e.aooProvocations']);

@@ -9,6 +9,7 @@ import { activateBonusRound, getBonusRounds, runBonusRoundTask } from '../bonusR
 import type { CombatDnd35e } from '../CombatDnd35e.mjs';
 import { AOO_PROVOCATIONS_FLAG, getAoOProvocations, isAoOOpportunityAvailable, isAoOProvocationPending } from './eligibility.mjs';
 import type { AoOProvocation } from './provocations.mjs';
+import { registerAoOCardRefresh } from './refreshAoOCards.mjs';
 
 const AOO_CARD_REQUEST = 'aooCard';
 
@@ -17,7 +18,7 @@ async function persistAoOProvocations(combat: CombatDnd35e, records: readonly Ao
   let rounds = [...getBonusRounds(combat)];
   for (const record of records) {
     if (record.state !== 'pending' || rounds.some(round => round.aoo?.provocationId === record.id)) continue;
-    const participants: BonusRoundParticipantInput[] = record.opportunities.filter(opportunity => isAoOOpportunityAvailable(combat, record, opportunity))
+    const participants: BonusRoundParticipantInput[] = record.opportunities.filter(opportunity => isAoOOpportunityAvailable(combat, record, opportunity, records))
       .map(opportunity => ({ combatantId: opportunity.combatantId, grants: [AOO_ACTION] }));
     if (!participants.length) continue;
     const id = foundry.utils.randomID();
@@ -94,22 +95,7 @@ function requestAoOCard(messageId: string, combatantId: string | null, optedIn: 
 }
 
 function registerAoOCards(): void {
-  let refreshPending = false;
-  for (const event of ['updateCombat', 'deleteCombat', 'updateCombatant', 'deleteCombatant', 'updateActor', 'updateItem', 'deleteItem', 'updateToken']) {
-    Hooks.on(event, () => {
-      if (refreshPending || !game.messages.some(message => !!message.getFlag(SYSTEM_ID, 'aooCard'))) return;
-      refreshPending = true;
-      queueMicrotask(() => {
-        refreshPending = false;
-        for (const message of game.messages.filter(message => !!message.getFlag(SYSTEM_ID, 'aooCard'))) {
-          void ui.chat.updateMessage(message).catch(error => {
-            console.error('dnd35e | Could not refresh AoO card', error);
-            ui.notifications.error('dnd35e.COMBAT.AOO_CARD.Failed', { localize: true });
-          });
-        }
-      });
-    });
-  }
+  registerAoOCardRefresh();
   registerGmRequest(AOO_CARD_REQUEST, async (payload, userId) => {
     if (!payload || typeof payload !== 'object') throw new Error('Invalid AoO response.');
     const data = payload as Record<string, unknown>;

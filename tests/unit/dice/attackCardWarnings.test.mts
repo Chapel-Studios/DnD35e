@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 
 import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import { changeResolutionClaim, resolutionSnapshot } from '@documents/combat/attackResolutionLock.mjs';
 import { requestBonusAttackReservation } from '@documents/combat/bonusRoundAttack.mjs';
 import { requestGm } from '@helpers/gmRequests.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
-import { appendAttackCardWarnings, buildAttackCard, buildAttackCardContent, wireAttackRollCardButton } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
+import { appendAttackCardWarnings, buildAttackCard, buildAttackCardContent, retargetAttack, wireAttackRollCardButton } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import type { D20Roll } from '@source/dice/D20Roll.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -36,6 +37,43 @@ function fixture(warnings: string[]) {
     getFlag: () => flags, rolls: [roll], update: vi.fn(),
   });
   return { flags, roll, message };
+}
+
+function retargetFixture(inCombat: boolean) {
+  const { flags, roll, message } = fixture([]);
+  const gm = { id: 'gm', isGM: true };
+  const owner = { id: 'owner', isGM: false };
+  const outsider = { id: 'outsider', isGM: false };
+  const attacker = { testUserPermission: (user: { id: string }) => user.id === owner.id };
+  const target = { uuid: 'Actor.defender', img: '', testUserPermission: () => true };
+  const token = { documentName: 'Token', uuid: 'Scene.a.Token.new', actor: target };
+  const combat = { uuid: 'Combat.test' };
+  if (inCombat) {
+    flags.bonusSettlement = {
+      combatUuid: combat.uuid, combatantId: 'one', sequenceId: 'sequence', roundRevision: 0,
+      budgetId: 'budget', isFree: false, isAoO: false, charge: false, defensiveFighting: false, twoWeaponFighting: null, status: 'settled',
+    };
+  }
+  Object.assign(message, {
+    id: 'card',
+    update: vi.fn(async (data: Record<string, unknown>) => {
+      if ('flags.dnd35e.attackCard.targets' in data) flags.targets = data['flags.dnd35e.attackCard.targets'] as AttackCardFlags['targets'];
+      if ('flags.dnd35e.attackCard.resolutionClaim' in data) flags.resolutionClaim = data['flags.dnd35e.attackCard.resolutionClaim'] as AttackCardFlags['resolutionClaim'];
+    }),
+  });
+  const users = new Map([[gm.id, gm], [owner.id, owner], [outsider.id, outsider]]);
+  vi.stubGlobal('game', {
+    ...game, user: gm, users: { activeGM: gm, get: (id: string) => users.get(id) },
+    messages: new Map([['card', message]]), settings: { get: () => true },
+  });
+  vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: (uuid: string) => {
+    if (uuid === 'Actor.attacker') return attacker;
+    if (uuid === target.uuid) return target;
+    if (uuid === token.uuid) return token;
+    if (uuid === combat.uuid) return combat;
+    return null;
+  } } });
+  return { flags, roll, message, token };
 }
 
 afterEach(() => {
@@ -122,24 +160,90 @@ describe('attack card warnings', () => {
   });
 
   it('replaces an undone target instead of retaining the resolved row when retargeting', async () => {
-    const { message, flags, roll } = fixture([]);
+    const { flags, token } = retargetFixture(false);
     flags.targets[0] = { ...flags.targets[0], resolved: true, hit: true, resolutionMessageId: 'old' };
     flags.lastResolutionMessageId = 'old';
     flags.replayAvailable = true;
     const old = { getFlag: () => ({ undone: true, attackAttemptId: flags.attackAttemptId }) };
-    const actor = { isOwner: true, uuid: 'Actor.attacker' };
-    const target = { actor: { uuid: 'Actor.other', img: '' }, document: { uuid: 'Scene.a.Token.b' } };
-    vi.stubGlobal('game', { ...game, user: { isGM: false, targets: new Set([target]) }, messages: new Map([['old', old]]), settings: { get: () => false } });
+    (game.messages as unknown as Map<string, unknown>).set('old', old);
+    await retargetAttack('card', [token.uuid], 'owner');
+    expect(flags.targets).toEqual([
+      expect.objectContaining({ tokenUuid: token.uuid, resolved: false }),
+    ]);
+  });
+
+  it.each([false, true])('serializes retarget before claims (combat=%s), rejecting stale snapshots', async inCombat => {
+    const { flags, roll, token } = retargetFixture(inCombat);
+    const snapshot = resolutionSnapshot(flags);
+    let finish!: (value: string) => void;
+    vi.mocked(roll.getTooltip).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const retarget = retargetAttack('card', [token.uuid], 'owner');
+    await vi.waitFor(() => expect(roll.getTooltip).toHaveBeenCalled());
+    const claim = changeResolutionClaim('card', 'Actor.defender', 'claim', 'owner', false, snapshot);
+    finish('');
+    await retarget;
+    await expect(claim).rejects.toThrow('targets changed');
+    expect(flags.targets[0].tokenUuid).toBe(token.uuid);
+    expect(flags.resolutionClaim).toBeUndefined();
+  });
+
+  it.each([false, true])('rejects retarget after a claim wins (combat=%s)', async inCombat => {
+    const { flags, token } = retargetFixture(inCombat);
+    const snapshot = resolutionSnapshot(flags);
+    const claim = changeResolutionClaim('card', 'Actor.defender', 'claim', 'owner', false, snapshot);
+    const retarget = retargetAttack('card', [token.uuid], 'owner');
+    await claim;
+    await expect(retarget).rejects.toThrow('resolution is in progress');
+    expect(flags.targets[0].tokenUuid).toBeNull();
+    await changeResolutionClaim('card', 'Actor.defender', 'claim', 'owner', true, '');
+  });
+
+  it('keeps the same message queue when combat spending is recorded during retargeting', async () => {
+    const { flags, roll, token } = retargetFixture(false);
+    let finish!: (value: string) => void;
+    vi.mocked(roll.getTooltip).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    const retarget = retargetAttack('card', [token.uuid], 'owner');
+    await vi.waitFor(() => expect(roll.getTooltip).toHaveBeenCalled());
+    flags.bonusSettlement = {
+      combatUuid: 'Combat.test', combatantId: 'one', sequenceId: 'sequence', roundRevision: 0,
+      budgetId: 'budget', isFree: false, isAoO: false, charge: false, defensiveFighting: false, twoWeaponFighting: null, status: 'settled',
+    };
+    const snapshot = resolutionSnapshot(flags);
+    const claim = changeResolutionClaim('card', 'Actor.defender', 'claim', 'owner', false, snapshot);
+    finish('');
+    await retarget;
+    await expect(claim).rejects.toThrow('targets changed');
+    expect(flags.targets[0].tokenUuid).toBe(token.uuid);
+  });
+
+  it('checks the requesting user and rejects AoOs and invalid target documents', async () => {
+    const { flags, token } = retargetFixture(false);
+    await expect(retargetAttack('card', [token.uuid], 'outsider')).rejects.toThrow('ActionNotAuthorized');
+    flags.aooProvocationId = 'provocation';
+    await expect(retargetAttack('card', [token.uuid], 'gm')).rejects.toThrow('ActionNotAuthorized');
+    delete flags.aooProvocationId;
+    await expect(retargetAttack('card', ['Actor.defender'], 'owner')).rejects.toThrow('target is unavailable');
+    expect(flags.targets[0].tokenUuid).toBeNull();
+  });
+
+  it('routes ordinary player retargeting with the selected token UUIDs to the active GM', async () => {
+    const { message, flags, roll } = fixture([]);
+    Object.assign(message, { id: 'card' });
+    const actor = { isOwner: true };
+    const target = { actor: { uuid: 'Actor.other' }, document: { uuid: 'Scene.a.Token.b' } };
+    vi.stubGlobal('game', {
+      ...game, user: { id: 'owner', isGM: false, targets: new Set([target]) },
+      users: { activeGM: { id: 'gm' } }, settings: { get: () => false },
+    });
     vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: () => actor } });
     const html = document.createElement('div');
     html.innerHTML = buildAttackCardContent(roll, flags, '');
     wireAttackRollCardButton(message, html);
     html.querySelector<HTMLElement>('[data-action="retarget"]')!.click();
-    await vi.waitFor(() => expect(message.update).toHaveBeenCalled());
-    const update = vi.mocked(message.update).mock.calls[0][0] as Record<string, unknown>;
-    expect(update['flags.dnd35e.attackCard.targets']).toEqual([
-      expect.objectContaining({ actorUuid: 'Actor.other', resolved: false }),
-    ]);
+    await vi.waitFor(() => expect(requestGm).toHaveBeenCalledWith(
+      'retargetAttack', { messageId: 'card', targetTokenUuids: ['Scene.a.Token.b'] }
+    ));
+    expect(message.update).not.toHaveBeenCalled();
   });
 
   it('routes a non-active GM AoO retarget through the active GM', async () => {

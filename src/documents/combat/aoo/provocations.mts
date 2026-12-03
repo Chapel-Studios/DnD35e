@@ -34,6 +34,7 @@ interface AoOOpportunity {
 interface AoOProvocation {
   id: string;
   kind: 'movement' | 'standUp' | 'ranged';
+  round: number;
   provokerCombatantId: string;
   provokerTokenUuid: string;
   bonusBudgetId: string | null;
@@ -102,9 +103,14 @@ function appendMovementProvocation(
   availableReactors: ReadonlySet<string>
 ): AoOProvocation[] {
   if (records.some(record => record.id === next.id || record.segments.some(segment => segment.movementId === next.id))) return [...records];
-  const provisional = records.find(record => record.kind === 'movement' && record.state === 'protected'
-    && record.provokerTokenUuid === next.provokerTokenUuid && record.bonusBudgetId === next.bonusBudgetId
-    && record.segments.every(segment => historyIds.has(segment.movementId)));
+  const provisional = records.find(record =>
+    record.kind === 'movement'
+    && record.state === 'protected'
+    && record.round === next.round
+    && record.provokerTokenUuid === next.provokerTokenUuid
+    && record.bonusBudgetId === next.bonusBudgetId
+    && record.segments.every(segment => historyIds.has(segment.movementId))
+  );
   if (!provisional) return [...records, next];
   const offset = provisional.segments.reduce((length, segment) => length + segment.pathLength, 0);
   const seen = new Set(provisional.opportunities.map(opportunity => opportunity.combatantId));

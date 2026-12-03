@@ -14,27 +14,27 @@ function buildAoOCardContent(combat: CombatDnd35e | undefined, round: BonusRound
   const invitation = round?.aoo;
   const record = combat && invitation && getAoOProvocations(combat).find(record => record.id === invitation.provocationId);
   const pending = !!(combat?.started && round?.status === 'pending' && record && isAoOProvocationPending(record));
+  const participants = record?.opportunities.map(opportunity => {
+    const combatant = combat?.combatants.get(opportunity.combatantId);
+    const selected = round?.aoo?.optedIn.includes(opportunity.combatantId);
+    const available = !!(pending && combat && isAoOOpportunityAvailable(combat, record, opportunity));
+    return {
+      id: opportunity.combatantId,
+      name: combatant?.name ?? game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UnavailableCombatant'),
+      selected,
+      available,
+      canRespond: available && !!(game.user?.isGM || combatant?.isOwner),
+      label: game.i18n.localize(`dnd35e.COMBAT.AOO_CARD.${selected ? 'Withdraw' : 'OptIn'}`),
+    };
+  });
   return template({
     roundId: round?.id,
     provoker: record && combat?.combatants.get(record.provokerCombatantId)?.name,
     pending,
     status: game.i18n.localize(`dnd35e.COMBAT.AOO_CARD.${pending ? 'Pending' : 'Closed'}`),
-    participants: record?.opportunities.map(opportunity => {
-      const combatant = combat?.combatants.get(opportunity.combatantId);
-      const selected = round?.aoo?.optedIn.includes(opportunity.combatantId);
-      const available = !!combat && isAoOOpportunityAvailable(combat, record, opportunity);
-      return {
-        id: opportunity.combatantId,
-        name: combatant?.name ?? game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UnavailableCombatant'),
-        selected,
-        available,
-        canRespond: pending && available && !!(game.user?.isGM || combatant?.isOwner),
-        label: game.i18n.localize(`dnd35e.COMBAT.AOO_CARD.${selected ? 'Withdraw' : 'OptIn'}`),
-      };
-    }),
+    participants,
     canStart: pending && !!game.user?.isGM,
-    startDisabled: !record?.opportunities.some(opportunity =>
-      combat && invitation?.optedIn.includes(opportunity.combatantId) && isAoOOpportunityAvailable(combat, record, opportunity)),
+    startDisabled: !participants?.some(participant => participant.selected && participant.available),
   });
 }
 

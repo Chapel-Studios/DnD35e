@@ -18,13 +18,32 @@ interface ResolutionClaim {
   attemptId: string;
 }
 
-async function runTask(messageId: string, flags: AttackCardFlags, task: () => Promise<void>): Promise<void> {
-  const combatUuid = flags.actionEconomySpent?.combatUuid ?? flags.bonusSettlement?.combatUuid;
-  const combat = combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(combatUuid) : null;
-  if (combatUuid && !combat) throw new Error('Attack combat is unavailable.');
-  if (combat) return runBonusRoundTask(combat, task);
+function resolutionSnapshot(flags: AttackCardFlags): string {
+  return JSON.stringify([
+    flags.attackAttemptId, flags.replayAvailable, flags.lastResolutionMessageId ?? null,
+    flags.attackerTokenUuid, flags.aooProvocationId ?? null, flags.aooOverrideTargetTokenUuid ?? null,
+    flags.actionEconomySpent, flags.bonusSettlement ?? null,
+    flags.targets.map(row => [
+      row.actorUuid, row.tokenUuid, row.targetImage, row.resolved, row.hit, row.resolutionMessageId ?? null,
+    ]),
+  ]);
+}
+
+function hasResolutionClaim(messageId: string, flags: AttackCardFlags): boolean {
+  return !!(activeClaims.get(messageId) ?? flags.resolutionClaim);
+}
+
+async function runTask(messageId: string, task: () => Promise<void>): Promise<void> {
   if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) throw new Error('Only the active GM can resolve attacks.');
-  const operation = (pending.get(messageId) ?? Promise.resolve()).then(task);
+  const operation = (pending.get(messageId) ?? Promise.resolve()).then(() => {
+    if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) throw new Error('Only the active GM can resolve attacks.');
+    const flags = game.messages.get(messageId)?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+    if (!flags) throw new Error('Attack card is unavailable.');
+    const combatUuid = flags.actionEconomySpent?.combatUuid ?? flags.bonusSettlement?.combatUuid;
+    const combat = combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(combatUuid) : null;
+    if (combatUuid && !combat) throw new Error('Attack combat is unavailable.');
+    return combat ? runBonusRoundTask(combat, task) : task();
+  });
   const completion = operation.then(() => {}, () => {});
   pending.set(messageId, completion);
   try { await operation; } finally {
@@ -33,12 +52,12 @@ async function runTask(messageId: string, flags: AttackCardFlags, task: () => Pr
 }
 
 async function changeResolutionClaim(
-  messageId: string, targetUuid: string, claimId: string, userId: string, release: boolean
+  messageId: string, targetUuid: string, claimId: string, userId: string, release: boolean, snapshot: string
 ): Promise<void> {
   const message = game.messages.get(messageId);
   const initial = message?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
   if (!message || !initial || !claimId) throw new Error('Attack card is unavailable.');
-  await runTask(messageId, initial, async () => {
+  await runTask(messageId, async () => {
     const flags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
     const user = game.users.get(userId);
     if (!flags || !user) throw new Error('Attack card is unavailable.');
@@ -52,6 +71,7 @@ async function changeResolutionClaim(
       activeClaims.delete(messageId);
       return;
     }
+    if (snapshot !== resolutionSnapshot(flags)) throw new Error('Attack targets changed; try again.');
     const row = flags.targets.find(candidate => candidate.actorUuid === targetUuid);
     const target = row && foundry.utils.fromUuidSync<Creature>(targetUuid);
     if (!target || (!user.isGM && !(game.settings.get(SYSTEM_ID, COMBAT_KEYS.PLAYER_SELF_DEFENSE)
@@ -74,14 +94,16 @@ async function changeResolutionClaim(
   });
 }
 
-async function requestResolutionClaim(message: ChatMessage, targetUuid: string, claimId: string, release: boolean): Promise<void> {
+async function requestResolutionClaim(
+  message: ChatMessage, targetUuid: string, claimId: string, release: boolean, snapshot: string
+): Promise<void> {
   if (!message.id || !game.user?.id) throw new Error('Attack card is unavailable.');
   if (game.user.isGM && game.users.activeGM?.id === game.user.id) {
-    await changeResolutionClaim(message.id, targetUuid, claimId, game.user.id, release);
+    await changeResolutionClaim(message.id, targetUuid, claimId, game.user.id, release, snapshot);
   } else {
-    await requestGm(ATTACK_RESOLUTION_LOCK_REQUEST, { messageId: message.id, targetUuid, claimId, release });
+    await requestGm(ATTACK_RESOLUTION_LOCK_REQUEST, { messageId: message.id, targetUuid, claimId, release, snapshot });
   }
 }
 
-export { ATTACK_RESOLUTION_LOCK_REQUEST, changeResolutionClaim, requestResolutionClaim };
+export { ATTACK_RESOLUTION_LOCK_REQUEST, changeResolutionClaim, hasResolutionClaim, requestResolutionClaim, resolutionSnapshot, runTask };
 export type { ResolutionClaim };

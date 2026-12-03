@@ -15,7 +15,7 @@ import {
 } from '@constants/equipmentSlots.mjs';
 import { DAMAGE_TYPES, SIZE_MODIFIERS, STR } from '@constants/index.mjs';
 import { getDetectedAoOAttack, hasAoOAttack, isCurrentAoOTargetInReach } from '@documents/combat/aoo/attack.mjs';
-import { requestResolutionClaim } from '@documents/combat/attackResolutionLock.mjs';
+import { requestResolutionClaim, resolutionSnapshot } from '@documents/combat/attackResolutionLock.mjs';
 import { findBonusAttackReceipt, getBonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
 import { requestAttackReplay, requestBonusAttackSettlement } from '@documents/combat/bonusRoundAttack.mjs';
 import { getActiveBonusBudgetId, getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
@@ -787,7 +787,9 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       return { ...cancelled, reason: 'aooTargetChanged' };
     }
     const claimId = foundry.utils.randomID();
-    await requestResolutionClaim(message, targetId, claimId, false);
+    const snapshot = resolutionSnapshot(flags);
+    flags = foundry.utils.deepClone(flags);
+    await requestResolutionClaim(message, targetId, claimId, false, snapshot);
     let mayReleaseClaim = true;
     try {
       const attacker: ActionParticipant = attackerToken ?? attackerActor;
@@ -842,7 +844,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
         criticalHit: evaluation.criticalHit,
       };
     } finally {
-      if (mayReleaseClaim) await requestResolutionClaim(message, targetId, claimId, true);
+      if (mayReleaseClaim) await requestResolutionClaim(message, targetId, claimId, true, snapshot);
       else ui.notifications.error(game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.RecoveryRequired'));
     }
   }

@@ -2,7 +2,7 @@ import { Creature } from '@actors/creature/index.mjs';
 import { AOO_ACTION } from '@constants/actionEconomy.mjs';
 import { getDetectedAoOAttack, hasAoOAttack } from '@documents/combat/aoo/attack.mjs';
 import type { AoOProvocation } from '@documents/combat/aoo/provocations.mjs';
-import { changeResolutionClaim } from '@documents/combat/attackResolutionLock.mjs';
+import { changeResolutionClaim, resolutionSnapshot } from '@documents/combat/attackResolutionLock.mjs';
 import { getBonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
 import { replayAttack, reserveBonusAttack, settleBonusAttack } from '@documents/combat/bonusRoundAttack.mjs';
 import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
@@ -129,7 +129,7 @@ async function setupDetectedAoO() {
   combat.combatants.set('provoker', { id: 'provoker', token: targetToken } as unknown as CombatantDnd35e);
   round.aoo = { provocationId: 'movement', optedIn: ['one'] };
   const record: AoOProvocation = {
-    id: 'movement', kind: 'movement', state: 'pending', provokerCombatantId: 'provoker',
+    id: 'movement', kind: 'movement', round: 1, state: 'pending', provokerCombatantId: 'provoker',
     provokerTokenUuid: targetToken.uuid, bonusBudgetId: null, segments: [],
     opportunities: [{
       combatantId: 'one', tokenUuid: token.uuid, movementId: 'segment', pathIndex: 0, initiativeOrder: 1,
@@ -175,15 +175,15 @@ describe('GM-authoritative bonus attack settlement', () => {
     flags.targets[0].resolved = false;
     vi.stubGlobal('game', { ...game, settings: { get: () => true } });
     const outcomes = await Promise.allSettled([
-      changeResolutionClaim('card', 'Actor.target', 'claim1', 'targetOwner', false),
-      changeResolutionClaim('card', 'Actor.target', 'claim2', 'targetOwner', false),
+      changeResolutionClaim('card', 'Actor.target', 'claim1', 'targetOwner', false, resolutionSnapshot(flags as unknown as AttackCardFlags)),
+      changeResolutionClaim('card', 'Actor.target', 'claim2', 'targetOwner', false, resolutionSnapshot(flags as unknown as AttackCardFlags)),
     ]);
     expect(outcomes.map(result => result.status)).toEqual(['fulfilled', 'rejected']);
-    await changeResolutionClaim('card', 'Actor.target', 'claim1', 'targetOwner', true);
+    await changeResolutionClaim('card', 'Actor.target', 'claim1', 'targetOwner', true, '');
     const source = flags as unknown as AttackCardFlags;
     source.targets[0].resolved = true;
     source.targets[0].resolutionMessageId = 'previous';
-    await expect(changeResolutionClaim('card', 'Actor.target', 'claim3', 'targetOwner', false)).rejects.toThrow('UndoFirst');
+    await expect(changeResolutionClaim('card', 'Actor.target', 'claim3', 'targetOwner', false, resolutionSnapshot(source))).rejects.toThrow('UndoFirst');
     expect(source.targets[0].resolutionMessageId).toBe('previous');
   });
 
@@ -192,12 +192,12 @@ describe('GM-authoritative bonus attack settlement', () => {
     Reflect.deleteProperty(flags, 'bonusSettlement');
     flags.targets[0].resolved = false;
     vi.stubGlobal('game', { ...game, settings: { get: () => true } });
-    await changeResolutionClaim('card', 'Actor.target', 'claim', 'targetOwner', false);
+    await changeResolutionClaim('card', 'Actor.target', 'claim', 'targetOwner', false, resolutionSnapshot(flags as unknown as AttackCardFlags));
     Object.assign(flags, { replayStatus: 'processing' });
-    await expect(changeResolutionClaim('card', 'Actor.target', 'claim', 'targetOwner', true)).rejects.toThrow('recovery');
-    await expect(changeResolutionClaim('card', 'Actor.target', 'other', 'targetOwner', false)).rejects.toThrow('progress');
+    await expect(changeResolutionClaim('card', 'Actor.target', 'claim', 'targetOwner', true, '')).rejects.toThrow('recovery');
+    await expect(changeResolutionClaim('card', 'Actor.target', 'other', 'targetOwner', false, resolutionSnapshot(flags as unknown as AttackCardFlags))).rejects.toThrow('progress');
     Object.assign(flags, { replayStatus: null });
-    await changeResolutionClaim('card', 'Actor.target', 'claim', 'targetOwner', true);
+    await changeResolutionClaim('card', 'Actor.target', 'claim', 'targetOwner', true, '');
   });
   it('serializes an unbudgeted replay requested by the owning player', async () => {
     const { flags } = setup();
