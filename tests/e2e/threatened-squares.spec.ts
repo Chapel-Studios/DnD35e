@@ -2,6 +2,7 @@ import type { Creature } from '@actors/creature/Creature.mjs';
 import type { AoOProvocation } from '@documents/combat/aoo/provocations.mjs';
 import type { BonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
 import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
+import type { BonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
 import type { Page } from '@playwright/test';
@@ -119,7 +120,12 @@ test.afterEach(async ({ page }) => {
   await closeAllSheets(page);
   await releaseAllTokens(page);
   if (combatId) {
-    await page.evaluate(async id => { await game.combats.get(id)?.delete(); }, combatId);
+    await page.evaluate(async id => {
+      const combat = game.combats.get(id);
+      if (!combat) return;
+      await combat.unsetFlag('dnd35e', 'bonusRounds');
+      await combat.delete();
+    }, combatId);
     combatId = undefined;
   }
   await activateScene(page, 'Test Scene');
@@ -301,6 +307,79 @@ test('Player opts into only their own public AoO opportunity and the GM starts t
   } finally {
     await context.close();
   }
+});
+
+test('GM resumes a suspended granted move after an AoO round, preserving spent movement across reload', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 1366, height: 850 });
+  const mover = await createFighter(page, 1, 500);
+  const reactor = await createFighter(page, -1, 400);
+  const combat = await createAoODetectionCombat(page, [
+    { tokenId: reactor.tokenId, initiative: 20 }, { tokenId: mover.tokenId, initiative: 10 },
+  ]);
+  combatId = combat.combatId;
+  const moverId = combat.combatantIds[1];
+  const normal = await getCombatantActionEconomy(page, combatId, moverId);
+  await page.evaluate(() => { ui.sidebar.changeTab('combat', 'primary'); ui.sidebar.expand(); });
+  const tracker = page.locator('#combat');
+  await tracker.locator('[data-action="createBonusRound"]').click();
+  const planner = page.locator('.bonus-planner');
+  const row = planner.locator(`[data-participant-id="${moverId}"]`);
+  await row.locator('.toggle-switch .slider').click();
+  await expect(row.locator('.toggle-switch input')).toBeChecked();
+  await row.locator('td').nth(3).locator('input').check();
+  await planner.locator('button[value="start"]').click();
+  await expect(planner).toHaveCount(0);
+  const read = () => page.evaluate(({ combatId, moverId }) => {
+    const combat = game.combats.get(combatId);
+    if (!combat) throw new Error('Missing nested AoO combat');
+    const rounds = combat.getFlag('dnd35e', 'bonusRounds') as BonusRound[];
+    const parent = rounds.find(round => !round.aoo);
+    if (!parent || parent.currentRound === null) throw new Error('Missing granted move parent');
+    const budget = combat.getFlag('dnd35e', `bonusRoundBudgets.${moverId}.${parent.roundIds[parent.currentRound]}`) as BonusRoundBudget;
+    return { rounds, parent, budget, round: combat.round, turn: combat.turn };
+  }, { combatId: combatId!, moverId });
+  await expect.poll(read).toMatchObject({ parent: { status: 'active', participants: [{ combatantId: moverId, grants: ['move'] }] } });
+  const original = await read();
+  await page.evaluate(async uuid => {
+    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    if (!token || !await token.move({ x: 700, y: 600, action: 'walk' })) throw new Error('Granted movement failed');
+  }, mover.tokenUuid);
+  await expect.poll(read).toMatchObject({
+    budget: { economy: { actions: { move: 0 } }, movementSession: { cumulativeCost: 10, spentTiers: ['move'] } },
+  });
+  const spent = await read();
+  await openChatLog(page);
+  const card = page.locator('#chat .aoo-card');
+  await expect(card).toHaveCount(1);
+  await card.locator('[data-action="aoo-opt-in"]').click();
+  await expect(card.locator('li')).toHaveAttribute('data-selected', 'true');
+  await card.locator('[data-action="aoo-start"]').click();
+  await expect.poll(read).toMatchObject({
+    parent: { id: original.parent.id, status: 'suspended' },
+    rounds: [{ status: 'suspended' }, { status: 'active', parentId: original.parent.id }],
+  });
+  await page.reload();
+  await gotoGame(page);
+  await page.evaluate(() => { ui.sidebar.changeTab('combat', 'primary'); ui.sidebar.expand(); });
+  await expect(tracker.locator('[data-bonus-resumes-parent]')).toBeVisible();
+  const nested = await read();
+  expect(nested.budget).toEqual(spent.budget);
+  expect([nested.round, nested.turn]).toEqual([original.round, original.turn]);
+  await tracker.locator('[data-action="endBonusRound"]').click();
+  await expect.poll(read).toMatchObject({
+    parent: { status: 'active', currentIndex: original.parent.currentIndex, currentRound: original.parent.currentRound,
+      revision: original.parent.revision + 2, roundIds: original.parent.roundIds },
+    rounds: [{ status: 'active' }, { status: 'completed' }],
+  });
+  await expect(tracker.locator('[data-bonus-resumes-parent]')).toHaveCount(0);
+  const resumed = await read();
+  expect(resumed.budget).toEqual(spent.budget);
+  expect([resumed.round, resumed.turn]).toEqual([original.round, original.turn]);
+  expect(await getCombatantActionEconomy(page, combatId, moverId)).toEqual(normal);
+  await expect(tracker.locator(`[data-combatant-id="${moverId}"] [data-action-flag="move"]`)).toHaveClass(/is-spent/);
+  await tracker.locator('[data-action="endBonusRound"]').click();
+  await expect(tracker.locator('[data-action="endCombat"]')).toBeVisible();
 });
 
 test('GM attacks the historical provoker from the AoO HUD without selecting a target or spending normal actions', async ({ page }) => {

@@ -56,6 +56,8 @@ test.afterEach(async ({ page }) => {
 - `closeAllSheets` iterates `foundry.applications.instances` — much faster than rebooting Foundry between tests.
 - Don't call `app.close()` on system dialogs — it can trigger reloads. Use Playwright clicks against close buttons instead.
 
+For `ToggleSwitch.vue`, the checkbox is intentionally hidden (`opacity: 0; width: 0; height: 0`) behind the visible `.toggle-switch .slider`. Use a scoped `.toggle-switch .slider.click()` and assert the scoped `.toggle-switch input` with `toBeChecked()`; `locator.check()` can hang on the hidden input, so don't force-click it or compensate by extending timeouts. Combat fixture teardown must also unset `dnd35e.bonusRounds` on its known test Combat before deleting it, because active or suspended bonus sequences prevent encounter deletion.
+
 ## The Three Recurring Pitfalls
 
 ### 1. Overlay Interception

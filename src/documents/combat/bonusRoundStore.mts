@@ -1,7 +1,7 @@
 import type User from '@client/documents/user.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
-import { prepareAoORound } from './aoo/eligibility.mjs';
+import { getAoOProvocations, prepareAoORound } from './aoo/eligibility.mjs';
 import { requireNoPendingBonusOperations } from './bonusRoundPending.mjs';
 import type { BonusRound, BonusRoundParticipantInput } from './bonusRounds.mjs';
 import { advanceBonusRound, createBonusRound, endBonusRound, rewindBonusRound, startBonusRound } from './bonusRounds.mjs';
@@ -26,8 +26,20 @@ function getBonusRounds(combat: CombatDnd35e): readonly BonusRound[] {
 }
 
 function getActiveBonusRound(combat: CombatDnd35e): BonusRound | undefined {
-  const active = getBonusRounds(combat).filter(round => round.status === 'active');
+  const rounds = getBonusRounds(combat);
+  const active = rounds.filter(round => round.status === 'active');
   if (active.length > 1) throw new Error('Multiple bonus rounds are active.');
+  const suspended = rounds.filter(round => round.status === 'suspended');
+  const visited = new Set<string>();
+  let child = active[0];
+  while (child?.parentId) {
+    const parentId = child.parentId;
+    const parent = suspended.find(round => round.id === parentId);
+    if (!parent || visited.has(parent.id)) throw new Error('Invalid bonus-round suspension stack.');
+    visited.add(parent.id);
+    child = parent;
+  }
+  if (visited.size !== suspended.length) throw new Error('Invalid bonus-round suspension stack.');
   return active[0];
 }
 
@@ -165,6 +177,18 @@ async function activateBonusRoundUnlocked(combat: CombatDnd35e, id: string): Pro
     const stored = rounds.find(candidate => candidate.id === id);
     if (!combat.started) throw new Error('Combat must be started before a bonus round.');
     if (!stored || stored.status !== 'pending') throw new Error('Bonus round is not pending.');
+    const parent = getActiveBonusRound(combat);
+    if (parent) {
+      if (!stored.aoo) throw new BonusRoundAlreadyActiveError();
+      const provocationId = stored.aoo.provocationId;
+      const record = getAoOProvocations(combat).find(record => record.id === provocationId);
+      const participant = parent.currentIndex === null ? undefined : parent.participants[parent.currentIndex];
+      const budgetId = parent.currentRound === null ? undefined : parent.roundIds[parent.currentRound];
+      if (!record || record.bonusBudgetId !== budgetId || record.provokerCombatantId !== participant?.combatantId) {
+        throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UnrelatedReaction'));
+      }
+      requireNoPendingBonusOperations(combat, parent);
+    }
     const round = prepareAoORound(combat, stored);
     const updated = startBonusRound(rounds.map(candidate => candidate.id === id ? round : candidate), id);
     const participants = round.participants.map(participant => {
@@ -244,10 +268,13 @@ async function advanceOwnedBonusTurn(combat: CombatDnd35e, id: string, revision:
   });
 }
 
-async function endActiveBonusRound(combat: CombatDnd35e, id: string): Promise<void> {
+async function endActiveBonusRound(combat: CombatDnd35e, id: string, revision?: number): Promise<void> {
   await updateBonusRounds(combat, rounds => {
     const round = rounds.find(candidate => candidate.id === id);
-    if (round) requireNoPendingBonusOperations(combat, round);
+    if (!round || round.status !== 'active' || (revision !== undefined && round.revision !== revision)) {
+      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
+    }
+    requireNoPendingBonusOperations(combat, round);
     return endBonusRound(rounds, id);
   });
 }

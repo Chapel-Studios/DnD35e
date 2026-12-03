@@ -1,5 +1,5 @@
 import { getPendingBonusOperations, reconcileBonusOperation } from '@documents/combat/bonusRoundPending.mjs';
-import { activateBonusRound, advanceActiveBonusRound, advanceOwnedBonusTurn, createPendingBonusRound, discardPendingBonusRound, editPendingBonusRound, endActiveBonusRound, getBonusRounds, rewindActiveBonusRound, runBonusRoundTask, saveAndStartBonusRound, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
+import { activateBonusRound, advanceActiveBonusRound, advanceOwnedBonusTurn, createPendingBonusRound, discardPendingBonusRound, editPendingBonusRound, endActiveBonusRound, getActiveBonusRound, getBonusRounds, rewindActiveBonusRound, runBonusRoundTask, saveAndStartBonusRound, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, spendAction, toggleActionAvailability } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
@@ -61,6 +61,22 @@ function setup(failSecondWrite = false): CombatDnd35e {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('bonus round persistence', () => {
+  it('rejects orphaned and cyclic persisted stacks instead of exposing normal combat', async () => {
+    const combat = setup();
+    const id = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }]);
+    await activateBonusRound(combat, id);
+    const original = getBonusRounds(combat)[0];
+    await combat.setFlag('dnd35e', 'bonusRounds', [{ ...original, status: 'suspended' }]);
+    expect(() => getActiveBonusRound(combat)).toThrow('suspension stack');
+    await combat.setFlag('dnd35e', 'bonusRounds', [
+      { ...original, parentId: 'suspended' },
+      { ...original, id: 'suspended', status: 'suspended', parentId: 'suspended' },
+    ]);
+    expect(() => getActiveBonusRound(combat)).toThrow('suspension stack');
+    await combat.setFlag('dnd35e', 'bonusRounds', [{ ...original, parentId: 'missing' }]);
+    expect(() => getActiveBonusRound(combat)).toThrow('suspension stack');
+  });
+
   it('saves and starts new and edited plans with isolated budgets', async () => {
     const combat = setup();
     const created = await saveAndStartBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }], 1);

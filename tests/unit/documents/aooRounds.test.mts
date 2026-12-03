@@ -1,9 +1,11 @@
 import { Creature } from '@actors/creature/Creature.mjs';
 import type { AoOProvocation } from '@documents/combat/aoo/provocations.mjs';
 import { persistAoOProvocations, respondToAoOCard } from '@documents/combat/aoo/rounds.mjs';
-import { createPendingBonusRound, editPendingBonusRound, getBonusRounds, runBonusRoundTask } from '@documents/combat/bonusRoundStore.mjs';
+import { activateBonusRound, advanceActiveBonusRound, createPendingBonusRound, editPendingBonusRound, endActiveBonusRound, getActiveBonusBudgetId, getActiveBonusRound, getBonusRounds, rewindActiveBonusRound, runBonusRoundTask, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
+import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import { getMovementSession, setMovementSession } from '@documents/combat/combatant/movementSession.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -63,6 +65,66 @@ function setup() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('AoO invitation rounds', () => {
+  it('starts a source-bound child and resumes its parent without resetting spent budgets or movement', async () => {
+    const { combat, record, persist, identity } = setup();
+    const parentId = await createPendingBonusRound(combat, [{ combatantId: 'mover', grants: ['move'] }], 2);
+    await activateBonusRound(combat, parentId);
+    await advanceActiveBonusRound(combat, parentId);
+    const parent = structuredClone(getActiveBonusRound(combat)!);
+    const budgetId = parent.roundIds[1];
+    const mover = combat.combatants.get('mover')!;
+    await spendAction(mover, ['move'], budgetId);
+    await setMovementSession(mover, {
+      ...getMovementSession(mover, budgetId), category: 'normal', cumulativeCost: 15, movementIds: ['move'], spentTiers: ['move'],
+    }, budgetId);
+    const spentBudget = structuredClone(getBonusRoundBudget(mover, budgetId));
+    record.bonusBudgetId = budgetId;
+    await persist();
+    const child = getBonusRounds(combat).find(round => round.aoo)!;
+    identity.roundId = child.id;
+    await respondToAoOCard('card', 'first', true, 'gm');
+    await respondToAoOCard('card', null, false, 'gm');
+    expect(getActiveBonusRound(combat)).toMatchObject({ id: child.id, parentId });
+    expect(getActiveBonusBudgetId(combat, 'mover')).toBeNull();
+    expect(getBonusRounds(combat)[0]).toEqual({ ...parent, status: 'suspended', revision: parent.revision + 1 });
+    await expect(advanceActiveBonusRound(combat, parentId)).rejects.toThrow('no active participant');
+    await expect(rewindActiveBonusRound(combat, parentId)).rejects.toThrow('not active');
+    await expect(endActiveBonusRound(combat, parentId)).rejects.toThrow('ActionTurnChanged');
+    await expect(editPendingBonusRound(combat, parentId, parent.revision, [{ combatantId: 'mover', grants: ['standard'] }], 1))
+      .rejects.toThrow('changed');
+    await combat.setFlag('dnd35e', 'bonusRounds', structuredClone(getBonusRounds(combat)));
+    const childRevision = getActiveBonusRound(combat)!.revision;
+    const results = await Promise.allSettled([
+      endActiveBonusRound(combat, child.id, childRevision), endActiveBonusRound(combat, child.id, childRevision),
+    ]);
+    expect(results.map(result => result.status)).toEqual(['fulfilled', 'rejected']);
+    expect(getActiveBonusRound(combat)).toEqual({ ...parent, revision: parent.revision + 2 });
+    expect(getActiveBonusBudgetId(combat, 'mover')).toBe(budgetId);
+    expect(getBonusRoundBudget(mover, budgetId)).toEqual(spentBudget);
+    await expect(skipActiveBonusTurn(combat, parentId, parent.revision)).rejects.toThrow('changed');
+    await expect(endActiveBonusRound(combat, parentId, parent.revision)).rejects.toThrow('ActionTurnChanged');
+  });
+
+  it('rejects unrelated reactions and pending parent operations without suspending or initializing the child', async () => {
+    const { combat, record, persist, identity } = setup();
+    const parentId = await createPendingBonusRound(combat, [{ combatantId: 'mover', grants: ['move'] }]);
+    await activateBonusRound(combat, parentId);
+    await persist();
+    identity.roundId = getBonusRounds(combat).find(round => round.aoo)!.id;
+    await respondToAoOCard('card', 'first', true, 'gm');
+    await expect(respondToAoOCard('card', null, false, 'gm')).rejects.toThrow('UnrelatedReaction');
+    record.bonusBudgetId = parentId;
+    await persist();
+    await combat.setFlag('dnd35e', 'bonusMovementReceipts.move', { budgetId: parentId, status: 'processing' });
+    await expect(respondToAoOCard('card', null, false, 'gm')).rejects.toThrow('PendingActions');
+    expect(getActiveBonusRound(combat)?.id).toBe(parentId);
+    expect(getBonusRounds(combat).find(round => round.aoo)?.status).toBe('pending');
+    expect(combat.getFlag('dnd35e', `bonusRoundBudgets.first.${identity.roundId}`)).toBeUndefined();
+    await combat.setFlag('dnd35e', 'bonusMovementReceipts.move.status', 'settled');
+    await respondToAoOCard('card', null, false, 'gm');
+    expect(getActiveBonusRound(combat)?.parentId).toBe(parentId);
+  });
+
   it('creates one stable round only after protection is lost and keeps later actions separate', async () => {
     const { combat, record, persist } = setup();
     record.state = 'protected';

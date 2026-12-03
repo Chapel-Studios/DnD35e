@@ -27,6 +27,7 @@
 import { Creature } from '@actors/creature/index.mjs';
 import type { CombatRoundEventContext, CombatTurnEventContext } from '@client/_types.mjs';
 import type { RollInitiativeOptions } from '@client/documents/combat.mjs';
+import type { DatabaseDeleteCallbackOptions } from '@common/abstract/_types.mjs';
 import type EmbeddedCollection from '@common/abstract/embedded-collection.mjs';
 import { FLAT_FOOTED_CONDITION_ID } from '@constants/conditions.mjs';
 
@@ -93,6 +94,25 @@ class CombatDnd35e extends foundry.documents.Combat {
   override async previousRound(): Promise<this> {
     if (!await this.navigateBonusRound('previousRound')) return super.previousRound();
     return this;
+  }
+
+  override async endCombat(): Promise<this> {
+    if (getActiveBonusRound(this)) {
+      ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ResolveBeforeEnding', { localize: true });
+      return this;
+    }
+    return super.endCombat();
+  }
+
+  protected override async _preDelete(
+    options: DatabaseDeleteCallbackOptions,
+    user: foundry.documents.BaseUser
+  ): Promise<boolean | void> {
+    if (getActiveBonusRound(this)) {
+      ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ResolveBeforeEnding', { localize: true });
+      return false;
+    }
+    return super._preDelete(options, user);
   }
 
   protected override async _onStartRound(context: CombatRoundEventContext): Promise<void> {
