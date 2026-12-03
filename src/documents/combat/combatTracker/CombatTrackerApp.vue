@@ -141,6 +141,10 @@
     </div>
   </header>
 
+  <p v-if="context.bonusRound?.resumesParent" class="bonus-round" data-bonus-resumes-parent>
+    {{ localize('dnd35e.COMBAT.BONUS_ROUND.ResumesParent') }}
+  </p>
+
   <section v-if="context.isGM && context.combatRound" class="bonus-round">
     <button type="button" class="inline-control" data-action="createBonusRound">
       {{ localize('dnd35e.COMBAT.BONUS_ROUND.Create') }}
@@ -205,7 +209,14 @@
         <template v-if="context.combatRound">
           <button type="button" class="inline-control combat-control icon fa-solid fa-backward-step" data-action="previousRound" data-tooltip :aria-label="localize('COMBAT.RoundPrev')" />
           <button type="button" class="inline-control combat-control icon fa-solid fa-arrow-left" data-action="previousTurn" data-tooltip :aria-label="localize('COMBAT.TurnPrev')" />
-          <button v-if="context.bonusRound" type="button" class="combat-control combat-control-lg" data-action="endBonusRound">
+          <button
+            v-if="context.bonusRound"
+            type="button"
+            class="combat-control combat-control-lg"
+            data-action="endBonusRound"
+            :data-bonus-id="context.bonusRound.id"
+            :data-bonus-revision="context.bonusRound.revision"
+          >
             <i class="fa-solid fa-xmark" inert />
             <span>{{ localize('dnd35e.COMBAT.BONUS_ROUND.End') }}</span>
           </button>

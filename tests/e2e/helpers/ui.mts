@@ -1,5 +1,10 @@
 import type { Page } from '@playwright/test';
 
+export async function openChatLog(page: Page): Promise<void> {
+  await page.evaluate(() => { ui.sidebar.changeTab('chat', 'primary'); ui.sidebar.expand(); });
+  await page.locator('#chat').waitFor({ state: 'visible' });
+}
+
 /**
  * Clear Foundry's transient UI overlays that can intercept Playwright clicks.
  *

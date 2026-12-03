@@ -9,7 +9,7 @@ import {
   type ThreatEmitter,
 } from '@documents/token/logic/threatHighlights.mjs';
 import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
-import { MELEE_WEAPON_PROPERTY } from '@items/physical/weapon/actions/MeleeAttack/constants.mjs';
+import type { IMeleeWeaponAction } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const medium: MeleeReach = { baseReach: 1, reachLength: 2, hasReach: false, threatensAdjacent: false };
@@ -72,51 +72,43 @@ describe('selected-token-relative threat highlights', () => {
 });
 
 function actorFixture() {
-  const action = {
-    _id: 'attack', type: ACTION_TYPE.MELEE as string, isTopLevel: true,
-    hasCriticalPreparationIssue: false, requiresEquipped: true,
-    reachLength: 2, properties: new Set<string>(),
-  };
-  const weapon = {
-    uuid: 'Actor.actor.Item.weapon', type: 'weapon',
-    system: { isCarried: true, isEquipped: true, actions: [action] },
+  const action: IMeleeWeaponAction = {
+    id: 'attack', itemId: 'weapon', itemUuid: 'Actor.actor.Item.weapon', type: ACTION_TYPE.MELEE,
+    name: 'Attack', img: null, isTopLevel: true, isSystem: true, canBeUsedAsAoO: true,
+    wieldedHand: 'mainHand', meleeReach: { ...medium },
   };
   const system = {
-    size: 'medium',
-    actions: { attack: { id: 'attack', itemUuid: weapon.uuid, type: ACTION_TYPE.MELEE, isSystem: true } },
+    actions: { attack: action },
   };
   const actor: Creature = Object.create(null);
-  Object.defineProperties(actor, { system: { value: system }, items: { value: [weapon] } });
-  return { actor, weapon, action, system };
+  Object.defineProperties(actor, {
+    system: { value: system },
+    items: { get: () => { throw new Error('Threat discovery must use the prepared index.'); } },
+  });
+  return { actor, action, system };
 }
 
 describe('eligible melee threat profiles', () => {
-  it('uses contributed top-level melee actions and their authored reach properties', () => {
+  it('uses only indexed top-level melee reach, without reading source items', () => {
     const { actor, action } = actorFixture();
-    action.properties.add(MELEE_WEAPON_PROPERTY.REACH);
+    action.meleeReach.hasReach = true;
     expect(getActorMeleeReaches(actor)).toEqual([{ ...medium, hasReach: true }]);
   });
 
-  it.each(['ranged', 'chain-only', 'invalid', 'not-contributed', 'not-carried', 'not-equipped'])(
+  it.each(['chain-only', 'not-contributed'])(
     'does not emit threat from a %s action',
     reason => {
-      const { actor, weapon, action, system } = actorFixture();
-      if (reason === 'ranged') action.type = ACTION_TYPE.PROJECTILE;
+      const { actor, action, system } = actorFixture();
       if (reason === 'chain-only') action.isTopLevel = false;
-      if (reason === 'invalid') action.hasCriticalPreparationIssue = true;
-      if (reason === 'not-contributed') system.actions.attack.id = 'not-contributed';
-      if (reason === 'not-carried') weapon.system.isCarried = false;
-      if (reason === 'not-equipped') weapon.system.isEquipped = false;
+      if (reason === 'not-contributed') Reflect.deleteProperty(system.actions, 'attack');
       expect(getActorMeleeReaches(actor)).toEqual([]);
     }
   );
 
-  it('allows a carried action that explicitly does not require equipping', () => {
-    const { actor, weapon, action } = actorFixture();
-    weapon.system.isEquipped = false;
-    action.requiresEquipped = false;
+  it('keeps geometric threat separate from AoO action eligibility', () => {
+    const { actor, action } = actorFixture();
+    action.canBeUsedAsAoO = false;
     expect(getActorMeleeReaches(actor)).toEqual([medium]);
-    weapon.system.isCarried = false;
-    expect(getActorMeleeReaches(actor)).toEqual([]);
+    expect(getActorMeleeReaches(actor, true)).toEqual([]);
   });
 });

@@ -13,7 +13,7 @@ function context(isGM: boolean): CombatTrackerContext {
     initiativeIcon: { icon: '', hover: '' }, nextId: undefined, previousId: undefined,
     turns: [], bonusTurns: [], hasDecimals: false, pendingBonusRounds: [], pendingBonusOperations: [],
     bonusRound: {
-      id: 'sequence', revision: 4, round: 1, total: 2, awaitingEnd: false,
+      id: 'sequence', resumesParent: false, revision: 4, round: 1, total: 2, awaitingEnd: false,
       participants: [
         { id: 'a', name: 'A', grants: ['standard'], status: 'pending', active: true },
         { id: 'b', name: 'B', grants: ['move'], status: 'skipped', active: false },
@@ -60,9 +60,15 @@ describe('combat tracker bonus section', () => {
     expect(wrapper.get('.encounter-title').text()).toContain('dnd35e.COMBAT.BONUS_ROUND.TrackerRound');
     const skip = wrapper.get('[data-action="skipBonusTurn"]');
     expect(skip.attributes()).toMatchObject({ 'data-bonus-id': 'sequence', 'data-bonus-revision': '4' });
+    expect(wrapper.get('[data-action="endBonusRound"]').attributes()).toMatchObject({
+      'data-bonus-id': 'sequence', 'data-bonus-revision': '4',
+    });
     expect(skip.attributes('disabled')).toBeUndefined();
+    expect(wrapper.find('[data-bonus-resumes-parent]').exists()).toBe(false);
+    data.bonusRound!.resumesParent = true;
     data.bonusRound!.awaitingEnd = true;
     await wrapper.setProps({ context: { ...data } });
+    expect(wrapper.find('[data-bonus-resumes-parent]').exists()).toBe(true);
     expect(wrapper.get('[data-action="skipBonusTurn"]').attributes('disabled')).toBeDefined();
     wrapper.unmount();
   });

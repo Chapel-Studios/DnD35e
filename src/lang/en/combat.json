@@ -6,6 +6,18 @@
       "Rejected": "The GM could not process the request. The turn or your permissions may have changed."
     },
     "COMBAT": {
+      "AOO_CARD": {
+        "Title": "Attack of Opportunity",
+        "Pending": "Choose whether to react. A GM may start this round now or later.",
+        "Closed": "This opportunity is no longer accepting responses.",
+        "OptIn": "Opt In",
+        "Withdraw": "Withdraw Response",
+        "Selected": "Opted in",
+        "Unavailable": "Unavailable",
+        "Start": "Start with Opted-In Combatants",
+        "Failed": "Could not update this opportunity. Check the original combat, eligibility, ownership, and active bonus round before retrying."
+      },
+      "AoODetectionFailed": "Attack-of-opportunity detection could not be recorded. A GM must check the provoking action and resolve any opportunities manually.",
       "ThreatenedSpace": "Your current space is threatened.",
       "ThreatenedSpaceAoOAvailable": "Your current space is threatened. An opposing creature has an attack of opportunity available.",
       "ThreatenedSpaceAoOUnavailable": "Your current space is threatened. No opposing creature threatening this space currently has an attack of opportunity available.",
@@ -80,6 +92,10 @@
         "UndoRecoveryRequired": "This Undo may have partially completed. A GM must inspect the action and card before retrying.",
         "AttackRecoveryRequired": "This bonus attack may have partially completed. A GM must inspect the attack card and action budget.",
         "AttackSettlementFailed": "The bonus attack could not be settled. Do not resolve it until a GM checks the card and action budget.",
+        "AoOUnavailable": "The original attack-of-opportunity target, position or eligibility has changed. Check the opportunity before retrying.",
+        "UnrelatedReaction": "Only a reaction provoked by the current bonus turn can interrupt this sequence. Finish the active sequence before starting another round.",
+        "ResolveBeforeEnding": "End all active and suspended bonus sequences before ending this encounter.",
+        "ResumesParent": "Ending this reaction resumes the suspended bonus turn with its remaining actions unchanged.",
         "NoMovementGrant": "This bonus turn does not grant movement; no action was spent.",
         "MovementUndoUnavailable": "Movement cannot be undone safely because its recorded path has changed or later movement intervened.",
         "AwaitingEnd": "All bonus turns are complete. A GM must end the bonus round.",
@@ -150,6 +166,7 @@
       "NoActionAvailable": "No action available for this attack.",
       "ChargeMeleeOnly": "A charge permits only a single melee attack.",
       "SelectTargetFirst": "Select a target before attacking.",
+      "SelectSingleAoOTarget": "Select exactly one target for an attack of opportunity.",
       "NoTargets": "This action normally requires a target.",
       "TooManyTargets": "This action allows at most {max} target(s).",
       "TargetOutOfReach": "{target} is out of reach.",
@@ -165,7 +182,9 @@
       "HUD": {
         "WeaponAttacks": "Weapon Attacks",
         "CombatManeuvers": "Combat Maneuvers",
+        "AoOAttacks": "Attacks of Opportunity",
         "NoWeaponAttacks": "No weapons carried",
+        "NoAoOAttacks": "No eligible attacks of opportunity",
         "Concealment": "Concealment",
         "ConcealmentNone": "None",
         "ConcealmentConcealed": "Concealed (20%)",

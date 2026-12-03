@@ -231,6 +231,9 @@ abstract class Creature extends ActorDnd35e {
     const initiativeLabel = game.i18n.localize('dnd35e.ROLL.Initiative');
     const actor = this as unknown as ACTORS_DND35E;
     const actingToken = options.token ?? this.token;
+    const combatant = game.combat?.combatants.find(candidate => actingToken
+      ? candidate.token?.uuid === actingToken.uuid
+      : candidate.actor?.uuid === this.uuid);
 
     const situationalModifier = String(options.situationalModifier ?? '');
     const situationalLabel = game.i18n.localize('dnd35e.ROLL.SituationalModifier');
@@ -312,7 +315,6 @@ abstract class Creature extends ActorDnd35e {
       { messageMode: rollMode }
     );
 
-    const combatant = game.combat?.combatants.find((c) => c.actor?.id === this.id);
     await combatant?.update({ initiative: roll.total ?? 0 });
 
     return roll;
@@ -346,7 +348,7 @@ abstract class Creature extends ActorDnd35e {
     itemId: string,
     actionId: string,
     targetTokens?: TokenDnd35e[],
-    options: { free?: boolean; actorToken?: TokenDnd35e } = {}
+    options: { free?: boolean; actorToken?: TokenDnd35e; asAoO?: boolean } = {}
   ): Promise<ActionResult> {
     const defaultResult = {
       cancelled: true,
@@ -370,6 +372,10 @@ abstract class Creature extends ActorDnd35e {
       defaultResult.reason = 'actionHasCriticalIssue';
       return defaultResult;
     }
+    if (options.asAoO && (!(action instanceof MeleeWeaponAttack) || !action.canBeUsedAsAoO)) {
+      defaultResult.reason = 'actionNotEligibleForAoO';
+      return defaultResult;
+    }
 
     const actor = this;
     // A caller with a concrete acting token (e.g. the Token HUD) must win over the shell's
@@ -383,7 +389,7 @@ abstract class Creature extends ActorDnd35e {
     // widening it away.
     let context = null;
     if (action instanceof MeleeWeaponAttack) {
-      context = WeaponAttackDataModel.PrepareActionContext(attacker, item, targets, options.free);
+      context = WeaponAttackDataModel.PrepareActionContext(attacker, item, targets, options.free, options.asAoO);
     }
     if (action instanceof ProjectileAttack) {
       context = ProjectileAttack.PrepareActionContext(attacker, item, targets, options.free);

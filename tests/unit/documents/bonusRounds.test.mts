@@ -2,6 +2,34 @@ import { advanceBonusRound, createBonusRound, endBonusRound, rewindBonusRound, s
 import { describe, expect, it } from 'vitest';
 
 describe('bonus rounds', () => {
+  it('suspends recursively and resumes the exact parent position in LIFO order after reload', () => {
+    let rounds = createBonusRound([], 'parent', [
+      { combatantId: 'a', grants: ['move'] }, { combatantId: 'b', grants: ['standard'] },
+    ], ['budget1', 'budget2']);
+    rounds = startBonusRound(rounds, 'parent');
+    for (let i = 0; i < 3; i++) rounds = advanceBonusRound(rounds, 'parent', false);
+    const original = structuredClone(rounds[0]);
+    rounds = createBonusRound(rounds, 'child', [{ combatantId: 'c', grants: ['aoo'] }]);
+    rounds[1].aoo = { provocationId: 'provocation1', optedIn: ['c'] };
+    rounds = startBonusRound(rounds, 'child');
+    expect(rounds[0]).toEqual({ ...original, status: 'suspended', revision: original.revision + 1 });
+    expect(() => advanceBonusRound(rounds, 'parent', false)).toThrow('no active participant');
+    expect(() => rewindBonusRound(rounds, 'parent')).toThrow('not active');
+    expect(() => endBonusRound(rounds, 'parent')).toThrow('not active');
+    rounds = createBonusRound(rounds, 'grandchild', [{ combatantId: 'd', grants: ['aoo'] }]);
+    rounds[2].aoo = { provocationId: 'provocation2', optedIn: ['d'] };
+    rounds = startBonusRound(rounds, 'grandchild');
+    expect(rounds.map(round => round.status)).toEqual(['suspended', 'suspended', 'active']);
+    rounds = endBonusRound(structuredClone(rounds), 'grandchild');
+    expect(rounds.map(round => round.status)).toEqual(['suspended', 'active', 'completed']);
+    expect(rounds[1]).toMatchObject({ parentId: 'parent', currentIndex: 0, currentRound: 0, revision: 2 });
+    rounds = endBonusRound(rounds, 'child');
+    expect(rounds[0]).toEqual({ ...original, revision: original.revision + 2 });
+    expect(() => endBonusRound(rounds, 'child')).toThrow('not active');
+    rounds = endBonusRound(rounds, 'parent');
+    expect(rounds.every(round => round.status === 'completed')).toBe(true);
+  });
+
   it('keeps independently granted participants and multiple pending rounds in order', () => {
     const first = createBonusRound([], 'first', [
       { combatantId: 'a', grants: ['standard'] },

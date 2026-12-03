@@ -49,7 +49,7 @@
         <span class="callout fumble">{{localize "dnd35e.ROLL.NaturalOne"}}</span>
       {{/if}}
       {{#if isCriticalThreat}}
-        <span class="callout critical">{{localize "dnd35e.ROLL.NaturalTwenty"}}</span>
+        <span class="callout critical">{{#if isNaturalTwenty}}{{localize "dnd35e.ROLL.NaturalTwenty"}}{{else}}{{localize "dnd35e.ROLL.ATTACK_CARD.CriticalThreat"}}{{/if}}</span>
         {{#if hasCritConfirm}}
           <span class="callout critical-confirm">{{ confirmCriticalLabel }}: {{ critConfirmTotal }}</span>
         {{/if}}
@@ -97,7 +97,6 @@
         {{#if this.resolved}}
         <span class="resolution-badge {{#if this.hit}}hit{{else}}miss{{/if}}">{{#if this.hit}}{{../hitLabel}}{{else}}{{../missLabel}}{{/if}}</span>
         {{/if}}
-        {{!-- Left clickable after resolution (not disabled) so a messed-up defense roll can be redone. --}}
         <button type="button" class="apply-attack-btn" data-action="apply-attack" data-target-uuid="{{ this.actorUuid }}">{{#if this.resolved}}{{ ../reapplyLabel }}{{else}}{{ ../applyLabel }}{{/if}}</button>
       </div>
       <span class="target-name" data-target-uuid="{{ this.actorUuid }}" data-target-token-uuid="{{ this.tokenUuid }}"></span>

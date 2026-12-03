@@ -9,6 +9,7 @@
  * @module
  */
 import { wireItemActionSpentCardButton } from './actionSpentCard/actionSpentCard.mjs';
+import { wireAoOCardButtons } from './aooCard/aooCard.mjs';
 import { wireAttackRollCardButton } from './attackRollCard/attackRollCard.mjs';
 import { wireMoveActionCardButton } from './moveActionCard/moveActionCard.mjs';
 import { wireProneToggleCardButton } from './proneToggleCard/proneToggleCard.mjs';
@@ -25,6 +26,7 @@ function registerChatCardActions(): void {
     const html = rawHtml as HTMLElement;
 
     wireMoveActionCardButton(message, html);
+    wireAoOCardButtons(message, html);
     wireProneToggleCardButton(message, html);
     wireItemActionSpentCardButton(message, html);
     wireAttackRollCardButton(message, html);

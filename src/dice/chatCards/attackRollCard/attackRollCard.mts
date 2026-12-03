@@ -11,10 +11,16 @@ import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
 import type { DamageType } from '@constants/attacks/damageTypes.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
+import { isCurrentAoOTargetInReach } from '@documents/combat/aoo/attack.mjs';
+import { hasResolutionClaim, type ResolutionClaim, runTask } from '@documents/combat/attackResolutionLock.mjs';
+import { getBonusAttackReceipt, setBonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
 import { requestBonusAttackReservation } from '@documents/combat/bonusRoundAttack.mjs';
+import { runBonusRoundTask } from '@documents/combat/bonusRoundStore.mjs';
 import type { AttackActionSpend } from '@documents/combat/combatant/combatantActionEconomy.mjs';
+import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
 import { canUserSeeActorName } from '@documents/token/logic/tokenNameVisibility.mjs';
+import { requestGm } from '@helpers/gmRequests.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
 import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
@@ -26,6 +32,8 @@ import { parseActionChainId } from './actionChainSteps.mjs';
 import attackRollCardTemplateSource from './attack-roll-card.hbs?raw';
 
 const attackRollCardTemplate = Handlebars.compile(attackRollCardTemplateSource, { preventIndent: true });
+const AOO_RETARGET_REQUEST = 'retargetAoOAttack';
+const ATTACK_RETARGET_REQUEST = 'retargetAttack';
 
 /**
  * One target row on the attack card — `resolved` flips true once Story E's hit resolution runs.
@@ -41,6 +49,7 @@ interface AttackCardTargetRow {
   resolved: boolean;
   /** Final hit/miss, set by `_continue()`'s `'damage'` case once this row resolves — `null` until then. */
   hit: boolean | null;
+  resolutionMessageId?: string;
 }
 
 /**
@@ -51,6 +60,13 @@ interface AttackCardTargetRow {
  * names are deliberately not stored here — see `AttackCardTargetRow`'s note.
  */
 interface AttackCardFlags {
+  attackAttemptId: string;
+  lastResolutionMessageId?: string;
+  replayAvailable: boolean;
+  resolutionClaim?: ResolutionClaim | null;
+  replayStatus?: 'processing' | null;
+  aooOverrideTargetTokenUuid?: string;
+  aooProvocationId?: string;
   /** Authoritative damage snapshot; old cards continue to use their serialized formula. */
   damageModifiers?: WeaponDamageRollModifier[];
   actionChainId: string;
@@ -88,6 +104,7 @@ interface AttackCardFlags {
     roundRevision: number;
     budgetId: string;
     isFree: boolean;
+    isAoO: boolean;
     twoWeaponFighting: boolean | null;
     charge: boolean;
     defensiveFighting: boolean;
@@ -144,6 +161,7 @@ function buildAttackCardContent(roll: D20Roll, flags: AttackCardFlags, diceRollH
     total: roll.total ?? 0,
     isFumble: roll.isFumble,
     isCriticalThreat: roll.isCriticalThreat(flags.critRange),
+    isNaturalTwenty: roll.naturalResult === 20,
     confirmCriticalLabel: game.i18n.localize('dnd35e.ROLL.ATTACK_CARD.ConfirmCritical'),
     hasCritConfirm: flags.critConfirmTotal !== null,
     critConfirmTotal: flags.critConfirmTotal,
@@ -223,30 +241,115 @@ async function appendAttackCardWarnings(message: ChatMessage, additionalWarnings
 }
 
 /**
- * Re-syncs the card's unresolved target rows to whatever's currently targeted on the canvas
- * (poc.10 §10.8) — already-`resolved` rows (Story E's hit resolution) are left untouched.
+ * Re-syncs unresolved targets to the current canvas selection while retaining resolution history.
  * `diceRollHtml` is fully rebuilt (not string-patched) from the persisted `modifierList` +
  * the roll stored on the message, since `content` is a flat HTML blob with no partial-update
  * hook.
  */
 async function onRetarget(message: ChatMessage, flags: AttackCardFlags): Promise<void> {
-  const resolvedRows = flags.targets.filter(target => target.resolved);
-  const newRows: AttackCardTargetRow[] = Array.from(game.user?.targets ?? [])
+  const currentFlags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+  if (!currentFlags || currentFlags.resolutionClaim) throw new Error('Attack resolution is in progress or requires recovery.');
+  flags = currentFlags;
+  if (flags.aooProvocationId) {
+    if (!game.user?.isGM || !flags.bonusSettlement || !message.id) throw new Error('Only a GM can retarget an AoO.');
+    const selected = Array.from(game.user.targets ?? []).filter(token => !!token.actor);
+    if (selected.length !== 1) throw new Error('Select exactly one AoO target.');
+    const targetTokenUuid = selected[0].document.uuid;
+    if (game.users.activeGM?.id === game.user.id) await retargetAoOAttack(message.id, targetTokenUuid, game.user.id);
+    else await requestGm(AOO_RETARGET_REQUEST, { messageId: message.id, targetTokenUuid });
+    return;
+  }
+  if (!message.id || !game.user?.id) throw new Error('Attack card is unavailable.');
+  const targetTokenUuids = Array.from(game.user.targets ?? [])
     .filter(token => !!token.actor)
-    .map(token => ({
-      actorUuid: token.actor!.uuid,
-      tokenUuid: token.document.uuid,
-      targetImage: token.actor!.img ?? '',
-      resolved: false,
-      hit: null,
-    }));
-  const updatedFlags: AttackCardFlags = { ...flags, targets: [...resolvedRows, ...newRows] };
+    .map(token => token.document.uuid);
+  if (game.users.activeGM?.id === game.user.id && game.user.isGM) {
+    await retargetAttack(message.id, targetTokenUuids, game.user.id);
+  } else {
+    await requestGm(ATTACK_RETARGET_REQUEST, { messageId: message.id, targetTokenUuids });
+  }
+}
 
-  const roll = message.rolls[0] as D20Roll;
-  const diceRollHtml = await buildDiceRollHtmlWithModifiers(roll, flags.modifierList);
-  await message.update({
-    content: buildAttackCardContent(roll, updatedFlags, diceRollHtml),
-    'flags.dnd35e.attackCard.targets': updatedFlags.targets,
+async function retargetAttack(messageId: string, targetTokenUuids: string[], userId: string): Promise<void> {
+  const message = game.messages.get(messageId);
+  const initial = message?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+  if (!message || !initial) throw new Error('Attack card is unavailable.');
+  await runTask(messageId, async () => {
+    const flags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+    const user = game.users.get(userId);
+    const actorUuid = flags && parseActionChainId(flags.actionChainId)?.actorUuid;
+    const attacker = actorUuid ? foundry.utils.fromUuidSync<ActorDnd35e>(actorUuid) : null;
+    if (!flags || !user || !attacker || flags.aooProvocationId
+      || (!user.isGM && !attacker.testUserPermission(user, 'OWNER'))) {
+      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
+    }
+    if (hasResolutionClaim(messageId, flags)) throw new Error('Attack resolution is in progress or requires recovery.');
+    const resolvedRows = flags.targets.filter(target => {
+      if (!target.resolved) return false;
+      const resolution = target.resolutionMessageId
+        ? game.messages.get(target.resolutionMessageId)?.getFlag(SYSTEM_ID, 'resolutionCard') as { undone?: boolean; attackAttemptId?: string } | undefined
+        : undefined;
+      return !resolution?.undone || resolution.attackAttemptId !== flags.attackAttemptId;
+    });
+    const newRows: AttackCardTargetRow[] = targetTokenUuids.map(uuid => {
+      const token = foundry.utils.fromUuidSync<TokenDocumentDnd35e>(uuid);
+      if (!token || token.documentName !== 'Token' || !token.actor) throw new Error('Attack target is unavailable.');
+      return {
+        actorUuid: token.actor.uuid, tokenUuid: token.uuid, targetImage: token.actor.img ?? '', resolved: false, hit: null,
+      };
+    });
+    const updatedFlags: AttackCardFlags = { ...flags, targets: [...resolvedRows, ...newRows] };
+    const roll = message.rolls[0] as D20Roll;
+    const diceRollHtml = await buildDiceRollHtmlWithModifiers(roll, flags.modifierList);
+    await message.update({
+      content: buildAttackCardContent(roll, updatedFlags, diceRollHtml),
+      'flags.dnd35e.attackCard.targets': updatedFlags.targets,
+    });
+  });
+}
+
+async function retargetAoOAttack(messageId: string, targetTokenUuid: string, userId: string): Promise<void> {
+  const user = game.users.get(userId);
+  if (!user?.isGM) throw new Error('Only a GM can retarget an AoO.');
+  const message = game.messages.get(messageId);
+  const flags = message?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+  const combat = flags?.bonusSettlement && foundry.utils.fromUuidSync<CombatDnd35e>(flags.bonusSettlement.combatUuid);
+  if (!combat || !message || !flags?.aooProvocationId) throw new Error('AoO attack combat is unavailable.');
+  await runBonusRoundTask(combat, async () => {
+    const current = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+    const receipt = getBonusAttackReceipt(combat, messageId);
+    const target = foundry.utils.fromUuidSync<TokenDocumentDnd35e>(targetTokenUuid);
+    if (!current || current.attackAttemptId !== flags.attackAttemptId
+        || hasResolutionClaim(messageId, current)
+        || current.bonusSettlement?.status !== 'settled' || !receipt
+        || (receipt.status !== 'settled' && !(['refunded', 'unrefunded'].includes(receipt.status) && current.replayAvailable))
+        || receipt.attemptId !== current.attackAttemptId || !target) {
+      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
+    }
+    const priorResolution = current.lastResolutionMessageId
+      ? game.messages.get(current.lastResolutionMessageId)?.getFlag(SYSTEM_ID, 'resolutionCard') as { undone?: boolean } | undefined
+      : undefined;
+    if (current.targets.some(row => row.resolved) && !priorResolution?.undone) {
+      throw new Error('Undo the previous AoO resolution before retargeting.');
+    }
+    if (!isCurrentAoOTargetInReach(combat, receipt.combatantId, current.actionChainId, targetTokenUuid)) {
+      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
+    }
+    const newRow: AttackCardTargetRow = {
+      actorUuid: target.actor!.uuid, tokenUuid: targetTokenUuid, targetImage: target.actor!.img ?? '',
+      resolved: false, hit: null,
+    };
+    const updatedFlags: AttackCardFlags = {
+      ...current, targets: [newRow], aooOverrideTargetTokenUuid: targetTokenUuid,
+    };
+    const roll = message.rolls[0] as D20Roll;
+    const diceRollHtml = await buildDiceRollHtmlWithModifiers(roll, current.modifierList);
+    await setBonusAttackReceipt(combat, messageId, { ...receipt, aooOverrideTargetTokenUuid: targetTokenUuid });
+    await message.update({
+      content: buildAttackCardContent(roll, updatedFlags, diceRollHtml),
+      'flags.dnd35e.attackCard.targets': updatedFlags.targets,
+      'flags.dnd35e.attackCard.aooOverrideTargetTokenUuid': targetTokenUuid,
+    });
   });
 }
 
@@ -255,17 +358,23 @@ async function onRetarget(message: ChatMessage, flags: AttackCardFlags): Promise
  * by `WeaponAttackDataModel#continue()`'s `'damage'` case once `evaluateDefense()` decides the
  * outcome. Same rebuild-not-patch convention as `onRetarget()`/`appendAttackCardWarnings()`.
  */
-async function markTargetRowResolved(message: ChatMessage, flags: AttackCardFlags, targetUuid: string, hit: boolean): Promise<void> {
+async function markTargetRowResolved(
+  message: ChatMessage, flags: AttackCardFlags, targetUuid: string, hit: boolean, resolutionMessageId?: string
+): Promise<void> {
   const updatedTargets = flags.targets.map(row => (
-    row.actorUuid === targetUuid ? { ...row, resolved: true, hit } : row
+    row.actorUuid === targetUuid ? { ...row, resolved: true, hit, resolutionMessageId } : row
   ));
-  const updatedFlags: AttackCardFlags = { ...flags, targets: updatedTargets };
+  const updatedFlags: AttackCardFlags = {
+    ...flags, targets: updatedTargets,
+    ...(resolutionMessageId ? { lastResolutionMessageId: resolutionMessageId } : {}),
+  };
 
   const roll = message.rolls[0] as D20Roll;
   const diceRollHtml = await buildDiceRollHtmlWithModifiers(roll, flags.modifierList);
   await message.update({
     content: buildAttackCardContent(roll, updatedFlags, diceRollHtml),
     'flags.dnd35e.attackCard.targets': updatedTargets,
+    ...(resolutionMessageId ? { 'flags.dnd35e.attackCard.lastResolutionMessageId': resolutionMessageId } : {}),
   });
 }
 
@@ -334,10 +443,20 @@ function wireAttackRollCardButton(message: ChatMessage, html: HTMLElement): void
 
   const retargetButton = html.querySelector<HTMLElement>('[data-action="retarget"]');
   if (retargetButton) {
-    if (!flags || !attacker || !(game.user?.isGM || attacker.isOwner)) {
+    if (!flags || !attacker || !(flags.aooProvocationId
+      ? game.user?.isGM
+      : (game.user?.isGM || attacker.isOwner))) {
       retargetButton.remove();
     } else {
-      retargetButton.addEventListener('click', () => { void onRetarget(message, flags); });
+      let pending = false;
+      retargetButton.addEventListener('click', () => {
+        if (pending) return;
+        pending = true;
+        void onRetarget(message, flags).catch((error: unknown) => {
+          console.error('dnd35e | Could not retarget attack', error);
+          ui.notifications.error(error instanceof Error ? error.message : game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
+        }).finally(() => { pending = false; });
+      });
     }
   }
 
@@ -352,9 +471,17 @@ function wireAttackRollCardButton(message: ChatMessage, html: HTMLElement): void
       button.remove();
       return;
     }
-    button.addEventListener('click', () => { void advanceActionChain(message, flags, targetUuid!); });
+    let pending = false;
+    button.addEventListener('click', () => {
+      if (pending) return;
+      pending = true;
+      void advanceActionChain(message, flags, targetUuid!).catch((error: unknown) => {
+        console.error('dnd35e | Could not resolve attack', error);
+        ui.notifications.error(error instanceof Error ? error.message : game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
+      }).finally(() => { pending = false; });
+    });
   });
 }
 
-export { advanceActionChain, appendAttackCardWarnings, buildAttackCard, buildAttackCardContent, markTargetRowResolved, resolveVisibleActorName, wireAttackRollCardButton };
+export { advanceActionChain, AOO_RETARGET_REQUEST, appendAttackCardWarnings, ATTACK_RETARGET_REQUEST, buildAttackCard, buildAttackCardContent, markTargetRowResolved, resolveVisibleActorName, retargetAoOAttack, retargetAttack, wireAttackRollCardButton };
 export type { AttackCardFlags, AttackCardTargetRow };

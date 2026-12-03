@@ -101,6 +101,12 @@ Affects: `init` hook registration, new enricher/listener functions, journal/item
 
 ## Weapons & Combat
 
+### Combat chat-card lifecycle and hydration
+
+Re-evaluate combat chat-card refresh at the architectural level. As chat history grows, unrelated updates should not repeatedly refresh historical cards. Consider identifying cards by encounter and round and maintaining a client-side index of live cards, with inactive cards dehydrated and rehydrated on demand. Compare this with targeted refreshes without introducing a shared lifecycle.
+
+Any design must account for invitations that remain pending across normal turns, close relevant cards when combat ends, restore correct state after reload or reopening chat, and preserve historical card actions such as damage Undo. Dehydration should not discard persisted card data. This is a broader evaluation, separate from targeted fixes to current AoO card refresh behavior.
+
 ### Hex-grid and gridless threat geometry and visualization
 
 Extend [poc.10 Story Q](../poc/phase-10-basic-combat.md#story-q--threat-detection-and-visualization) threat geometry and visualization, and Story G's provoking-action detection, to hex-grid and gridless scenes. Design and verify reach, token footprints, movement paths and overlap behavior for each scene type against the same mechanical threat rules used by attacks of opportunity. Gridless support needs a continuous-space interpretation of square-based rules and an appropriate overlay shape. Until then, these features support square grids only; GMs handle opportunities manually elsewhere.

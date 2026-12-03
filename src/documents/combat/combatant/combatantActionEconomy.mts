@@ -13,6 +13,7 @@ import { AOO_ACTION, FULL_ROUND_ACTION, MOVE_ACTION, STANDARD_ACTION, SWIFT_ACTI
 import { BOTH_HANDS_EQUIP_SLOT, MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT, type WieldedHand } from '@constants/equipmentSlots.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
+import type { CombatTurnSnapshot } from '../combatTurnSnapshot.mjs';
 import { getBonusRoundBudget, setBonusRoundEconomy, setBonusRoundTwoWeaponFighting } from './bonusRoundBudget.mjs';
 import type { CombatantDnd35e } from './CombatantDnd35e.mjs';
 import { getMovementSession, setMovementSession } from './movementSession.mjs';
@@ -199,6 +200,10 @@ async function spendAction(combatant: CombatantDnd35e, actions: ActionEconomyTyp
 async function refundAction(combatant: CombatantDnd35e, actions: ActionEconomyType[], bonusRoundId?: string): Promise<void> {
   const economy = getActionEconomy(combatant, bonusRoundId);
   for (const tier of actions) {
+    if (tier === AOO_ACTION) {
+      economy.actions[tier] += 1;
+      continue;
+    }
     if (!isTrackedActionTier(tier)) continue;
     economy.actions[tier] += 1;
     economy.used[tier] = economy.actions[tier] <= 0;
@@ -262,6 +267,7 @@ interface AttackActionSpend {
   bonusRoundId?: string;
   combatUuid?: string;
   combatantId?: string;
+  turnSnapshot?: CombatTurnSnapshot;
 }
 
 /** Promote a second attack without charging again for the first attack's standard action. */

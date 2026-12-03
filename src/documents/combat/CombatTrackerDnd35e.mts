@@ -154,7 +154,7 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
       hasDecimals: raw.hasDecimals,
       bonusRound: bonusView,
       pendingBonusRounds: raw.user.isGM && combat
-        ? getBonusRounds(combat).filter(round => round.status === 'pending').map(round => ({
+        ? getBonusRounds(combat).filter(round => round.status === 'pending' && !round.aoo).map(round => ({
           id: round.id,
           participants: round.participants.map(participant =>
             raw.turns.find(turn => turn.id === participant.combatantId)?.name
@@ -175,20 +175,22 @@ class CombatTrackerDnd35e extends CombatTrackerVueBase {
     return createApp(this.vueComponent, { context: this.reactiveContext });
   }
 
-  static async #onEndBonusRound (this: CombatTrackerDnd35e): Promise<void> {
+  static async #onEndBonusRound (this: CombatTrackerDnd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
     if (!game.user?.isGM || !this.viewed) return;
     if (game.users.activeGM?.id !== game.user.id) {
       ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ActiveGmOnly', { localize: true });
       return;
     }
-    const bonus = getActiveBonusRound(this.viewed);
-    if (bonus) {
-      try {
-        await endActiveBonusRound(this.viewed, bonus.id);
-      } catch (error) {
-        console.error('dnd35e | Could not end bonus round', error);
-        ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.PendingActions', { localize: true });
-      }
+    const { bonusId, bonusRevision } = target.dataset;
+    const revision = Number(bonusRevision);
+    if (!bonusId || bonusRevision === undefined || !Number.isSafeInteger(revision)) {
+      throw new Error('Invalid bonus-round end control.');
+    }
+    try {
+      await endActiveBonusRound(this.viewed, bonusId, revision);
+    } catch (error) {
+      console.error('dnd35e | Could not end bonus round', error);
+      ui.notifications.error(error instanceof Error ? error.message : String(error));
     }
   }
 

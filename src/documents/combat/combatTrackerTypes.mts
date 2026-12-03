@@ -43,6 +43,7 @@ interface CombatTrackerTurn {
 
 interface CombatTrackerBonusRound {
   id: string;
+  resumesParent: boolean;
   revision: number;
   round: number;
   total: number;

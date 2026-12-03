@@ -1,6 +1,19 @@
 import type { AbilityKey } from '@constants/abilities.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
-import type { ActionResult, UseActionContext } from '@items/baseItem/actions/types.mjs';
+import type { AoOAttackSnapshot } from '@documents/combat/aoo/attack.mjs';
+import type { MeleeReach } from '@documents/token/logic/meleeThreat.mjs';
+import type { WeaponActionType } from '@items/baseItem/actions/constants.mjs';
+import type { ActionResult, IAction, UseActionContext } from '@items/baseItem/actions/types.mjs';
+
+interface IWeaponAction extends IAction {
+  type: WeaponActionType;
+  wieldedHand: WieldedHand;
+}
+
+interface IMeleeWeaponAction extends IWeaponAction {
+  type: 'melee_weapon_attack';
+  meleeReach: MeleeReach;
+}
 
 interface UseWeaponAttackContext extends UseActionContext {
   /** Which hand(s) this attack draws BAB/STR-scaling from — derived live via `detectHand()`, never authored. Seeds both the dialog's Wield Mode toggle and its WieldedHand-select override. */
@@ -12,6 +25,8 @@ interface UseWeaponAttackContext extends UseActionContext {
   /** Raw BAB pool for each hand (main/off/both), snapshotted once in `PrepareActionContext` — feeds the dialog's live per-hand preview and the post-dialog `availableBab` refresh when the player overrides Wield Mode. */
   handBab: Record<WieldedHand, number>;
   isFree: boolean;
+  isAoO: boolean;
+  aoo?: AoOAttackSnapshot;
   /** Snapshot of the bonus budget at dialog creation; null means another participant is active. */
   bonusRoundId?: string | null;
   bonusCombatUuid?: string;
@@ -41,4 +56,4 @@ interface WeaponAttackActionResult extends ActionResult {
   criticalHit?: boolean;
 }
 
-export type { UseWeaponAttackContext, WeaponAttackActionResult };
+export type { IMeleeWeaponAction, IWeaponAction, UseWeaponAttackContext, WeaponAttackActionResult };

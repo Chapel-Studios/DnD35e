@@ -56,6 +56,8 @@ test.afterEach(async ({ page }) => {
 - `closeAllSheets` iterates `foundry.applications.instances` — much faster than rebooting Foundry between tests.
 - Don't call `app.close()` on system dialogs — it can trigger reloads. Use Playwright clicks against close buttons instead.
 
+For `ToggleSwitch.vue`, the checkbox is intentionally hidden (`opacity: 0; width: 0; height: 0`) behind the visible `.toggle-switch .slider`. Use a scoped `.toggle-switch .slider.click()` and assert the scoped `.toggle-switch input` with `toBeChecked()`; `locator.check()` can hang on the hidden input, so don't force-click it or compensate by extending timeouts. Combat fixture teardown must also unset `dnd35e.bonusRounds` on its known test Combat before deleting it, because active or suspended bonus sequences prevent encounter deletion.
+
 ## The Three Recurring Pitfalls
 
 ### 1. Overlay Interception
@@ -150,6 +152,16 @@ const sheetSelector = await openDocumentSheet(page, weaponUuid);
 
 `openDocumentSheet` polls until the sheet element is actually attached (AppV2's `render({force: true})` resolves before mount in some cases) and returns a `#sheet-id` selector. **Scope every subsequent locator to that selector** — multiple sheets can be open at once.
 
+## Chat Message Selector Scope
+
+Foundry can render the same chat message in both the chat sidebar and a notification, so a global selector such as `.aoo-card` may match twice for one persisted message. Open the chat log with `openChatLog(page)` and scope message assertions to `#chat` (for example, `page.locator('#chat .aoo-card')`); do not infer duplicate messages from an unscoped count.
+
+## Token Artwork Rendering
+
+Document dimensions and badge/overlay state do not prove the artwork itself renders correctly. In Foundry v14, inspect `foundry.canvas.TextureLoader.getTextureAlphaData(token.mesh.texture)` and compare normalized alpha bounds, mesh dimensions, and mesh center against the expected grid-derived footprint for both GM and player. Poll the expected rendered values with `expect.poll`: texture loading and mesh refresh are asynchronous, and the previous default texture can briefly remain valid. Expected alpha bounds depend on the artwork; full coverage is appropriate for the opaque-backed Crown and Lily fixtures, not every image.
+
+The viewBox-only Crown and Lily SVGs exposed a browser-dependent rasterization bug: their intrinsic dimensions were 150×150 in Chromium and 300×300 in Firefox; Firefox rendered normalized alpha coverage `width=.5, height=.5, left=.25, top=0`. Explicit SVG `width="512" height="512"` fixes these assets without changing grid or token footprint logic; these are intrinsic image dimensions, **not** fixed token display dimensions. See [`threatened-squares.spec.ts`](../../tests/e2e/threatened-squares.spec.ts) for the Firefox/Chromium, 80/160px grid, and creature-size regression matrix.
+
 ## Authentication
 
 - `global-setup.ts` joins as `gm` once, saves `storageState` — all tests start as GM by default.
@@ -217,6 +229,8 @@ Run unit tests fast: `npx vitest run`. Run a single file: `npx vitest run tests/
 4. **Check commit timing** — did you wait for the document update to round-trip, or only for the DOM to redraw?
 5. **Compendium returns null** — check for stale LevelDB LOCK files (`packs/materials/LOCK`, `packs/documentation/LOCK`). Foundry leaves these behind if it was running during a build. Remove them and rebuild. See `../repo-memory/e2e-leveldb-lock-files.md`.
 6. **`_onUpdate` hook not firing** — check that you're using **nested** object paths (`{ system: { hp: { current: 0 } } }`), not flat dot-notation (`{ 'system.hp.current': 0 }`). Foundry's diff object only populates `changed.system` when the update is nested. See `../repo-memory/foundry-onupdate-nested-path.md`.
+7. **Instant action mistaken for a staged action** — actions such as standing up can resolve immediately and reset movement state without entering the staged-action flow. Use `clickMovementAction` and poll the resulting state; `selectMovementAction` waits for a staged action and is the wrong helper here.
+8. **Token HUD palette overlap** — for palette E2E clicks, use a supported viewport such as 1366×850 or pan the canvas so palette entries do not overlap the native hotbar; use real, non-forced clicks so hit-target issues remain observable.
 
 ### Identifying Pre-Existing Flaky Failures (Dual-Browser Tests)
 

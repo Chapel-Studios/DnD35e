@@ -1,0 +1,26 @@
+<div class="dnd35e chat-card aoo-card" data-round-id="{{roundId}}" data-pending="{{pending}}">
+  <header class="card-header">
+    <h5>{{localize "dnd35e.COMBAT.AOO_CARD.Title"}}</h5>
+    <h6>{{provoker}}</h6>
+  </header>
+  <div class="card-body">
+    <p>{{status}}</p>
+    <ol>
+      {{#each participants}}
+      <li data-combatant-id="{{id}}" data-selected="{{selected}}" data-available="{{available}}">
+        <span>{{name}}</span>
+        {{#if selected}}<i class="fas fa-check" aria-label="{{localize "dnd35e.COMBAT.AOO_CARD.Selected"}}"></i>{{/if}}
+        {{#unless available}}<span>{{localize "dnd35e.COMBAT.AOO_CARD.Unavailable"}}</span>{{/unless}}
+        {{#if canRespond}}
+        <button type="button" data-action="aoo-opt-in" data-combatant-id="{{id}}" data-opted-in="{{#if selected}}false{{else}}true{{/if}}">{{label}}</button>
+        {{/if}}
+      </li>
+      {{/each}}
+    </ol>
+  </div>
+  {{#if canStart}}
+  <footer class="card-footer">
+    <button type="button" data-action="aoo-start" {{#if startDisabled}}disabled{{/if}}>{{localize "dnd35e.COMBAT.AOO_CARD.Start"}}</button>
+  </footer>
+  {{/if}}
+</div>

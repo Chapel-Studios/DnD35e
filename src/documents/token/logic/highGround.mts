@@ -17,9 +17,13 @@ const HIGH_GROUND_ELEVATION_SQUARES = 2;
 
 /** Whether `attacker` is at least `HIGH_GROUND_ELEVATION_SQUARES` above `target`. */
 function isOnHigherGround(attacker: TokenDnd35e, target: TokenDnd35e): boolean {
+  return isHigherElevation(attacker.document.elevation ?? 0, target.document.elevation ?? 0);
+}
+
+function isHigherElevation(attacker: number, target: number): boolean {
   const { measurement: { convertToLocalizedDistance } } = useSettingsStore();
-  const elevationDifference = (attacker.document.elevation ?? 0) - (target.document.elevation ?? 0);
+  const elevationDifference = attacker - target;
   return elevationDifference >= convertToLocalizedDistance(HIGH_GROUND_ELEVATION_SQUARES);
 }
 
-export { HIGH_GROUND_ELEVATION_SQUARES, isOnHigherGround };
+export { HIGH_GROUND_ELEVATION_SQUARES, isHigherElevation, isOnHigherGround };

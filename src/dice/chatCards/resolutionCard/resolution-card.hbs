@@ -93,14 +93,16 @@
 
   {{#if showApply}}
   <div class="damage-apply-row">
-    {{!-- Left clickable after applying (not disabled) so a messed-up resolution can be redone. --}}
     <button type="button" class="apply-damage-btn" data-action="apply-damage">
       <i class="fas fa-hand-holding-medical"></i>
-      <span>{{#if applied}}{{ reapplyDamageLabel }}{{else}}{{ applyDamageLabel }}{{/if}}</span>
+      <span>{{ applyDamageLabel }}</span>
     </button>
   </div>
   {{/if}}
 
+  {{#if recoveryRequired}}
+  <p class="resolution-recovery">{{ recoveryLabel }}</p>
+  {{/if}}
 
   {{#if showUndo}}
   <footer class="card-footer">

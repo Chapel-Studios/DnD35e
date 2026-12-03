@@ -1,10 +1,8 @@
 import type { Creature } from '@actors/creature/Creature.mjs';
 import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
-import { weaponItemType } from '@items/itemTypes.mjs';
-import type { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeAttack/MeleeAttackDataModel.mjs';
-import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
+import type { IMeleeWeaponAction } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
 
-import { getMeleeReach, getMeleeReachResult, getThreatenedSquares, type MeleeReach } from './meleeThreat.mjs';
+import { getMeleeReachResult, getThreatenedSquares, type MeleeReach } from './meleeThreat.mjs';
 import type { SquareFootprint } from './squareFootprint.mjs';
 
 const THREAT_HIGHLIGHT_LAYER = 'dnd35e-threat';
@@ -27,20 +25,11 @@ interface ThreatenedTokenState {
   aooAvailable?: boolean;
 }
 
-function getActorMeleeReaches(actor: Creature): MeleeReach[] {
-  const contributed = new Set(Object.values(actor.system.actions).map(stub => `${stub.itemUuid}#${stub.id}`));
-  const reaches: MeleeReach[] = [];
-  const weapons = [...actor.items].filter((item): item is typeof item & Weapon => item.type === weaponItemType);
-  for (const weapon of weapons) {
-    if (!weapon.system.isCarried) continue;
-    for (const action of weapon.system.actions) {
-      if (action.type !== ACTION_TYPE.MELEE || !action.isTopLevel
-        || action.hasCriticalPreparationIssue || !contributed.has(`${weapon.uuid}#${action._id}`)
-        || (!weapon.system.isEquipped && action.requiresEquipped)) continue;
-      reaches.push(getMeleeReach(actor.system.size, action as MeleeWeaponAttack));
-    }
-  }
-  return reaches;
+function getActorMeleeReaches(actor: Creature, aooOnly = false): MeleeReach[] {
+  return Object.values(actor.system.actions)
+    .filter((action): action is IMeleeWeaponAction =>
+      action.type === ACTION_TYPE.MELEE && action.isTopLevel && (!aooOnly || action.canBeUsedAsAoO))
+    .map(action => action.meleeReach);
 }
 
 function areOpposed(first: number | null, second: number | null): boolean {
@@ -87,6 +76,7 @@ function buildThreatHighlights(
 }
 
 export {
+  areOpposed,
   AVAILABLE_AOO_COLOR,
   buildThreatHighlights,
   getActorMeleeReaches,

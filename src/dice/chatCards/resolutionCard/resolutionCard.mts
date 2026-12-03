@@ -16,15 +16,17 @@ import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
 import type { Creature } from '@actors/creature/Creature.mjs';
 import { HP_ADJUSTMENT_TYPE } from '@actors/creature/sheet/components/constants.mjs';
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
+import { AOO_ACTION } from '@constants/actionEconomy.mjs';
 import type { DamageType } from '@constants/attacks/damageTypes.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
 import { getBonusAttackReceipt, setBonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
 import { runBonusRoundTask } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import type { AttackActionSpend } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import { refundAttackAction, refundHandBab } from '@documents/combat/combatant/combatantActionEconomy.mjs';
+import { refundAction, refundAttackAction, refundHandBab } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import { isSameCombatTurn } from '@documents/combat/combatTurnSnapshot.mjs';
 import { requestGm } from '@helpers/gmRequests.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { participantActor, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
@@ -41,6 +43,7 @@ import type { DefenseEvaluation } from './evaluateDefense.mjs';
 import resolutionCardTemplateSource from './resolution-card.hbs?raw';
 
 const resolutionCardTemplate = Handlebars.compile(resolutionCardTemplateSource, { preventIndent: true });
+const pendingCorrections = new Map<string, Promise<void>>();
 
 /** Data a caller (`WeaponAttackDataModel#continue()`) computes about the resolution — everything `buildResolutionCard()` needs beyond the actor/target themselves. */
 interface ResolutionCardData extends DefenseEvaluation {
@@ -50,7 +53,9 @@ interface ResolutionCardData extends DefenseEvaluation {
   nonLethal: boolean;
   applyHalfDamage: boolean;
   actionEconomySpent: (AttackActionSpend & { hand: WieldedHand; babSpent: number }) | null;
+  resourceSpent: boolean;
   attackMessageId?: string;
+  attackAttemptId: string;
   /** Labeled breakdown (Str modifier, damage situational bonus) for the damage roll's dice tooltip — see `_buildDamageSnapshot()`. Empty on a miss. */
   damageModifierList: RollModifier[];
 }
@@ -72,6 +77,41 @@ interface ResolutionCardFlags extends ResolutionCardData {
   /** Whether `appliedAmount` has actually been written to the target's HP yet — decouples "damage was rolled" (`damageTotal`/`hasDamage`) from "damage was applied" so the GM/owner can review before committing. */
   applied: boolean;
   undone: boolean;
+  damageChanges: { current: number; temp: number; nonlethal: number } | null;
+  operationStatus: 'idle' | 'applying' | 'undoing' | 'completed';
+  actionRefunded: boolean;
+  recoveryHpBefore?: HpChangeSnapshot;
+}
+
+interface HpChangeSnapshot {
+  current: number;
+  temp: number;
+  nonlethal: number;
+}
+
+const APPLY_DAMAGE_REQUEST = 'applyAttackResolutionDamage';
+const UNDO_RESOLUTION_REQUEST = 'undoAttackResolution';
+
+function captureHpChanges(
+  before: { current: number; temp: number; nonlethal: number },
+  after: { current: number; temp: number; nonlethal: number }
+): HpChangeSnapshot {
+  return {
+    current: after.current - before.current,
+    temp: after.temp - before.temp,
+    nonlethal: after.nonlethal - before.nonlethal,
+  };
+}
+
+function reverseHpChanges(
+  current: { current: number; max: number; temp: number; nonlethal: number },
+  changes: HpChangeSnapshot
+): { current: number; temp: number; nonlethal: number } {
+  return {
+    current: Math.min(current.max, current.current - changes.current),
+    temp: Math.max(0, current.temp - changes.temp),
+    nonlethal: Math.max(0, current.nonlethal - changes.nonlethal),
+  };
 }
 
 // const x: ResolutionCardFlags = {
@@ -118,25 +158,21 @@ function buildResolutionCardContent(flags: ResolutionCardFlags, diceRollHtml: st
     damageTotal: flags.damageTotal,
     showHalved: flags.applyHalfDamage,
     halfDamageLabel: game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.HalfDamage'),
-    // Always visible once there's damage to apply — never hidden post-apply, mirrors the
-    // attack card's Apply/Reapply convention so multiple resolvers can redo a messed-up roll.
-    showApply: flags.hit && flags.damageTotal !== null,
+    showApply: flags.hit && flags.damageTotal !== null && !flags.applied && !flags.undone && flags.operationStatus === 'idle',
     applied: flags.applied,
     applyDamageLabel: game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.ApplyDamage'),
-    reapplyDamageLabel: game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.ReapplyDamage'),
     undoLabel: game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.Undo'),
     undoneLabel: game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.Undone'),
-    // Narrowed to the miss/action-economy-refund case now that Apply/Reapply handles the hit
-    // path's own reversal — full undo/history hardening is a separate future story.
-    showUndo: !flags.hit && flags.actionEconomySpent !== null,
+    showUndo: flags.operationStatus === 'idle' && !flags.undone && (flags.applied || (!flags.hit && flags.resourceSpent)),
+    recoveryRequired: flags.operationStatus === 'applying' || flags.operationStatus === 'undoing',
+    recoveryLabel: game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.RecoveryRequired'),
     undone: flags.undone,
     diceRollHtml,
   });
 }
 
 /**
- * Posts the Resolution card and — on a hit — applies the rolled damage to the target's HP as
- * part of doing so; there is no separate manual "Apply Damage" step (poc.10 §10.7). `damageRoll`
+ * Posts the Resolution card; damage is applied separately from the card. `damageRoll`
  * is `null` on a miss (nothing was rolled). `attacker`/`target` are already-resolved
  * `ActionParticipant`s (§10.7 token-preference policy) — their token UUIDs (if any) are read
  * directly off them rather than threaded through as separate params.
@@ -174,6 +210,9 @@ async function buildResolutionCard(
     appliedAmount,
     applied: false,
     undone: false,
+    damageChanges: null,
+    operationStatus: 'idle',
+    actionRefunded: false,
   };
 
   const diceRollHtml = damageRoll ? await buildDiceRollHtmlWithModifiers(damageRoll, data.damageModifierList) : '';
@@ -194,166 +233,283 @@ async function buildResolutionCard(
 }
 
 /**
- * Applies this card's already-computed `appliedAmount` to the target's HP (poc.10 §10.7
- * follow-up) — the explicit, GM/owner-triggered counterpart to the old eager-apply behavior.
- * Left clickable after applying (relabeled Reapply, mirrors the attack card's Apply/Reapply
- * button) so a messed-up resolution can be redone — a repeat click reverses its own prior
- * delta first, keeping repeated clicks idempotent rather than stacking damage. Same
- * rebuild-not-patch convention as `onUndoResolution()`/`onRetarget()`.
+ * Applies damage once and persists the actual HP delta so Undo can reverse temp HP,
+ * lethal HP, or nonlethal damage without treating rolled damage as actual damage.
  */
 async function onApplyDamage(message: ChatMessage, flags: ResolutionCardFlags): Promise<void> {
-  if (flags.appliedAmount <= 0) return;
-
   const target = foundry.utils.fromUuidSync(flags.targetUuid) as ACTORS_DND35E | null;
-  if (!target) return;
+  if (!target) throw new Error('Attack damage target no longer exists.');
+  if (flags.applied || flags.undone || flags.operationStatus !== 'idle') throw new Error('Attack damage is no longer available.');
   const attackerActor = foundry.utils.fromUuidSync(flags.attackerUuid) as ACTORS_DND35E | null;
-
-  if (flags.applied) {
-    if (flags.nonLethal) {
-      await target.update({ 'system.hp.nonlethal': Math.max(0, target.system.hp.nonlethal - flags.appliedAmount) });
-    } else {
-      await target.update({ 'system.hp.current': Math.min(target.system.hp.max, target.system.hp.current + flags.appliedAmount) });
+  const original = { ...flags };
+  const start = { ...target.system.hp };
+  const processing: ResolutionCardFlags = { ...flags, operationStatus: 'applying', recoveryHpBefore: {
+    current: start.current, temp: start.temp, nonlethal: start.nonlethal,
+  } };
+  await updateResolutionFlags(message, processing);
+  if (flags.appliedAmount > 0) {
+    const adjustmentType = flags.nonLethal ? HP_ADJUSTMENT_TYPE.NONLETHAL_ADJUSTMENT : HP_ADJUSTMENT_TYPE.DAMAGE_ADJUSTMENT;
+    // HpUpdateMetadata/the dealDamage event are generic to any actor damage, not weapon-specific
+    // — their damageType stays a single joined string; only the weapon-attack flow itself
+    // (AttackCardFlags/ResolutionCardData) carries the full type list.
+    const updateSucceeded = await target.updateHP(
+      flags.appliedAmount, adjustmentType, { attackerId: attackerActor?.id, damageType: flags.damageType.join(', ') }
+    );
+    if (!updateSucceeded) {
+      await updateResolutionFlags(message, original);
+      throw new Error('Attack damage update was not accepted.');
     }
   }
+  const end = { ...target.system.hp };
+  if (flags.appliedAmount > 0) {
+    await target.events.emit(ActionLifeCycle.dealDamage, {
+      amount: flags.appliedAmount, damageType: flags.damageType.join(', '), target,
+    });
+  }
+  await updateResolutionFlags(message, {
+    ...processing,
+    applied: true,
+    operationStatus: 'idle',
+    damageChanges: captureHpChanges(start, end),
+  });
+}
 
-  const adjustmentType = flags.nonLethal ? HP_ADJUSTMENT_TYPE.NONLETHAL_ADJUSTMENT : HP_ADJUSTMENT_TYPE.DAMAGE_ADJUSTMENT;
-  // HpUpdateMetadata/the dealDamage event are generic to any actor damage, not weapon-specific
-  // — their damageType stays a single joined string; only the weapon-attack flow itself
-  // (AttackCardFlags/ResolutionCardData) carries the full type list.
-  await target.updateHP(flags.appliedAmount, adjustmentType, { attackerId: attackerActor?.id, damageType: flags.damageType.join(', ') });
-  await target.events.emit(ActionLifeCycle.dealDamage, { amount: flags.appliedAmount, damageType: flags.damageType.join(', '), target });
-
-  const updatedFlags: ResolutionCardFlags = { ...flags, applied: true };
+async function updateResolutionFlags(message: ChatMessage, flags: ResolutionCardFlags): Promise<void> {
   const roll = message.rolls[0] as DamageRoll | undefined;
-  const diceRollHtml = roll
-    ? await buildDiceRollHtmlWithModifiers(roll, flags.damageModifierList)
-    : '';
+  const diceRollHtml = roll ? await buildDiceRollHtmlWithModifiers(roll, flags.damageModifierList) : '';
   await message.update({
-    content: buildResolutionCardContent(updatedFlags, diceRollHtml),
-    'flags.dnd35e.resolutionCard': updatedFlags,
+    content: buildResolutionCardContent(flags, diceRollHtml),
+    'flags.dnd35e.resolutionCard': flags,
   });
 }
 
 /**
- * Reverses the exact HP delta this card applied (not a restore of an absolute HP snapshot —
- * composes safely even if other damage/healing landed on the target in between), refunds the
- * attacker's spent action economy (if any), emits `undoDealDamage`, and re-renders the card.
- * Bypasses `updateHP()`'s adjustment-type dispatch (same reasoning as `moveActionCard.mts`'s
- * `snapTokenToPosition` bypassing the normal movement pipeline) — a plain damage/heal update
- * doesn't cleanly reverse either the lethal or non-lethal case, and would risk being mistaken
- * for a fresh, independent heal.
+ * Reverse this resolution's measured HP changes and refund its resource only if the
+ * original combat turn is still active. The combat queue serializes this with settlement.
  */
 async function onUndoResolution(message: ChatMessage, flags: ResolutionCardFlags): Promise<void> {
   if (flags.undone) return;
-
-  const spent = flags.actionEconomySpent;
-  const attacker = spent ? foundry.utils.fromUuidSync(flags.attackerUuid) as Creature | null : null;
-  const combat = spent?.bonusRoundId !== undefined
-    ? (spent.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(spent.combatUuid) : null)
-    : game.combat;
-  const combatant = spent?.bonusRoundId !== undefined
-    ? (spent.combatantId ? combat?.combatants.get(spent.combatantId) : undefined)
-    : (attacker ? combat?.combatants.find(c => c.actor?.uuid === attacker.uuid) : undefined);
-  if (spent?.bonusRoundId !== undefined && (!attacker || !combatant)) {
-    ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UndoBudgetUnavailable'));
-    return;
-  }
-  if (spent?.bonusRoundId !== undefined && combatant) getBonusRoundBudget(combatant as CombatantDnd35e, spent.bonusRoundId);
-
+  if (flags.operationStatus !== 'idle') throw new Error('Attack resolution requires recovery.');
   const target = foundry.utils.fromUuidSync(flags.targetUuid) as ACTORS_DND35E | null;
-  if (target && flags.applied && flags.appliedAmount > 0) {
-    if (flags.nonLethal) {
-      const newNonlethal = Math.max(0, target.system.hp.nonlethal - flags.appliedAmount);
-      await target.update({ 'system.hp.nonlethal': newNonlethal });
-    } else {
-      const newHp = Math.min(target.system.hp.max, target.system.hp.current + flags.appliedAmount);
-      await target.update({ 'system.hp.current': newHp });
+  if (!target) throw new Error('Attack damage target no longer exists.');
+  const spent = flags.actionEconomySpent;
+  const attacker = foundry.utils.fromUuidSync(flags.attackerUuid) as Creature | null;
+  const original = { ...flags };
+  const hpBefore = flags.applied ? target.system.hp : undefined;
+  const processing: ResolutionCardFlags = {
+    ...flags, operationStatus: 'undoing',
+    ...(hpBefore ? { recoveryHpBefore: { current: hpBefore.current, temp: hpBefore.temp, nonlethal: hpBefore.nonlethal } } : {}),
+  };
+  await updateResolutionFlags(message, processing);
+
+  if (flags.applied && flags.damageChanges) {
+    const hp = target.system.hp;
+    const restored = reverseHpChanges(hp, flags.damageChanges);
+    const update: Record<string, number> = {};
+    if (flags.damageChanges.current !== 0) update['system.hp.current'] = restored.current;
+    if (flags.damageChanges.temp !== 0) update['system.hp.temp'] = restored.temp;
+    if (flags.damageChanges.nonlethal !== 0) update['system.hp.nonlethal'] = restored.nonlethal;
+    if (Object.keys(update).length) {
+      const updated = await target.update(update);
+      if (!updated) {
+        await updateResolutionFlags(message, original);
+        throw new Error('Attack damage undo update was not accepted.');
+      }
+      await target.events.emit(ActionLifeCycle.undoDealDamage, {
+        amount: flags.appliedAmount, damageType: flags.damageType.join(', '), target,
+      });
     }
-    await target.events.emit(ActionLifeCycle.undoDealDamage, { amount: flags.appliedAmount, damageType: flags.damageType.join(', '), target });
   }
 
-  if (spent && combatant && attacker) {
-    const trackedCombatant = combatant as CombatantDnd35e;
-    await refundAttackAction(trackedCombatant, spent, spent.bonusRoundId);
-    await syncMovementCardSpend(trackedCombatant, spent.bonusRoundId);
-    await refundHandBab(trackedCombatant, spent.hand, spent.babSpent, attacker, spent.bonusRoundId);
+  let actionRefunded = false;
+  const attackMessage = flags.attackMessageId ? game.messages.get(flags.attackMessageId) : undefined;
+  const attack = attackMessage?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+  const combatUuid = spent?.combatUuid ?? attack?.bonusSettlement?.combatUuid;
+  const combat = combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(combatUuid) : null;
+  const isBonus = !!attack?.bonusSettlement;
+  if (spent || attack?.bonusSettlement) {
+    if (!combat) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UndoBudgetUnavailable'));
+    } else {
+      const combatantId = spent?.combatantId ?? attack?.bonusSettlement?.combatantId;
+      const combatant = combatantId ? combat.combatants.get(combatantId) as CombatantDnd35e | undefined : undefined;
+      const receipt = flags.attackMessageId ? getBonusAttackReceipt(combat, flags.attackMessageId) : undefined;
+      const sourceIsCurrent = !!attack && attack.attackAttemptId === flags.attackAttemptId
+        && (!isBonus || (!!receipt && ['settled', 'refunding'].includes(receipt.status) && receipt.attemptId === flags.attackAttemptId));
+      const sameTurn = isBonus
+        ? !!receipt && isSameCombatTurn(combat, receipt.turnSnapshot)
+        : !!spent?.turnSnapshot && isSameCombatTurn(combat, spent.turnSnapshot);
+      if (sameTurn && sourceIsCurrent && combatant && attacker) {
+        if (isBonus && receipt?.isAoO && !receipt.spent) {
+          await refundAction(combatant, [AOO_ACTION]);
+          actionRefunded = true;
+        } else if (spent && (spent.bonusRoundId === undefined || combat.getFlag(SYSTEM_ID, `bonusRoundBudgets.${combatant.id}.${spent.bonusRoundId}`))) {
+          if (spent.bonusRoundId !== undefined) getBonusRoundBudget(combatant, spent.bonusRoundId);
+          await refundAttackAction(combatant, spent, spent.bonusRoundId);
+          await syncMovementCardSpend(combatant, spent.bonusRoundId);
+          await refundHandBab(combatant, spent.hand, spent.babSpent, attacker, spent.bonusRoundId);
+          actionRefunded = true;
+        }
+      }
+      if (!sameTurn) {
+        ui.notifications.info(game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.UndoDamageOnly'));
+      } else if (!sourceIsCurrent || !combatant || !attacker) {
+        ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UndoBudgetUnavailable'));
+      }
+      if (isBonus && receipt && actionRefunded) {
+        await setBonusAttackReceipt(combat, flags.attackMessageId!, { ...receipt, status: 'refunded' });
+        await attackMessage?.update({ 'flags.dnd35e.attackCard.bonusRefundStatus': 'completed' });
+      }
+    }
   }
+  if (attackMessage && attack?.attackAttemptId === flags.attackAttemptId) {
+    await attackMessage.update({ 'flags.dnd35e.attackCard.replayAvailable': true });
+  }
+  await updateResolutionFlags(message, {
+    ...processing, undone: true, operationStatus: 'completed', actionRefunded,
+  });
+}
 
-  const updatedFlags: ResolutionCardFlags = { ...flags, undone: true };
-  const roll = message.rolls[0] as DamageRoll | undefined;
-  const diceRollHtml = roll ? await buildDiceRollHtmlWithModifiers(roll, flags.damageModifierList) : '';
-  await message.update({
-    content: buildResolutionCardContent(updatedFlags, diceRollHtml),
-    'flags.dnd35e.resolutionCard': updatedFlags,
+function requireCorrectionAuthority(userId: string, flags: ResolutionCardFlags): void {
+  const user = game.users.get(userId);
+  const target = foundry.utils.fromUuidSync(flags.targetUuid) as ActorDnd35e | null;
+  if (!user || !target || (!user.isGM && !target.testUserPermission(user, 'OWNER'))) {
+    throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
+  }
+}
+
+async function runCorrectionTask<T>(messageId: string, combat: CombatDnd35e | null, task: () => Promise<T>): Promise<T> {
+  if (combat) return runBonusRoundTask(combat, task);
+  const previous = pendingCorrections.get(messageId) ?? Promise.resolve();
+  const operation = previous.then(async () => {
+    if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) throw new Error('Only the active GM can correct attack damage.');
+    return task();
+  });
+  const completion = operation.then(() => {}, () => {});
+  pendingCorrections.set(messageId, completion);
+  try {
+    return await operation;
+  } finally {
+    if (pendingCorrections.get(messageId) === completion) pendingCorrections.delete(messageId);
+  }
+}
+
+async function resolveCorrectionCombat(flags: ResolutionCardFlags): Promise<CombatDnd35e | null> {
+  const attack = flags.attackMessageId ? game.messages.get(flags.attackMessageId) : undefined;
+  const source = attack?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+  const uuid = flags.actionEconomySpent?.combatUuid ?? source?.bonusSettlement?.combatUuid;
+  return uuid ? foundry.utils.fromUuidSync<CombatDnd35e>(uuid) : null;
+}
+
+function matchesSpend(
+  first: (AttackActionSpend & { hand: WieldedHand; babSpent: number }) | null,
+  second: (AttackActionSpend & { hand: WieldedHand; babSpent: number }) | null
+): boolean {
+  if (!first || !second) return first === second;
+  return first.standardActionSpent === second.standardActionSpent
+    && first.moveActionSpent === second.moveActionSpent
+    && first.attackSequence === second.attackSequence
+    && first.hand === second.hand
+    && first.babSpent === second.babSpent
+    && first.bonusRoundId === second.bonusRoundId
+    && first.combatUuid === second.combatUuid
+    && first.combatantId === second.combatantId
+    && JSON.stringify(first.turnSnapshot) === JSON.stringify(second.turnSnapshot);
+}
+
+function assertAttackSourceCurrent(messageId: string, flags: ResolutionCardFlags): {
+  attack: AttackCardFlags;
+  combat: CombatDnd35e | null;
+  receipt: ReturnType<typeof getBonusAttackReceipt>;
+} {
+  if (!flags.attackMessageId) throw new Error('Original attack card is unavailable.');
+  const attackMessage = game.messages.get(flags.attackMessageId);
+  const attack = attackMessage?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+  if (!attack || attack.attackAttemptId !== flags.attackAttemptId
+    || !attack.targets.some(row => row.actorUuid === flags.targetUuid && row.resolutionMessageId === messageId)) {
+    throw new Error('Original attack receipt is stale.');
+  }
+  const combatUuid = flags.actionEconomySpent?.combatUuid ?? attack.bonusSettlement?.combatUuid;
+  const combat = combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(combatUuid) : null;
+  if (attack.bonusSettlement) {
+    const receipt = combat ? getBonusAttackReceipt(combat, flags.attackMessageId) : undefined;
+    if (!receipt || receipt.status !== 'settled' || receipt.attemptId !== flags.attackAttemptId
+      || !matchesSpend(flags.actionEconomySpent, receipt.spent)) {
+      throw new Error('Original bonus attack receipt is stale.');
+    }
+    return { attack, combat, receipt };
+  }
+  if (!matchesSpend(flags.actionEconomySpent, attack.actionEconomySpent)) {
+    throw new Error('Original attack action receipt is stale.');
+  }
+  return { attack, combat, receipt: undefined };
+}
+
+async function applyAttackResolutionDamage(messageId: string, userId: string): Promise<void> {
+  const message = game.messages.get(messageId);
+  const initial = message?.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined;
+  if (!message || !initial) throw new Error('Attack resolution no longer exists.');
+  const combat = await resolveCorrectionCombat(initial);
+  await runCorrectionTask(messageId, combat, async () => {
+    const flags = message.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined;
+    if (!flags) throw new Error('Attack resolution flags are unavailable.');
+    requireCorrectionAuthority(userId, flags);
+    assertAttackSourceCurrent(messageId, flags);
+    await onApplyDamage(message, flags);
   });
 }
 
 async function undoBonusAttackResolution(messageId: string, userId: string): Promise<void> {
   const message = game.messages.get(messageId);
-  const stored = message?.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined;
-  const initial = stored ? { ...stored } : undefined;
-  const initialSpent = initial?.actionEconomySpent ? { ...initial.actionEconomySpent } : undefined;
-  const combat = initialSpent?.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(initialSpent.combatUuid) : null;
-  if (!message || !initial || !initialSpent?.bonusRoundId || !initialSpent.combatantId || !combat) {
-    throw new Error('Original bonus attack resolution is unavailable.');
-  }
-  await runBonusRoundTask(combat, async () => {
+  const initial = message?.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined;
+  if (!message || !initial) throw new Error('Attack resolution no longer exists.');
+  const combat = await resolveCorrectionCombat(initial);
+  await runCorrectionTask(messageId, combat, async () => {
     const flags = message.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined;
-    const spent = flags?.actionEconomySpent;
-    if (!flags || !spent || spent.combatUuid !== initialSpent.combatUuid || spent.combatantId !== initialSpent.combatantId
-        || spent.bonusRoundId !== initialSpent.bonusRoundId || flags.attackMessageId !== initial.attackMessageId) {
-      throw new Error('Original bonus attack resolution has changed.');
+    if (!flags || flags.attackAttemptId !== initial.attackAttemptId || flags.targetUuid !== initial.targetUuid) {
+      throw new Error('Attack resolution has changed.');
     }
-    const combatant = combat.combatants.get(spent.combatantId!) as CombatantDnd35e | undefined;
-    const user = game.users.get(userId);
-    const target = foundry.utils.fromUuidSync(flags.targetUuid) as ActorDnd35e | null;
-    const attacker = foundry.utils.fromUuidSync(flags.attackerUuid) as ActorDnd35e | null;
-    const attackMessage = flags.attackMessageId ? game.messages.get(flags.attackMessageId) : undefined;
-    const attack = attackMessage?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
-    const sourceSpent = attack?.actionEconomySpent;
-    const receipt = flags.attackMessageId ? getBonusAttackReceipt(combat, flags.attackMessageId) : undefined;
-    const recordedSpent = receipt?.spent;
-    if (!combatant || !user || !target || !attacker || (!user.isGM && !target.testUserPermission(user, 'OWNER'))
-        || combatant.actor?.uuid !== flags.attackerUuid || combatant.token?.uuid !== flags.attackerTokenUuid
-        || flags.hit || flags.applied || flags.appliedAmount > 0 || !attack || !attackMessage
-        || attack.attackerTokenUuid !== flags.attackerTokenUuid || attack.bonusSettlement?.status !== 'settled'
-        || !attack.targets.some(row => row.actorUuid === flags.targetUuid && row.resolved && row.hit === false)
-        || !receipt || receipt.status !== 'settled' || receipt.combatantId !== combatant.id
-        || receipt.budgetId !== spent.bonusRoundId || receipt.attackerActorUuid !== flags.attackerUuid
-        || receipt.attackerTokenUuid !== flags.attackerTokenUuid || !recordedSpent
-        || recordedSpent.combatUuid !== spent.combatUuid || recordedSpent.combatantId !== spent.combatantId
-        || recordedSpent.bonusRoundId !== spent.bonusRoundId || recordedSpent.hand !== spent.hand
-        || recordedSpent.babSpent !== spent.babSpent || recordedSpent.standardActionSpent !== spent.standardActionSpent
-        || recordedSpent.moveActionSpent !== spent.moveActionSpent || recordedSpent.attackSequence !== spent.attackSequence
-        || !sourceSpent || sourceSpent.combatUuid !== spent.combatUuid || sourceSpent.combatantId !== spent.combatantId
-        || sourceSpent.bonusRoundId !== spent.bonusRoundId || sourceSpent.hand !== spent.hand
-        || sourceSpent.babSpent !== spent.babSpent || sourceSpent.standardActionSpent !== spent.standardActionSpent
-        || sourceSpent.moveActionSpent !== spent.moveActionSpent || sourceSpent.attackSequence !== spent.attackSequence) {
-      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
-    }
+    requireCorrectionAuthority(userId, flags);
     if (flags.undone) return;
-    if (attack.bonusRefundStatus) throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UndoRecoveryRequired'));
-    getBonusRoundBudget(combatant, spent.bonusRoundId!);
+    const { attack, combat: combatForReceipt, receipt } = assertAttackSourceCurrent(messageId, flags);
+    if (attack.resolutionClaim) throw new Error('Attack resolution is in progress or requires recovery.');
+    if (attack.targets.filter(row => row.resolved).length > 1) {
+      throw new Error(game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.MultiTargetManual'));
+    }
+    const attackMessage = game.messages.get(flags.attackMessageId!);
+    if (attack?.bonusSettlement && receipt && combatForReceipt && flags.attackMessageId) {
+      await setBonusAttackReceipt(combatForReceipt, flags.attackMessageId, { ...receipt, status: 'refunding' });
+      await attackMessage?.update({ 'flags.dnd35e.attackCard.bonusRefundStatus': 'processing' });
+    }
     try {
-      await setBonusAttackReceipt(combat, flags.attackMessageId!, { ...receipt, status: 'refunding' });
-      await attackMessage.update({ 'flags.dnd35e.attackCard.bonusRefundStatus': 'processing' });
       await onUndoResolution(message, flags);
-      await attackMessage.update({ 'flags.dnd35e.attackCard.bonusRefundStatus': 'completed' });
-      await setBonusAttackReceipt(combat, flags.attackMessageId!, { ...receipt, status: 'refunded' });
     } catch (error) {
-      ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UndoRecoveryRequired'));
+      const current = message.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined;
+      if (current?.operationStatus === 'idle' && attack?.bonusSettlement && receipt && combatForReceipt && flags.attackMessageId) {
+        await setBonusAttackReceipt(combatForReceipt, flags.attackMessageId, receipt);
+        await attackMessage?.update({ 'flags.dnd35e.attackCard.bonusRefundStatus': null });
+      }
       throw error;
+    }
+    if (attack?.bonusSettlement && receipt && combatForReceipt && flags.attackMessageId) {
+      const completed = message.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined;
+      if (!completed?.actionRefunded) {
+        await setBonusAttackReceipt(combatForReceipt, flags.attackMessageId, {
+          ...receipt, status: receipt.isAoO ? 'unrefunded' : 'settled',
+        });
+      }
+      await attackMessage?.update({ 'flags.dnd35e.attackCard.bonusRefundStatus': 'completed' });
     }
   });
 }
 
-async function requestBonusAttackUndo(message: ChatMessage): Promise<void> {
-  if (!message.id || !game.user?.id) throw new Error('Cannot undo a bonus attack without a message and user ID.');
+async function requestResolutionCorrection(message: ChatMessage, action: 'apply' | 'undo'): Promise<void> {
+  if (!message.id || !game.user?.id) throw new Error('Cannot correct an attack resolution without a message and user ID.');
+  const type = action === 'apply' ? APPLY_DAMAGE_REQUEST : UNDO_RESOLUTION_REQUEST;
   if (game.user.isGM && game.users.activeGM?.id === game.user.id) {
-    await undoBonusAttackResolution(message.id, game.user.id);
-  } else {
-    await requestGm('undoBonusAttack', { messageId: message.id });
-  }
+    if (action === 'apply') await applyAttackResolutionDamage(message.id, game.user.id);
+    else await undoBonusAttackResolution(message.id, game.user.id);
+  } else await requestGm(type, { messageId: message.id });
 }
 
 function onExpandAc(html: HTMLElement): void {
@@ -387,11 +543,15 @@ function wireResolutionCardButton(message: ChatMessage, html: HTMLElement): void
       if (pending) return;
       const current = message.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined;
       if (!current || current.undone) return;
+      const source = current.attackMessageId
+        ? game.messages.get(current.attackMessageId)?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined
+        : undefined;
+      if (source && source.targets.filter(row => row.resolved).length > 1) {
+        ui.notifications.warn(game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.MultiTargetManual'));
+        return;
+      }
       pending = true;
-      const operation = current.actionEconomySpent?.bonusRoundId !== undefined
-        ? requestBonusAttackUndo(message)
-        : onUndoResolution(message, current);
-      void operation.catch((error: unknown) => {
+      void requestResolutionCorrection(message, 'undo').catch((error: unknown) => {
         console.error('dnd35e | Could not undo attack resolution', error);
         ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.UndoBudgetUnavailable', { localize: true });
       }).finally(() => { pending = false; });
@@ -404,7 +564,15 @@ function wireResolutionCardButton(message: ChatMessage, html: HTMLElement): void
     if (!target || !(game.user?.isGM || target.isOwner)) {
       applyButton.remove();
     } else {
-      applyButton.addEventListener('click', () => { void onApplyDamage(message, flags); });
+      let pending = false;
+      applyButton.addEventListener('click', () => {
+        if (pending) return;
+        pending = true;
+        void requestResolutionCorrection(message, 'apply').catch((error: unknown) => {
+          console.error('dnd35e | Could not apply attack damage', error);
+          ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.UndoBudgetUnavailable', { localize: true });
+        }).finally(() => { pending = false; });
+      });
     }
   }
 
@@ -414,5 +582,14 @@ function wireResolutionCardButton(message: ChatMessage, html: HTMLElement): void
   }
 }
 
-export { buildResolutionCard, undoBonusAttackResolution, wireResolutionCardButton };
+export {
+  APPLY_DAMAGE_REQUEST,
+  applyAttackResolutionDamage,
+  buildResolutionCard,
+  captureHpChanges,
+  reverseHpChanges,
+  UNDO_RESOLUTION_REQUEST,
+  undoBonusAttackResolution,
+  wireResolutionCardButton,
+};
 export type { ResolutionCardData, ResolutionCardFlags };

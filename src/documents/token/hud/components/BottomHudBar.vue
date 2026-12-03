@@ -50,6 +50,34 @@
         </a>
       </div>
     </template>
+
+    <template v-if="canShowAoOAttacks">
+      <HudButton
+        data-action="togglePalette"
+        data-palette="aooAttacks"
+        label-key="dnd35e.COMBAT.HUD.AoOAttacks"
+        iconClass="fa-solid fa-hand-fist"
+        tooltip-direction="UP"
+      />
+      <div class="palette palette-list" data-palette="aooAttacks">
+        <p v-if="!aooActions.length" class="palette-list-empty">
+          {{ localize('dnd35e.COMBAT.HUD.NoAoOAttacks') }}
+        </p>
+        <a
+          v-for="action in aooActions"
+          :key="`${action.itemId}.${action.actionId}`"
+          class="palette-list-entry"
+          :class="{ disabled: !action.enabled }"
+          data-action="aooAttackAction"
+          :data-item-id="action.itemId"
+          :data-action-id="action.actionId"
+          :data-enabled="action.enabled"
+        >
+          <img :src="action.img" alt="">
+          <span>{{ action.label }}</span>
+        </a>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -57,8 +85,10 @@
   export type BottomHudBarProps = {
     canShowWeaponAttacks: boolean;
     canShowCombatManeuvers: boolean;
+    canShowAoOAttacks: boolean;
     weaponActions: TokenHudWeaponActionRow[];
     combatManeuvers: TokenHudCombatManeuverRow[];
+    aooActions: TokenHudWeaponActionRow[];
   };
 </script>
 

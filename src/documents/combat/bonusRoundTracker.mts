@@ -24,6 +24,7 @@ function prepareBonusRoundTracker(
   });
   return {
     id: bonus.id,
+    resumesParent: !!bonus.parentId,
     revision: bonus.revision,
     round: round + 1,
     total: bonus.roundIds.length,

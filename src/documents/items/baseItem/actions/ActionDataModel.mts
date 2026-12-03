@@ -59,6 +59,7 @@ const {
 abstract class ActionDataModel<TResult extends ActionResult = ActionResult> extends foundry.abstract.DataModel {
   declare readonly _source: ActionSourceData;
   declare abstract isTargetRequired: boolean;
+  declare canBeUsedAsAoO: boolean;
   declare maxTargets: number | null;
 
   static override defineSchema(): Record<string, any> {
@@ -100,6 +101,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
         required: true,
       }),
       provokes: new BooleanField({ required: true, initial: false }),
+      canBeUsedAsAoO: new BooleanField({ required: true, initial: false }),
       maxTargets: new NumberField({ required: true, initial: 1, integer: true, min: 1, nullable: true }),
       isTargetRequired: new BooleanField({ required: true, initial: true }),
       description: new HTMLField(),
@@ -264,9 +266,8 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
 
   /**
    * Live-merges a lightweight actor-side stub for this action onto `system.actions.<key>`
-   * (poc.10 §10.4's simplified aggregation — the actor only ever stores an `IAction`
-   * pointer; resolved data is looked up live from the item via `itemUuid` rather than
-   * duplicated onto the actor). `phase: FINAL` matches the phase `Weapon.getContributedActorChanges()`
+   * with discovery/display metadata; execution formulas remain on the source item.
+   * `phase: FINAL` matches the phase `Weapon.getContributedActorChanges()`
    * actually emits these during — it only computes/returns action stubs once `phase ===
    * FINAL`, so all of a weapon's actions are known to exist first. Generic on the base
    * class since every action subtype (weapon attack, future spell cast, ...) contributes
@@ -304,6 +305,20 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
    * underlying issue.
    */
   createActionChange(): EffectChangeDataDnd35e | null {
+    const stub = this.actionIndexData;
+    if (!stub) return null;
+    return {
+      key: `system.actions.${stub.itemId}_${stub.id}`,
+      type: EFFECT_CHANGE_TYPE.OVERRIDE,
+      value: stub,
+      target: EFFECT_CHANGE_TARGET.ACTOR,
+      isSystem: stub.isSystem,
+      phase: EFFECT_CHANGE_PHASE.FINAL,
+      priority: 1,
+    };
+  }
+
+  protected get actionIndexData(): IAction | null {
     const item = this.item;
     const itemUuid = item?.uuid;
     const itemId = item?.id;
@@ -311,21 +326,16 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
     if (this.hasCriticalPreparationIssue) return null;
 
     // not sure if we actually want this to be system or not, but for now it is
-    const isSystem = true;
-    const stub: IAction = {
+    return {
       id: this._id,
+      itemId,
       itemUuid,
       type: this.type,
-      isSystem,
-    };
-    return {
-      key: `system.actions.${itemId}_${this._id}`,
-      type: EFFECT_CHANGE_TYPE.OVERRIDE,
-      value: stub,
-      target: EFFECT_CHANGE_TARGET.ACTOR,
-      isSystem,
-      phase: EFFECT_CHANGE_PHASE.FINAL,
-      priority: 1,
+      name: this.name.resolvedValue ?? item.name,
+      img: item.img ?? null,
+      isTopLevel: this.isTopLevel,
+      isSystem: true,
+      canBeUsedAsAoO: this.canBeUsedAsAoO,
     };
   }
 

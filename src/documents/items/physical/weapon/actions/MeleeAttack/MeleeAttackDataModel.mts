@@ -1,7 +1,8 @@
 import { DEX } from '@constants/abilities.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
 import { BOTH_HANDS_EQUIP_SLOT } from '@constants/equipmentSlots.mjs';
-import { getMeleeReach, getMeleeReachResult } from '@documents/token/logic/meleeThreat.mjs';
+import { getOpportunityReachResult } from '@documents/combat/aoo/positions.mjs';
+import { getMeleeReach, getMeleeReachResult, type MeleeReachResult } from '@documents/token/logic/meleeThreat.mjs';
 import { isWithinReach } from '@documents/token/logic/reach.mjs';
 import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
@@ -12,7 +13,7 @@ import { MeleeAttackRollDialogConfig } from '@source/rollDialogs/MeleeAttackRoll
 import type { AttackRollDialogResult, WeaponAttackRollDialogData } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
 
 import { WEAPON_SUBTYPE } from '../../data/constants.mjs';
-import type { WeaponAttackActionResult } from '../WeaponAttack/types.mjs';
+import type { IMeleeWeaponAction, WeaponAttackActionResult } from '../WeaponAttack/types.mjs';
 import type { UseWeaponAttackContext } from '../WeaponAttack/types.mjs';
 import { type FormulaContext,WeaponAttackDataModel } from '../WeaponAttack/WeaponAttackDataModel.mjs';
 import { createMeleeCombatModifiers } from './combatModifiers.mjs';
@@ -21,6 +22,7 @@ import type { MeleeAttackData, MeleeAttackSourceData } from './MeleeAttackSource
 
 const {
   fields: {
+    BooleanField,
     NumberField,
     StringField,
     SetField,
@@ -31,6 +33,14 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
   declare readonly _source: MeleeAttackSourceData;
   declare properties: MeleeAttackData['properties'];
 
+  protected override get actionIndexData(): IMeleeWeaponAction | null {
+    const entry = super.actionIndexData;
+    const actor = this.item?.actor;
+    return entry && actor
+      ? { ...entry, type: ACTION_TYPE.MELEE, meleeReach: getMeleeReach(actor.system.size, this) }
+      : null;
+  }
+
   static override defineSchema(): Record<string, any> {
     const schema = super.defineSchema();
     schema.type = new StringField({
@@ -40,6 +50,7 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
       initial: ACTION_TYPE.MELEE,
       validate: (value: unknown) => value === ACTION_TYPE.MELEE,
     });
+    schema.canBeUsedAsAoO = new BooleanField({ required: true, initial: true });
     // Same contexts as the base `name` field - only the default text differs.
     schema.name.initial = () => ({
       formula: '#self.name $l(dnd35e.WEAPON.ACTIONS.Type.melee_weapon_attack)',
@@ -181,17 +192,22 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
       const targetToken = participantToken(targetParticipant);
       if (!attackerToken || !targetToken) continue;
 
-      const reachResult = canvas.grid.isSquare
-        ? getMeleeReachResult(
+      let reachResult: MeleeReachResult;
+      if (context.aoo) {
+        reachResult = getOpportunityReachResult(attackerToken.document, context.aoo.opportunity, reach);
+      } else if (canvas.grid.isSquare) {
+        reachResult = getMeleeReachResult(
           canvas.grid.getOffsetRange(attackerToken.bounds),
           canvas.grid.getOffsetRange(targetToken.bounds),
           reach
-        )
-        : !isWithinReach(attackerToken, targetToken, effectiveReach)
-          ? 'outOfReach'
-          : reach.hasReach && !reach.threatensAdjacent && isWithinReach(attackerToken, targetToken, reach.baseReach)
-            ? 'reachDeadZone'
-            : 'inReach';
+        );
+      } else if (!isWithinReach(attackerToken, targetToken, effectiveReach)) {
+        reachResult = 'outOfReach';
+      } else if (reach.hasReach && !reach.threatensAdjacent && isWithinReach(attackerToken, targetToken, reach.baseReach)) {
+        reachResult = 'reachDeadZone';
+      } else {
+        reachResult = 'inReach';
+      }
       if (reachResult === 'outOfReach') {
         ui.notifications.warn(game.i18n.format('dnd35e.COMBAT.TargetOutOfReach', { target: participantName(targetParticipant) }));
         result.cancelled = true;

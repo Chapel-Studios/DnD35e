@@ -1,17 +1,24 @@
 import type { Creature } from '@actors/creature/Creature.mjs';
+import type { AoOProvocation } from '@documents/combat/aoo/provocations.mjs';
+import type { BonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
+import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
+import type { BonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
+import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 
 import {
   activateScene, controlToken, getGridHighlightData, panToPoint, placeToken, releaseAllTokens,
 } from './helpers/canvas.mjs';
 import { createCombatForTokens, getCombatantActionEconomy } from './helpers/combat.mjs';
-import { clearWorld, createActor, updateDocument } from './helpers/documents.mjs';
+import { clearWorld, createActiveEffect, createActor, updateDocument } from './helpers/documents.mjs';
 import { gotoGame, loginAs } from './helpers/session.mjs';
 import { getSystemSetting, setSystemSetting } from './helpers/setSystemSetting.mjs';
 import { closeAllSheets, openDocumentSheet } from './helpers/sheets.mjs';
-import { dismissOverlays } from './helpers/ui.mjs';
+import { clickMovementAction, openTokenHud } from './helpers/tokenHud.mjs';
+import { dismissOverlays, openChatLog } from './helpers/ui.mjs';
 
 const LAYER = 'dnd35e-threat';
 const ORANGE = 0xff9900;
@@ -68,6 +75,32 @@ async function setActorCondition(page: Page, actorUuid: string, conditionId: str
   }, { actorUuid, conditionId, active });
 }
 
+async function setConditionEffectDisabled(page: Page, actorUuid: string, conditionId: string, disabled: boolean) {
+  await page.evaluate(async ({ actorUuid, conditionId, disabled }) => {
+    const actor = await fromUuid<Creature>(actorUuid);
+    const effect = actor?.effects.find(candidate => candidate.statuses.has(conditionId));
+    if (!effect) throw new Error(`Missing condition effect "${conditionId}"`);
+    await effect.update({ disabled });
+  }, { actorUuid, conditionId, disabled });
+}
+
+async function createAoODetectionCombat(page: Page, tokens: { tokenId: string; initiative: number }[], turn = 0) {
+  return page.evaluate(async ({ sceneId, tokens, turn }) => {
+    const combat = await foundry.documents.Combat.create(new foundry.documents.Combat({
+      scene: sceneId, active: true, round: 1, turn, combatants: tokens,
+    }).toObject());
+    if (!combat) throw new Error('Missing AoO detection combat');
+    await combat.updateEmbeddedDocuments('Combatant', combat.combatants.map(combatant => ({
+      _id: combatant.id, 'flags.dnd35e.actionEconomy.actions.aoo': 1,
+    })));
+    game.togglePause(false, true);
+    return {
+      combatId: combat.id,
+      combatantIds: tokens.map(({ tokenId }) => combat.combatants.find(combatant => combatant.tokenId === tokenId)!.id),
+    };
+  }, { sceneId, tokens, turn });
+}
+
 async function readThreatDescriptions(page: Page) {
   return page.evaluate(() => ({
     available: game.i18n.localize('dnd35e.COMBAT.ThreatenedSpaceAoOAvailable'),
@@ -96,7 +129,12 @@ test.afterEach(async ({ page }) => {
   await closeAllSheets(page);
   await releaseAllTokens(page);
   if (combatId) {
-    await page.evaluate(async id => { await game.combats.get(id)?.delete(); }, combatId);
+    await page.evaluate(async id => {
+      const combat = game.combats.get(id);
+      if (!combat) return;
+      await combat.unsetFlag('dnd35e', 'bonusRounds');
+      await combat.delete();
+    }, combatId);
     combatId = undefined;
   }
   await activateScene(page, 'Test Scene');
@@ -111,14 +149,25 @@ test('GM selects multiple sides and the overlay follows equipment, disposition, 
   const friendly = await createFighter(page, 1, 200);
   const hostile = await createFighter(page, -1, 600);
   const read = () => getGridHighlightData(page, LAYER);
+  const readIndexedAttack = () => page.evaluate(async ({ actorUuid, weaponUuid }) => {
+    const actor = await fromUuid<Creature>(actorUuid);
+    if (!actor) throw new Error('Missing threat actor');
+    return Object.values(actor.system.actions).find(action => action.itemUuid === weaponUuid) ?? null;
+  }, hostile);
+  await expect.poll(readIndexedAttack).toMatchObject({
+    itemUuid: hostile.weaponUuid, type: 'melee_weapon_attack', name: 'Threat attack',
+    isTopLevel: true, canBeUsedAsAoO: true, wieldedHand: 'mainHand',
+  });
   await controlToken(page, friendly.tokenId);
   await expect.poll(async () => (await read()).positions).toHaveLength(9);
   expect((await read()).positions).toContain('700,600');
   expect((await read()).colors).toEqual([ORANGE]);
 
   await updateDocument(page, hostile.weaponUuid, { 'system.equippedSlotIds': [] });
+  await expect.poll(readIndexedAttack).toBeNull();
   await expect.poll(async () => (await read()).positions).toEqual([]);
   await updateDocument(page, hostile.weaponUuid, { 'system.equippedSlotIds': ['mainHand'] });
+  await expect.poll(readIndexedAttack).toMatchObject({ wieldedHand: 'mainHand', canBeUsedAsAoO: true });
   await expect.poll(async () => (await read()).positions).toHaveLength(9);
 
   await page.evaluate(id => canvas.tokens.get(id)?.control({ releaseOthers: false }), hostile.tokenId);
@@ -156,6 +205,338 @@ test('GM sees a Large reach weapon threaten from its favorable footprint edge wi
     await weapon.update({ 'system.actions': actions });
   }, hostile.weaponUuid);
   await expect.poll(async () => (await read()).positions).toContain('900,600');
+});
+
+test('GM extends a protected step and records the original AoO position, then standing provokes without movement', async ({ page }) => {
+  test.slow();
+  await openChatLog(page);
+  const mover = await createFighter(page, 1, 500);
+  const early = await createFighter(page, -1, 400);
+  const later = await createFighter(page, -1, 900);
+  await updateDocument(page, early.tokenUuid, { 'flags.dnd35e.displayEmittedThreat': false });
+  await setSystemSetting(page, 'threatened-show-squares', false);
+  combatId = (await createAoODetectionCombat(page, [
+    { tokenId: early.tokenId, initiative: 20 }, { tokenId: mover.tokenId, initiative: 10 }, { tokenId: later.tokenId, initiative: 5 },
+  ], 1)).combatId;
+  const read = () => page.evaluate(id => {
+    const combat = game.combats.get(id);
+    if (!combat) throw new Error('Missing AoO detection combat');
+    return (combat.getFlag('dnd35e', 'aooProvocations') ?? []) as AoOProvocation[];
+  }, combatId!);
+  const move = (x: number) => page.evaluate(async ({ uuid, x }) => {
+    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    if (!token) throw new Error('Missing AoO moving token');
+    return token.move({ x, y: 600, action: 'walk' });
+  }, { uuid: mover.tokenUuid, x });
+  expect(await move(600)).toBe(true);
+  await expect.poll(read).toMatchObject([{
+    state: 'protected', opportunities: [{ tokenUuid: early.tokenUuid, position: { x: 500 } }],
+  }]);
+  await expect(page.locator('#chat .aoo-card')).toHaveCount(0);
+  expect(await move(1000)).toBe(true);
+  await expect.poll(read).toMatchObject([{
+    state: 'pending', opportunities: [
+      { tokenUuid: early.tokenUuid, pathIndex: 0, position: { x: 500 } },
+      { tokenUuid: later.tokenUuid, pathIndex: 3, position: { x: 800 } },
+    ],
+  }]);
+  const movementRecord = (await read())[0];
+  expect(movementRecord.segments).toHaveLength(2);
+  expect(movementRecord.opportunities).toHaveLength(2);
+  const movementCard = page.locator('#chat .aoo-card').first();
+  await expect(page.locator('#chat .aoo-card')).toHaveCount(1);
+  const roundId = await movementCard.getAttribute('data-round-id');
+  await movementCard.locator('[data-action="aoo-opt-in"]').first().click();
+  await expect(movementCard.locator('li').first()).toHaveAttribute('data-selected', 'true');
+  expect(await page.evaluate(() => game.combat!.combatants.contents.every(combatant =>
+    combatant.getFlag('dnd35e', 'actionEconomy.actions.aoo') === 1))).toBe(true);
+
+  await setActorCondition(page, mover.actorUuid, 'prone', true);
+  await panToPoint(page, { x: 1000, y: 600 });
+  await controlToken(page, mover.tokenId);
+  await openTokenHud(page, mover.tokenId);
+  await clickMovementAction(page, 'standUp');
+  await expect.poll(async () => (await read()).filter(record => record.kind === 'standUp')).toMatchObject([{
+    state: 'pending', provokerTokenUuid: mover.tokenUuid,
+    opportunities: [{ tokenUuid: later.tokenUuid, position: { x: 1000 } }],
+  }]);
+  await expect(page.locator('#chat .aoo-card')).toHaveCount(2);
+  expect(await page.evaluate(() => game.messages.filter(message => !!message.getFlag('dnd35e', 'aooCard'))
+    .every(message => message.whisper.length === 0 && !message.blind))).toBe(true);
+  const standingCard = page.locator('#chat .aoo-card').last();
+  await standingCard.locator('[data-action="aoo-opt-in"]').click();
+  await expect(standingCard.locator('li')).toHaveAttribute('data-selected', 'true');
+  await page.locator('#chat [data-action="undo-prone-toggle"]').click();
+  await expect.poll(async () => (await read()).find(record => record.kind === 'standUp')?.state).toBe('cancelled');
+  await expect(standingCard.locator('[data-action="aoo-start"]')).toHaveCount(0);
+  await page.reload();
+  await gotoGame(page);
+  await openChatLog(page);
+  expect((await read())[0]).toEqual(movementRecord);
+  expect((await read()).find(record => record.kind === 'standUp')?.state).toBe('cancelled');
+  await expect(standingCard.locator('[data-action="aoo-opt-in"]')).toHaveCount(0);
+  await expect(movementCard.locator('li').first()).toHaveAttribute('data-selected', 'true');
+  await movementCard.locator('[data-action="aoo-start"]').click();
+  await expect.poll(() => page.evaluate(() => {
+    const combat = game.combat!;
+    const rounds = combat.getFlag('dnd35e', 'bonusRounds') as BonusRound[];
+    return { active: rounds.find(round => round.status === 'active'), pending: rounds.filter(round => round.status === 'pending').length,
+      round: combat.round, turn: combat.turn };
+  })).toMatchObject({
+    active: { id: roundId, participants: [{ grants: ['aoo'] }] }, pending: 1, round: 1, turn: 1,
+  });
+  await expect(movementCard.locator('[data-action="aoo-start"]')).toHaveCount(0);
+});
+
+test('Player opts into only their own public AoO opportunity and the GM starts that round', async ({ page, browser }) => {
+  test.slow();
+  await openChatLog(page);
+  const playerId = await page.evaluate(() => {
+    const player = game.users.find(user => !user.isGM);
+    if (!player) throw new Error('Missing AoO owner test user');
+    return player.id;
+  });
+  const mover = await createFighter(page, 1, 500);
+  const reactor = await createFighter(page, -1, 400, { playerId });
+  const otherReactor = await createFighter(page, -1, 600);
+  const combat = await createAoODetectionCombat(page, [
+    { tokenId: mover.tokenId, initiative: 20 }, { tokenId: reactor.tokenId, initiative: 10 },
+    { tokenId: otherReactor.tokenId, initiative: 5 },
+  ]);
+  combatId = combat.combatId;
+  await page.evaluate(async uuid => {
+    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    if (!token || !await token.move({ x: 700, y: 600, action: 'walk' })) throw new Error('AoO fixture movement failed');
+  }, mover.tokenUuid);
+  await expect(page.locator('#chat .aoo-card')).toHaveCount(1);
+  const context = await browser.newContext({ storageState: undefined });
+  try {
+    const playerPage = await loginAs(context, 'player');
+    await openChatLog(playerPage);
+    const card = playerPage.locator('#chat .aoo-card');
+    await expect(card).toHaveCount(1);
+    await expect(card.locator('[data-action="aoo-start"]')).toHaveCount(0);
+    await expect(card.locator('li')).toHaveCount(2);
+    await expect(card.locator(`[data-combatant-id="${combat.combatantIds[2]}"] [data-action="aoo-opt-in"]`)).toHaveCount(0);
+    await card.locator('[data-action="aoo-opt-in"]').click();
+    await expect(card.locator(`li[data-combatant-id="${combat.combatantIds[1]}"]`)).toHaveAttribute('data-selected', 'true');
+    const gmCard = page.locator('#chat .aoo-card');
+    await expect(gmCard.locator(`li[data-combatant-id="${combat.combatantIds[1]}"]`)).toHaveAttribute('data-selected', 'true');
+    await gmCard.locator('[data-action="aoo-start"]').click();
+    await expect.poll(() => page.evaluate(() => (game.combat!.getFlag('dnd35e', 'bonusRounds') as BonusRound[])
+      .find(round => round.status === 'active')?.participants.map(participant => participant.combatantId)))
+      .toEqual([combat.combatantIds[1]]);
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test('Movement drags share one opportunity and effect changes refresh the owner card', async ({ page, browser }) => {
+  test.slow();
+  await openChatLog(page);
+  const playerId = await page.evaluate(() => {
+    const player = game.users.find(user => !user.isGM);
+    if (!player) throw new Error('Missing AoO owner test user');
+    return player.id;
+  });
+  const mover = await createFighter(page, 1, 500);
+  const reactor = await createFighter(page, -1, 400, { playerId });
+  const combat = await createAoODetectionCombat(page, [
+    { tokenId: mover.tokenId, initiative: 20 }, { tokenId: reactor.tokenId, initiative: 10 },
+  ]);
+  combatId = combat.combatId;
+  const move = (x: number) => page.evaluate(async ({ uuid, x }) => {
+    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    if (!token || !await token.move({ x, y: 600, action: 'walk' })) throw new Error('AoO fixture movement failed');
+  }, { uuid: mover.tokenUuid, x });
+  await move(700);
+  await expect(page.locator('#chat .aoo-card')).toHaveCount(1);
+  const context = await browser.newContext({ storageState: undefined });
+  try {
+    const playerPage = await loginAs(context, 'player');
+    await openChatLog(playerPage);
+    const card = playerPage.locator('#chat .aoo-card');
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(1);
+    await setActorCondition(page, reactor.actorUuid, 'totalDefense', true);
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(0);
+    await setConditionEffectDisabled(page, reactor.actorUuid, 'totalDefense', true);
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(1);
+    await setConditionEffectDisabled(page, reactor.actorUuid, 'totalDefense', false);
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(0);
+    await setActorCondition(page, reactor.actorUuid, 'totalDefense', false);
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(1);
+    await move(500);
+    await move(600);
+    await expect.poll(() => page.evaluate(() =>
+      (game.combat!.getFlag('dnd35e', 'aooProvocations') as AoOProvocation[]).length)).toBe(3);
+    await expect(page.locator('#chat .aoo-card')).toHaveCount(1);
+    await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(1);
+  } finally {
+    await context.close();
+  }
+});
+
+test('GM resumes a suspended granted move after an AoO round, preserving spent movement across reload', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 1366, height: 850 });
+  const mover = await createFighter(page, 1, 500);
+  const reactor = await createFighter(page, -1, 400);
+  const combat = await createAoODetectionCombat(page, [
+    { tokenId: reactor.tokenId, initiative: 20 }, { tokenId: mover.tokenId, initiative: 10 },
+  ]);
+  combatId = combat.combatId;
+  const moverId = combat.combatantIds[1];
+  const normal = await getCombatantActionEconomy(page, combatId, moverId);
+  await page.evaluate(() => { ui.sidebar.changeTab('combat', 'primary'); ui.sidebar.expand(); });
+  const tracker = page.locator('#combat');
+  await tracker.locator('[data-action="createBonusRound"]').click();
+  const planner = page.locator('.bonus-planner');
+  const row = planner.locator(`[data-participant-id="${moverId}"]`);
+  await row.locator('.toggle-switch .slider').click();
+  await expect(row.locator('.toggle-switch input')).toBeChecked();
+  await row.locator('td').nth(3).locator('input').check();
+  await planner.locator('button[value="start"]').click();
+  await expect(planner).toHaveCount(0);
+  const read = () => page.evaluate(({ combatId, moverId }) => {
+    const combat = game.combats.get(combatId);
+    if (!combat) throw new Error('Missing nested AoO combat');
+    const rounds = combat.getFlag('dnd35e', 'bonusRounds') as BonusRound[];
+    const parent = rounds.find(round => !round.aoo);
+    if (!parent || parent.currentRound === null) throw new Error('Missing granted move parent');
+    const budget = combat.getFlag('dnd35e', `bonusRoundBudgets.${moverId}.${parent.roundIds[parent.currentRound]}`) as BonusRoundBudget;
+    return { rounds, parent, budget, round: combat.round, turn: combat.turn };
+  }, { combatId: combatId!, moverId });
+  await expect.poll(read).toMatchObject({ parent: { status: 'active', participants: [{ combatantId: moverId, grants: ['move'] }] } });
+  const original = await read();
+  await page.evaluate(async uuid => {
+    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    if (!token || !await token.move({ x: 700, y: 600, action: 'walk' })) throw new Error('Granted movement failed');
+  }, mover.tokenUuid);
+  await expect.poll(read).toMatchObject({
+    budget: { economy: { actions: { move: 0 } }, movementSession: { cumulativeCost: 10, spentTiers: ['move'] } },
+  });
+  const spent = await read();
+  await openChatLog(page);
+  const card = page.locator('#chat .aoo-card');
+  await expect(card).toHaveCount(1);
+  await card.locator('[data-action="aoo-opt-in"]').click();
+  await expect(card.locator('li')).toHaveAttribute('data-selected', 'true');
+  await card.locator('[data-action="aoo-start"]').click();
+  await expect.poll(read).toMatchObject({
+    parent: { id: original.parent.id, status: 'suspended' },
+    rounds: [{ status: 'suspended' }, { status: 'active', parentId: original.parent.id }],
+  });
+  await page.reload();
+  await gotoGame(page);
+  await page.evaluate(() => { ui.sidebar.changeTab('combat', 'primary'); ui.sidebar.expand(); });
+  await expect(tracker.locator('[data-bonus-resumes-parent]')).toBeVisible();
+  const nested = await read();
+  expect(nested.budget).toEqual(spent.budget);
+  expect([nested.round, nested.turn]).toEqual([original.round, original.turn]);
+  await tracker.locator('[data-action="endBonusRound"]').click();
+  await expect.poll(read).toMatchObject({
+    parent: { status: 'active', currentIndex: original.parent.currentIndex, currentRound: original.parent.currentRound,
+      revision: original.parent.revision + 2, roundIds: original.parent.roundIds },
+    rounds: [{ status: 'active' }, { status: 'completed' }],
+  });
+  await expect(tracker.locator('[data-bonus-resumes-parent]')).toHaveCount(0);
+  const resumed = await read();
+  expect(resumed.budget).toEqual(spent.budget);
+  expect([resumed.round, resumed.turn]).toEqual([original.round, original.turn]);
+  expect(await getCombatantActionEconomy(page, combatId, moverId)).toEqual(normal);
+  await expect(tracker.locator(`[data-combatant-id="${moverId}"] [data-action-flag="move"]`)).toHaveClass(/is-spent/);
+  await tracker.locator('[data-action="endBonusRound"]').click();
+  await expect(tracker.locator('[data-action="endCombat"]')).toBeVisible();
+});
+
+test('GM attacks the historical provoker from the AoO HUD without selecting a target or spending normal actions', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await openChatLog(page);
+  const mover = await createFighter(page, 1, 500);
+  const reactor = await createFighter(page, -1, 400);
+  await createActiveEffect(page, reactor.actorUuid, {
+    name: 'Reaction capacity', type: 'general',
+    system: {
+      target: 'actor',
+      changes: [
+        { key: 'system.bab', type: 'override', value: '6', phase: 'post', priority: 100, target: 'actor' },
+        { key: 'system.aooCount', type: 'override', value: '2', phase: 'post', priority: 100, target: 'actor' },
+      ],
+    },
+  });
+  await updateDocument(page, reactor.tokenUuid, { elevation: 10 });
+  const combat = await createAoODetectionCombat(page, [
+    { tokenId: mover.tokenId, initiative: 20 }, { tokenId: reactor.tokenId, initiative: 10 },
+  ]);
+  combatId = combat.combatId;
+  const reactorCombatantId = combat.combatantIds[1];
+  await page.evaluate(async ({ id, combatantId, moverUuid }) => {
+    const combatant = game.combats.get(id)?.combatants.get(combatantId);
+    if (!combatant) throw new Error('Missing historical AoO combatant');
+    await combatant.setFlag('dnd35e', 'actionEconomy.actions.aoo', 2);
+    await combatant.setFlag('dnd35e', 'actionEconomy.bab', { mainHand: 6, offHand: 6 });
+    const token = await fromUuid<TokenDocumentDnd35e>(moverUuid);
+    if (!token || !await token.move({ x: 700, y: 600, action: 'walk' })) throw new Error('Historical AoO movement failed');
+  }, { id: combatId, combatantId: reactorCombatantId, moverUuid: mover.tokenUuid });
+  const before = await getCombatantActionEconomy(page, combatId, reactorCombatantId);
+  const card = page.locator('#chat .aoo-card');
+  await expect(card).toHaveCount(1);
+  await card.locator('[data-action="aoo-opt-in"]').click();
+  await expect(card.locator('li')).toHaveAttribute('data-selected', 'true');
+  await card.locator('[data-action="aoo-start"]').click();
+  await expect(card.locator('[data-action="aoo-start"]')).toHaveCount(0);
+  await panToPoint(page, { x: 500, y: 600 });
+  await controlToken(page, reactor.tokenId);
+  await openTokenHud(page, reactor.tokenId);
+  const hud = page.locator('#token-hud');
+  await hud.locator('[data-action="togglePalette"][data-palette="aooAttacks"]').click();
+  const entry = hud.locator('[data-action="aooAttackAction"]');
+  await expect(entry).toHaveAttribute('data-enabled', 'true');
+  expect(await page.evaluate(() => game.user.targets.size)).toBe(0);
+  await entry.click();
+  const dialog = page.locator('.weapon-attack-roll-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('[data-modifier-id="highGround"] input')).toBeChecked();
+  await dismissOverlays(page);
+  await dialog.locator('.roll-btn').click();
+  const readAttack = () => page.evaluate(() => {
+    const message = game.messages.find(message => !!message.getFlag('dnd35e', 'attackCard'));
+    if (!message) return null;
+    return {
+      messageId: message.id, flags: message.getFlag('dnd35e', 'attackCard') as AttackCardFlags,
+      receipt: game.combat!.getFlag('dnd35e', `bonusAttackReceipts.${message.id}`) as BonusAttackReceipt,
+    };
+  });
+  await expect.poll(readAttack).toMatchObject({
+    flags: {
+      attackerTokenUuid: reactor.tokenUuid,
+      targets: [{ actorUuid: mover.actorUuid, tokenUuid: mover.tokenUuid }],
+      modifierList: expect.arrayContaining([expect.objectContaining({ id: 'bab', value: 6 })]),
+      bonusSettlement: { isAoO: true, status: 'settled' }, actionEconomySpent: null,
+    },
+    receipt: { status: 'settled', aoo: { opportunity: {
+      position: { x: 500, y: 600 }, reactorPosition: { x: 400, elevation: 10 },
+    } } },
+  });
+  const attack = (await readAttack())!;
+  await expect(page.locator(`#chat [data-message-id="${attack.messageId}"] [data-action="retarget"]`)).toHaveCount(0);
+  const after = await getCombatantActionEconomy(page, combatId, reactorCombatantId);
+  expect(after).toEqual({ ...before, actions: { ...before.actions, aoo: 1 } });
+  expect(await page.evaluate(async uuid => {
+    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    return token?.x;
+  }, mover.tokenUuid)).toBe(700);
+  await page.reload();
+  await gotoGame(page);
+  await panToPoint(page, { x: 500, y: 600 });
+  await controlToken(page, reactor.tokenId);
+  expect(await readAttack()).toEqual(attack);
+  expect(await getCombatantActionEconomy(page, combatId, reactorCombatantId)).toEqual(after);
+  await openTokenHud(page, reactor.tokenId);
+  await hud.locator('[data-action="togglePalette"][data-palette="aooAttacks"]').click();
+  await expect(hud.locator('[data-action="aooAttackAction"]')).toHaveAttribute('data-enabled', 'false');
 });
 
 test('GM sees red only for the available token-specific AoO pool, refreshing when that pool changes', async ({ page }, testInfo) => {
@@ -302,6 +683,62 @@ test('Player sees only orange and a hidden emitter never leaks its threatened sq
     await context.close();
   }
 });
+
+for (const gridSize of [80, 160]) {
+  test(`Player sees Crown and Lily artwork respect creature footprints on a ${gridSize}px grid`, async ({ page, browser }) => {
+    test.slow();
+    await updateDocument(page, `Scene.${sceneId}`, { 'grid.size': gridSize });
+    const fixtures: { id: string; squares: number; x: number; y: number }[] = [];
+    for (const asset of ['crown', 'lily']) {
+      for (const { size, squares } of [
+        { size: 'diminutive', squares: 0.5 }, { size: 'small', squares: 1 },
+        { size: 'medium', squares: 1 }, { size: 'large', squares: 2 },
+      ]) {
+        const x = 200 + (fixtures.length % 4) * 300;
+        const y = 400 + Math.floor(fixtures.length / 4) * 400;
+        const actor = await createActor(page, 'character', {
+          name: `${size} ${asset}`, system: { size },
+          prototypeToken: { texture: { src: `systems/dnd35e/assets/${asset}.svg` }, rotation: 90 * (fixtures.length % 2) },
+        });
+        const id = await placeToken(page, actor, { x, y });
+        fixtures.push({ id, squares, x, y });
+      }
+    }
+    const readArtwork = (client: Page) => client.evaluate(ids => ids.map(id => {
+      const token = canvas.tokens.get(id);
+      const mesh = token?.mesh;
+      const texture = mesh?.texture;
+      if (!token || !mesh || !texture?.valid) throw new Error('Missing loaded token artwork');
+      const alpha = foundry.canvas.TextureLoader.getTextureAlphaData(texture);
+      if (!alpha) throw new Error('Missing rendered token alpha bounds');
+      return {
+        squares: { width: token.document.width, height: token.document.height },
+        pixels: { width: mesh.width, height: mesh.height },
+        center: { x: mesh.position.x, y: mesh.position.y },
+        coverage: {
+          left: alpha.minX / alpha.width, top: alpha.minY / alpha.height,
+          width: (alpha.maxX - alpha.minX) / alpha.width,
+          height: (alpha.maxY - alpha.minY) / alpha.height,
+        },
+      };
+    }), fixtures.map(({ id }) => id));
+    const expected = fixtures.map(({ squares, x, y }) => ({
+      squares: { width: squares, height: squares },
+      pixels: { width: gridSize * squares, height: gridSize * squares },
+      center: { x: x + gridSize * squares / 2, y: y + gridSize * squares / 2 },
+      coverage: { left: 0, top: 0, width: 1, height: 1 },
+    }));
+    await expect.poll(() => readArtwork(page)).toEqual(expected);
+    const context = await browser.newContext({ storageState: undefined });
+    try {
+      const playerPage = await loginAs(context, 'player');
+      await activateScene(playerPage, sceneName);
+      await expect.poll(() => readArtwork(playerPage)).toEqual(expected);
+    } finally {
+      await context.close();
+    }
+  });
+}
 
 test('GM sees a readable badge above a threatened token, with a tooltip that tracks pan and zoom', async ({ page }, testInfo) => {
   await setSystemSetting(page, 'threatened-display-mode', 'onSelection');

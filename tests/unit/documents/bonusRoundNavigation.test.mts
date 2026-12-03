@@ -17,6 +17,8 @@ class CombatStub {
   async nextRound(): Promise<this> { this.round += 1; return this; }
   async previousTurn(): Promise<this> { this.turn -= 1; return this; }
   async previousRound(): Promise<this> { this.round -= 1; return this; }
+  async endCombat(): Promise<this> { this.round = 0; return this; }
+  async _preDelete(): Promise<boolean | void> {}
 }
 
 vi.stubGlobal('foundry', { ...foundry, documents: { ...foundry.documents, Combat: CombatStub } });
@@ -36,6 +38,25 @@ beforeEach(() => {
 });
 
 describe('combat navigation during bonus rounds', () => {
+  it('blocks ending or deleting the encounter until the nested stack is ended', async () => {
+    const combat = new CombatDnd35e();
+    let rounds = createBonusRound(activeRound('parent'), 'child', [{ combatantId: 'b', grants: ['aoo'] }]);
+    rounds[1].aoo = { provocationId: 'move', optedIn: ['b'] };
+    rounds = startBonusRound(rounds, 'child');
+    await combat.setFlag('dnd35e', 'bonusRounds', rounds);
+    await combat.endCombat();
+    expect(combat.round).toBe(4);
+    const preDelete = CombatDnd35e.prototype['_preDelete'];
+    expect(await preDelete.call(combat, {}, {} as foundry.documents.BaseUser)).toBe(false);
+    await endActiveBonusRound(combat, 'child');
+    await combat.endCombat();
+    expect(combat.round).toBe(4);
+    await endActiveBonusRound(combat, 'parent');
+    await combat.endCombat();
+    expect(combat.round).toBe(0);
+    expect(await preDelete.call(combat, {}, {} as foundry.documents.BaseUser)).toBeUndefined();
+  });
+
   it('uses native navigation when no bonus round is active', async () => {
     const combat = new CombatDnd35e();
     await combat.setFlag('dnd35e', 'bonusRounds', createBonusRound([], 'pending', [

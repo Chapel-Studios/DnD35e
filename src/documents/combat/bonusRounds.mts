@@ -3,7 +3,7 @@ import { AOO_ACTION, FULL_ROUND_ACTION, MOVE_ACTION, STANDARD_ACTION } from '@co
 const BONUS_ROUND_GRANTS = [FULL_ROUND_ACTION, STANDARD_ACTION, MOVE_ACTION, AOO_ACTION] as const;
 
 type BonusRoundGrant = (typeof BONUS_ROUND_GRANTS)[number];
-type BonusRoundStatus = 'pending' | 'active' | 'completed';
+type BonusRoundStatus = 'pending' | 'active' | 'suspended' | 'completed';
 type BonusParticipantStatus = 'pending' | 'completed' | 'skipped';
 
 interface BonusRoundParticipant {
@@ -14,6 +14,8 @@ interface BonusRoundParticipant {
 
 interface BonusRound {
   id: string;
+  aoo?: { provocationId: string; optedIn: string[] };
+  parentId?: string;
   status: BonusRoundStatus;
   participants: BonusRoundParticipant[];
   roundIds: string[];
@@ -56,10 +58,19 @@ function createBonusRound(
 }
 
 function startBonusRound(rounds: readonly BonusRound[], id: string): BonusRound[] {
-  if (rounds.some(round => round.status === 'active')) throw new Error('A bonus round is already active.');
   const selected = rounds.find(round => round.id === id);
   if (!selected || selected.status !== 'pending') throw new Error('Bonus round is not pending.');
-  return rounds.map(round => round.id === id ? { ...round, status: 'active', currentRound: 0, currentIndex: 0 } : round);
+  const active = rounds.filter(round => round.status === 'active');
+  if (active.length > 1) throw new Error('Multiple bonus rounds are active.');
+  const parent = active[0];
+  if (parent && !selected.aoo) throw new Error('A bonus round is already active.');
+  return rounds.map(round => {
+    if (round.id === id) {
+      return { ...round, status: 'active', currentRound: 0, currentIndex: 0, ...(parent ? { parentId: parent.id } : {}) };
+    }
+    if (round.id === parent?.id) return { ...round, status: 'suspended', revision: round.revision + 1 };
+    return round;
+  });
 }
 
 function advanceBonusRound(rounds: readonly BonusRound[], id: string, skip: boolean, skipRemaining = false): BonusRound[] {
@@ -110,10 +121,16 @@ function rewindBonusRound(rounds: readonly BonusRound[], id: string, previousRou
 function endBonusRound(rounds: readonly BonusRound[], id: string): BonusRound[] {
   const selected = rounds.find(round => round.id === id);
   if (!selected || selected.status !== 'active') throw new Error('Bonus round is not active.');
+  const parent = selected.parentId ? rounds.find(round => round.id === selected.parentId) : undefined;
+  if (selected.parentId && parent?.status !== 'suspended') throw new Error('Reaction has no suspended parent.');
   const participants = selected.participants.map((participant): BonusRoundParticipant => (
     { ...participant, statuses: participant.statuses.map(status => status === 'pending' ? 'skipped' : status) }
   ));
-  return rounds.map(round => round.id === id ? { ...round, status: 'completed', currentIndex: null, participants } : round);
+  return rounds.map(round => {
+    if (round.id === id) return { ...round, status: 'completed', currentIndex: null, participants, revision: round.revision + 1 };
+    if (round.id === parent?.id) return { ...round, status: 'active', revision: round.revision + 1 };
+    return round;
+  });
 }
 
 export {

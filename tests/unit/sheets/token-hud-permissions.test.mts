@@ -19,7 +19,12 @@ const { CreatureStub } = vi.hoisted(() => ({
 }));
 const maneuverMocks = vi.hoisted(() => ({
   getActiveCombatant: vi.fn(),
+  getAoOActionChoices: vi.fn().mockResolvedValue([
+    { itemId: 'weapon', actionId: 'attack', label: 'Attack', img: '', enabled: true },
+  ]),
+  isActiveAoOBonusTurn: vi.fn().mockReturnValue(false),
   spendAction: vi.fn(),
+  canUseAoO: vi.fn().mockReturnValue(true),
   applyTotalDefenseAE: vi.fn(),
   requestBonusTotalDefense: vi.fn(),
 }));
@@ -30,7 +35,10 @@ vi.mock('@vueApps/VueAppBaseMixin.mjs', () => ({
 }));
 vi.mock('@actors/creature/Actions/ChangeProneStatus.mjs', () => movementMocks);
 vi.mock('@actors/creature/logic/combatConditionAEs.mjs', () => ({ applyTotalDefenseAE: maneuverMocks.applyTotalDefenseAE }));
-vi.mock('@documents/combat/combatant/combatantActionEconomy.mjs', () => ({ spendAction: maneuverMocks.spendAction }));
+vi.mock('@documents/combat/combatant/combatantActionEconomy.mjs', () => ({
+  canUseAoO: maneuverMocks.canUseAoO,
+  spendAction: maneuverMocks.spendAction,
+}));
 vi.mock('@documents/combat/bonusRoundActions.mjs', async (importOriginal) => ({
   ...await importOriginal<typeof import('@documents/combat/bonusRoundActions.mjs')>(),
   requestBonusTotalDefense: maneuverMocks.requestBonusTotalDefense,
@@ -42,11 +50,13 @@ vi.mock('@effects/secret/playerEditSecret.mjs', () => ({
 }));
 vi.mock('@documents/token/hud/tokenHudActions.mjs', async (importOriginal) => ({
   ...await importOriginal<typeof import('@documents/token/hud/tokenHudActions.mjs')>(),
+  getAoOActionChoices: maneuverMocks.getAoOActionChoices,
   getActiveCombatant: maneuverMocks.getActiveCombatant,
   getCombatManeuverChoices: () => [],
   getWeaponActionChoices: vi.fn().mockResolvedValue([
     { itemId: 'weapon', actionId: 'attack', label: 'Attack', img: '', enabled: false },
   ]),
+  isActiveAoOBonusTurn: maneuverMocks.isActiveAoOBonusTurn,
 }));
 
 const raw = {
@@ -96,7 +106,7 @@ const mountHud = () => {
     uuid: 'Scene.scene.Token.hud',
     getFlag: (() => false) as (scope?: string, key?: string) => boolean | string,
     setFlag: vi.fn(),
-    object: { id: 'hud-token' },
+    object: { id: 'hud-token', document: { uuid: 'Scene.scene.Token.hud' } },
     update: vi.fn(),
   };
   class TestHud extends TokenHudDnd35e {
@@ -144,6 +154,13 @@ const mountHud = () => {
     if (typeof action !== 'function') throw new Error('Missing combatManeuver action handler.');
     await action.call(hud, new PointerEvent('click'), target);
   };
+  const aooAttack = async (enabled = true) => {
+    const target = document.createElement('button');
+    Object.assign(target.dataset, { itemId: 'weapon', actionId: 'attack', enabled: String(enabled) });
+    const action = TokenHudDnd35e.DEFAULT_OPTIONS.actions.aooAttackAction;
+    if (typeof action !== 'function') throw new Error('Missing aooAttackAction action handler.');
+    await action.call(hud, new PointerEvent('click'), target);
+  };
   const movement = async (value: string) => {
     const target = document.createElement('button');
     target.dataset.movementAction = value;
@@ -156,16 +173,51 @@ const mountHud = () => {
     if (typeof action !== 'function') throw new Error('Missing toggleGmViewMode action handler.');
     await action.call(hud);
   };
-  return { hud, actor, flags, token, updateHP, apply, concealment, attack, maneuver, movement, toggleGmViewMode };
+  return { hud, actor, flags, token, updateHP, apply, concealment, attack, maneuver, aooAttack, movement, toggleGmViewMode };
 };
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
   maneuverMocks.getActiveCombatant.mockReset();
+  maneuverMocks.getAoOActionChoices.mockReset().mockResolvedValue([
+    { itemId: 'weapon', actionId: 'attack', label: 'Attack', img: '', enabled: true },
+  ]);
+  maneuverMocks.isActiveAoOBonusTurn.mockReset().mockReturnValue(false);
   maneuverMocks.spendAction.mockReset();
+  maneuverMocks.canUseAoO.mockReset().mockReturnValue(true);
   (game.user as { isGM: boolean }).isGM = false;
   Reflect.deleteProperty(game, 'combat');
+  Reflect.deleteProperty(game.user, 'targets');
+});
+
+describe('Token HUD AoO ownership', () => {
+  it('only exposes and accepts AoO attacks for an owned token on an AoO bonus turn', async () => {
+    const { hud, token, actor, aooAttack } = mountHud();
+    maneuverMocks.isActiveAoOBonusTurn.mockReturnValue(true);
+    expect((await hud.prepare()).bottomHudContext.canShowAoOAttacks).toBe(true);
+
+    token.isOwner = false;
+    const context = (await hud.prepare()).bottomHudContext;
+    expect(context.canShowAoOAttacks).toBe(false);
+    expect(context.aooActions).toEqual([]);
+    await aooAttack();
+    expect(actor.useAction).not.toHaveBeenCalled();
+  });
+
+  it('passes the selected target and AoO mode through to the action', async () => {
+    const { token, actor, aooAttack } = mountHud();
+    const target = { uuid: 'Scene.scene.Token.target', document: { uuid: 'Scene.scene.Token.target' }, actor: {} };
+    Object.defineProperty(game.user, 'targets', { configurable: true, value: new Set([target]) });
+    const combatant = { id: 'combatant' };
+    maneuverMocks.getActiveCombatant.mockReturnValue(combatant);
+    maneuverMocks.isActiveAoOBonusTurn.mockReturnValue(true);
+    await aooAttack();
+    expect(actor.useAction).toHaveBeenCalledWith('weapon', 'attack', [target], {
+      actorToken: token.object,
+      asAoO: true,
+    });
+  });
 });
 
 describe('Token HUD movement ownership', () => {

@@ -6,6 +6,7 @@ import type { DatabaseCreateCallbackOptions, DatabaseUpdateOperation } from '@co
 import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
 import { CHARGED_CONDITION_ID } from '@constants/conditions.mjs';
 import { SIZE_REACH, SIZE_TOKEN_DIMENSIONS } from '@constants/sizes.mjs';
+import { observeProvokingMovement, reportProvocationError } from '@documents/combat/aoo/detection.mjs';
 import { findBonusMovementCombat, requestBonusMovement, settleBonusMovement } from '@documents/combat/bonusRoundMovement.mjs';
 import { getActiveBonusBudgetId, getActiveBonusRound, getBonusRounds, runBonusRoundTask } from '@documents/combat/bonusRoundStore.mjs';
 import { clearChargedThisTurn, getActionEconomy, markChargedThisTurn, refundAction, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
@@ -184,6 +185,8 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
 
     const actor = this.actor;
     if (!actor) return;
+
+    void observeProvokingMovement(this, movement, !!(operation as { isUndo?: boolean }).isUndo).catch(reportProvocationError);
 
     // Foundry's native movement Undo (Ctrl+Z / `TokenDocument#revertRecordedMovement`) snaps
     // the token back and marks the operation `isUndo: true`. `operation` is typed as the
