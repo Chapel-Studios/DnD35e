@@ -3,6 +3,7 @@ import { AOO_ACTION } from '@constants/actionEconomy.mjs';
 import { TOTAL_DEFENSE_CONDITION_ID } from '@constants/conditions.mjs';
 import { areOpposed } from '@documents/token/logic/threatHighlights.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
+import type { ProneToggleCardFlags } from '@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs';
 
 import type { BonusRound, BonusRoundParticipant } from '../bonusRounds.mjs';
 import { canUseAoO } from '../combatant/combatantActionEconomy.mjs';
@@ -18,12 +19,20 @@ function getAoOProvocations(combat: CombatDnd35e): readonly AoOProvocation[] {
   return stored as AoOProvocation[];
 }
 
+function isAoOProvocationPending(record: AoOProvocation): boolean {
+  if (record.state !== 'pending') return false;
+  if (record.kind !== 'standUp') return true;
+  const flags = game.messages.get(record.id)?.getFlag(SYSTEM_ID, 'proneToggleCard') as ProneToggleCardFlags | undefined;
+  // Deleting an announcement alone does not undo the action.
+  return flags?.undone !== true;
+}
+
 function isAoOOpportunityAvailable(combat: CombatDnd35e, record: AoOProvocation, opportunity: AoOOpportunity): boolean {
   const provoker = combat.combatants.get(record.provokerCombatantId)?.token;
   const combatant = combat.combatants.get(opportunity.combatantId);
   const token = combatant?.token;
   const actor = combatant?.actor;
-  return !!(combatant && combat.started && record.state === 'pending'
+  return !!(combatant && combat.started && isAoOProvocationPending(record)
     && provoker?.uuid === record.provokerTokenUuid && token?.uuid === opportunity.tokenUuid
     && token.parent?.id === provoker.parent?.id && (!combat.scene || combat.scene.id === token.parent?.id)
     && areOpposed(provoker.disposition, token.disposition)
@@ -36,7 +45,7 @@ function prepareAoORound(combat: CombatDnd35e, round: BonusRound): BonusRound {
   const invitation = round.aoo;
   if (!invitation) return round;
   const record = getAoOProvocations(combat).find(record => record.id === invitation.provocationId);
-  if (!record || record.state !== 'pending') throw new Error('The provoking action is no longer available.');
+  if (!record || !isAoOProvocationPending(record)) throw new Error('The provoking action is no longer available.');
   const participants: BonusRoundParticipant[] = record.opportunities.filter(opportunity =>
     invitation.optedIn.includes(opportunity.combatantId) && isAoOOpportunityAvailable(combat, record, opportunity))
     .map(opportunity => ({
@@ -46,4 +55,4 @@ function prepareAoORound(combat: CombatDnd35e, round: BonusRound): BonusRound {
   return { ...round, participants };
 }
 
-export { AOO_PROVOCATIONS_FLAG, getAoOProvocations, isAoOOpportunityAvailable, prepareAoORound };
+export { AOO_PROVOCATIONS_FLAG, getAoOProvocations, isAoOOpportunityAvailable, isAoOProvocationPending, prepareAoORound };

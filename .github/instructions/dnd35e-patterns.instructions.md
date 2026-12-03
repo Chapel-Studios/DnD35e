@@ -454,6 +454,16 @@ This pattern applies to every system-managed AE category: Masterwork, Broken, an
 
 ---
 
+## Undoable Actions With Pending Reactions
+
+When an undoable action has already created a pending reaction (such as a stand-up AoO invitation), derive eligibility from the **original action's persisted undo state**, not from whether its chat announcement still exists. Check that state at response/round-start/commit boundaries; queued combat-state cancellation then performs durable cleanup through the normal update path and ready recovery. This closes the race before cleanup is processed and survives reload.
+
+Deleting the announcement alone is not an undo, and undo must not rewind a reaction that has already committed. Tests should cover the pending-reaction race window, reload recovery, and preservation of committed reactions.
+
+See [eligibility.mts](../../src/documents/combat/aoo/eligibility.mts) and [rounds.mts](../../src/documents/combat/aoo/rounds.mts).
+
+---
+
 ## Field Permissions & Overrides
 
 See `dnd35e-field.instructions.md` for field override cascade, view-aware getters, and permission defaults.

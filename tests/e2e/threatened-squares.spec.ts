@@ -199,6 +199,7 @@ test('GM sees a Large reach weapon threaten from its favorable footprint edge wi
 });
 
 test('GM extends a protected step and records the original AoO position, then standing provokes without movement', async ({ page }) => {
+  test.slow();
   await openChatLog(page);
   const mover = await createFighter(page, 1, 500);
   const early = await createFighter(page, -1, 400);
@@ -253,10 +254,18 @@ test('GM extends a protected step and records the original AoO position, then st
   await expect(page.locator('#chat .aoo-card')).toHaveCount(2);
   expect(await page.evaluate(() => game.messages.filter(message => !!message.getFlag('dnd35e', 'aooCard'))
     .every(message => message.whisper.length === 0 && !message.blind))).toBe(true);
+  const standingCard = page.locator('#chat .aoo-card').last();
+  await standingCard.locator('[data-action="aoo-opt-in"]').click();
+  await expect(standingCard.locator('li')).toHaveAttribute('data-selected', 'true');
+  await page.locator('#chat [data-action="undo-prone-toggle"]').click();
+  await expect.poll(async () => (await read()).find(record => record.kind === 'standUp')?.state).toBe('cancelled');
+  await expect(standingCard.locator('[data-action="aoo-start"]')).toHaveCount(0);
   await page.reload();
   await gotoGame(page);
   await openChatLog(page);
   expect((await read())[0]).toEqual(movementRecord);
+  expect((await read()).find(record => record.kind === 'standUp')?.state).toBe('cancelled');
+  await expect(standingCard.locator('[data-action="aoo-opt-in"]')).toHaveCount(0);
   await expect(movementCard.locator('li').first()).toHaveAttribute('data-selected', 'true');
   await movementCard.locator('[data-action="aoo-start"]').click();
   await expect.poll(() => page.evaluate(() => {
@@ -271,6 +280,7 @@ test('GM extends a protected step and records the original AoO position, then st
 });
 
 test('Player opts into only their own public AoO opportunity and the GM starts that round', async ({ page, browser }) => {
+  test.slow();
   await openChatLog(page);
   const playerId = await page.evaluate(() => {
     const player = game.users.find(user => !user.isGM);
@@ -279,8 +289,10 @@ test('Player opts into only their own public AoO opportunity and the GM starts t
   });
   const mover = await createFighter(page, 1, 500);
   const reactor = await createFighter(page, -1, 400, { playerId });
+  const otherReactor = await createFighter(page, -1, 600);
   const combat = await createAoODetectionCombat(page, [
     { tokenId: mover.tokenId, initiative: 20 }, { tokenId: reactor.tokenId, initiative: 10 },
+    { tokenId: otherReactor.tokenId, initiative: 5 },
   ]);
   combatId = combat.combatId;
   await page.evaluate(async uuid => {
@@ -295,10 +307,12 @@ test('Player opts into only their own public AoO opportunity and the GM starts t
     const card = playerPage.locator('#chat .aoo-card');
     await expect(card).toHaveCount(1);
     await expect(card.locator('[data-action="aoo-start"]')).toHaveCount(0);
+    await expect(card.locator('li')).toHaveCount(2);
+    await expect(card.locator(`[data-combatant-id="${combat.combatantIds[2]}"] [data-action="aoo-opt-in"]`)).toHaveCount(0);
     await card.locator('[data-action="aoo-opt-in"]').click();
-    await expect(card.locator('li')).toHaveAttribute('data-selected', 'true');
+    await expect(card.locator(`li[data-combatant-id="${combat.combatantIds[1]}"]`)).toHaveAttribute('data-selected', 'true');
     const gmCard = page.locator('#chat .aoo-card');
-    await expect(gmCard.locator('li')).toHaveAttribute('data-selected', 'true');
+    await expect(gmCard.locator(`li[data-combatant-id="${combat.combatantIds[1]}"]`)).toHaveAttribute('data-selected', 'true');
     await gmCard.locator('[data-action="aoo-start"]').click();
     await expect.poll(() => page.evaluate(() => (game.combat!.getFlag('dnd35e', 'bonusRounds') as BonusRound[])
       .find(round => round.status === 'active')?.participants.map(participant => participant.combatantId)))
@@ -460,6 +474,12 @@ test('GM attacks the historical provoker from the AoO HUD without selecting a ta
     const token = await fromUuid<TokenDocumentDnd35e>(uuid);
     return token?.x;
   }, mover.tokenUuid)).toBe(700);
+  await page.reload();
+  await gotoGame(page);
+  await panToPoint(page, { x: 500, y: 600 });
+  await controlToken(page, reactor.tokenId);
+  expect(await readAttack()).toEqual(attack);
+  expect(await getCombatantActionEconomy(page, combatId, reactorCombatantId)).toEqual(after);
   await openTokenHud(page, reactor.tokenId);
   await hud.locator('[data-action="togglePalette"][data-palette="aooAttacks"]').click();
   await expect(hud.locator('[data-action="aooAttackAction"]')).toHaveAttribute('data-enabled', 'false');
@@ -609,6 +629,62 @@ test('Player sees only orange and a hidden emitter never leaks its threatened sq
     await context.close();
   }
 });
+
+for (const gridSize of [80, 160]) {
+  test(`Player sees Crown and Lily artwork respect creature footprints on a ${gridSize}px grid`, async ({ page, browser }) => {
+    test.slow();
+    await updateDocument(page, `Scene.${sceneId}`, { 'grid.size': gridSize });
+    const fixtures: { id: string; squares: number; x: number; y: number }[] = [];
+    for (const asset of ['crown', 'lily']) {
+      for (const { size, squares } of [
+        { size: 'diminutive', squares: 0.5 }, { size: 'small', squares: 1 },
+        { size: 'medium', squares: 1 }, { size: 'large', squares: 2 },
+      ]) {
+        const x = 200 + (fixtures.length % 4) * 300;
+        const y = 400 + Math.floor(fixtures.length / 4) * 400;
+        const actor = await createActor(page, 'character', {
+          name: `${size} ${asset}`, system: { size },
+          prototypeToken: { texture: { src: `systems/dnd35e/assets/${asset}.svg` }, rotation: 90 * (fixtures.length % 2) },
+        });
+        const id = await placeToken(page, actor, { x, y });
+        fixtures.push({ id, squares, x, y });
+      }
+    }
+    const readArtwork = (client: Page) => client.evaluate(ids => ids.map(id => {
+      const token = canvas.tokens.get(id);
+      const mesh = token?.mesh;
+      const texture = mesh?.texture;
+      if (!token || !mesh || !texture?.valid) throw new Error('Missing loaded token artwork');
+      const alpha = foundry.canvas.TextureLoader.getTextureAlphaData(texture);
+      if (!alpha) throw new Error('Missing rendered token alpha bounds');
+      return {
+        squares: { width: token.document.width, height: token.document.height },
+        pixels: { width: mesh.width, height: mesh.height },
+        center: { x: mesh.position.x, y: mesh.position.y },
+        coverage: {
+          left: alpha.minX / alpha.width, top: alpha.minY / alpha.height,
+          width: (alpha.maxX - alpha.minX) / alpha.width,
+          height: (alpha.maxY - alpha.minY) / alpha.height,
+        },
+      };
+    }), fixtures.map(({ id }) => id));
+    const expected = fixtures.map(({ squares, x, y }) => ({
+      squares: { width: squares, height: squares },
+      pixels: { width: gridSize * squares, height: gridSize * squares },
+      center: { x: x + gridSize * squares / 2, y: y + gridSize * squares / 2 },
+      coverage: { left: 0, top: 0, width: 1, height: 1 },
+    }));
+    await expect.poll(() => readArtwork(page)).toEqual(expected);
+    const context = await browser.newContext({ storageState: undefined });
+    try {
+      const playerPage = await loginAs(context, 'player');
+      await activateScene(playerPage, sceneName);
+      await expect.poll(() => readArtwork(playerPage)).toEqual(expected);
+    } finally {
+      await context.close();
+    }
+  });
+}
 
 test('GM sees a readable badge above a threatened token, with a tooltip that tracks pan and zoom', async ({ page }, testInfo) => {
   await setSystemSetting(page, 'threatened-display-mode', 'onSelection');

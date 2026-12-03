@@ -156,6 +156,12 @@ const sheetSelector = await openDocumentSheet(page, weaponUuid);
 
 Foundry can render the same chat message in both the chat sidebar and a notification, so a global selector such as `.aoo-card` may match twice for one persisted message. Open the chat log with `openChatLog(page)` and scope message assertions to `#chat` (for example, `page.locator('#chat .aoo-card')`); do not infer duplicate messages from an unscoped count.
 
+## Token Artwork Rendering
+
+Document dimensions and badge/overlay state do not prove the artwork itself renders correctly. In Foundry v14, inspect `foundry.canvas.TextureLoader.getTextureAlphaData(token.mesh.texture)` and compare normalized alpha bounds, mesh dimensions, and mesh center against the expected grid-derived footprint for both GM and player. Poll the expected rendered values with `expect.poll`: texture loading and mesh refresh are asynchronous, and the previous default texture can briefly remain valid. Expected alpha bounds depend on the artwork; full coverage is appropriate for the opaque-backed Crown and Lily fixtures, not every image.
+
+The viewBox-only Crown and Lily SVGs exposed a browser-dependent rasterization bug: their intrinsic dimensions were 150×150 in Chromium and 300×300 in Firefox; Firefox rendered normalized alpha coverage `width=.5, height=.5, left=.25, top=0`. Explicit SVG `width="512" height="512"` fixes these assets without changing grid or token footprint logic; these are intrinsic image dimensions, **not** fixed token display dimensions. See [`threatened-squares.spec.ts`](../../tests/e2e/threatened-squares.spec.ts) for the Firefox/Chromium, 80/160px grid, and creature-size regression matrix.
+
 ## Authentication
 
 - `global-setup.ts` joins as `gm` once, saves `storageState` — all tests start as GM by default.

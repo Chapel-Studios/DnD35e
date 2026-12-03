@@ -59,6 +59,10 @@ const SIZE_TOKEN_DIMENSIONS: Record<Size, number> = {
 } as const;
 ```
 
+**Cross-browser artwork**: The Crown and Lily SVGs declare explicit `width="512"` and `height="512"` alongside their viewBox so Firefox rasterizes the full image, rather than a half-sized, offset subject. These are intrinsic image dimensions, not fixed canvas dimensions: Foundry still scales artwork to the token's grid-derived footprint. Neither `SIZE_TOKEN_DIMENSIONS` nor token positions change.
+
+**Artwork regression validation**: Four real-Foundry cases pass across Chromium and Firefox, using 80px and 160px grids. Each checks both assets for GM and player clients with Diminutive (0.5-square), Small/Medium (1-square) and Large (2-square) tokens, including rotated artwork. Assertions cover actual rendered alpha bounds, mesh dimensions and mesh center, not just document dimensions. Half-square tokens therefore remain 40px on an 80px grid and 80px on a 160px grid.
+
 ---
 
 ## 9.2 TokenDocumentDnd35e (Real Class)

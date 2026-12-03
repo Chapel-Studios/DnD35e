@@ -2,11 +2,12 @@ import { AOO_ACTION } from '@constants/actionEconomy.mjs';
 import { registerGmRequest, requestGm } from '@helpers/gmRequests.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import { type AoOCardFlags, createAoOCard } from '@source/dice/chatCards/aooCard/aooCard.mjs';
+import type { ProneToggleCardFlags } from '@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs';
 
 import { type BonusRoundParticipantInput,createBonusRound } from '../bonusRounds.mjs';
 import { activateBonusRound, getBonusRounds, runBonusRoundTask } from '../bonusRoundStore.mjs';
 import type { CombatDnd35e } from '../CombatDnd35e.mjs';
-import { AOO_PROVOCATIONS_FLAG, getAoOProvocations, isAoOOpportunityAvailable } from './eligibility.mjs';
+import { AOO_PROVOCATIONS_FLAG, getAoOProvocations, isAoOOpportunityAvailable, isAoOProvocationPending } from './eligibility.mjs';
 import type { AoOProvocation } from './provocations.mjs';
 
 const AOO_CARD_REQUEST = 'aooCard';
@@ -33,6 +34,16 @@ async function persistAoOProvocations(combat: CombatDnd35e, records: readonly Ao
 async function ensureAoOCards(combat: CombatDnd35e): Promise<void> {
   for (const round of getBonusRounds(combat)) {
     if (round.aoo && round.status === 'pending') await createAoOCard(combat, round);
+  }
+}
+
+/** Called inside the combat queue, including recovery after a reload during Undo. */
+async function reconcileStandingProvocations(combat: CombatDnd35e): Promise<void> {
+  const records = getAoOProvocations(combat);
+  const cancelled = records.map(record => record.kind === 'standUp' && record.state === 'pending'
+    && !isAoOProvocationPending(record) ? { ...record, state: 'cancelled' as const } : record);
+  if (cancelled.some((record, index) => record !== records[index])) {
+    await combat.setFlag(SYSTEM_ID, AOO_PROVOCATIONS_FLAG, cancelled);
   }
 }
 
@@ -106,10 +117,25 @@ function registerAoOCards(): void {
       || typeof data.optedIn !== 'boolean') throw new Error('Invalid AoO response.');
     await respondToAoOCard(data.messageId, data.combatantId, data.optedIn, userId);
   });
+  Hooks.on('updateChatMessage', message => {
+    if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) return;
+    if (!(message instanceof ChatMessage)) throw new TypeError('Invalid standing-provocation message.');
+    const flags = message.getFlag(SYSTEM_ID, 'proneToggleCard') as ProneToggleCardFlags | undefined;
+    if (!flags?.undone || !flags.combatUuid) return;
+    const combat = fromUuidSync<CombatDnd35e>(flags.combatUuid);
+    if (!combat) return;
+    void runBonusRoundTask(combat, () => reconcileStandingProvocations(combat)).catch(error => {
+      console.error('dnd35e | Could not reconcile standing opportunities', error);
+      ui.notifications.error('dnd35e.COMBAT.AOO_CARD.Failed', { localize: true });
+    });
+  });
   Hooks.once('ready', () => {
     if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) return;
     for (const combat of game.combats) {
-      void runBonusRoundTask(combat, () => ensureAoOCards(combat)).catch(error => {
+      void runBonusRoundTask(combat, async () => {
+        await reconcileStandingProvocations(combat);
+        await ensureAoOCards(combat);
+      }).catch(error => {
         console.error('dnd35e | Could not restore AoO cards', error);
         ui.notifications.error('dnd35e.COMBAT.AOO_CARD.Failed', { localize: true });
       });
@@ -117,4 +143,4 @@ function registerAoOCards(): void {
   });
 }
 
-export { persistAoOProvocations, registerAoOCards, requestAoOCard, respondToAoOCard };
+export { persistAoOProvocations, reconcileStandingProvocations, registerAoOCards, requestAoOCard, respondToAoOCard };

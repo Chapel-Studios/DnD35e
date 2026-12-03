@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-import { clearWorld, createActiveEffect, createActor } from './helpers/documents.mjs';
+import { activateScene, deleteTokens, placeToken } from './helpers/canvas.mjs';
+import { createCombatForTokens, deleteCombat } from './helpers/combat.mjs';
+import { clearWorld, createActiveEffect, createActor, updateDocument } from './helpers/documents.mjs';
 import { gotoGame } from './helpers/session.mjs';
 import { closeAllSheets } from './helpers/sheets.mjs';
 import { dismissOverlays } from './helpers/ui.mjs';
@@ -45,6 +47,44 @@ test('GM rolls saves and initiative using prepared totals rather than effect-his
   expect(result.init[0]).toMatchObject({ value: 14, breakdown: expect.any(Array) });
   expect(result.saveFormula).toContain('+ 10');
   expect(result.initFormula).toContain('+ 14');
+});
+
+test('GM rolls initiative for linked and unlinked copies without updating the other combatants', async ({ page }) => {
+  test.slow();
+  await gotoGame(page);
+  const sceneId = await activateScene(page, 'Test Scene');
+  const knight = await createActor(page, 'character', { name: 'Initiative Knight' });
+  const lily = await createActor(page, 'character', { name: 'Initiative Lily' });
+  const tokenIds = [
+    await placeToken(page, knight, { x: 400, y: 400 }),
+    await placeToken(page, lily, { x: 600, y: 400 }),
+    await placeToken(page, lily, { x: 800, y: 400 }),
+  ];
+  await updateDocument(page, `Scene.${sceneId}.Token.${tokenIds[2]}`, { actorLink: false });
+  const combat = await createCombatForTokens(page, sceneId, tokenIds);
+  try {
+    const readInitiatives = () => page.evaluate(({ combatId, combatantIds }) => {
+      const combat = game.combats.get(combatId);
+      if (!combat) throw new Error('Missing initiative isolation combat');
+      return combatantIds.map(id => combat.combatants.get(id)!.initiative);
+    }, combat);
+    let initiatives = await readInitiatives();
+    expect(initiatives).toEqual([null, null, null]);
+    await page.evaluate(() => { ui.sidebar.changeTab('combat', 'primary'); ui.sidebar.expand(); });
+    for (const index of [2, 1]) {
+      await page.locator(`#combat [data-combatant-id="${combat.combatantIds[index]}"] [data-action="rollInitiative"]`).click();
+      const dialog = page.locator('.initiative-roll-dialog');
+      await expect(dialog).toBeVisible();
+      await dismissOverlays(page);
+      await dialog.locator('.roll-btn').click();
+      await expect.poll(readInitiatives).toEqual(initiatives.map((value, i) =>
+        i === index ? expect.any(Number) : value));
+      initiatives = await readInitiatives();
+    }
+  } finally {
+    await deleteCombat(page, combat.combatId);
+    await deleteTokens(page, tokenIds);
+  }
 });
 
 test('GM confirms a melee modifier list and later resolves its unchanged damage snapshot and critical sources', async ({ page }) => {

@@ -146,6 +146,7 @@ function buildAttackCardContent(roll: D20Roll, flags: AttackCardFlags, diceRollH
     total: roll.total ?? 0,
     isFumble: roll.isFumble,
     isCriticalThreat: roll.isCriticalThreat(flags.critRange),
+    isNaturalTwenty: roll.naturalResult === 20,
     confirmCriticalLabel: game.i18n.localize('dnd35e.ROLL.ATTACK_CARD.ConfirmCritical'),
     hasCritConfirm: flags.critConfirmTotal !== null,
     critConfirmTotal: flags.critConfirmTotal,

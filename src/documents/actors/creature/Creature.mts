@@ -231,6 +231,9 @@ abstract class Creature extends ActorDnd35e {
     const initiativeLabel = game.i18n.localize('dnd35e.ROLL.Initiative');
     const actor = this as unknown as ACTORS_DND35E;
     const actingToken = options.token ?? this.token;
+    const combatant = game.combat?.combatants.find(candidate => actingToken
+      ? candidate.token?.uuid === actingToken.uuid
+      : candidate.actor?.uuid === this.uuid);
 
     const situationalModifier = String(options.situationalModifier ?? '');
     const situationalLabel = game.i18n.localize('dnd35e.ROLL.SituationalModifier');
@@ -312,7 +315,6 @@ abstract class Creature extends ActorDnd35e {
       { messageMode: rollMode }
     );
 
-    const combatant = game.combat?.combatants.find((c) => c.actor?.id === this.id);
     await combatant?.update({ initiative: roll.total ?? 0 });
 
     return roll;

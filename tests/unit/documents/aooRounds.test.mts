@@ -1,6 +1,6 @@
 import { Creature } from '@actors/creature/Creature.mjs';
 import type { AoOProvocation } from '@documents/combat/aoo/provocations.mjs';
-import { persistAoOProvocations, respondToAoOCard } from '@documents/combat/aoo/rounds.mjs';
+import { persistAoOProvocations, reconcileStandingProvocations, respondToAoOCard } from '@documents/combat/aoo/rounds.mjs';
 import { activateBonusRound, advanceActiveBonusRound, createPendingBonusRound, editPendingBonusRound, endActiveBonusRound, getActiveBonusBudgetId, getActiveBonusRound, getBonusRounds, rewindActiveBonusRound, runBonusRoundTask, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
@@ -51,20 +51,84 @@ function setup() {
   let nextId = 0;
   const identity = { combatId: combat.id, roundId: 'round1' };
   const message = { author: { isGM: true }, getFlag: () => identity };
+  const standingFlags = { undone: false };
+  const standingMessage = { getFlag: () => standingFlags };
   vi.stubGlobal('game', {
     ...game, user: { id: 'gm', isGM: true }, combats: new Map([[combat.id, combat]]),
     users: { activeGM: { id: 'gm' }, get: (id: string) => ({ id, isGM: id === 'gm' }) },
-    messages: { get: () => message },
+    messages: { get: (id: string) => id === record.id ? standingMessage : message },
   });
   vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, randomID: () => `round${++nextId}` } });
   vi.stubGlobal('CONST', { ...CONST, TOKEN_DISPOSITIONS: { FRIENDLY: 1, HOSTILE: -1 } });
   const persist = () => runBonusRoundTask(combat, () => persistAoOProvocations(combat, [record]));
-  return { combat, combatants, pools, record, persist, identity, message };
+  return { combat, combatants, pools, record, persist, identity, message, standingFlags };
 }
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('AoO invitation rounds', () => {
+  it('serializes multiple owners with simultaneous start clicks against one original invitation', async () => {
+    const { combat, persist } = setup();
+    await persist();
+    const responses = await Promise.allSettled([
+      respondToAoOCard('card', 'first', true, 'first'),
+      respondToAoOCard('card', 'second', true, 'second'),
+      respondToAoOCard('card', null, false, 'gm'),
+      respondToAoOCard('card', null, false, 'gm'),
+    ]);
+    expect(responses.map(response => response.status)).toEqual(['fulfilled', 'fulfilled', 'fulfilled', 'rejected']);
+    expect(getBonusRounds(combat)).toMatchObject([{
+      id: 'round1', status: 'active', participants: [{ combatantId: 'second' }, { combatantId: 'first' }],
+    }]);
+  });
+
+  it('rechecks ownership after a response waits in the combat queue', async () => {
+    const { combat, combatants, persist } = setup();
+    await persist();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const blocker = runBonusRoundTask(combat, async () => { await gate; });
+    const response = respondToAoOCard('card', 'first', true, 'first');
+    Object.assign(combatants.get('first')!, { testUserPermission: () => false });
+    release();
+    await blocker;
+    await expect(response).rejects.toThrow('cannot respond');
+    expect(getBonusRounds(combat)[0].aoo?.optedIn).toEqual([]);
+  });
+
+  it('invalidates an undone standing action immediately and persists cancellation idempotently', async () => {
+    const { combat, record, persist, standingFlags } = setup();
+    record.kind = 'standUp';
+    await persist();
+    await respondToAoOCard('card', 'first', true, 'first');
+    standingFlags.undone = true;
+    await expect(respondToAoOCard('card', 'second', true, 'second')).rejects.toThrow('cannot respond');
+    await expect(respondToAoOCard('card', null, false, 'gm')).rejects.toThrow('no longer available');
+    await runBonusRoundTask(combat, () => reconcileStandingProvocations(combat));
+    await runBonusRoundTask(combat, () => reconcileStandingProvocations(combat));
+    expect(combat.getFlag('dnd35e', 'aooProvocations')).toMatchObject([{ id: record.id, state: 'cancelled' }]);
+    expect(getBonusRounds(combat)[0]).toMatchObject({ status: 'pending', aoo: { optedIn: ['first'] } });
+  });
+
+  it.each(['removed', 'replaced', 'provoker', 'disposition', 'scene', 'index'] as const)(
+    'rejects a stale %s opportunity at start without spending or activating',
+    async change => {
+      const { combat, combatants, pools, persist } = setup();
+      await persist();
+      await respondToAoOCard('card', 'first', true, 'first');
+      const first = combatants.get('first')!;
+      if (change === 'removed') combatants.delete('first');
+      if (change === 'replaced') Object.assign(first.token!, { uuid: 'Scene.scene.Token.replacement' });
+      if (change === 'provoker') combatants.delete('mover');
+      if (change === 'disposition') Object.assign(first.token!, { disposition: 1 });
+      if (change === 'scene') Object.assign(first.token!, { parent: { id: 'other' } });
+      if (change === 'index' && first.actor instanceof Creature) first.actor.system.actions = {};
+      await expect(respondToAoOCard('card', null, false, 'gm')).rejects.toThrow('No opted-in combatants');
+      expect(getBonusRounds(combat)[0].status).toBe('pending');
+      expect(pools.first).toBe(1);
+    }
+  );
+
   it('starts a source-bound child and resumes its parent without resetting spent budgets or movement', async () => {
     const { combat, record, persist, identity } = setup();
     const parentId = await createPendingBonusRound(combat, [{ combatantId: 'mover', grants: ['move'] }], 2);

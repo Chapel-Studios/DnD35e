@@ -203,17 +203,22 @@ Only the **Self** context (the rolling actor) is available for poc.10 — no `#t
 There is no `getRollData()`/`@attr` bridge in this codebase (a deliberate, permanent design choice — see `docs/migration-plan/post-release/WISHLIST.md`), so `CONFIG.Combat.initiative.formula = '1d20 + @attributes.init.total'` cannot work. Initiative instead gets its own roll method mirroring `Creature.rollSave()`'s pipeline:
 
 ```typescript
-// Creature.mts (or a Combat-adjacent module)
-async rollInitiative(): Promise<void> {
+// Creature.mts (outline; the combat tracker passes combatant.token)
+async rollInitiativeCheck(options: { token?: TokenDocumentDnd35e | null } = {}): Promise<void> {
+  const token = options.token ?? this.token;
+  const combatant = game.combat?.combatants.find(candidate => token
+    ? candidate.token?.uuid === token.uuid
+    : candidate.actor?.uuid === this.uuid);
   const total = this.system.init; // already a derived field (system.init, no .total wrapper)
   const roll = await D20RollDialogConfig.roll(/* formula built from total, situational modifiers */);
   await buildInitiativeCard(this, roll); // sibling of buildSaveCard(), see §10.8
-  const combatant = game.combat?.getCombatantByActor(this.id);
   await combatant?.update({ initiative: roll.total });
 }
 ```
 
 This bypasses Foundry's built-in formula evaluation entirely — `combatant.update({ initiative })` sets the value directly once the dialog+roll+card pipeline completes.
+
+Resolve the original combatant before opening the dialog, using the acting token's UUID. Only tokenless sheet rolls fall back to the exact actor UUID: linked and unlinked copies share an actor ID, so actor-ID matching can update the wrong tracker row.
 
 ### Combat tracker action pips
 
@@ -1533,7 +1538,13 @@ The existing commitment path spends one shared AoO once and no normal actions or
 
 Suspension and resumption each increment the parent revision so pre-interruption dialogs/requests cannot become valid again after resumption. End controls carry their displayed sequence ID and revision, preventing duplicate/stale requests from ending the newly resumed parent. Suspended parents cannot advance, rewind, end or be edited. The tracker displays only the stack top, with a reminder that ending a child resumes its parent. Encounter End and direct encounter deletion are blocked until all active/suspended sequences have been ended. Persisted orphaned/cyclic suspension state raises an explicit error rather than falling back to normal combat.
 
-**Cycle-six validation**: Isolated `build:dist` passes lint, typecheck, pack validation and bundling. All 75 focused tests across nine files pass. State/store/tracker tests cover recursive LIFO resume, unchanged budget/movement and parent position, suspended-parent mutations, stale/duplicate End controls, unrelated sources, pending operations and invalid persisted stacks; neighboring attack/authority/HUD regressions also pass. A real-Foundry test creates a move-only grant through the planner, moves out of threat, opts into and starts its AoO card, reloads while the parent is suspended, and ends the child through the tracker. It verifies the original participant/budget resumes with the move still spent, the movement session is unchanged, and the normal turn/economy is unchanged. The participant toggle is operated through its visible slider, not its intentionally zero-size checkbox. Final combined robustness testing remains cycle seven.
+**Cycle-six validation**: Isolated `build:dist` passes lint, typecheck, pack validation and bundling. All 75 focused tests across nine files pass. State/store/tracker tests cover recursive LIFO resume, unchanged budget/movement and parent position, suspended-parent mutations, stale/duplicate End controls, unrelated sources, pending operations and invalid persisted stacks; neighboring attack/authority/HUD regressions also pass. A real-Foundry test creates a move-only grant through the planner, moves out of threat, opts into and starts its AoO card, reloads while the parent is suspended, and ends the child through the tracker. It verifies the original participant/budget resumes with the move still spent, the movement session is unchanged, and the normal turn/economy is unchanged. The participant toggle is operated through its visible slider, not its intentionally zero-size checkbox.
+
+**Combined robustness (cycle seven; approved)**: Undo Stand Up now immediately invalidates its outstanding AoO opportunity at display, opt-in, start and attack commitment, even before queued cleanup runs. The active GM serializes durable cancellation and recovers interrupted cleanup on ready. Deleting an announcement alone is not action Undo; cancelling an outstanding opportunity does not refund or rewind already committed reactions. Other pending provoking actions remain independently usable.
+
+**Cycle-seven validation**: All 257 combined regression tests across 24 suites pass, covering concurrent owners/start clicks, ownership changes while queued, stale rounds/revisions, removed or replaced tokens, changed target actors, scene/disposition changes and indexed-action removal. The unchanged `bonusRoundStandUp.test.mts` suite hangs during import; the same hang was reproduced on the approved cycle-six commit in a temporary worktree, so it was excluded from this run and left unchanged. Isolated `build:dist` passes lint, typecheck, pack validation and bundling. Five combined real-Foundry tests pass: protected-step promotion plus standing Undo and reload; a player sees both eligible reactors but can opt into only their own; nested movement suspension/reload/resumption; historical attack receipt, target and spending persistence across reload with duplicate use disabled; and token-specific pool/condition display refresh. The development bundle is deployed with all six existing packs preserved. Ranged-provocation production remains Story F, restricted Charge/Withdraw remain Story B follow-ups, and movement-ending outcomes remain Story P.
+
+**Open investigation**: One user test showed a movement-provocation announcement without an opt-in card. That announcement describes the movement type, not confirmed reactor eligibility. The preceding map, tracker and eligibility state were not provided, so the cause remains unverified; investigate if reproducible rather than assuming flat-footed or another eligibility condition.
 
 Story Q provides threat geometry for visualization and reuse; it does not detect provoking actions. Story G detects movement and non-spatial opportunities, records and orders them, and handles reactions. Initially, automated detection requires a square grid; on gridless or hex-grid scenes, the GM handles opportunities manually. [Support for both scene types is deferred](../post-release/WISHLIST.md#hex-grid-and-gridless-threat-geometry-and-visualization).
 
@@ -2040,6 +2051,7 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 ---
 
 ### Story G — Attacks of Opportunity
+**Status**: ✅ Complete for the implemented scope, with the missing-card report above still requiring reproduction.
 **User**: Player / GM (during combat)  
 
 **Delivers**: Provoking actions create public opt-in cards and ordered AoO opportunities using Story O's bonus rounds; movement resolves against recorded positions.
@@ -2054,9 +2066,9 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 - [x] Recheck availability at card creation, opt-in, start and attack commitment; permit one AoO per combatant per provoking action, including separate rounds for later actions
 - [x] Resolve a single eligible melee attack at full normal attack bonus using the recorded position; spend one AoO only on commitment without consuming normal actions or iterative BAB
 - [x] Extend Story O with a suspension stack: a reaction sequence started during an active bonus sequence suspends the parent and, when ended, resumes it at the same round, participant and budget, preserving spent resources (§10.10 "Nested reactions")
-- [ ] Design/test permissions, multiple owners, duplicate clicks, concurrent changes, reload, stale rounds and target/token identity
+- [x] Design/test permissions, multiple owners, duplicate clicks, concurrent changes, reload, stale rounds and target/token identity
 
-**Verify**: A move granted by a bonus round that leaves a threatened square creates an AoO card. Starting that AoO round suspends the parent bonus round. Ending it resumes the parent with the same participant and spent movement, without returning to or changing the normal turn. Multiple attackers at different path positions act in path order, with initiative breaking ties at a position. One attacker threatening several squares gets only its first opportunity for that action; a later provoking action creates another round when capacity permits. A 5-foot step does not provoke; Withdraw can provoke after its starting square. Standing and ranged attacks while threatened provoke. Delayed start preserves the correct round ID, rechecks capacity, and leaves the normal turn intact.
+**Verify**: A move granted by a bonus round that leaves a threatened square creates an AoO card. Starting that AoO round suspends the parent bonus round. Ending it resumes the parent with the same participant and spent movement, without returning to or changing the normal turn. Multiple attackers at different path positions act in path order, with initiative breaking ties at a position. One attacker threatening several squares gets only its first opportunity for that action; a later provoking action creates another round when capacity permits. A 5-foot step does not provoke; Withdraw can provoke after its starting square. Standing while threatened provokes; ranged attack production is deferred to Story F. Delayed start preserves the correct round ID, rechecks capacity, and leaves the normal turn intact.
 
 ---
 

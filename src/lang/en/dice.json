@@ -69,6 +69,7 @@
         "ExpectedDamage": "Expected Damage",
         "DamageDetails": "Damage Details",
         "NonLethal": "Non-lethal",
+        "CriticalThreat": "Critical Threat!",
         "ConfirmCritical": "Confirm",
         "Apply": "Apply",
         "Reapply": "Reapply",

@@ -42,6 +42,24 @@ afterEach(() => {
 
 describe('attack card warnings', () => {
   it.each([
+    { natural: 20, range: 19, expected: 'dnd35e.ROLL.NaturalTwenty', confirmed: 25 },
+    { natural: 19, range: 19, expected: 'dnd35e.ROLL.ATTACK_CARD.CriticalThreat', confirmed: 25 },
+    { natural: 19, range: 20, expected: null, confirmed: null },
+    { natural: 1, range: 19, expected: null, confirmed: null },
+  ])('labels natural $natural with threat range $range', ({ natural, range, expected, confirmed }) => {
+    const { flags, roll } = fixture([]);
+    flags.critRange = range;
+    flags.critConfirmTotal = confirmed;
+    Object.assign(roll, { naturalResult: natural, isFumble: natural === 1, isCriticalThreat: (threshold: number) => natural >= threshold });
+    const html = document.createElement('div');
+    html.innerHTML = buildAttackCardContent(roll, flags, '');
+    expect(html.querySelector('.callout.critical')?.textContent ?? null).toBe(expected);
+    expect(html.querySelector('.callout.critical-confirm')?.textContent ?? null)
+      .toBe(confirmed === null ? null : `dnd35e.ROLL.ATTACK_CARD.ConfirmCritical: ${confirmed}`);
+    expect(!!html.querySelector('.callout.fumble')).toBe(natural === 1);
+  });
+
+  it.each([
     { mode: 'public', whisper: [], blind: false },
     { mode: 'gm', whisper: ['gm'], blind: false },
     { mode: 'blind', whisper: ['gm'], blind: true },

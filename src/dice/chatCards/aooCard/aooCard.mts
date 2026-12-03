@@ -1,4 +1,4 @@
-import { getAoOProvocations, isAoOOpportunityAvailable } from '@documents/combat/aoo/eligibility.mjs';
+import { getAoOProvocations, isAoOOpportunityAvailable, isAoOProvocationPending } from '@documents/combat/aoo/eligibility.mjs';
 import { requestAoOCard } from '@documents/combat/aoo/rounds.mjs';
 import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
 import { getBonusRounds } from '@documents/combat/bonusRoundStore.mjs';
@@ -13,7 +13,7 @@ interface AoOCardFlags { combatId: string; roundId: string }
 function buildAoOCardContent(combat: CombatDnd35e | undefined, round: BonusRound | undefined): string {
   const invitation = round?.aoo;
   const record = combat && invitation && getAoOProvocations(combat).find(record => record.id === invitation.provocationId);
-  const pending = !!(combat?.started && round?.status === 'pending' && record?.state === 'pending');
+  const pending = !!(combat?.started && round?.status === 'pending' && record && isAoOProvocationPending(record));
   return template({
     roundId: round?.id,
     provoker: record && combat?.combatants.get(record.provokerCombatantId)?.name,

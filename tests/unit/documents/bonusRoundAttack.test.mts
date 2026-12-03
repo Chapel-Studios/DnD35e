@@ -183,10 +183,11 @@ describe('GM-authoritative bonus attack settlement', () => {
     await expect(reserveBonusAttack({ ...reservation, messageId: 'second' }, 'owner')).rejects.toThrow('ActionNotAuthorized');
   });
 
-  it.each(['cancelled', 'index', 'reach', 'pool', 'count', 'defense', 'position', 'target'] as const)(
+  it.each(['cancelled', 'index', 'reach', 'pool', 'count', 'defense', 'position', 'target',
+    'provokerRemoved', 'reactorRemoved', 'provokerReplaced', 'reactorReplaced', 'targetActor', 'ownership', 'round', 'revision', 'standingUndo'] as const)(
     'revalidates %s changes after reservation without spending an AoO',
     async change => {
-      const { record, actor, reservation, combatant, flags } = await setupDetectedAoO();
+      const { record, actor, target, token, targetToken, round, combat, reservation, combatant, flags, message } = await setupDetectedAoO();
       await reserveBonusAttack(reservation, 'owner');
       if (change === 'cancelled') record.state = 'cancelled';
       if (change === 'index') Reflect.deleteProperty(actor.system.actions, 'weapon_attack');
@@ -196,6 +197,20 @@ describe('GM-authoritative bonus attack settlement', () => {
       if (change === 'defense') actor.statuses.add('totalDefense');
       if (change === 'position') record.opportunities[0].reactorPosition.elevation++;
       if (change === 'target') flags.targets[0].tokenUuid = reservation.tokenUuid;
+      if (change === 'provokerRemoved') combat.combatants.delete('provoker');
+      if (change === 'reactorRemoved') combat.combatants.delete('one');
+      if (change === 'provokerReplaced') targetToken.uuid = 'Scene.one.Token.replacement';
+      if (change === 'reactorReplaced') token.uuid = 'Scene.one.Token.replacement';
+      if (change === 'targetActor') target.uuid = 'Actor.replacement';
+      if (change === 'ownership') token.testUserPermission = () => false;
+      if (change === 'round') round.status = 'completed';
+      if (change === 'revision') round.revision++;
+      if (change === 'standingUndo') {
+        record.kind = 'standUp';
+        vi.stubGlobal('game', {
+          ...game, messages: { get: (id: string) => id === record.id ? { getFlag: () => ({ undone: true }) } : message },
+        });
+      }
       await expect(settleBonusAttack('card', 'owner')).rejects.toThrow();
       expect(getActionEconomy(combatant).actions.aoo).toBe(change === 'pool' ? 0 : 2);
       expect(flags.bonusSettlement.status).toBe('pending');
