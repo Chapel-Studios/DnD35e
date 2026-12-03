@@ -31,7 +31,8 @@ import type { TokenHudCombatManeuverRow, TokenHudConcealmentRow, TokenHudWeaponA
 /** The combatant tracking this per-round action economy, if any encounter is active — resolved by the HUD's own rendered token, never a re-resolved placeable, which is ambiguous when multiple tokens share one prototype actor. */
 function getActiveCombatant(token: TokenDnd35e): CombatantDnd35e | undefined {
   if (!game.combat?.started) return undefined;
-  return game.combat.getCombatantsByToken(token.id)[0] as CombatantDnd35e | undefined;
+  return game.combat.getCombatantsByToken(token.id)
+    .find(combatant => combatant.token?.uuid === token.document.uuid) as CombatantDnd35e | undefined;
 }
 
 function getActiveAoOBonusTurn(token: TokenDnd35e): { combatant: CombatantDnd35e; budgetId: string } | undefined {

@@ -1,5 +1,5 @@
 import type { Creature } from '@actors/creature/Creature.mjs';
-import { getAoOActionChoices, getWeaponActionChoices } from '@documents/token/hud/tokenHudActions.mjs';
+import { getActiveCombatant, getAoOActionChoices, getCombatManeuverChoices, getWeaponActionChoices, isActiveAoOBonusTurn } from '@documents/token/hud/tokenHudActions.mjs';
 import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
 import type { IWeaponAction } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -43,12 +43,19 @@ function setup() {
     items: { get: () => { throw new Error('HUD discovery must not read source items.'); } },
   });
   const token: TokenDnd35e = Object.create(null);
-  Object.defineProperty(token, 'id', { value: 'token' });
+  Object.defineProperties(token, {
+    id: { value: 'token' },
+    document: { value: { uuid: 'Scene.current.Token.token' } },
+  });
   const resolveItem = vi.fn(() => { throw new Error('HUD discovery must not resolve source items.'); });
   vi.stubGlobal('fromUuid', resolveItem);
   vi.stubGlobal('game', {
     ...game,
-    combat: { started: true, getCombatantsByToken: () => [{ id: 'combatant' }], getFlag: () => undefined },
+    combat: {
+      started: true,
+      getCombatantsByToken: () => [{ id: 'combatant', token: { uuid: token.document.uuid } }],
+      getFlag: () => undefined,
+    },
   });
   return { actor, token, actions, resolveItem };
 }
@@ -85,5 +92,22 @@ describe('HUD action-index discovery', () => {
     budget.aooAvailable = true;
     budget.active = false;
     expect(await getAoOActionChoices(actor, token)).toEqual([]);
+  });
+
+  it('ignores a foreign-scene combatant with the same token ID for all HUD budgets', async () => {
+    const { actor, token } = setup();
+    vi.stubGlobal('game', {
+      ...game,
+      combat: {
+        started: true,
+        getCombatantsByToken: () => [{ id: 'foreign', token: { uuid: 'Scene.other.Token.token' } }],
+        getFlag: () => undefined,
+      },
+    });
+    expect(getActiveCombatant(token)).toBeUndefined();
+    expect(isActiveAoOBonusTurn(token)).toBe(false);
+    expect(await getAoOActionChoices(actor, token)).toEqual([]);
+    expect((await getWeaponActionChoices(actor, token))[0]).toMatchObject({ label: 'Indexed attack (6)', enabled: true });
+    expect(getCombatManeuverChoices(token)[0]).toMatchObject({ enabled: true });
   });
 });
