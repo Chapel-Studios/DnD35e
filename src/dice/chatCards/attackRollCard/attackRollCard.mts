@@ -51,6 +51,7 @@ interface AttackCardTargetRow {
  * names are deliberately not stored here — see `AttackCardTargetRow`'s note.
  */
 interface AttackCardFlags {
+  aooProvocationId?: string;
   /** Authoritative damage snapshot; old cards continue to use their serialized formula. */
   damageModifiers?: WeaponDamageRollModifier[];
   actionChainId: string;
@@ -231,6 +232,10 @@ async function appendAttackCardWarnings(message: ChatMessage, additionalWarnings
  * hook.
  */
 async function onRetarget(message: ChatMessage, flags: AttackCardFlags): Promise<void> {
+  if (flags.aooProvocationId) {
+    ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
+    return;
+  }
   const resolvedRows = flags.targets.filter(target => target.resolved);
   const newRows: AttackCardTargetRow[] = Array.from(game.user?.targets ?? [])
     .filter(token => !!token.actor)
@@ -335,7 +340,7 @@ function wireAttackRollCardButton(message: ChatMessage, html: HTMLElement): void
 
   const retargetButton = html.querySelector<HTMLElement>('[data-action="retarget"]');
   if (retargetButton) {
-    if (!flags || !attacker || !(game.user?.isGM || attacker.isOwner)) {
+    if (!flags || flags.aooProvocationId || !attacker || !(game.user?.isGM || attacker.isOwner)) {
       retargetButton.remove();
     } else {
       retargetButton.addEventListener('click', () => { void onRetarget(message, flags); });

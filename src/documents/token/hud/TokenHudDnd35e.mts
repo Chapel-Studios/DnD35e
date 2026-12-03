@@ -44,7 +44,7 @@ import type { ApplicationRenderContext } from '@client/applications/_module.mjs'
 import type { HandlebarsRenderOptions } from '@client/applications/api/handlebars-application.mjs';
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
 import { requestBonusTotalDefense } from '@documents/combat/bonusRoundActions.mjs';
-import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
+import { getActiveBonusBudgetId, getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
 import { canUseAoO, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import { getDocumentMasks } from '@documents/document/sheet/maskMap.mjs';
 import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
@@ -372,7 +372,8 @@ class TokenHudDnd35e extends TokenHudVueBase {
     if (!choices.some(action => action.itemId === itemId && action.actionId === actionId && action.enabled)) return;
 
     const targets = [...(game.user?.targets ?? [])] as TokenDnd35e[];
-    if (targets.length !== 1 || !targets[0].actor || targets[0].document.uuid === hudToken.document.uuid) {
+    const detectedRound = game.combat && getActiveBonusRound(game.combat)?.aoo;
+    if (!detectedRound && (targets.length !== 1 || !targets[0].actor || targets[0].document.uuid === hudToken.document.uuid)) {
       ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.SelectSingleAoOTarget'));
       return;
     }

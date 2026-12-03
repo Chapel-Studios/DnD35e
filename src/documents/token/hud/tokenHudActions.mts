@@ -15,7 +15,8 @@
  */
 import type { Creature } from '@actors/creature/Creature.mjs';
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
-import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
+import { getDetectedAoOAttack, hasAoOAttack } from '@documents/combat/aoo/attack.mjs';
+import { getActiveBonusBudgetId, getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { canUseAction, canUseAoO, canUseHandAttack, getHandBab } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
@@ -23,6 +24,7 @@ import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
 import { WEAPON_ACTION_TYPE, WEAPON_ACTION_TYPES } from '@items/baseItem/actions/constants.mjs';
 import type { IAction } from '@items/baseItem/actions/types.mjs';
 import type { IWeaponAction } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
+import { ACTION_CHAIN_ID_SEPARATOR } from '@source/dice/chatCards/attackRollCard/actionChainSteps.mjs';
 
 import type { TokenHudCombatManeuverRow, TokenHudConcealmentRow, TokenHudWeaponActionRow } from './tokenHudTypes.mjs';
 
@@ -91,16 +93,16 @@ async function getWeaponActionChoices(actor: Creature, token: TokenDnd35e): Prom
 async function getAoOActionChoices(actor: Creature, token: TokenDnd35e): Promise<TokenHudWeaponActionRow[]> {
   const activeTurn = getActiveAoOBonusTurn(token);
   if (!activeTurn) return [];
-  const canUseOpportunity = canUseAoO(activeTurn.combatant);
+  const combat = game.combat!;
+  const round = getActiveBonusRound(combat);
+  const canUseOpportunity = canUseAoO(activeTurn.combatant)
+    && !hasAoOAttack(combat, activeTurn.combatant.id, activeTurn.budgetId, round?.aoo?.provocationId);
   const choices: TokenHudWeaponActionRow[] = [];
 
   for (const action of Object.values(actor.system.actions)) {
     if (
       !action.isTopLevel
-      || (
-        action.type !== WEAPON_ACTION_TYPE.MELEE
-        && !action.canBeUsedAsAoO
-      )
+      || !action.canBeUsedAsAoO
     ) {
       continue;
     }
@@ -110,7 +112,8 @@ async function getAoOActionChoices(actor: Creature, token: TokenDnd35e): Promise
       actionId: action.id,
       label: `${action.name} (${actor.system.bab})`,
       img: action.img ?? AOO_ATTACK_DEFAULT_ICON,
-      enabled: canUseOpportunity,
+      enabled: canUseOpportunity && (!round?.aoo || !!getDetectedAoOAttack(combat, round, activeTurn.combatant.id,
+        [actor.uuid, action.itemUuid, action.id].join(ACTION_CHAIN_ID_SEPARATOR))),
     });
   }
 

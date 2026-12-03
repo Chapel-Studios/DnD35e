@@ -1,9 +1,13 @@
 import { Creature } from '@actors/creature/index.mjs';
 import { AOO_ACTION } from '@constants/actionEconomy.mjs';
+import { getDetectedAoOAttack, hasAoOAttack } from '@documents/combat/aoo/attack.mjs';
+import type { AoOProvocation } from '@documents/combat/aoo/provocations.mjs';
 import { reserveBonusAttack, settleBonusAttack } from '@documents/combat/bonusRoundAttack.mjs';
+import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
 import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, resetActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import { WEAPON_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import { ACTION_CHAIN_ID_SEPARATOR } from '@source/dice/chatCards/attackRollCard/actionChainSteps.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
@@ -23,12 +27,14 @@ function setup() {
   const stored: Record<string, unknown> = {};
   const actor = {
     uuid: 'Actor.attacker',
+    statuses: new Set<string>(),
     system: {
       bab: 6, aooCount: 1,
       actions: {
         weapon_attack: {
           id: 'attack', itemId: 'weapon', itemUuid: 'Actor.attacker.Item.weapon', type: WEAPON_ACTION_TYPE.MELEE,
           name: 'Attack', img: null, isTopLevel: true, wieldedHand: 'mainHand', isSystem: true, canBeUsedAsAoO: true,
+          meleeReach: { baseReach: 1, reachLength: 2, hasReach: false, threatensAdjacent: false },
         },
       },
     },
@@ -61,6 +67,7 @@ function setup() {
   const round = {
     id: 'sequence', status: 'active', currentRound: 0, currentIndex: 0, revision: 3,
     roundIds: ['budget'], participants: [{ combatantId: 'one' }],
+    aoo: undefined as BonusRound['aoo'],
   };
   const combatFlags: Record<string, unknown> = {};
   const combat = {
@@ -75,6 +82,7 @@ function setup() {
     actionChainId, targetTokenUuid: targetToken.uuid, spent: null,
   });
   const flags = {
+    aooProvocationId: undefined as string | undefined,
     actionChainId, hand: 'mainHand', attackerTokenUuid: token.uuid, actionEconomySpent: null,
     targets: [{ actorUuid: target.uuid, tokenUuid: targetToken.uuid, resolved: true, hit: false }],
     bonusSettlement: {
@@ -106,7 +114,102 @@ function setup() {
   return { actor, target, targetToken, token, itemUuid, actionChainId, weapon, combatant, combat, round, flags, message, combatFlags };
 }
 
+async function setupDetectedAoO() {
+  const fixture = setup();
+  const { actor, token, targetToken, round, flags, combatant, combatFlags, combat } = fixture;
+  const scene = { id: 'one', grid: { type: 1, size: 100, distance: 5, units: 'ft' } };
+  Object.assign(token, { parent: scene, disposition: -1, actor, x: 0, y: 0, width: 1, height: 1, elevation: 0 });
+  Object.assign(targetToken, { parent: scene, disposition: 1, x: 1000, y: 0, width: 1, height: 1, elevation: 0 });
+  combat.combatants.set('provoker', { id: 'provoker', token: targetToken } as unknown as CombatantDnd35e);
+  round.aoo = { provocationId: 'movement', optedIn: ['one'] };
+  const record: AoOProvocation = {
+    id: 'movement', kind: 'movement', state: 'pending', provokerCombatantId: 'provoker',
+    provokerTokenUuid: targetToken.uuid, bonusBudgetId: null, segments: [],
+    opportunities: [{
+      combatantId: 'one', tokenUuid: token.uuid, movementId: 'segment', pathIndex: 0, initiativeOrder: 1,
+      position: { x: 100, y: 0, elevation: 0, width: 1, height: 1 },
+      reactorPosition: { x: 0, y: 0, elevation: 10, width: 1, height: 1 },
+    }],
+  };
+  combatFlags.aooProvocations = [record];
+  flags.aooProvocationId = record.id;
+  flags.bonusSettlement.isAoO = true;
+  flags.bonusSettlement.twoWeaponFighting = null;
+  actor.system.aooCount = 2;
+  await initializeBonusRoundBudget(combatant, 'budget', [AOO_ACTION], 6);
+  await resetActionEconomy(combatant, actor as unknown as Creature);
+  vi.stubGlobal('PIXI', {
+    Rectangle: class {
+      constructor(public x: number, public y: number, public width: number, public height: number) {}
+    },
+  });
+  vi.stubGlobal('foundry', { ...foundry, grid: {
+    SquareGrid: class {
+      size = 100;
+      getOffsetRange(rectangle: { x: number; y: number; width: number; height: number }) {
+        return [rectangle.y / 100, rectangle.x / 100,
+          (rectangle.y + rectangle.height) / 100, (rectangle.x + rectangle.width) / 100];
+      }
+    },
+  } });
+  vi.stubGlobal('CONST', { ...CONST, GRID_TYPES: { SQUARE: 1 }, TOKEN_DISPOSITIONS: { FRIENDLY: 1, HOSTILE: -1 } });
+  const reservation = {
+    messageId: 'card', combatId: 'original', combatantId: 'one', roundId: 'sequence',
+    revision: 3, budgetId: 'budget', tokenUuid: token.uuid, isFree: false, isAoO: true,
+    actionChainId: flags.actionChainId, targetTokenUuid: targetToken.uuid, aooProvocationId: record.id,
+  };
+  Reflect.deleteProperty(combatFlags.bonusAttackReceipts as object, 'card');
+  return { ...fixture, record, reservation, typedCombat: combat as unknown as CombatDnd35e };
+}
+
 describe('GM-authoritative bonus attack settlement', () => {
+  it('binds a moved-target attack to its historical opportunity and spends one shared AoO exactly once', async () => {
+    const { typedCombat, round, record, reservation, combatant, combatFlags, flags } = await setupDetectedAoO();
+    const detected = getDetectedAoOAttack(typedCombat, round as BonusRound, combatant.id, flags.actionChainId);
+    expect(detected?.snapshot.opportunity.position.x).toBe(100);
+    await expect(reserveBonusAttack({ ...reservation, targetTokenUuid: reservation.tokenUuid }, 'owner'))
+      .rejects.toThrow('ActionNotAuthorized');
+    await expect(reserveBonusAttack({ ...reservation, aooProvocationId: 'another-action' }, 'owner'))
+      .rejects.toThrow('ActionNotAuthorized');
+    await reserveBonusAttack(reservation, 'owner');
+    await Promise.all([settleBonusAttack('card', 'owner'), settleBonusAttack('card', 'owner')]);
+    expect(getActionEconomy(combatant).actions).toMatchObject({ aoo: 1, standard: 1, move: 1 });
+    expect(getActionEconomy(combatant).bab.mainHand).toBe(6);
+    expect(getActionEconomy(combatant, 'budget').bab.mainHand).toBe(6);
+    expect(combatFlags.bonusAttackReceipts).toMatchObject({
+      card: { status: 'settled', aoo: { provocationId: record.id, opportunity: { position: { x: 100 } } } },
+    });
+    expect(hasAoOAttack(typedCombat, combatant.id, 'different-budget', record.id)).toBe(true);
+    await expect(reserveBonusAttack({ ...reservation, messageId: 'second' }, 'owner')).rejects.toThrow('ActionNotAuthorized');
+  });
+
+  it.each(['cancelled', 'index', 'reach', 'pool', 'count', 'defense', 'position', 'target'] as const)(
+    'revalidates %s changes after reservation without spending an AoO',
+    async change => {
+      const { record, actor, reservation, combatant, flags } = await setupDetectedAoO();
+      await reserveBonusAttack(reservation, 'owner');
+      if (change === 'cancelled') record.state = 'cancelled';
+      if (change === 'index') Reflect.deleteProperty(actor.system.actions, 'weapon_attack');
+      if (change === 'reach') actor.system.actions.weapon_attack.meleeReach.hasReach = true;
+      if (change === 'pool') await combatant.setFlag('dnd35e', 'actionEconomy.actions.aoo', 0);
+      if (change === 'count') actor.system.aooCount = 0;
+      if (change === 'defense') actor.statuses.add('totalDefense');
+      if (change === 'position') record.opportunities[0].reactorPosition.elevation++;
+      if (change === 'target') flags.targets[0].tokenUuid = reservation.tokenUuid;
+      await expect(settleBonusAttack('card', 'owner')).rejects.toThrow();
+      expect(getActionEconomy(combatant).actions.aoo).toBe(change === 'pool' ? 0 : 2);
+      expect(flags.bonusSettlement.status).toBe('pending');
+    }
+  );
+
+  it('checks the selected indexed weapon reach rather than the target destination or another weapon', async () => {
+    const { record, actor, reservation } = await setupDetectedAoO();
+    actor.system.actions.weapon_attack.meleeReach.hasReach = true;
+    await expect(reserveBonusAttack(reservation, 'owner')).rejects.toThrow('ActionNotAuthorized');
+    record.opportunities[0].position.x = 200;
+    await reserveBonusAttack(reservation, 'owner');
+  });
+
   it('settles competing requests once without spending the normal turn', async () => {
     const { combatant, flags } = setup();
     await initializeBonusRoundBudget(combatant, 'budget', ['standard'], 6);

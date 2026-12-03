@@ -22,6 +22,7 @@ import { getActiveBonusBudgetId, runBonusRoundTask } from '../bonusRoundStore.mj
 import { canUseAoO } from '../combatant/combatantActionEconomy.mjs';
 import type { CombatDnd35e } from '../CombatDnd35e.mjs';
 import { getAoOProvocations } from './eligibility.mjs';
+import { getPosition, getSquareGrid } from './positions.mjs';
 import {
   type AoOProvocation,
   type AoOReactor,
@@ -36,23 +37,6 @@ import { persistAoOProvocations } from './rounds.mjs';
 
 const RANGED_PROVOCATION_REQUEST = 'rangedProvocation';
 const FULL_ROUND_MOVES = new Set([CHARGE_MOVEMENT_ACTION, WITHDRAW_MOVEMENT_ACTION, DOUBLE_MOVE_MOVEMENT_ACTION]);
-
-function getSquareGrid(token: TokenDocumentDnd35e) {
-  const scene = token.parent;
-  if (!scene || scene.grid.type !== CONST.GRID_TYPES.SQUARE) return null;
-  return new foundry.grid.SquareGrid({ size: scene.grid.size, distance: scene.grid.distance, units: scene.grid.units });
-}
-
-function getPosition(token: TokenDocumentDnd35e, position: HistoricalTokenPosition = token): ProvocationPosition {
-  const grid = getSquareGrid(token);
-  if (!grid) throw new Error('Automated AoOs require a square grid.');
-  return {
-    position: { x: position.x, y: position.y, elevation: position.elevation, width: position.width, height: position.height },
-    footprint: grid.getOffsetRange(new PIXI.Rectangle(
-      position.x, position.y, position.width * grid.size, position.height * grid.size
-    )),
-  };
-}
 
 function getReactors(combat: CombatDnd35e, provoker: TokenDocumentDnd35e): AoOReactor[] {
   const reactors: AoOReactor[] = [];

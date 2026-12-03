@@ -1,20 +1,18 @@
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
-import { Creature } from '@actors/creature/Creature.mjs';
 import { applyChargedAE, applyDefensiveFightingAE } from '@actors/creature/logic/combatConditionAEs.mjs';
 import { BOTH_HANDS_EQUIP_SLOT, WIELD_HANDS } from '@constants/equipmentSlots.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { canUseAoO, canUseHandAttack, getActionEconomy, markMovedAfterAttack, setTwoWeaponFightingChoice, spendAoO, spendAttackAction, spendHandBab } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
 import { requestGm } from '@helpers/gmRequests.mjs';
-import { WEAPON_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
-import { parseActionChainId } from '@source/dice/chatCards/attackRollCard/actionChainSteps.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import { syncMovementCardSpend } from '@source/dice/chatCards/moveActionCard/moveActionCard.mjs';
 
+import { getDetectedAoOAttack, getIndexedAoOAction, hasAoOAttack, isSameAoOAttack } from './aoo/attack.mjs';
 import { getBonusAttackReceipt, setBonusAttackReceipt } from './bonusAttackReceipt.mjs';
 import { requireBonusTurnParticipant } from './bonusRoundActions.mjs';
-import { runBonusRoundTask } from './bonusRoundStore.mjs';
+import { getActiveBonusRound, runBonusRoundTask } from './bonusRoundStore.mjs';
 
 const BONUS_ATTACK_REQUEST = 'settleBonusAttack';
 const BONUS_ATTACK_RESERVATION_REQUEST = 'reserveBonusAttack';
@@ -31,6 +29,7 @@ interface BonusAttackReservation {
   isAoO: boolean;
   actionChainId: string;
   targetTokenUuid: string | null;
+  aooProvocationId?: string;
 }
 
 function isBonusAttackReservation(value: unknown): value is BonusAttackReservation {
@@ -47,26 +46,8 @@ function isBonusAttackReservation(value: unknown): value is BonusAttackReservati
     && typeof data.isFree === 'boolean'
     && typeof data.isAoO === 'boolean'
     && typeof data.actionChainId === 'string'
+    && (data.aooProvocationId === undefined || typeof data.aooProvocationId === 'string')
     && (data.targetTokenUuid === null || typeof data.targetTokenUuid === 'string');
-}
-
-function isEligibleAoOAction(actor: ActorDnd35e, actionChainId: string): boolean {
-  const parsed = parseActionChainId(actionChainId);
-  if (!(actor instanceof Creature) || !parsed || parsed.actorUuid !== actor.uuid) return false;
-  return Object.values(actor.system.actions).some(action => action.itemUuid === parsed.itemUuid
-    && action.id === parsed.actionId && action.type === WEAPON_ACTION_TYPE.MELEE
-    && action.isTopLevel && action.canBeUsedAsAoO);
-}
-
-function hasAoOReceiptForBudget(combat: CombatDnd35e, combatantId: string, budgetId: string): boolean {
-  const stored = combat.getFlag(SYSTEM_ID, 'bonusAttackReceipts');
-  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return false;
-  return Object.values(stored as Record<string, unknown>).some(value => {
-    if (!value || typeof value !== 'object') return false;
-    const receipt = value as Record<string, unknown>;
-    return receipt.isAoO === true && receipt.combatantId === combatantId && receipt.budgetId === budgetId
-      && receipt.status !== 'cancelled';
-  });
 }
 
 async function reserveBonusAttack(data: BonusAttackReservation, userId: string): Promise<void> {
@@ -77,22 +58,26 @@ async function reserveBonusAttack(data: BonusAttackReservation, userId: string):
       combat, data.combatantId, data.roundId, data.revision, userId
     );
     const user = game.users.get(userId);
-    if (!user || (!user.isGM && data.isFree) || token.uuid !== data.tokenUuid || budgetId !== data.budgetId) {
+    const round = getActiveBonusRound(combat)!;
+    const detected = round.aoo ? getDetectedAoOAttack(combat, round, combatant.id, data.actionChainId) : undefined;
+    if (!user || (!user.isGM && data.isFree) || token.uuid !== data.tokenUuid || budgetId !== data.budgetId
+      || data.aooProvocationId !== round.aoo?.provocationId
+      || (round.aoo && (!data.isAoO || !detected || detected.target.uuid !== data.targetTokenUuid))) {
       throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
     }
     if (data.isAoO) {
       const target = data.targetTokenUuid
-        ? foundry.utils.fromUuidSync(data.targetTokenUuid) as { uuid?: unknown; actor?: unknown } | null
+        ? foundry.utils.fromUuidSync<TokenDocumentDnd35e>(data.targetTokenUuid)
         : null;
       if (
         data.isFree
         || !getBonusRoundBudget(combatant, budgetId).aooAvailable
         || !canUseAoO(combatant)
-        || !isEligibleAoOAction(actor, data.actionChainId)
+        || !getIndexedAoOAction(actor, data.actionChainId)
         || !target || target.uuid !== data.targetTokenUuid
         || !target.actor
         || target.uuid === token.uuid
-        || hasAoOReceiptForBudget(combat, combatant.id, budgetId)
+        || hasAoOAttack(combat, combatant.id, budgetId, round.aoo?.provocationId)
       ) {
         throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
       }
@@ -102,6 +87,7 @@ async function reserveBonusAttack(data: BonusAttackReservation, userId: string):
       status: 'reserved', combatantId: combatant.id, budgetId, sequenceId: data.roundId,
       attackerTokenUuid: token.uuid, attackerActorUuid: actor.uuid, isAoO: data.isAoO,
       actionChainId: data.actionChainId, targetTokenUuid: data.targetTokenUuid, spent: null,
+      ...(detected ? { aoo: detected.snapshot } : {}),
     });
   });
 }
@@ -117,6 +103,7 @@ async function requestBonusAttackReservation(messageId: string, flags: AttackCar
     revision: bonus.roundRevision, budgetId: bonus.budgetId, tokenUuid: flags.attackerTokenUuid, isFree: bonus.isFree,
     isAoO: bonus.isAoO, actionChainId: flags.actionChainId,
     targetTokenUuid: flags.targets.length === 1 ? flags.targets[0].tokenUuid : null,
+    ...(flags.aooProvocationId ? { aooProvocationId: flags.aooProvocationId } : {}),
   };
   if (game.user.isGM && game.users.activeGM?.id === game.user.id) await reserveBonusAttack(data, game.user.id);
   else await requestGm(BONUS_ATTACK_RESERVATION_REQUEST, data);
@@ -165,10 +152,17 @@ async function settleBonusAttack(messageId: string, userId: string): Promise<voi
     ) {
       throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AttackRecoveryRequired'));
     }
+    const round = getActiveBonusRound(combat)!;
+    const detected = round.aoo ? getDetectedAoOAttack(combat, round, combatant.id, flags.actionChainId) : undefined;
+    if (flags.aooProvocationId !== round.aoo?.provocationId
+      || !isSameAoOAttack(receipt.aoo, detected?.snapshot)
+      || (round.aoo && (!current.isAoO || !detected || detected.target.uuid !== receipt.targetTokenUuid))) {
+      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
+    }
     if (current.isAoO) {
       const targetTokenUuid = flags.targets.length === 1 ? flags.targets[0].tokenUuid : null;
       const target = targetTokenUuid
-        ? foundry.utils.fromUuidSync(targetTokenUuid) as { uuid?: unknown; actor?: unknown } | null
+        ? foundry.utils.fromUuidSync<TokenDocumentDnd35e>(targetTokenUuid)
         : null;
       if (
         current.isFree
@@ -176,12 +170,13 @@ async function settleBonusAttack(messageId: string, userId: string): Promise<voi
         || current.twoWeaponFighting
         || !getBonusRoundBudget(combatant, budgetId).aooAvailable
         || !canUseAoO(combatant)
-        || !isEligibleAoOAction(actor, flags.actionChainId)
+        || !getIndexedAoOAction(actor, flags.actionChainId)
         || !receipt.targetTokenUuid
         || receipt.targetTokenUuid !== targetTokenUuid
         || !target
         || target.uuid !== targetTokenUuid
         || !target.actor
+        || target.actor.uuid !== flags.targets[0].actorUuid
         || target.uuid === token.uuid
       ) {
         throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));

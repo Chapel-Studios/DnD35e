@@ -92,6 +92,7 @@
         "UndoRecoveryRequired": "This Undo may have partially completed. A GM must inspect the action and card before retrying.",
         "AttackRecoveryRequired": "This bonus attack may have partially completed. A GM must inspect the attack card and action budget.",
         "AttackSettlementFailed": "The bonus attack could not be settled. Do not resolve it until a GM checks the card and action budget.",
+        "AoOUnavailable": "The original attack-of-opportunity target, position or eligibility has changed. Check the opportunity before retrying.",
         "NoMovementGrant": "This bonus turn does not grant movement; no action was spent.",
         "MovementUndoUnavailable": "Movement cannot be undone safely because its recorded path has changed or later movement intervened.",
         "AwaitingEnd": "All bonus turns are complete. A GM must end the bonus round.",

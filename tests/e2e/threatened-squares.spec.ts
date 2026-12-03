@@ -1,16 +1,18 @@
 import type { Creature } from '@actors/creature/Creature.mjs';
 import type { AoOProvocation } from '@documents/combat/aoo/provocations.mjs';
+import type { BonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
 import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
 import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 
 import {
   activateScene, controlToken, getGridHighlightData, panToPoint, placeToken, releaseAllTokens,
 } from './helpers/canvas.mjs';
 import { createCombatForTokens, getCombatantActionEconomy } from './helpers/combat.mjs';
-import { clearWorld, createActor, updateDocument } from './helpers/documents.mjs';
+import { clearWorld, createActiveEffect, createActor, updateDocument } from './helpers/documents.mjs';
 import { gotoGame, loginAs } from './helpers/session.mjs';
 import { getSystemSetting, setSystemSetting } from './helpers/setSystemSetting.mjs';
 import { closeAllSheets, openDocumentSheet } from './helpers/sheets.mjs';
@@ -299,6 +301,89 @@ test('Player opts into only their own public AoO opportunity and the GM starts t
   } finally {
     await context.close();
   }
+});
+
+test('GM attacks the historical provoker from the AoO HUD without selecting a target or spending normal actions', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await openChatLog(page);
+  const mover = await createFighter(page, 1, 500);
+  const reactor = await createFighter(page, -1, 400);
+  await createActiveEffect(page, reactor.actorUuid, {
+    name: 'Reaction capacity', type: 'general',
+    system: {
+      target: 'actor',
+      changes: [
+        { key: 'system.bab', type: 'override', value: '6', phase: 'post', priority: 100, target: 'actor' },
+        { key: 'system.aooCount', type: 'override', value: '2', phase: 'post', priority: 100, target: 'actor' },
+      ],
+    },
+  });
+  await updateDocument(page, reactor.tokenUuid, { elevation: 10 });
+  const combat = await createAoODetectionCombat(page, [
+    { tokenId: mover.tokenId, initiative: 20 }, { tokenId: reactor.tokenId, initiative: 10 },
+  ]);
+  combatId = combat.combatId;
+  const reactorCombatantId = combat.combatantIds[1];
+  await page.evaluate(async ({ id, combatantId, moverUuid }) => {
+    const combatant = game.combats.get(id)?.combatants.get(combatantId);
+    if (!combatant) throw new Error('Missing historical AoO combatant');
+    await combatant.setFlag('dnd35e', 'actionEconomy.actions.aoo', 2);
+    await combatant.setFlag('dnd35e', 'actionEconomy.bab', { mainHand: 6, offHand: 6 });
+    const token = await fromUuid<TokenDocumentDnd35e>(moverUuid);
+    if (!token || !await token.move({ x: 700, y: 600, action: 'walk' })) throw new Error('Historical AoO movement failed');
+  }, { id: combatId, combatantId: reactorCombatantId, moverUuid: mover.tokenUuid });
+  const before = await getCombatantActionEconomy(page, combatId, reactorCombatantId);
+  const card = page.locator('#chat .aoo-card');
+  await expect(card).toHaveCount(1);
+  await card.locator('[data-action="aoo-opt-in"]').click();
+  await expect(card.locator('li')).toHaveAttribute('data-selected', 'true');
+  await card.locator('[data-action="aoo-start"]').click();
+  await expect(card.locator('[data-action="aoo-start"]')).toHaveCount(0);
+  await panToPoint(page, { x: 500, y: 600 });
+  await controlToken(page, reactor.tokenId);
+  await openTokenHud(page, reactor.tokenId);
+  const hud = page.locator('#token-hud');
+  await hud.locator('[data-action="togglePalette"][data-palette="aooAttacks"]').click();
+  const entry = hud.locator('[data-action="aooAttackAction"]');
+  await expect(entry).toHaveAttribute('data-enabled', 'true');
+  expect(await page.evaluate(() => game.user.targets.size)).toBe(0);
+  await entry.click();
+  const dialog = page.locator('.weapon-attack-roll-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('[data-modifier-id="highGround"] input')).toBeChecked();
+  await dismissOverlays(page);
+  await dialog.locator('.roll-btn').click();
+  const readAttack = () => page.evaluate(() => {
+    const message = game.messages.find(message => !!message.getFlag('dnd35e', 'attackCard'));
+    if (!message) return null;
+    return {
+      messageId: message.id, flags: message.getFlag('dnd35e', 'attackCard') as AttackCardFlags,
+      receipt: game.combat!.getFlag('dnd35e', `bonusAttackReceipts.${message.id}`) as BonusAttackReceipt,
+    };
+  });
+  await expect.poll(readAttack).toMatchObject({
+    flags: {
+      attackerTokenUuid: reactor.tokenUuid,
+      targets: [{ actorUuid: mover.actorUuid, tokenUuid: mover.tokenUuid }],
+      modifierList: expect.arrayContaining([expect.objectContaining({ id: 'bab', value: 6 })]),
+      bonusSettlement: { isAoO: true, status: 'settled' }, actionEconomySpent: null,
+    },
+    receipt: { status: 'settled', aoo: { opportunity: {
+      position: { x: 500, y: 600 }, reactorPosition: { x: 400, elevation: 10 },
+    } } },
+  });
+  const attack = (await readAttack())!;
+  await expect(page.locator(`#chat [data-message-id="${attack.messageId}"] [data-action="retarget"]`)).toHaveCount(0);
+  const after = await getCombatantActionEconomy(page, combatId, reactorCombatantId);
+  expect(after).toEqual({ ...before, actions: { ...before.actions, aoo: 1 } });
+  expect(await page.evaluate(async uuid => {
+    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    return token?.x;
+  }, mover.tokenUuid)).toBe(700);
+  await openTokenHud(page, reactor.tokenId);
+  await hud.locator('[data-action="togglePalette"][data-palette="aooAttacks"]').click();
+  await expect(hud.locator('[data-action="aooAttackAction"]')).toHaveAttribute('data-enabled', 'false');
 });
 
 test('GM sees red only for the available token-specific AoO pool, refreshing when that pool changes', async ({ page }, testInfo) => {

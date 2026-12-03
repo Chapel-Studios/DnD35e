@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const budget = vi.hoisted(() => ({ active: true, aooAvailable: true, canUseAoO: true }));
 vi.mock('@documents/combat/bonusRoundStore.mjs', () => ({
   getActiveBonusBudgetId: () => budget.active ? 'budget' : undefined,
+  getActiveBonusRound: () => undefined,
 }));
 vi.mock('@documents/combat/combatant/bonusRoundBudget.mjs', () => ({
   getBonusRoundBudget: () => ({ aooAvailable: budget.aooAvailable }),
@@ -47,7 +48,7 @@ function setup() {
   vi.stubGlobal('fromUuid', resolveItem);
   vi.stubGlobal('game', {
     ...game,
-    combat: { started: true, getCombatantsByToken: () => [{ id: 'combatant' }] },
+    combat: { started: true, getCombatantsByToken: () => [{ id: 'combatant' }], getFlag: () => undefined },
   });
   return { actor, token, actions, resolveItem };
 }

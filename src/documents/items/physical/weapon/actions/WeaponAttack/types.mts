@@ -1,5 +1,6 @@
 import type { AbilityKey } from '@constants/abilities.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
+import type { AoOAttackSnapshot } from '@documents/combat/aoo/attack.mjs';
 import type { MeleeReach } from '@documents/token/logic/meleeThreat.mjs';
 import type { WeaponActionType } from '@items/baseItem/actions/constants.mjs';
 import type { ActionResult, IAction, UseActionContext } from '@items/baseItem/actions/types.mjs';
@@ -25,6 +26,7 @@ interface UseWeaponAttackContext extends UseActionContext {
   handBab: Record<WieldedHand, number>;
   isFree: boolean;
   isAoO: boolean;
+  aoo?: AoOAttackSnapshot;
   /** Snapshot of the bonus budget at dialog creation; null means another participant is active. */
   bonusRoundId?: string | null;
   bonusCombatUuid?: string;

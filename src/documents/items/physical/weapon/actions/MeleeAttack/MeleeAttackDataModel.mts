@@ -1,7 +1,8 @@
 import { DEX } from '@constants/abilities.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
 import { BOTH_HANDS_EQUIP_SLOT } from '@constants/equipmentSlots.mjs';
-import { getMeleeReach, getMeleeReachResult } from '@documents/token/logic/meleeThreat.mjs';
+import { getOpportunityReachResult } from '@documents/combat/aoo/positions.mjs';
+import { getMeleeReach, getMeleeReachResult, type MeleeReachResult } from '@documents/token/logic/meleeThreat.mjs';
 import { isWithinReach } from '@documents/token/logic/reach.mjs';
 import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
@@ -191,17 +192,22 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
       const targetToken = participantToken(targetParticipant);
       if (!attackerToken || !targetToken) continue;
 
-      const reachResult = canvas.grid.isSquare
-        ? getMeleeReachResult(
+      let reachResult: MeleeReachResult;
+      if (context.aoo) {
+        reachResult = getOpportunityReachResult(attackerToken.document, context.aoo.opportunity, reach);
+      } else if (canvas.grid.isSquare) {
+        reachResult = getMeleeReachResult(
           canvas.grid.getOffsetRange(attackerToken.bounds),
           canvas.grid.getOffsetRange(targetToken.bounds),
           reach
-        )
-        : !isWithinReach(attackerToken, targetToken, effectiveReach)
-          ? 'outOfReach'
-          : reach.hasReach && !reach.threatensAdjacent && isWithinReach(attackerToken, targetToken, reach.baseReach)
-            ? 'reachDeadZone'
-            : 'inReach';
+        );
+      } else if (!isWithinReach(attackerToken, targetToken, effectiveReach)) {
+        reachResult = 'outOfReach';
+      } else if (reach.hasReach && !reach.threatensAdjacent && isWithinReach(attackerToken, targetToken, reach.baseReach)) {
+        reachResult = 'reachDeadZone';
+      } else {
+        reachResult = 'inReach';
+      }
       if (reachResult === 'outOfReach') {
         ui.notifications.warn(game.i18n.format('dnd35e.COMBAT.TargetOutOfReach', { target: participantName(targetParticipant) }));
         result.cancelled = true;

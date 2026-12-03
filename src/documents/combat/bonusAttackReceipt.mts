@@ -3,6 +3,8 @@ import type { AttackActionSpend } from '@documents/combat/combatant/combatantAct
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
+import type { AoOAttackSnapshot } from './aoo/attack.mjs';
+
 interface BonusAttackReceipt {
   status: 'reserved' | 'settling' | 'settled' | 'refunding' | 'refunded' | 'cancelled';
   combatantId: string;
@@ -11,6 +13,7 @@ interface BonusAttackReceipt {
   attackerTokenUuid: string;
   attackerActorUuid: string;
   isAoO: boolean;
+  aoo?: AoOAttackSnapshot;
   actionChainId: string;
   targetTokenUuid: string | null;
   spent: (AttackActionSpend & { hand: WieldedHand; babSpent: number }) | null;

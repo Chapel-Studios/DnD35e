@@ -14,6 +14,7 @@ import {
   WIELD_HANDS,
 } from '@constants/equipmentSlots.mjs';
 import { DAMAGE_TYPES, SIZE_MODIFIERS, STR } from '@constants/index.mjs';
+import { getDetectedAoOAttack, hasAoOAttack } from '@documents/combat/aoo/attack.mjs';
 import { findBonusAttackReceipt, getBonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
 import { requestBonusAttackSettlement } from '@documents/combat/bonusRoundAttack.mjs';
 import { getActiveBonusBudgetId, getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
@@ -32,6 +33,7 @@ import {
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import { isHigherElevation } from '@documents/token/logic/highGround.mjs';
 import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
 import { FormulaField } from '@helpers/formulae/FormulaField.mjs';
 import type { DocumentContext } from '@helpers/formulae/index.mjs';
@@ -154,12 +156,16 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     const combatant = this.getCombatant(context);
 
     if (context.isAoO) {
+      const round = game.combat && getActiveBonusRound(game.combat);
       return this.canBeUsedAsAoO
         && this.type === WEAPON_ACTION_TYPE.MELEE
         && !!combatant
         && typeof context.bonusRoundId === 'string'
         && getBonusRoundBudget(combatant, context.bonusRoundId).aooAvailable
-        && canUseAoO(combatant);
+        && canUseAoO(combatant)
+        && !!game.combat
+        && !hasAoOAttack(game.combat, combatant.id, context.bonusRoundId, round?.aoo?.provocationId)
+        && (!round?.aoo || !!getDetectedAoOAttack(game.combat, round, combatant.id, buildActionChainId(participantActor(context.actor), this)));
     }
 
     return context.bonusRoundId !== null && (context.isFree
@@ -186,6 +192,13 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     // Carry/equip eligibility is owned by the actor index. Item-sheet authoring
     // may still invoke this action directly without those discovery requirements.
 
+    if (context.isAoO && game.combat) {
+      const round = getActiveBonusRound(game.combat);
+      const combatant = this.getCombatant(context);
+      if (round?.aoo && combatant) {
+        context.aoo = getDetectedAoOAttack(game.combat, round, combatant.id, buildActionChainId(participantActor(context.actor), this))?.snapshot;
+      }
+    }
     return super._canExecute(context);
   }
 
@@ -214,6 +227,12 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     warnings: readonly string[] = []
   ): Promise<AttackRollDialogResult | null> {
     const combatModifierToggles = this._getCombatModifiers(context.actor, targetToken, weaponNonLethalDefault, nonLethalNoPenalty);
+    if (context.aoo) {
+      const highGround = combatModifierToggles.find(toggle => toggle.id === 'highGround');
+      if (highGround) highGround.checked = isHigherElevation(
+        context.aoo.opportunity.reactorPosition.elevation, context.aoo.opportunity.position.elevation
+      );
+    }
     
     // const rollAttackToHit = game.i18n.localize('dnd35e.ROLL.RollAttackToHit');
     const title = resolvedName
@@ -580,6 +599,10 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     });
     const flags: AttackCardFlags = {
       actionChainId: buildActionChainId(actor, this),
+      ...(context.aoo
+        ? { aooProvocationId: context.aoo.provocationId }
+        : {}
+      ),
       attackerTokenUuid: participantToken(context.actor)?.document.uuid ?? null,
       attackerImage: actor.img ?? '',
       weaponName: attackName,
@@ -699,7 +722,14 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       const receipt = combat && message.id ? getBonusAttackReceipt(combat, message.id) : undefined;
       if (!bonus || bonus.status !== 'settled' || receipt?.status !== 'settled' || receipt.budgetId !== bonus.budgetId
         || receipt.combatantId !== bonus.combatantId || receipt.sequenceId !== bonus.sequenceId
-        || receipt.attackerTokenUuid !== flags.attackerTokenUuid) {
+        || receipt.attackerTokenUuid !== flags.attackerTokenUuid
+        || receipt.aoo?.provocationId !== flags.aooProvocationId
+        || (
+          receipt.isAoO
+          && (flags.targets.length !== 1
+          || flags.targets[0].tokenUuid !== receipt.targetTokenUuid)
+        )
+      ) {
         ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AttackSettlementFailed'));
         return { ...cancelled, reason: 'bonusAttackUnsettled' };
       }
@@ -719,6 +749,10 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     const targetToken = targetRow?.tokenUuid
       ? (foundry.utils.fromUuidSync(targetRow.tokenUuid) as TokenDocumentDnd35e | null)?.object as TokenDnd35e | undefined
       : undefined;
+    if (flags.aooProvocationId && (!targetRow || !targetToken || targetToken.actor?.uuid !== targetActor.uuid)) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
+      return { ...cancelled, reason: 'aooTargetChanged' };
+    }
     const attacker: ActionParticipant = attackerToken ?? attackerActor;
     const target: ActionParticipant = targetToken ?? targetActor;
     const damageModifiers = flags.damageModifiers;
@@ -778,6 +812,15 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     if (bonusRoundId && !game.combat?.uuid) throw new Error('Cannot track an attack without a combat UUID.');
     if (isAoO && (!combatant || typeof bonusRoundId !== 'string' || !getBonusRoundBudget(combatant, bonusRoundId).aooAvailable)) {
       return null;
+    }
+    if (isAoO && activeRound?.aoo && combatant) {
+      const detected = getDetectedAoOAttack(game.combat!, activeRound, combatant.id);
+      const target = detected?.target.object as TokenDnd35e | undefined;
+      if (!target) {
+        ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
+        return null;
+      }
+      targets = [target];
     }
     const handBab = {
       [MAIN_HAND_EQUIP_SLOT]: actor.system.bab,
