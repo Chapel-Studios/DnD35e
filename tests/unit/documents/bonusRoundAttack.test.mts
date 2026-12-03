@@ -2,16 +2,19 @@ import { Creature } from '@actors/creature/index.mjs';
 import { AOO_ACTION } from '@constants/actionEconomy.mjs';
 import { getDetectedAoOAttack, hasAoOAttack } from '@documents/combat/aoo/attack.mjs';
 import type { AoOProvocation } from '@documents/combat/aoo/provocations.mjs';
-import { reserveBonusAttack, settleBonusAttack } from '@documents/combat/bonusRoundAttack.mjs';
+import { changeResolutionClaim } from '@documents/combat/attackResolutionLock.mjs';
+import { getBonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
+import { replayAttack, reserveBonusAttack, settleBonusAttack } from '@documents/combat/bonusRoundAttack.mjs';
 import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
 import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
-import { getActionEconomy, resetActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
+import { getActionEconomy, resetActionEconomy, spendAoO } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
 import { WEAPON_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import { ACTION_CHAIN_ID_SEPARATOR } from '@source/dice/chatCards/attackRollCard/actionChainSteps.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
-import { undoBonusAttackResolution } from '@source/dice/chatCards/resolutionCard/resolutionCard.mjs';
+import { retargetAoOAttack } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
+import { applyAttackResolutionDamage, undoBonusAttackResolution } from '@source/dice/chatCards/resolutionCard/resolutionCard.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@actors/creature/logic/combatConditionAEs.mjs', () => ({
@@ -64,6 +67,7 @@ function setup() {
     getFlag: (_scope: string, key: string) => foundry.utils.getProperty(stored, key),
     setFlag: async (_scope: string, key: string, value: unknown) => foundry.utils.setProperty(stored, key, structuredClone(value)),
   } as unknown as CombatantDnd35e;
+  const turnSnapshot = { round: 1, turn: 0, activeCombatantId: 'one' };
   const round = {
     id: 'sequence', status: 'active', currentRound: 0, currentIndex: 0, revision: 3,
     roundIds: ['budget'], participants: [{ combatantId: 'one' }],
@@ -71,17 +75,19 @@ function setup() {
   };
   const combatFlags: Record<string, unknown> = {};
   const combat = {
-    id: 'original', started: true, uuid: 'Combat.original', combatants: new Map([['one', combatant]]),
+    id: 'original', started: true, uuid: 'Combat.original', round: 1, turn: 0, turns: [combatant],
+    combatants: new Map([['one', combatant]]),
     getFlag: (_scope: string, key: string) => key === 'bonusRounds' ? [round] : foundry.utils.getProperty(combatFlags, key),
     setFlag: async (_scope: string, key: string, value: unknown) => foundry.utils.setProperty(combatFlags, key, structuredClone(value)),
   };
   Object.assign(combatant, { combat });
   foundry.utils.setProperty(combatFlags, 'bonusAttackReceipts.card', {
-    status: 'reserved', combatantId: 'one', budgetId: 'budget', sequenceId: 'sequence',
+    status: 'reserved', attemptId: 'card', turnSnapshot, combatantId: 'one', budgetId: 'budget', sequenceId: 'sequence',
     attackerTokenUuid: token.uuid, attackerActorUuid: actor.uuid, isAoO: false,
     actionChainId, targetTokenUuid: targetToken.uuid, spent: null,
   });
   const flags = {
+    attackAttemptId: 'card', replayAvailable: false,
     aooProvocationId: undefined as string | undefined,
     actionChainId, hand: 'mainHand', attackerTokenUuid: token.uuid, actionEconomySpent: null,
     targets: [{ actorUuid: target.uuid, tokenUuid: targetToken.uuid, resolved: true, hit: false }],
@@ -110,7 +116,7 @@ function setup() {
             : uuid === itemUuid ? weapon
               : null,
   } });
-  vi.stubGlobal('ui', { notifications: { error: vi.fn() } });
+  vi.stubGlobal('ui', { notifications: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } });
   return { actor, target, targetToken, token, itemUuid, actionChainId, weapon, combatant, combat, round, flags, message, combatFlags };
 }
 
@@ -154,7 +160,7 @@ async function setupDetectedAoO() {
   } });
   vi.stubGlobal('CONST', { ...CONST, GRID_TYPES: { SQUARE: 1 }, TOKEN_DISPOSITIONS: { FRIENDLY: 1, HOSTILE: -1 } });
   const reservation = {
-    messageId: 'card', combatId: 'original', combatantId: 'one', roundId: 'sequence',
+    messageId: 'card', attemptId: 'card', combatId: 'original', combatantId: 'one', roundId: 'sequence',
     revision: 3, budgetId: 'budget', tokenUuid: token.uuid, isFree: false, isAoO: true,
     actionChainId: flags.actionChainId, targetTokenUuid: targetToken.uuid, aooProvocationId: record.id,
   };
@@ -163,6 +169,60 @@ async function setupDetectedAoO() {
 }
 
 describe('GM-authoritative bonus attack settlement', () => {
+  it('serializes competing defense resolutions and preserves an existing resolution', async () => {
+    const { flags } = setup();
+    Reflect.deleteProperty(flags, 'bonusSettlement');
+    flags.targets[0].resolved = false;
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    const outcomes = await Promise.allSettled([
+      changeResolutionClaim('card', 'Actor.target', 'claim1', 'targetOwner', false),
+      changeResolutionClaim('card', 'Actor.target', 'claim2', 'targetOwner', false),
+    ]);
+    expect(outcomes.map(result => result.status)).toEqual(['fulfilled', 'rejected']);
+    await changeResolutionClaim('card', 'Actor.target', 'claim1', 'targetOwner', true);
+    const source = flags as unknown as AttackCardFlags;
+    source.targets[0].resolved = true;
+    source.targets[0].resolutionMessageId = 'previous';
+    await expect(changeResolutionClaim('card', 'Actor.target', 'claim3', 'targetOwner', false)).rejects.toThrow('UndoFirst');
+    expect(source.targets[0].resolutionMessageId).toBe('previous');
+  });
+
+  it('does not release a resolution claim during an interrupted replay', async () => {
+    const { flags } = setup();
+    Reflect.deleteProperty(flags, 'bonusSettlement');
+    flags.targets[0].resolved = false;
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    await changeResolutionClaim('card', 'Actor.target', 'claim', 'targetOwner', false);
+    Object.assign(flags, { replayStatus: 'processing' });
+    await expect(changeResolutionClaim('card', 'Actor.target', 'claim', 'targetOwner', true)).rejects.toThrow('recovery');
+    await expect(changeResolutionClaim('card', 'Actor.target', 'other', 'targetOwner', false)).rejects.toThrow('progress');
+    Object.assign(flags, { replayStatus: null });
+    await changeResolutionClaim('card', 'Actor.target', 'claim', 'targetOwner', true);
+  });
+  it('serializes an unbudgeted replay requested by the owning player', async () => {
+    const { flags } = setup();
+    Reflect.deleteProperty(flags, 'bonusSettlement');
+    Object.assign(flags, { lastResolutionMessageId: 'resolution-replay', replayAvailable: true });
+    vi.stubGlobal('foundry', {
+      ...foundry,
+      utils: { ...foundry.utils, randomID: () => 'replay-attempt' },
+    });
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    const previous = {
+      getFlag: () => ({ attackAttemptId: 'card', undone: true }),
+    };
+    (game.messages as unknown as Map<string, unknown>).set('resolution-replay', previous);
+
+    const outcomes = await Promise.allSettled([
+      replayAttack('card', 'targetOwner', 'Actor.target'),
+      replayAttack('card', 'targetOwner', 'Actor.target'),
+    ]);
+
+    expect(outcomes.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(flags.attackAttemptId).not.toBe('card');
+    expect(flags.replayAvailable).toBe(false);
+  });
+
   it('binds a moved-target attack to its historical opportunity and spends one shared AoO exactly once', async () => {
     const { typedCombat, round, record, reservation, combatant, combatFlags, flags } = await setupDetectedAoO();
     const detected = getDetectedAoOAttack(typedCombat, round as BonusRound, combatant.id, flags.actionChainId);
@@ -181,6 +241,263 @@ describe('GM-authoritative bonus attack settlement', () => {
     });
     expect(hasAoOAttack(typedCombat, combatant.id, 'different-budget', record.id)).toBe(true);
     await expect(reserveBonusAttack({ ...reservation, messageId: 'second' }, 'owner')).rejects.toThrow('ActionNotAuthorized');
+  });
+
+  it('keeps a refunded AoO reserved for its original provocation', async () => {
+    const { reservation, typedCombat, combatant, record } = await setupDetectedAoO();
+    await reserveBonusAttack(reservation, 'owner');
+    const receipt = getBonusAttackReceipt(typedCombat, 'card')!;
+    await typedCombat.setFlag('dnd35e', 'bonusAttackReceipts.card', { ...receipt, status: 'refunded' });
+    expect(hasAoOAttack(typedCombat, combatant.id, 'different-budget', record.id)).toBe(true);
+    await expect(reserveBonusAttack({ ...reservation, messageId: 'second' }, 'owner')).rejects.toThrow();
+  });
+
+  it('rejects an AoO target override forged on the attack card', async () => {
+    const { reservation, flags, targetToken, combatant } = await setupDetectedAoO();
+    await reserveBonusAttack(reservation, 'owner');
+    Object.assign(targetToken, { x: 100, y: 0 });
+    Object.assign(flags, { aooOverrideTargetTokenUuid: targetToken.uuid });
+    await expect(settleBonusAttack('card', 'owner')).rejects.toThrow();
+    expect(getActionEconomy(combatant).actions.aoo).toBe(2);
+  });
+
+  it('records an authorized GM override in the receipt and rejects a non-GM', async () => {
+    const { reservation, flags, targetToken, message, typedCombat } = await setupDetectedAoO();
+    await reserveBonusAttack(reservation, 'owner');
+    await settleBonusAttack('card', 'owner');
+    flags.targets[0].resolved = false;
+    Object.assign(targetToken, { x: 100, y: 0 });
+    Object.assign(flags, { modifierList: [], expectedDamageModifierList: [], expectedDamageFormula: '1d6', warnings: [], critRange: 20 });
+    Object.assign(message, { rolls: [{ getTooltip: async () => '', isCriticalThreat: () => false }] });
+    await expect(retargetAoOAttack('card', targetToken.uuid, 'owner')).rejects.toThrow('Only a GM');
+    await retargetAoOAttack('card', targetToken.uuid, 'gm');
+    expect(getBonusAttackReceipt(typedCombat, 'card')?.aooOverrideTargetTokenUuid).toBe(targetToken.uuid);
+  });
+
+  it.each(['active', 'completed'] as const)('replays the reserved AoO after reaction status becomes %s', async reactionStatus => {
+    const { actor, target, combatant, flags, reservation, typedCombat, record, round, combat } = await setupDetectedAoO();
+    await reserveBonusAttack(reservation, 'owner');
+    await settleBonusAttack('card', 'owner');
+    const data: Record<string, unknown> = {
+      attackerUuid: actor.uuid, targetUuid: target.uuid, hit: false, applied: false, undone: false,
+      attackMessageId: 'card', attackAttemptId: 'card', actionEconomySpent: null,
+      operationStatus: 'idle', acBreakdown: [], damageModifierList: [], damageTotal: null, resourceSpent: true,
+    };
+    const message = {
+      id: 'resolution', rolls: [], getFlag: () => data,
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+    };
+    (game.messages as unknown as Map<string, unknown>).set(message.id, message);
+    const source = flags as unknown as AttackCardFlags;
+    source.targets[0].resolutionMessageId = message.id;
+    source.lastResolutionMessageId = message.id;
+    await undoBonusAttackResolution(message.id, 'targetOwner');
+    round.status = reactionStatus;
+    expect(getActionEconomy(combatant).actions.aoo).toBe(2);
+    expect(hasAoOAttack(typedCombat, combatant.id, 'another', record.id)).toBe(true);
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, randomID: () => 'newAttempt' } });
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    await expect(replayAttack('card', 'intruder', target.uuid)).rejects.toThrow();
+    await spendAoO(combatant);
+    await spendAoO(combatant);
+    await expect(replayAttack('card', 'targetOwner', target.uuid)).rejects.toThrow();
+    expect(getActionEconomy(combatant).actions.aoo).toBe(0);
+    await resetActionEconomy(combatant, actor as unknown as Creature);
+    combat.combatants.delete('one');
+    await expect(replayAttack('card', 'targetOwner', target.uuid)).rejects.toThrow();
+    combat.combatants.set('one', combatant);
+    const replays = await Promise.allSettled([
+      replayAttack('card', 'targetOwner', target.uuid),
+      replayAttack('card', 'targetOwner', target.uuid),
+    ]);
+    expect(replays.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(getActionEconomy(combatant).actions.aoo).toBe(1);
+    expect(getBonusAttackReceipt(typedCombat, 'card')).toMatchObject({ status: 'settled', attemptId: 'newAttempt' });
+    await expect(reserveBonusAttack({ ...reservation, messageId: 'other' }, 'owner')).rejects.toThrow();
+  });
+
+  it('does not spend a new turn pool if the turn changes during AoO replay preparation', async () => {
+    const { actor, target, combatant, flags, reservation, typedCombat, combat, message } = await setupDetectedAoO();
+    await reserveBonusAttack(reservation, 'owner');
+    await settleBonusAttack('card', 'owner');
+    const data: Record<string, unknown> = {
+      attackerUuid: actor.uuid, targetUuid: target.uuid, hit: false, applied: false, undone: false,
+      attackMessageId: 'card', attackAttemptId: 'card', actionEconomySpent: null,
+      operationStatus: 'idle', acBreakdown: [], damageModifierList: [], damageTotal: null, resourceSpent: true,
+    };
+    const resolution = {
+      id: 'resolution', rolls: [], getFlag: () => data,
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+    };
+    (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);
+    const source = flags as unknown as AttackCardFlags;
+    source.targets[0].resolutionMessageId = resolution.id;
+    source.lastResolutionMessageId = resolution.id;
+    await undoBonusAttackResolution(resolution.id, 'targetOwner');
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, randomID: () => 'newAttempt' } });
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    const originalUpdate = message.update.getMockImplementation()!;
+    message.update.mockImplementation(async changes => {
+      await originalUpdate(changes);
+      if (changes['flags.dnd35e.attackCard.replayStatus'] === 'processing') combat.round = 2;
+    });
+    await expect(replayAttack('card', 'targetOwner', target.uuid)).rejects.toThrow();
+    expect(getActionEconomy(combatant).actions.aoo).toBe(2);
+    expect(getBonusAttackReceipt(typedCombat, 'card')?.status).toBe('settling');
+    await expect(replayAttack('card', 'targetOwner', target.uuid)).rejects.toThrow();
+  });
+
+  it.each(['same', 'later'] as const)('replays an ended AoO against a GM-approved target in reach on a %s turn', async turn => {
+    const { actor, target, combatant, flags, reservation, typedCombat, round, combat, message: attackMessage } = await setupDetectedAoO();
+    await reserveBonusAttack(reservation, 'owner');
+    await settleBonusAttack('card', 'owner');
+    const data: Record<string, unknown> = {
+      attackerUuid: actor.uuid, targetUuid: target.uuid, hit: false, applied: false, undone: false,
+      attackMessageId: 'card', attackAttemptId: 'card', actionEconomySpent: null,
+      operationStatus: 'idle', acBreakdown: [], damageModifierList: [], damageTotal: null, resourceSpent: true,
+    };
+    const resolution = {
+      id: 'resolution', rolls: [], getFlag: () => data,
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+    };
+    (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);
+    const source = flags as unknown as AttackCardFlags;
+    source.targets[0].resolutionMessageId = resolution.id;
+    source.lastResolutionMessageId = resolution.id;
+    if (turn === 'later') {
+      combat.round = 2;
+      await resetActionEconomy(combatant, actor as unknown as Creature);
+    }
+    await undoBonusAttackResolution(resolution.id, 'targetOwner');
+    round.status = 'completed';
+    const otherActor = { uuid: 'Actor.other', img: '' };
+    const otherToken = { uuid: 'Scene.one.Token.other', actor: otherActor, parent: combatant.token!.parent, x: 100, y: 0, width: 1, height: 1, elevation: 0 };
+    const resolve = foundry.utils.fromUuidSync;
+    vi.stubGlobal('foundry', { ...foundry, utils: {
+      ...foundry.utils, randomID: () => 'newAttempt',
+      fromUuidSync: (uuid: string) => uuid === otherToken.uuid ? otherToken : uuid === otherActor.uuid ? otherActor : resolve(uuid),
+    } });
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    Object.assign(flags, { modifierList: [], expectedDamageModifierList: [], expectedDamageFormula: '1d6', warnings: [], critRange: 20 });
+    Object.assign(attackMessage, { rolls: [{ getTooltip: async () => '', isCriticalThreat: () => false }] });
+    await retargetAoOAttack('card', otherToken.uuid, 'gm');
+    source.aooOverrideTargetTokenUuid = 'Scene.one.Token.forged';
+    await expect(replayAttack('card', 'gm', otherActor.uuid)).rejects.toThrow();
+    source.aooOverrideTargetTokenUuid = otherToken.uuid;
+    otherToken.x = 1000;
+    await expect(replayAttack('card', 'gm', otherActor.uuid)).rejects.toThrow();
+    expect(getActionEconomy(combatant).actions.aoo).toBe(2);
+    otherToken.x = 100;
+    await replayAttack('card', 'gm', otherActor.uuid);
+    expect(getActionEconomy(combatant).actions.aoo).toBe(1);
+    expect(getBonusAttackReceipt(typedCombat, 'card')).toMatchObject({
+      status: 'settled', attemptId: 'newAttempt', aooOverrideTargetTokenUuid: otherToken.uuid,
+    });
+  });
+
+  it('replays a later-turn AoO by spending the current shared pool without refunding it during Undo', async () => {
+    const { actor, target, combatant, flags, reservation, typedCombat, round, combat } = await setupDetectedAoO();
+    await reserveBonusAttack(reservation, 'owner');
+    await settleBonusAttack('card', 'owner');
+    const data: Record<string, unknown> = {
+      attackerUuid: actor.uuid, targetUuid: target.uuid, hit: false, applied: false, undone: false,
+      attackMessageId: 'card', attackAttemptId: 'card', actionEconomySpent: null,
+      operationStatus: 'idle', acBreakdown: [], damageModifierList: [], damageTotal: null, resourceSpent: true,
+    };
+    const resolution = {
+      id: 'resolution', rolls: [], getFlag: () => data,
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+    };
+    (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);
+    const source = flags as unknown as AttackCardFlags;
+    source.targets[0].resolutionMessageId = resolution.id;
+    source.lastResolutionMessageId = resolution.id;
+    round.status = 'completed';
+    combat.round = 2;
+    await resetActionEconomy(combatant, actor as unknown as Creature);
+    await undoBonusAttackResolution(resolution.id, 'targetOwner');
+    expect(getActionEconomy(combatant).actions.aoo).toBe(2);
+    expect(data.actionRefunded).toBe(false);
+    expect(getBonusAttackReceipt(typedCombat, 'card')?.status).toBe('unrefunded');
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, randomID: () => 'newAttempt' } });
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    const receipt = getBonusAttackReceipt(typedCombat, 'card')!;
+    await typedCombat.setFlag('dnd35e', 'bonusAttackReceipts.card', { ...receipt, status: 'settled' });
+    await expect(replayAttack('card', 'targetOwner', target.uuid)).rejects.toThrow();
+    await typedCombat.setFlag('dnd35e', 'bonusAttackReceipts.card', receipt);
+    await spendAoO(combatant);
+    await spendAoO(combatant);
+    await expect(replayAttack('card', 'targetOwner', target.uuid)).rejects.toThrow();
+    expect(getActionEconomy(combatant).actions.aoo).toBe(0);
+    await resetActionEconomy(combatant, actor as unknown as Creature);
+    await replayAttack('card', 'targetOwner', target.uuid);
+    expect(getActionEconomy(combatant).actions.aoo).toBe(1);
+    expect(getBonusAttackReceipt(typedCombat, 'card')).toMatchObject({
+      status: 'settled', attemptId: 'newAttempt', turnSnapshot: { round: 2, turn: 0 },
+    });
+    data.attackAttemptId = 'newAttempt';
+    data.undone = false;
+    data.operationStatus = 'idle';
+    source.targets[0].resolutionMessageId = resolution.id;
+    source.lastResolutionMessageId = resolution.id;
+    await undoBonusAttackResolution(resolution.id, 'targetOwner');
+    expect(getActionEconomy(combatant).actions.aoo).toBe(2);
+  });
+
+  it('permits the selected target owner to replay when self-defense is enabled', async () => {
+    const { flags } = setup();
+    Reflect.deleteProperty(flags, 'bonusSettlement');
+    Object.assign(flags, { lastResolutionMessageId: 'resolution-replay', replayAvailable: true });
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, randomID: () => 'attempt2' } });
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    (game.messages as unknown as Map<string, unknown>).set('resolution-replay', {
+      getFlag: () => ({ attackAttemptId: 'card', undone: true }),
+    });
+    await expect(replayAttack('card', 'targetOwner', 'Actor.target')).resolves.toBeUndefined();
+    expect(flags.attackAttemptId).toBe('attempt2');
+  });
+
+  it('rejects replay for a non-owner, a disabled self-defense setting, or a target not on the card', async () => {
+    const { flags } = setup();
+    Reflect.deleteProperty(flags, 'bonusSettlement');
+    Object.assign(flags, { lastResolutionMessageId: 'resolution-replay', replayAvailable: true });
+    (game.messages as unknown as Map<string, unknown>).set('resolution-replay', {
+      getFlag: () => ({ attackAttemptId: 'card', undone: true }),
+    });
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    await expect(replayAttack('card', 'intruder', 'Actor.target')).rejects.toThrow('ActionNotAuthorized');
+    await expect(replayAttack('card', 'targetOwner', 'Actor.other')).rejects.toThrow('ActionNotAuthorized');
+    vi.stubGlobal('game', { ...game, settings: { get: () => false } });
+    await expect(replayAttack('card', 'targetOwner', 'Actor.target')).rejects.toThrow('ActionNotAuthorized');
+    expect(flags.replayAvailable).toBe(true);
+  });
+
+  it('lets the target owner replay a refunded bonus attack and spends its budget again', async () => {
+    const { actor, target, combatant, flags, combat } = setup();
+    await initializeBonusRoundBudget(combatant, 'budget', ['standard'], 6);
+    await settleBonusAttack('card', 'owner');
+    const data: Record<string, unknown> = {
+      attackerUuid: actor.uuid, targetUuid: target.uuid, hit: false, applied: false, undone: false,
+      attackMessageId: 'card', attackAttemptId: 'card', actionEconomySpent: flags.actionEconomySpent,
+      operationStatus: 'idle', acBreakdown: [], damageModifierList: [], damageTotal: null, resourceSpent: true,
+    };
+    const message = {
+      id: 'resolution', rolls: [], getFlag: () => data,
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+    };
+    (game.messages as unknown as Map<string, unknown>).set(message.id, message);
+    const source = flags as unknown as AttackCardFlags;
+    source.targets[0].resolutionMessageId = message.id;
+    source.lastResolutionMessageId = message.id;
+    await undoBonusAttackResolution(message.id, 'targetOwner');
+    expect(getActionEconomy(combatant, 'budget').actions.standard).toBe(1);
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, randomID: () => 'newAttempt' } });
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    await replayAttack('card', 'targetOwner', target.uuid);
+    expect(getActionEconomy(combatant, 'budget').actions.standard).toBe(0);
+    expect(getBonusAttackReceipt(combat as unknown as CombatDnd35e, 'card')).toMatchObject({
+      status: 'settled', attemptId: 'newAttempt',
+    });
   });
 
   it.each(['cancelled', 'index', 'reach', 'pool', 'count', 'defense', 'position', 'target',
@@ -278,9 +595,10 @@ describe('GM-authoritative bonus attack settlement', () => {
     flags.bonusSettlement.twoWeaponFighting = null;
     flags.targets[0].tokenUuid = targetToken.uuid;
     foundry.utils.setProperty(combatFlags, 'bonusAttackReceipts.card', {
-      status: 'reserved', combatantId: 'one', budgetId: 'budget', sequenceId: 'sequence',
+      status: 'reserved', attemptId: 'card', turnSnapshot: { round: 1, turn: 0, activeCombatantId: 'one' },
+      combatantId: 'one', budgetId: 'budget', sequenceId: 'sequence',
       attackerTokenUuid: 'Scene.one.Token.one', attackerActorUuid: actor.uuid, isAoO: true,
-      actionChainId: flags.actionChainId, targetTokenUuid: targetToken.uuid, spent: null,
+      actionChainId: flags.actionChainId, targetTokenUuid: targetToken.uuid, targetActorUuid: targetToken.actor.uuid, spent: null,
     });
 
     await settleBonusAttack('card', 'owner');
@@ -331,7 +649,8 @@ describe('GM-authoritative bonus attack settlement', () => {
     });
     (game.messages as unknown as Map<string, unknown>).set('second', makeMessage('second'));
     foundry.utils.setProperty(combatFlags, 'bonusAttackReceipts.second', {
-      status: 'reserved', combatantId: 'one', budgetId: 'budget', sequenceId: 'sequence',
+      status: 'reserved', attemptId: 'card', turnSnapshot: { round: 1, turn: 0, activeCombatantId: 'one' },
+      combatantId: 'one', budgetId: 'budget', sequenceId: 'sequence',
       attackerTokenUuid: flags.attackerTokenUuid, attackerActorUuid: 'Actor.attacker', isAoO: false,
       actionChainId: flags.actionChainId, targetTokenUuid: targetToken.uuid, spent: null,
     });
@@ -340,7 +659,8 @@ describe('GM-authoritative bonus attack settlement', () => {
     flags.actionEconomySpent = null;
     (game.messages as unknown as Map<string, unknown>).set('third', makeMessage('third'));
     foundry.utils.setProperty(combatFlags, 'bonusAttackReceipts.third', {
-      status: 'reserved', combatantId: 'one', budgetId: 'budget', sequenceId: 'sequence',
+      status: 'reserved', attemptId: 'card', turnSnapshot: { round: 1, turn: 0, activeCombatantId: 'one' },
+      combatantId: 'one', budgetId: 'budget', sequenceId: 'sequence',
       attackerTokenUuid: flags.attackerTokenUuid, attackerActorUuid: 'Actor.attacker', isAoO: false,
       actionChainId: flags.actionChainId, targetTokenUuid: targetToken.uuid, spent: null,
     });
@@ -380,7 +700,7 @@ describe('GM-authoritative bonus attack settlement', () => {
       actionEconomySpent: forgedSpend,
     };
     (game.messages as unknown as Map<string, unknown>).set('resolution', { getFlag: () => data });
-    await expect(undoBonusAttackResolution('resolution', 'targetOwner')).rejects.toThrow('ActionNotAuthorized');
+    await expect(undoBonusAttackResolution('resolution', 'targetOwner')).rejects.toThrow('stale');
     expect(getActionEconomy(combatant, 'budget').actions.standard).toBe(0);
   });
 
@@ -392,7 +712,9 @@ describe('GM-authoritative bonus attack settlement', () => {
       const data: Record<string, unknown> = {
         attackerUuid: actor.uuid, attackerTokenUuid: flags.attackerTokenUuid, targetUuid: target.uuid,
         hit: false, applied: false, appliedAmount: 0, undone: false, acBreakdown: [],
-        damageTotal: null, damageModifierList: [], attackMessageId: 'card', actionEconomySpent: flags.actionEconomySpent,
+        damageTotal: null, damageModifierList: [], attackMessageId: 'card', attackAttemptId: flags.attackAttemptId,
+        resourceSpent: true, damageChanges: null, operationStatus: 'idle', actionRefunded: false,
+        actionEconomySpent: flags.actionEconomySpent,
       };
       return {
         id, rolls: [], getFlag: () => data,
@@ -403,6 +725,9 @@ describe('GM-authoritative bonus attack settlement', () => {
     }
     const first = resolution('resolution1');
     const second = resolution('resolution2');
+    const sourceFlags = flags as unknown as AttackCardFlags;
+    sourceFlags.lastResolutionMessageId = first.id;
+    sourceFlags.targets[0].resolutionMessageId = first.id;
     (game.messages as unknown as Map<string, unknown>).set(first.id, first);
     (game.messages as unknown as Map<string, unknown>).set(second.id, second);
     await expect(undoBonusAttackResolution(first.id, 'intruder')).rejects.toThrow('ActionNotAuthorized');
@@ -415,7 +740,218 @@ describe('GM-authoritative bonus attack settlement', () => {
     expect(getActionEconomy(combatant, 'budget').bab.mainHand).toBe(6);
     expect(flags).toMatchObject({ bonusRefundStatus: 'completed' });
     Object.assign(flags, { bonusRefundStatus: null });
-    await expect(undoBonusAttackResolution(second.id, 'targetOwner')).rejects.toThrow('ActionNotAuthorized');
+    await expect(undoBonusAttackResolution(second.id, 'targetOwner')).rejects.toThrow('stale');
     expect(getActionEconomy(combatant, 'budget').actions.standard).toBe(1);
+  });
+
+  it('refuses multi-target correction before changing damage or refunding a shared spend', async () => {
+    const { actor, target, combatant, flags } = setup();
+    await initializeBonusRoundBudget(combatant, 'budget', ['standard'], 6);
+    await settleBonusAttack('card', 'owner');
+    const data = {
+      attackerUuid: actor.uuid, targetUuid: target.uuid, hit: false, applied: false, undone: false,
+      attackMessageId: 'card', attackAttemptId: 'card', actionEconomySpent: flags.actionEconomySpent,
+      operationStatus: 'idle',
+    };
+    const source = flags as unknown as AttackCardFlags;
+    source.targets[0].resolutionMessageId = 'first';
+    source.targets.push({ actorUuid: 'Actor.other', tokenUuid: null, targetImage: '', resolved: true, hit: true, resolutionMessageId: 'second' });
+    (game.messages as unknown as Map<string, unknown>).set('first', { getFlag: () => data });
+    await expect(undoBonusAttackResolution('first', 'targetOwner')).rejects.toThrow('MultiTargetManual');
+    expect(getActionEconomy(combatant, 'budget').actions.standard).toBe(0);
+    expect(flags.replayAvailable).toBe(false);
+  });
+
+  it.each(['apply', 'undo'] as const)('keeps the card retryable without refund when the %s HP update is rejected', async operation => {
+    const { actor, target, combatant, flags } = setup();
+    await initializeBonusRoundBudget(combatant, 'budget', ['standard'], 6);
+    await settleBonusAttack('card', 'owner');
+    Object.assign(target, {
+      system: { hp: { current: 5, max: 20, temp: 0, nonlethal: 0 } },
+      updateHP: vi.fn().mockResolvedValue(false),
+      update: vi.fn().mockResolvedValue(null),
+      events: { emit: vi.fn() },
+    });
+
+    const data: Record<string, unknown> = {
+      attackerUuid: actor.uuid, targetUuid: target.uuid, hit: true, applied: operation === 'undo', undone: false,
+      attackMessageId: 'card', attackAttemptId: 'card', actionEconomySpent: flags.actionEconomySpent,
+      operationStatus: 'idle', damageChanges: { current: -5, temp: 0, nonlethal: 0 },
+      appliedAmount: 5, damageType: [], nonLethal: false, acBreakdown: [], damageTotal: 5, damageModifierList: [],
+    };
+    const message = {
+      id: 'resolution', rolls: [], getFlag: () => data,
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+    };
+    (game.messages as unknown as Map<string, unknown>).set(message.id, message);
+    (flags as unknown as AttackCardFlags).targets[0].resolutionMessageId = message.id;
+    await expect(operation === 'apply'
+      ? applyAttackResolutionDamage(message.id, 'targetOwner')
+      : undoBonusAttackResolution(message.id, 'targetOwner')).rejects.toThrow();
+    expect(data).toMatchObject({ operationStatus: 'idle', undone: false, applied: operation === 'undo' });
+    expect(getActionEconomy(combatant, 'budget').actions.standard).toBe(0);
+    expect(getBonusAttackReceipt(combatant.combat!, 'card')?.status).toBe('settled');
+  });
+
+  it.each(['apply', 'undo'] as const)('locks %s for manual recovery when an HP update may already have mutated', async operation => {
+    const { actor, target, combatant, flags } = setup();
+    await initializeBonusRoundBudget(combatant, 'budget', ['standard'], 6);
+    await settleBonusAttack('card', 'owner');
+    const hp = { current: 5, max: 20, temp: 0, nonlethal: 0 };
+    const failAfterMutation = vi.fn(async () => { hp.current = operation === 'apply' ? 0 : 10; throw new Error('uncertain'); });
+    Object.assign(target, { system: { hp }, updateHP: failAfterMutation, update: failAfterMutation, events: { emit: vi.fn() } });
+    const data: Record<string, unknown> = {
+      attackerUuid: actor.uuid, targetUuid: target.uuid, hit: true, applied: operation === 'undo', undone: false,
+      attackMessageId: 'card', attackAttemptId: 'card', actionEconomySpent: flags.actionEconomySpent,
+      operationStatus: 'idle', damageChanges: { current: -5, temp: 0, nonlethal: 0 },
+      appliedAmount: 5, damageType: [], nonLethal: false, acBreakdown: [], damageTotal: 5, damageModifierList: [],
+    };
+    const message = {
+      id: 'resolution', rolls: [], getFlag: () => data,
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+    };
+    (game.messages as unknown as Map<string, unknown>).set(message.id, message);
+    (flags as unknown as AttackCardFlags).targets[0].resolutionMessageId = message.id;
+    const run = () => operation === 'apply'
+      ? applyAttackResolutionDamage(message.id, 'targetOwner')
+      : undoBonusAttackResolution(message.id, 'targetOwner');
+    await expect(run()).rejects.toThrow('uncertain');
+    expect(data).toMatchObject({
+      operationStatus: operation === 'apply' ? 'applying' : 'undoing',
+      recoveryHpBefore: { current: 5, temp: 0, nonlethal: 0 }, undone: false,
+    });
+    await expect(run()).rejects.toThrow();
+    expect(failAfterMutation).toHaveBeenCalledTimes(1);
+    expect(getActionEconomy(combatant, 'budget').actions.standard).toBe(0);
+  });
+
+  it('undoes measured HP changes and refunds a bonus attack within the original combat turn', async () => {
+    const { actor, target, combatant, flags, combatFlags } = setup();
+    await initializeBonusRoundBudget(combatant, 'budget', ['standard'], 6);
+    await settleBonusAttack('card', 'owner');
+    const hpTarget = target as typeof target & { system: { hp: { current: number; max: number; temp: number; nonlethal: number } } };
+    Object.assign(hpTarget, {
+      system: { hp: { current: 1, max: 20, temp: 2, nonlethal: 0 } },
+      update: vi.fn(async (changes: Record<string, number>) => {
+        for (const [path, value] of Object.entries(changes)) foundry.utils.setProperty(target, path, value);
+        return target;
+      }),
+      events: { emit: vi.fn() },
+    });
+    const data: Record<string, unknown> = {
+      attackerUuid: actor.uuid, attackerTokenUuid: flags.attackerTokenUuid, targetUuid: target.uuid,
+      hit: true, applied: true, appliedAmount: 7, undone: false, acBreakdown: [],
+      damageTotal: 7, damageModifierList: [], attackMessageId: 'card', attackAttemptId: 'card',
+      resourceSpent: true, damageChanges: { current: -5, temp: -2, nonlethal: 0 },
+      operationStatus: 'idle', actionRefunded: false, actionEconomySpent: flags.actionEconomySpent,
+      damageType: [], nonLethal: false,
+    };
+    const resolution = {
+      id: 'resolution', rolls: [], getFlag: () => data,
+      update: vi.fn(async (update: Record<string, unknown>) => {
+        Object.assign(data, update['flags.dnd35e.resolutionCard']);
+      }),
+    };
+    (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);
+    const sourceFlags = flags as unknown as AttackCardFlags;
+    sourceFlags.targets[0].resolutionMessageId = resolution.id;
+    sourceFlags.lastResolutionMessageId = resolution.id;
+
+    await undoBonusAttackResolution(resolution.id, 'targetOwner');
+
+    expect(hpTarget.system.hp).toEqual({ current: 6, max: 20, temp: 4, nonlethal: 0 });
+    expect(getActionEconomy(combatant, 'budget').actions.standard).toBe(1);
+    expect(getActionEconomy(combatant, 'budget').bab.mainHand).toBe(6);
+    expect(data).toMatchObject({ undone: true, actionRefunded: true });
+    expect(combatFlags.bonusAttackReceipts).toMatchObject({ card: { status: 'refunded' } });
+  });
+
+  it('undoes damage after the normal turn changes without increasing its new action pool', async () => {
+    const { actor, target, combatant, flags, combat, combatFlags } = setup();
+    await initializeBonusRoundBudget(combatant, 'budget', ['standard'], 6);
+    await settleBonusAttack('card', 'owner');
+    const hpTarget = target as typeof target & { system: { hp: { current: number; max: number; temp: number; nonlethal: number } } };
+    Object.assign(hpTarget, {
+      system: { hp: { current: 2, max: 20, temp: 0, nonlethal: 0 } },
+      update: vi.fn(async (changes: Record<string, number>) => {
+        for (const [path, value] of Object.entries(changes)) foundry.utils.setProperty(target, path, value);
+        return target;
+      }),
+      events: { emit: vi.fn() },
+    });
+    const data: Record<string, unknown> = {
+      attackerUuid: actor.uuid, attackerTokenUuid: flags.attackerTokenUuid, targetUuid: target.uuid,
+      hit: true, applied: true, appliedAmount: 5, undone: false, acBreakdown: [],
+      damageTotal: 5, damageModifierList: [], attackMessageId: 'card', attackAttemptId: 'card',
+      resourceSpent: true, damageChanges: { current: -5, temp: 0, nonlethal: 0 },
+      operationStatus: 'idle', actionRefunded: false, actionEconomySpent: flags.actionEconomySpent,
+      damageType: [], nonLethal: false,
+    };
+    const resolution = {
+      id: 'resolution-old-turn', rolls: [], getFlag: () => data,
+      update: vi.fn(async (update: Record<string, unknown>) => {
+        Object.assign(data, update['flags.dnd35e.resolutionCard']);
+      }),
+    };
+    (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);
+    const sourceFlags = flags as unknown as AttackCardFlags;
+    sourceFlags.targets[0].resolutionMessageId = resolution.id;
+    sourceFlags.lastResolutionMessageId = resolution.id;
+    combat.turns.push({ id: 'other' } as unknown as CombatantDnd35e);
+    combat.turn = 1;
+    const before = getActionEconomy(combatant, 'budget');
+
+    await undoBonusAttackResolution(resolution.id, 'targetOwner');
+
+    expect(hpTarget.system.hp.current).toBe(7);
+    expect(getActionEconomy(combatant, 'budget')).toEqual(before);
+    expect(data).toMatchObject({ undone: true, actionRefunded: false });
+    expect(combatFlags.bonusAttackReceipts).toMatchObject({ card: { status: 'settled' } });
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, randomID: () => 'newAttempt' } });
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    await expect(replayAttack('card', 'targetOwner', target.uuid)).rejects.toThrow('ActionTurnChanged');
+    expect(getActionEconomy(combatant, 'budget')).toEqual(before);
+    expect(combatFlags.bonusAttackReceipts).toMatchObject({ card: { status: 'settled' } });
+  });
+
+  it('refunds an AoO from the shared pool, not the isolated bonus-round budget', async () => {
+    const { actor, target, combatant, flags, typedCombat, reservation } = await setupDetectedAoO();
+    await reserveBonusAttack(reservation, 'owner');
+    await settleBonusAttack('card', 'owner');
+    const hpTarget = target as typeof target & { system: { hp: { current: number; max: number; temp: number; nonlethal: number } } };
+    Object.assign(hpTarget, {
+      system: { hp: { current: 3, max: 20, temp: 0, nonlethal: 0 } },
+      update: vi.fn(async (changes: Record<string, number>) => {
+        for (const [path, value] of Object.entries(changes)) foundry.utils.setProperty(target, path, value);
+        return target;
+      }),
+      events: { emit: vi.fn() },
+    });
+    const data: Record<string, unknown> = {
+      attackerUuid: actor.uuid, attackerTokenUuid: flags.attackerTokenUuid, targetUuid: target.uuid,
+      hit: true, applied: true, appliedAmount: 2, undone: false, acBreakdown: [],
+      damageTotal: 2, damageModifierList: [], attackMessageId: 'card', attackAttemptId: 'card',
+      resourceSpent: true, damageChanges: { current: -2, temp: 0, nonlethal: 0 },
+      operationStatus: 'idle', actionRefunded: false, actionEconomySpent: null,
+      damageType: [], nonLethal: false,
+    };
+    const resolution = {
+      id: 'resolution-aoo', rolls: [], getFlag: () => data,
+      update: vi.fn(async (update: Record<string, unknown>) => {
+        Object.assign(data, update['flags.dnd35e.resolutionCard']);
+      }),
+    };
+    (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);
+    const sourceFlags = flags as unknown as AttackCardFlags;
+    sourceFlags.targets[0].resolutionMessageId = resolution.id;
+    sourceFlags.lastResolutionMessageId = resolution.id;
+    const bonusBudget = getActionEconomy(combatant, 'budget');
+
+    await undoBonusAttackResolution(resolution.id, 'targetOwner');
+
+    expect(data).toMatchObject({ actionRefunded: true });
+    expect(getActionEconomy(combatant).actions.aoo).toBe(2);
+    expect(getActionEconomy(combatant, 'budget')).toEqual(bonusBudget);
+    expect(getBonusAttackReceipt(typedCombat, 'card')?.status).toBe('refunded');
   });
 });

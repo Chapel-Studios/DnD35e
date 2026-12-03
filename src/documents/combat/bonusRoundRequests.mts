@@ -1,11 +1,18 @@
 import { BONUS_STAND_UP_REQUEST, performBonusStandUp } from '@actors/creature/Actions/ChangeProneStatus.mjs';
 import { registerGmRequest, requestGm } from '@helpers/gmRequests.mjs';
 import { undoBonusItemAction } from '@source/dice/chatCards/actionSpentCard/actionSpentCard.mjs';
+import { AOO_RETARGET_REQUEST, retargetAoOAttack } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import { undoBonusProneToggle } from '@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs';
-import { undoBonusAttackResolution } from '@source/dice/chatCards/resolutionCard/resolutionCard.mjs';
+import {
+  APPLY_DAMAGE_REQUEST,
+  applyAttackResolutionDamage,
+  UNDO_RESOLUTION_REQUEST,
+  undoBonusAttackResolution,
+} from '@source/dice/chatCards/resolutionCard/resolutionCard.mjs';
 
+import { ATTACK_RESOLUTION_LOCK_REQUEST, changeResolutionClaim } from './attackResolutionLock.mjs';
 import { BONUS_TOTAL_DEFENSE_REQUEST, performBonusTotalDefense } from './bonusRoundActions.mjs';
-import { BONUS_ATTACK_REQUEST, BONUS_ATTACK_RESERVATION_REQUEST, isBonusAttackReservation, reserveBonusAttack, settleBonusAttack } from './bonusRoundAttack.mjs';
+import { BONUS_ATTACK_REPLAY_REQUEST, BONUS_ATTACK_REQUEST, BONUS_ATTACK_RESERVATION_REQUEST, isBonusAttackReservation, replayAttack, reserveBonusAttack, settleBonusAttack } from './bonusRoundAttack.mjs';
 import { BONUS_CARD_UNDO_REQUEST } from './bonusRoundCardUndo.mjs';
 import { BONUS_ITEM_ACTION_REQUEST, BONUS_ITEM_RESERVATION_REQUEST, isBonusItemRequest, reserveBonusItemAction, settleBonusItemAction } from './bonusRoundItems.mjs';
 import { BONUS_MOVEMENT_REQUEST, isBonusMovementRequest, reserveBonusMovement } from './bonusRoundMovement.mjs';
@@ -16,6 +23,13 @@ import type { CombatDnd35e } from './CombatDnd35e.mjs';
 const ADVANCE_BONUS_TURN = 'advanceBonusTurn';
 
 function registerBonusRoundRequests(): void {
+  registerGmRequest(ATTACK_RESOLUTION_LOCK_REQUEST, async (payload, senderId) => {
+    if (!payload || typeof payload !== 'object') throw new Error('Invalid attack resolution claim.');
+    const data = payload as Record<string, unknown>;
+    if (typeof data.messageId !== 'string' || typeof data.targetUuid !== 'string' || typeof data.claimId !== 'string'
+      || typeof data.release !== 'boolean') throw new Error('Invalid attack resolution claim.');
+    await changeResolutionClaim(data.messageId, data.targetUuid, data.claimId, senderId, data.release);
+  });
   registerGmRequest(ADVANCE_BONUS_TURN, async (payload, senderId) => {
     if (typeof payload !== 'object' || payload === null) throw new Error('Invalid bonus-turn request.');
     const data = payload as Record<string, unknown>;
@@ -68,6 +82,20 @@ function registerBonusRoundRequests(): void {
     if (!isBonusAttackReservation(payload)) throw new Error('Invalid bonus attack reservation.');
     await reserveBonusAttack(payload, senderId);
   });
+  registerGmRequest(BONUS_ATTACK_REPLAY_REQUEST, async (payload, senderId) => {
+    if (typeof payload !== 'object' || payload === null || typeof (payload as Record<string, unknown>).messageId !== 'string'
+      || typeof (payload as Record<string, unknown>).targetUuid !== 'string') {
+      throw new Error('Invalid attack replay request.');
+    }
+    const data = payload as { messageId: string; targetUuid: string };
+    await replayAttack(data.messageId, senderId, data.targetUuid);
+  });
+  registerGmRequest(AOO_RETARGET_REQUEST, async (payload, senderId) => {
+    if (typeof payload !== 'object' || payload === null || typeof (payload as Record<string, unknown>).messageId !== 'string'
+      || typeof (payload as Record<string, unknown>).targetTokenUuid !== 'string') throw new Error('Invalid AoO retarget request.');
+    const data = payload as { messageId: string; targetTokenUuid: string };
+    await retargetAoOAttack(data.messageId, data.targetTokenUuid, senderId);
+  });
   registerGmRequest(BONUS_ITEM_ACTION_REQUEST, async (payload, senderId) => {
     if (!payload || typeof payload !== 'object') throw new Error('Invalid bonus item action request.');
     const data = payload as Record<string, unknown>;
@@ -82,9 +110,15 @@ function registerBonusRoundRequests(): void {
     if (!isBonusMovementRequest(payload)) throw new Error('Invalid bonus movement request.');
     await reserveBonusMovement(payload, senderId);
   });
-  registerGmRequest('undoBonusAttack', async (payload, senderId) => {
+  registerGmRequest(APPLY_DAMAGE_REQUEST, async (payload, senderId) => {
     if (typeof payload !== 'object' || payload === null || typeof (payload as Record<string, unknown>).messageId !== 'string') {
-      throw new Error('Invalid bonus attack Undo request.');
+      throw new Error('Invalid attack damage request.');
+    }
+    await applyAttackResolutionDamage((payload as { messageId: string }).messageId, senderId);
+  });
+  registerGmRequest(UNDO_RESOLUTION_REQUEST, async (payload, senderId) => {
+    if (typeof payload !== 'object' || payload === null || typeof (payload as Record<string, unknown>).messageId !== 'string') {
+      throw new Error('Invalid attack resolution Undo request.');
     }
     await undoBonusAttackResolution((payload as { messageId: string }).messageId, senderId);
   });

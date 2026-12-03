@@ -65,7 +65,7 @@ Phase 10 is the proof that a full manual combat exchange works end-to-end. It si
 - Three new movement actions: `fiveFootStep`, `withdraw`, and `charge` (§10.6) — `charge` is provoking like `walk`/`run`, combat-only, straight-line-only (same drag-waypoint restriction as `run`), normally spends the full turn (move + standard), and mandates a single melee attack, auto-checking the Attack Roll Dialog's Charge toggle on that attack. The restricted-turn `partialCharge` exception is specified in §10.6 and remains pending. Charge is a movement action, not a combat maneuver — implementing it fully here is an early proof-of-concept for the movement+attack linkage alpha.3's actual combat maneuvers will need
 - `UseActionContext`, `preUseAction` / `postUseAction` / `dealDamage` domain events
 - `useAction()` execution engine on `ActorDnd35e`, supporting manual full attack (repeated attacks spending a per-hand BAB pool) and two-weapon fighting (per-hand BAB, SRD off-hand penalty using existing `weaponSubtype`)
-- D20Roll vs target AC → hit/miss attack card; a **chained** Resolution card is posted once the target's row is applied — the defender's Roll Defense Dialog finalizes hit/miss, and on a hit, damage is rolled **and auto-applied** as part of posting that same card, with a delta-based Undo button available. This two-card Attack → Resolution chain matches D35E's own attack/defense dialog exchange (see §10.8)
+- D20Roll vs target AC → hit/miss attack card; a **chained** Resolution card is posted once the target's row is applied. The defender's Roll Defense Dialog finalizes hit/miss and rolls damage on a hit; the card separately offers Apply Damage and delta-based Undo (see §10.8).
 - `buildAttackCard()` chat card, mirroring `buildSaveCard()`'s precompiled-Handlebars pattern
 - Story J: typed damage components via a new `$typed(damageType, formula)` formula function — a weapon/AE can express multiple typed damage components (e.g. a flaming longsword's slashing base + fire bonus), displayed consistently across the weapon sheet, attack action editor, and damage roll. No DR/resistance mechanic attached yet — that lands in alpha alongside the Black Dragon's build (see Story J below for the rescope).
 - New `Ammo` item type + equippable Quiver support; ranged/thrown actions consume ammo
@@ -749,6 +749,8 @@ Story G connects completed movement and non-spatial provoking actions to the det
 
 ## §10.7 Action Execution Engine
 
+The attack correction follow-up below supersedes the older auto-apply and retargeting examples in this section and §10.8. Those code sketches describe the original design, not the current implementation.
+
 ### UseActionContext & events
 
 These were deferred from poc.6 §5.9. They are registered here.
@@ -1171,12 +1173,12 @@ async continue(stepId: string, message: ChatMessage, targetId: string): Promise<
 }
 ```
 
-### GM-gated attack resolution (2-card chain: Attack → Resolution, damage auto-applied on hit)
+### GM-gated attack resolution (2-card chain: Attack → Resolution)
 
 D35E never applies damage silently, and never lets the attack roll alone decide hit/miss either — the defender always gets their own dialog (`ACRollDefense`) to fold in Concealment, Cover, Total Defense, and the rest before a hit is final. Phase 10 adopts that same two-sided shape, chained across exactly two chat messages instead of D35E's single combined card:
 
 1. **Attack card** (`buildAttackCard()`) — posted immediately from `executeAction()`. Shows the raw attack roll and one row per target, each with an **Apply** button (`data-action="apply-attack"`) that calls `advanceActionChain()` (above)
-2. **Resolution card** (`buildResolutionCard()`) — posted once the action's own `continue()` (above) resolves the `'damage'` step for a target's row. The clicking user (GM, or — if `game.settings.get(SYSTEM_ID, PLAYER_SELF_DEFENSE)` is enabled — the target's own owner) gets the **Roll Defense Dialog** (below) for that target; **`PLAYER_SELF_DEFENSE` defaults `true` during poc development** (lets one dev test both the attacker and defender side solo) — `// TODO: flip PLAYER_SELF_DEFENSE's default to false before release; true is a dev/testing convenience, matching D35E's own default is GM-gated Apply` goes on the setting registration itself so the flip isn't forgotten; its result finalizes hit/miss (and crit confirmation), and **on a hit, damage is rolled and applied to the target's HP immediately as part of posting this card** — there is no separate manual "Apply Damage" step. The card carries the one Undo button available for this exchange (see below)
+2. **Resolution card** (`buildResolutionCard()`) — posted once the action's own `continue()` resolves the `'damage'` step for a target's row. The GM or, if `PLAYER_SELF_DEFENSE` is enabled, the target's owner uses the Roll Defense Dialog to finalize hit/miss and critical confirmation. On a hit, damage is rolled and can be applied from the Resolution card; Undo becomes available once applied. A miss with spent resources can also be undone.
 
 
 `evaluateDefense()` folds together: the target's static AC (or touch AC, or bypassed entirely in "No Check" mode), the checked Combat Status/Overrides toggles' modifiers, the Concealment formula's miss-chance roll (a d% against the resolved percentage — a miss here overrides an otherwise-successful hit total), and re-confirms the critical threat against the now-final AC (since Cover/Concealment/Total Defense can change what AC a natural-20 needs to beat) — see "Roll Defense Dialog" below for exactly what feeds in.
@@ -1185,7 +1187,7 @@ D35E never applies damage silently, and never lets the attack roll alone decide 
 
 The attack card's target list isn't fixed at cast time — the GM can re-sync it to whatever's currently selected on the canvas:
 
-- A **Change Target(s)** button (`data-action="retarget"`, GM or player that made the attack only — matches Foundry's own targeting authority model) re-reads the user's live `game.user.targets` and replaces the card's **unresolved** rows with that set (capped to `action.maxTargets`, same truncation-with-warning behavior as `executeAction()` above); already-`resolved` rows are left untouched (an applied/miss row doesn't get silently dropped or re-opened by a retarget click)
+- A **Change Target(s)** button (`data-action="retarget"`) re-reads the user's live `game.user.targets`. The GM or attacker owner can change a normal attack's target; only the GM can override an AoO target. Resolved rows are retained until their resolution is undone.
 - The attack card's `targets: [...]` array and one-row-per-target rendering are already general enough for a future action type with `maxTargets > 1` (an AOE/spell-style action, alpha.11+) — but every poc.10 weapon action caps at 1 (§10.3), so in practice a retarget click never produces more than a single row this phase
 - Re-renders the attack card's target list; does **not** re-roll the attack die (the same `attackTotal` applies to whichever targets end up in the list)
 
@@ -1265,17 +1267,11 @@ No stopgap — the schema-labeling enhancement above is built as a real Story E 
 
 ### Undo (resolution card)
 
-Same visibility gate the old Apply Damage button had (GM or target owner) — now surfaced directly on the Resolution card, since that's the card that actually mutated HP:
-
-- Appears only when `outcome.hit` was true and damage was actually applied; a miss (or a "No Check" resolution) never shows an Undo button at all — and since nothing was applied on a miss, the attacker's action-economy spend for a missed attack simply can't be undone through this card either (undoing the action and undoing the damage are the same click, not two independent choices)
-- `data-action="undo-resolution"` calls `target.takeDamage(-appliedAmount, { damageType, nonlethal, source: actor, isUndo: true })` — i.e. **reverses the exact delta** that was auto-applied when the card was created (heals `appliedAmount` back, or reduces `hp.nonlethal` by `appliedAmount` if it was nonlethal), not a restore of an absolute HP snapshot. This composes safely even if other damage/healing landed on the target in between the card posting and the Undo
-- **Also refunds the attacker's action economy in the same click**: when `resolutionCard.actionEconomySpent` is non-null, looks up the attacker's combatant (`game.combat?.getCombatantByActor(resolutionCard.actorId)`) and calls `refundStandardAction(combatant)` + `refundHandBab(combatant, actionEconomySpent.hand, actionEconomySpent.babSpent)` — a `null` value (action was `free: true`, or combat wasn't active when it was spent) means there's nothing to refund, and the click reverses damage only
-- Emits `undoDealDamage` (mirrors `dealDamage`'s payload) so anything that reacted to the original `dealDamage` (e.g. a future life-drain effect) gets a chance to reverse itself too
-- Sets `flags.dnd35e.resolutionCard.undone = true` and re-renders the card ("Undone — N damage reversed, action(s) refunded"); the button then disables — undo is one-shot, not a full reset back to an editable state (there never was one — damage auto-applied on posting)
+The GM or target owner can undo applied damage, or undo a missed attack with spent resources. Undo reverses the measured HP, temporary HP and nonlethal changes, emits `undoDealDamage`, and refunds the recorded attack expenditure only when the recorded combat turn still matches. After a later turn begins it reverses damage only. Both cards remain; replay spends again and creates another Resolution card without rerolling the attack or critical confirmation. The follow-up below records limitations and validation.
 
 ### Undo scope across combat chat cards
 
-Only cards that mutate persistent state get an Undo button. The Attack card is a pure record of the raw roll — re-opening a resolved row isn't supported (Retargeting only touches *unresolved* rows), and it never itself mutates HP or action economy, so it gets no Undo. This phase adds Undo to exactly three card types, and in every case Undo reverses everything the card's original action changed, not just one part of it: the Resolution card (HP **and** the attacker's action economy together, above — since damage now auto-applies as part of that same card instead of a separate Damage card), the Move Action Spent card (action economy **and** the token's physical position together, §10.6), and the Ammo Recovery card (every recovered item's quantity increment **and** the cleared combatant tallies together, §10.9). All three follow the same shape: a `data-action="undo-*"` button, same visibility gate as the card's original commit action, a stored `undone`/terminal flag preventing re-use, and a delta-based reversal rather than a snapshot restore.
+The Resolution card owns attack Undo; the Attack card retains the original roll for retargeting and replay. The Move Action Spent card and Ammo Recovery card have their own Undo operations (§10.6 and §10.9).
 
 ---
 
@@ -1349,8 +1345,10 @@ Template: `src/dice/templates/attack-roll-card.hbs` (naming matches `save-roll-c
 - Which Combat Status/Overrides toggles applied (e.g. "Flanking, Total Defense") — a compact summary, not the full dialog re-rendered
 - Concealment miss-chance roll result, if a concealment percentage was set ("Concealment: rolled 62, needed >20 — hit stands")
 - Hit/Miss verdict (and crit-confirmed indicator, if applicable)
-- On a hit: the damage roll (formula + dice result + total, already reflecting Apply Half Damage if checked), tagged "(Nonlethal)" when applicable, and "Applied: N damage" — damage is already applied by the time this card renders, there is no separate editable-total/Apply step
-- **Undo** button (`data-action="undo-resolution"`), shown only when a hit actually applied damage, enabled only for the GM or the target's owner; reverses the damage **and** refunds the attacker's spent action economy (standard action + hand BAB, if any was spent — see §10.7) together in the same click; once clicked, shows "Undone — N damage reversed, action(s) refunded" and disables (one-shot, see §10.7)
+- On a hit: the damage roll and an Apply Damage button, followed by Undo once applied.
+- **Undo** (`data-action="undo-resolution"`) is available to the GM or target owner for applied damage or a miss with spent resources; see §10.7 for refund and replay behavior.
+
+The following code sketch describes the original design and is superseded by the attack correction follow-up.
 
 ```typescript
 // src/dice/rollMessages.mts — sibling of buildAttackCard()
@@ -1403,7 +1401,7 @@ export async function buildResolutionCard(
 }
 ```
 
-Template: `src/dice/templates/resolution-card.hbs`. The `renderChatMessageHTML` hook registers three delegated click handlers (alongside the Move Action Spent card's existing `undo-move-action` handler, §10.6): `data-action="apply-attack"` (reads `flags.dnd35e.attackCard`, calls `advanceActionChain()`, which resolves the acting action instance via `actionUuid` and calls its own `continue(stepId, ...)` — `'damage'` for every poc.10 weapon action, §10.7), `data-action="retarget"` (re-syncs unresolved rows to `game.user.targets`), and `data-action="undo-resolution"` (reads `flags.dnd35e.resolutionCard`, reverses `appliedAmount` via `target.takeDamage(-appliedAmount, ...)`, emits `undoDealDamage`, refunds the attacker's `actionEconomySpent` via `refundStandardAction()`/`refundHandBab()` when present, sets `undone = true`).
+The current templates and handlers live under `src/dice/chatCards/attackRollCard/` and `src/dice/chatCards/resolutionCard/`.
 
 ---
 
@@ -1544,7 +1542,9 @@ Suspension and resumption each increment the parent revision so pre-interruption
 
 **Cycle-seven validation**: All 257 combined regression tests across 24 suites pass, covering concurrent owners/start clicks, ownership changes while queued, stale rounds/revisions, removed or replaced tokens, changed target actors, scene/disposition changes and indexed-action removal. The unchanged `bonusRoundStandUp.test.mts` suite hangs during import; the same hang was reproduced on the approved cycle-six commit in a temporary worktree, so it was excluded from this run and left unchanged. Isolated `build:dist` passes lint, typecheck, pack validation and bundling. Five combined real-Foundry tests pass: protected-step promotion plus standing Undo and reload; a player sees both eligible reactors but can opt into only their own; nested movement suspension/reload/resumption; historical attack receipt, target and spending persistence across reload with duplicate use disabled; and token-specific pool/condition display refresh. The development bundle is deployed with all six existing packs preserved. Ranged-provocation production remains Story F, restricted Charge/Withdraw remain Story B follow-ups, and movement-ending outcomes remain Story P.
 
-**Open investigation**: One user test showed a movement-provocation announcement without an opt-in card. That announcement describes the movement type, not confirmed reactor eligibility. The preceding map, tracker and eligibility state were not provided, so the cause remains unverified; investigate if reproducible rather than assuming flat-footed or another eligibility condition.
+**Attack correction follow-up (implemented; limitations remain)**: Undo reverses applied damage and normally refunds the attack's expenditure in the same combat turn. Later-turn Undo reverses damage only. Both cards remain; replay spends again. Players can retarget their own normal attacks; only the GM can override a detected AoO target, using current positions. Attack and critical-confirmation rolls, including high ground, stay locked. An isolated build and four real-Foundry tests passed for normal correction, AoO correction during and after its reaction, and later-turn Undo/replay; 139 focused unit tests passed.
+
+**Correction limitations**: Multi-target resolutions and interrupted operations with uncertain mutations require manual GM recovery. Non-AoO bonus-attack replay is restricted to its original active bonus turn. Turn snapshots identify round, turn index and combatant, but cannot distinguish a turn that was advanced and then rewound to the same position; concurrent turn advancement can also race a refund or spend. Avoid navigating combat during correction and check resources manually after rewinding until turn and economy mutations have authoritative fencing.
 
 Story Q provides threat geometry for visualization and reuse; it does not detect provoking actions. Story G detects movement and non-spatial opportunities, records and orders them, and handles reactions. Initially, automated detection requires a square grid; on gridless or hex-grid scenes, the GM handles opportunities manually. [Support for both scene types is deferred](../post-release/WISHLIST.md#hex-grid-and-gridless-threat-geometry-and-visualization).
 

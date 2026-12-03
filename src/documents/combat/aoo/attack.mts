@@ -1,6 +1,8 @@
 import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
 import { Creature } from '@actors/creature/Creature.mjs';
 import { TOTAL_DEFENSE_CONDITION_ID } from '@constants/conditions.mjs';
+import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import { getMeleeReachResult } from '@documents/token/logic/meleeThreat.mjs';
 import { WEAPON_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { IMeleeWeaponAction } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
@@ -10,7 +12,7 @@ import type { BonusAttackReceipt } from '../bonusAttackReceipt.mjs';
 import type { BonusRound } from '../bonusRounds.mjs';
 import type { CombatDnd35e } from '../CombatDnd35e.mjs';
 import { getAoOProvocations, isAoOOpportunityAvailable } from './eligibility.mjs';
-import { getOpportunityReachResult, getSquareGrid } from './positions.mjs';
+import { getOpportunityReachResult, getPosition, getSquareGrid } from './positions.mjs';
 import type { AoOOpportunity } from './provocations.mjs';
 
 interface AoOAttackSnapshot {
@@ -46,6 +48,32 @@ function hasAoOAttack(combat: CombatDnd35e, combatantId: string, budgetId: strin
     && (receipt.budgetId === budgetId || (provocationId !== undefined && receipt.aoo?.provocationId === provocationId)));
 }
 
+function isCurrentAoOTargetInReach(
+  combat: CombatDnd35e,
+  combatantId: string,
+  actionChainId: string,
+  targetTokenUuid: string
+): boolean {
+  const combatant = combat.combatants.get(combatantId);
+  const attacker = combatant?.token;
+  const target = foundry.utils.fromUuidSync<TokenDocumentDnd35e>(targetTokenUuid);
+  const actor = combatant?.actor;
+  const action = actor && getIndexedAoOAction(actor, actionChainId);
+  if (!attacker || !target || !target.actor || target.uuid === attacker.uuid
+    || target.parent?.id !== attacker.parent?.id || !action || !getSquareGrid(attacker) || !getSquareGrid(target)) return false;
+  return getOpportunityReachResultForCurrentPositions(attacker, target, action.meleeReach);
+}
+
+function getOpportunityReachResultForCurrentPositions(
+  attacker: TokenDocumentDnd35e,
+  target: TokenDocumentDnd35e,
+  reach: IMeleeWeaponAction['meleeReach']
+): boolean {
+  const attackerPosition = getPosition(attacker).footprint;
+  const targetPosition = getPosition(target).footprint;
+  return getMeleeReachResult(attackerPosition, targetPosition, reach) === 'inReach';
+}
+
 function getDetectedAoOAttack(combat: CombatDnd35e, round: BonusRound, combatantId: string, actionChainId?: string) {
   const provocationId = round.aoo?.provocationId;
   if (!provocationId) return undefined;
@@ -67,5 +95,5 @@ function getDetectedAoOAttack(combat: CombatDnd35e, round: BonusRound, combatant
   return { target, snapshot };
 }
 
-export { getDetectedAoOAttack, getIndexedAoOAction, hasAoOAttack, isSameAoOAttack };
+export { getDetectedAoOAttack, getIndexedAoOAction, hasAoOAttack, isCurrentAoOTargetInReach, isSameAoOAttack };
 export type { AoOAttackSnapshot };

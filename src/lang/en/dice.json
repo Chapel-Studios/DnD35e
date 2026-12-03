@@ -73,6 +73,7 @@
         "ConfirmCritical": "Confirm",
         "Apply": "Apply",
         "Reapply": "Reapply",
+        "UndoFirst": "Undo the previous resolution before resolving this attack again.",
         "Hit": "Hit",
         "Miss": "Miss"
       },
@@ -92,10 +93,12 @@
         "Damage": "Damage",
         "NonLethalDamage": "Non-lethal Damage",
         "ApplyDamage": "Apply Damage",
-        "ReapplyDamage": "Reapply Damage",
         "HalfDamage": "(halved)",
         "Undo": "Undo",
-        "Undone": "Undone — action(s) refunded."
+        "Undone": "Undone — damage reversed; actions refunded only during the original turn.",
+        "UndoDamageOnly": "The combat turn changed; damage was undone, but no action was refunded.",
+        "MultiTargetManual": "Cannot undo an attack with multiple resolved targets. A GM must correct its damage and action economy manually.",
+        "RecoveryRequired": "Correction interrupted. Do not retry: a GM must inspect the target HP, saved recoveryHpBefore and damageChanges, and action economy before manually correcting them."
       }
     }
   }

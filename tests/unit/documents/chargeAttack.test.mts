@@ -70,6 +70,20 @@ function attackContext(token: TokenDnd35e, isFree = false): UseWeaponAttackConte
 }
 
 describe('action availability', () => {
+  it('rejects a second resolution until the previous card is undone', async () => {
+    const warning = vi.fn();
+    vi.stubGlobal('ui', { notifications: { warn: warning } });
+    const flags = {
+      attackAttemptId: 'attempt', replayAvailable: false,
+      targets: [{ actorUuid: 'target', resolved: true, resolutionMessageId: 'old' }],
+    };
+    const message = { getFlag: () => flags } as unknown as ChatMessage;
+    const result = await new TestWeaponAttack()._continue('damage', message, 'target');
+    expect(result).toMatchObject({ cancelled: true, reason: 'resolutionNotUndone' });
+    expect(flags.targets[0].resolutionMessageId).toBe('old');
+    expect(warning).toHaveBeenCalled();
+  });
+
   it('does not resolve a bonus attack until its GM settlement completes', async () => {
     vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
     const message = { getFlag: () => ({ bonusSettlement: { status: 'processing' } }) } as unknown as ChatMessage;
@@ -245,9 +259,9 @@ describe('charge attack spending', () => {
       used: { standardAttackUsed: true, fullAttackUsed: true, attackCount: 2 },
     });
     expect(attackMessage.update).toHaveBeenCalledWith({
-      'flags.dnd35e.attackCard.actionEconomySpent': {
+      'flags.dnd35e.attackCard.actionEconomySpent': expect.objectContaining({
         standardActionSpent: false, moveActionSpent: true, attackSequence: true, hand: BOTH_HANDS_EQUIP_SLOT, babSpent: 5,
-      },
+      }),
     });
   });
 
@@ -273,7 +287,7 @@ describe('charge attack spending', () => {
     expect(getHandBab(combatant, MAIN_HAND_EQUIP_SLOT)).toBe(11);
     expect(getHandBab(combatant, OFF_HAND_EQUIP_SLOT)).toBe(16);
     expect(attackMessage.update).toHaveBeenCalledWith({
-      'flags.dnd35e.attackCard.actionEconomySpent': { standardActionSpent: true, attackSequence: true, hand: MAIN_HAND_EQUIP_SLOT, babSpent: 5 },
+      'flags.dnd35e.attackCard.actionEconomySpent': expect.objectContaining({ standardActionSpent: true, attackSequence: true, hand: MAIN_HAND_EQUIP_SLOT, babSpent: 5 }),
     });
   });
 
@@ -295,9 +309,9 @@ describe('charge attack spending', () => {
     expect(canUseHandAttack(combatant, MAIN_HAND_EQUIP_SLOT)).toBe(false);
     expect(canUseHandAttack(combatant, OFF_HAND_EQUIP_SLOT)).toBe(false);
     expect(attackMessage.update).toHaveBeenLastCalledWith({
-      'flags.dnd35e.attackCard.actionEconomySpent': {
+      'flags.dnd35e.attackCard.actionEconomySpent': expect.objectContaining({
         standardActionSpent: false, moveActionSpent: true, attackSequence: true, hand: BOTH_HANDS_EQUIP_SLOT, babSpent: 5,
-      },
+      }),
     });
   });
 
@@ -329,7 +343,7 @@ describe('charge attack spending', () => {
       expect(canUseHandAttack(combatant, otherHand)).toBe(false);
     }
     expect(attackMessage.update).toHaveBeenCalledWith({
-      'flags.dnd35e.attackCard.actionEconomySpent': { standardActionSpent: false, hand: BOTH_HANDS_EQUIP_SLOT, babSpent: 16 },
+      'flags.dnd35e.attackCard.actionEconomySpent': expect.objectContaining({ standardActionSpent: false, hand: BOTH_HANDS_EQUIP_SLOT, babSpent: 16 }),
     });
   });
 

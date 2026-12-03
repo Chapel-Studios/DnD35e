@@ -97,7 +97,6 @@
         {{#if this.resolved}}
         <span class="resolution-badge {{#if this.hit}}hit{{else}}miss{{/if}}">{{#if this.hit}}{{../hitLabel}}{{else}}{{../missLabel}}{{/if}}</span>
         {{/if}}
-        {{!-- Left clickable after resolution (not disabled) so a messed-up defense roll can be redone. --}}
         <button type="button" class="apply-attack-btn" data-action="apply-attack" data-target-uuid="{{ this.actorUuid }}">{{#if this.resolved}}{{ ../reapplyLabel }}{{else}}{{ ../applyLabel }}{{/if}}</button>
       </div>
       <span class="target-name" data-target-uuid="{{ this.actorUuid }}" data-target-token-uuid="{{ this.tokenUuid }}"></span>

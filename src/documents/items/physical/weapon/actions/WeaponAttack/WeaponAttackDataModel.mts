@@ -14,9 +14,10 @@ import {
   WIELD_HANDS,
 } from '@constants/equipmentSlots.mjs';
 import { DAMAGE_TYPES, SIZE_MODIFIERS, STR } from '@constants/index.mjs';
-import { getDetectedAoOAttack, hasAoOAttack } from '@documents/combat/aoo/attack.mjs';
+import { getDetectedAoOAttack, hasAoOAttack, isCurrentAoOTargetInReach } from '@documents/combat/aoo/attack.mjs';
+import { requestResolutionClaim } from '@documents/combat/attackResolutionLock.mjs';
 import { findBonusAttackReceipt, getBonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
-import { requestBonusAttackSettlement } from '@documents/combat/bonusRoundAttack.mjs';
+import { requestAttackReplay, requestBonusAttackSettlement } from '@documents/combat/bonusRoundAttack.mjs';
 import { getActiveBonusBudgetId, getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import {
@@ -32,6 +33,7 @@ import {
 } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import { getCombatTurnSnapshot, isSameCombatTurn } from '@documents/combat/combatTurnSnapshot.mjs';
 import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
 import { isHigherElevation } from '@documents/token/logic/highGround.mjs';
 import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
@@ -598,6 +600,8 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       return { actorUuid: target.uuid, tokenUuid: token?.document.uuid ?? null, targetImage: target.img ?? '', resolved: false, hit: null };
     });
     const flags: AttackCardFlags = {
+      attackAttemptId: foundry.utils.randomID(),
+      replayAvailable: false,
       actionChainId: buildActionChainId(actor, this),
       ...(context.aoo
         ? { aooProvocationId: context.aoo.provocationId }
@@ -704,7 +708,10 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       await result.attackMessage.update({
         'flags.dnd35e.attackCard.actionEconomySpent': {
           ...actionSpent, hand: spentHand, babSpent,
-          ...(bonusRoundId === undefined ? {} : { bonusRoundId, combatUuid: context.bonusCombatUuid, combatantId: combatant.id }),
+          combatUuid: combatant.combat?.uuid,
+          combatantId: combatant.id,
+          turnSnapshot: getCombatTurnSnapshot(combatant.combat!),
+          ...(bonusRoundId === undefined ? {} : { bonusRoundId }),
         },
       });
     }
@@ -713,10 +720,15 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
 
   override async _continue(_stepId: string, message: ChatMessage, targetId: string): Promise<WeaponAttackActionResult> {
     const cancelled: WeaponAttackActionResult = { cancelled: true, reason: '', warnings: [] };
-    const flags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+    let flags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
     if (!flags) return { ...cancelled, reason: 'noAttackCard' };
+    const currentRow = flags.targets?.find(row => row.actorUuid === targetId);
+    if (currentRow?.resolved && !flags.replayAvailable) {
+      ui.notifications.warn(game.i18n.localize('dnd35e.ROLL.ATTACK_CARD.UndoFirst'));
+      return { ...cancelled, reason: 'resolutionNotUndone' };
+    }
     const recordedBonus = message.id ? findBonusAttackReceipt(message.id) : undefined;
-    if (flags.bonusSettlement || recordedBonus) {
+    if ((flags.bonusSettlement || recordedBonus) && !flags.replayAvailable) {
       const bonus = flags.bonusSettlement;
       const combat = bonus?.status === 'settled' ? foundry.utils.fromUuidSync<CombatDnd35e>(bonus.combatUuid) : null;
       const receipt = combat && message.id ? getBonusAttackReceipt(combat, message.id) : undefined;
@@ -727,7 +739,11 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
         || (
           receipt.isAoO
           && (flags.targets.length !== 1
-          || flags.targets[0].tokenUuid !== receipt.targetTokenUuid)
+          || (flags.targets[0].tokenUuid !== receipt.targetTokenUuid
+            && (flags.aooOverrideTargetTokenUuid !== flags.targets[0].tokenUuid
+              || receipt.aooOverrideTargetTokenUuid !== flags.targets[0].tokenUuid))
+          || (flags.aooOverrideTargetTokenUuid
+            && flags.aooOverrideTargetTokenUuid !== receipt.aooOverrideTargetTokenUuid))
         )
       ) {
         ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AttackSettlementFailed'));
@@ -749,53 +765,86 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     const targetToken = targetRow?.tokenUuid
       ? (foundry.utils.fromUuidSync(targetRow.tokenUuid) as TokenDocumentDnd35e | null)?.object as TokenDnd35e | undefined
       : undefined;
-    if (flags.aooProvocationId && (!targetRow || !targetToken || targetToken.actor?.uuid !== targetActor.uuid)) {
+    const aoOCombat = flags.bonusSettlement
+      ? foundry.utils.fromUuidSync<CombatDnd35e>(flags.bonusSettlement.combatUuid)
+      : null;
+    if (flags.replayAvailable && flags.bonusSettlement) {
+      const receipt = aoOCombat && message.id ? getBonusAttackReceipt(aoOCombat, message.id) : undefined;
+      if (!aoOCombat || !receipt || (!receipt.isAoO && !isSameCombatTurn(aoOCombat, receipt.turnSnapshot))) {
+        ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
+        return { ...cancelled, reason: 'bonusTurnChanged' };
+      }
+    }
+    if (flags.aooProvocationId && (!targetRow || !targetToken || targetToken.actor?.uuid !== targetActor.uuid
+      || (flags.aooOverrideTargetTokenUuid
+        && (!aoOCombat || !flags.bonusSettlement || !isCurrentAoOTargetInReach(
+          aoOCombat,
+          flags.bonusSettlement.combatantId,
+          flags.actionChainId,
+          flags.aooOverrideTargetTokenUuid
+        ))))) {
       ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
       return { ...cancelled, reason: 'aooTargetChanged' };
     }
-    const attacker: ActionParticipant = attackerToken ?? attackerActor;
-    const target: ActionParticipant = targetToken ?? targetActor;
-    const damageModifiers = flags.damageModifiers;
-    const dialogData = buildRollDefenseDialogData(target, attacker, {
-      label: game.i18n.localize('dnd35e.ROLL.ATTACK_CARD.ExpectedDamage'),
-      formula: damageModifiers ? getModifiersFormula(damageModifiers) : flags.expectedDamageFormula,
-      modifierList: damageModifiers ?? flags.expectedDamageModifierList,
-    });
-    dialogData.warnings = flags.warnings;
-    const formulaContext = buildDocumentDataMap(dialogData.actor, { attacker: dialogData.attacker });
-    const schema = FormulaData.buildFamiliarSchema(formulaContext, [], {
-      term: 'defender', label: game.i18n.localize('dnd35e.Formula.Context.Defender'),
-    });
-    const dialog = await RollDefenseDialogConfig.roll(dialogData, formulaContext, schema);
-    if (!dialog) return { ...cancelled, reason: 'dialogCancelled' };
-    const attackRoll = message.rolls[0] as D20Roll | undefined;
-    const evaluation = await evaluateDefense(
-      attackRoll?.total ?? 0, attackRoll?.isCriticalThreat(flags.critRange) ?? false, flags.critConfirmTotal, dialog
-    );
-    let damageRoll: DamageRoll | null = null;
-    if (evaluation.hit) {
-      const damage = damageModifiers ? buildModifiersDamageFormula(damageModifiers) : {
-        formula: `${flags.resolvedDamageFormula}${flags.damageBonusTerm}`, exemptDiceIndices: flags.damageExemptDiceIndices,
+    const claimId = foundry.utils.randomID();
+    await requestResolutionClaim(message, targetId, claimId, false);
+    let mayReleaseClaim = true;
+    try {
+      const attacker: ActionParticipant = attackerToken ?? attackerActor;
+      const target: ActionParticipant = targetToken ?? targetActor;
+      const damageModifiers = flags.damageModifiers;
+      const dialogData = buildRollDefenseDialogData(target, attacker, {
+        label: game.i18n.localize('dnd35e.ROLL.ATTACK_CARD.ExpectedDamage'),
+        formula: damageModifiers ? getModifiersFormula(damageModifiers) : flags.expectedDamageFormula,
+        modifierList: damageModifiers ?? flags.expectedDamageModifierList,
+      });
+      dialogData.warnings = flags.warnings;
+      const formulaContext = buildDocumentDataMap(dialogData.actor, { attacker: dialogData.attacker });
+      const schema = FormulaData.buildFamiliarSchema(formulaContext, [], {
+        term: 'defender', label: game.i18n.localize('dnd35e.Formula.Context.Defender'),
+      });
+      const dialog = await RollDefenseDialogConfig.roll(dialogData, formulaContext, schema);
+      if (!dialog) return { ...cancelled, reason: 'dialogCancelled' };
+      if (flags.replayAvailable) {
+        await requestAttackReplay(message, targetId);
+        flags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+        if (!flags) return { ...cancelled, reason: 'replayUnavailable' };
+      }
+      const attackRoll = message.rolls[0] as D20Roll | undefined;
+      const evaluation = await evaluateDefense(
+        attackRoll?.total ?? 0, attackRoll?.isCriticalThreat(flags.critRange) ?? false, flags.critConfirmTotal, dialog
+      );
+      let damageRoll: DamageRoll | null = null;
+      if (evaluation.hit) {
+        const damage = damageModifiers ? buildModifiersDamageFormula(damageModifiers) : {
+          formula: `${flags.resolvedDamageFormula}${flags.damageBonusTerm}`, exemptDiceIndices: flags.damageExemptDiceIndices,
+        };
+        damageRoll = new DamageRoll(damage.formula);
+        await damageRoll.evaluateCritical(evaluation.criticalHit ? flags.critMultiplier : 1, damage.exemptDiceIndices);
+      }
+      const resolutionData: ResolutionCardData = {
+        ...evaluation, attackName: flags.weaponName, checkMode: dialog.checkMode,
+        damageType: flags.damageType, nonLethal: flags.nonLethal, applyHalfDamage: dialog.applyHalfDamage,
+        actionEconomySpent: flags.actionEconomySpent, damageModifierList: damageModifiers ?? flags.damageModifierList,
+        resourceSpent: !!flags.actionEconomySpent || flags.bonusSettlement?.isAoO === true,
+        attackMessageId: message.id, attackAttemptId: flags.attackAttemptId,
       };
-      damageRoll = new DamageRoll(damage.formula);
-      await damageRoll.evaluateCritical(evaluation.criticalHit ? flags.critMultiplier : 1, damage.exemptDiceIndices);
+      mayReleaseClaim = false;
+      const resolutionMessage = await buildResolutionCard(attacker, target, resolutionData, damageRoll);
+      if (!resolutionMessage?.id) throw new Error('Attack resolution card creation requires GM recovery.');
+      await markTargetRowResolved(message, flags, targetId, evaluation.hit, resolutionMessage?.id);
+      mayReleaseClaim = true;
+      return {
+        cancelled: false,
+        reason: '',
+        warnings: [],
+        hit: evaluation.hit,
+        criticalHit: evaluation.criticalHit,
+      };
+    } finally {
+      if (mayReleaseClaim) await requestResolutionClaim(message, targetId, claimId, true);
+      else ui.notifications.error(game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.RecoveryRequired'));
     }
-    const resolutionData: ResolutionCardData = {
-      ...evaluation, attackName: flags.weaponName, checkMode: dialog.checkMode,
-      damageType: flags.damageType, nonLethal: flags.nonLethal, applyHalfDamage: dialog.applyHalfDamage,
-      actionEconomySpent: flags.actionEconomySpent, damageModifierList: damageModifiers ?? flags.damageModifierList,
-      ...(flags.actionEconomySpent?.bonusRoundId !== undefined ? { attackMessageId: message.id } : {}),
-    };
-    await buildResolutionCard(attacker, target, resolutionData, damageRoll);
-    await markTargetRowResolved(message, flags, targetId, evaluation.hit);
-    
-    return {
-      cancelled: false,
-      reason: '',
-      warnings: [],
-      hit: evaluation.hit,
-      criticalHit: evaluation.criticalHit,
-    };
   }
 
   public static PrepareActionContext(attacker: ActionParticipant, item: Weapon, targets: ActionParticipant[], isFree?: boolean, isAoO?: boolean): UseWeaponAttackContext | null {

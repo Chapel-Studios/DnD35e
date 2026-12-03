@@ -1,12 +1,14 @@
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
 import type { AttackActionSpend } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatTurnSnapshot } from '@documents/combat/combatTurnSnapshot.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
 import type { AoOAttackSnapshot } from './aoo/attack.mjs';
 
 interface BonusAttackReceipt {
-  status: 'reserved' | 'settling' | 'settled' | 'refunding' | 'refunded' | 'cancelled';
+  status: 'reserved' | 'settling' | 'settled' | 'refunding' | 'refunded' | 'unrefunded' | 'cancelled';
+  attemptId: string;
   combatantId: string;
   budgetId: string;
   sequenceId: string;
@@ -14,8 +16,11 @@ interface BonusAttackReceipt {
   attackerActorUuid: string;
   isAoO: boolean;
   aoo?: AoOAttackSnapshot;
+  aooOverrideTargetTokenUuid?: string;
   actionChainId: string;
   targetTokenUuid: string | null;
+  targetActorUuid?: string;
+  turnSnapshot: CombatTurnSnapshot;
   spent: (AttackActionSpend & { hand: WieldedHand; babSpent: number }) | null;
 }
 
