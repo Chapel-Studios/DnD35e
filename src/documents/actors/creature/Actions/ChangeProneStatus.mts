@@ -9,7 +9,7 @@ import { DROP_PRONE_MOVEMENT_ACTION, STAND_UP_MOVEMENT_ACTION } from '@documents
 import { applyProneToggle } from '@documents/token/logic/proneToggle.mjs';
 import { requestGm } from '@helpers/gmRequests.mjs';
 import type { TokenDocumentSrd35e } from '@scene/index.mjs';
-import { buildProneToggleCard } from '@source/dice/index.mjs';
+import { buildProneToggleCard } from '@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs';
 
 import type { Creature } from '../Creature.mjs';
 

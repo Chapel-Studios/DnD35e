@@ -16,10 +16,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@documents/token/logic/proneToggle.mjs', () => ({ applyProneToggle: vi.fn() }));
 vi.mock('@helpers/gmRequests.mjs', () => ({ requestGm: vi.fn() }));
-vi.mock('@source/dice/index.mjs', async () => ({
-  buildProneToggleCard: (await import('@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs')).buildProneToggleCard,
-}));
-
 afterEach(() => vi.unstubAllGlobals());
 
 function setup() {
