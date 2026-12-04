@@ -246,7 +246,7 @@ describe('resolveActiveEffectChanges — MASK changes upstream filter', () => {
 });
 
 // TODO(test): dodge, circumstance, racial bonus types — added when phases that
-// introduce them land (dodge: alpha.4 Feats; circumstance/racial: TBD).
+// introduce them land (dodge: alpha.4 Feats; racial: alpha.1 Races; circumstance: phase unassigned).
 // Project policy (per community-expert consensus): these three types stack like
 // untyped — both bonuses and penalties sum together rather than the
 // best-bonus + worst-penalty rule used by other named types.

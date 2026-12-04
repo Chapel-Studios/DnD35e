@@ -1,6 +1,6 @@
 import type { Character } from './character/Character.mjs';
 
-// TODO(poc Phase 6 → a future phase): remove placeholder. poc Phase 6 verifies character-only scope; a future, not-yet-scheduled phase adds NPC/Trap/Object.
+// TODO(alpha.1 / beta.6): add the lightweight NPC, then expand actor types for full NPC, Trap, and Object support.
 const characterActorType = 'character';
 type CharacterActorType = typeof characterActorType;
 

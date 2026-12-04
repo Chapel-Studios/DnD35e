@@ -622,11 +622,16 @@ These would be provided as **default action sets** that items auto-populate from
 
 poc.10 (`docs/migration-plan/poc/phase-10-basic-combat.md` §10.4) adds `WeaponSystemModel.properties` (a `SetField`) and wires up 5 of the 18 `dnd35e.WEAPON.Property.*` flags it actually needs (`finesse`, `reach`, `thrown`, `nonLethal`, `nonLethalNoPenalty`). The remaining 13 — `blocking`, `brace`, `double`, `disarm`, `fragile`, `grapple`, `improvised`, `incorporeal`, `monk`, `performance`, `returning`, `sunder`, `trip` — belong here instead: most gate one of the maneuvers above (Disarm/Sunder/Trip/Grapple already listed in the table; `double`/`brace`/`blocking` affect maneuver eligibility and full-attack mechanics for double weapons), are purely descriptive (`improvised`, `monk`, `fragile`, `performance`), or are their own small mechanic (`incorporeal` — weapon can damage incorporeal creatures despite their 50% miss chance; `returning` — a thrown weapon returns to the thrower's hand at the end of the turn with no action spent, distinct from the *enhancement-granted* Returning special ability already covered in beta.8's Special Weapon Abilities, which is the magic version of the same effect applied to a weapon that doesn't have it innately). Extend `WEAPON_PROPERTIES` (`src/constants/weapons/weaponProperties.mts`) with the remaining 13 constants and the `SetField`'s `choices` when this phase wires their actual rules effects.
 
+- [ ] Reflect light weapons' automatic finesse eligibility in the attack property UI: auto-check and disable the finesse option as appropriate; verify the UI and attack behavior stay consistent.
+- [ ] Move weapon lifecycle event definitions into the usual event files when their action-system emission points are implemented.
+
 ---
 
 ## 18.8 Execution Engine
 
 The execution engine resolves action formulas using the same `Dnd35eDocumentMixin` pipeline that powers material name formulas and weapon property derivation (see PR-weapon-base §5). This means action formulas benefit from the existing `_buildFormulaContexts()` infrastructure — the engine doesn't need its own formula resolver.
+
+- [ ] Integrate target min/max enforcement with combat settings; verify missing and excess targets in both warning and enforcement modes. The current placeholder in `ActionDataModel._canExecute()` leaves enforcement disabled.
 
 ### Formula Resolution Flow
 

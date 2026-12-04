@@ -5,7 +5,7 @@
   >
     <template #list>
       <DamageReductionTypes v-if="hasDamageReductionTypeEffects" read-only />
-      <!-- TODO: this needs energy/condition resistance/immunity,  -->
+      <!-- TODO(alpha, phase not yet assigned): add energy/condition resistance and immunity. -->
     </template>
     <template #grid>
       <Initiative />

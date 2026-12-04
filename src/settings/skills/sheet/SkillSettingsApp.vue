@@ -142,7 +142,7 @@
     { id: 'custom', label: 'dnd35e.SETTINGS.SkillSettings.CustomSkills', icon: 'fas fa-plus-circle' },
   ];
 
-  // TODO: populate from CONFIG.DND35E.skills once skills constants are exported (skill system phase)
+  // TODO(alpha.2): populate skills and abilities when the skill constants are available.
   // Get system skills from config
   const systemSkills = computed(() => {});
 

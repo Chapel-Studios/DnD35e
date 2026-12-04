@@ -50,8 +50,8 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 
 **Objective**: Resolve remaining TODO notes left in the AE apply pipeline during poc.7 work, none of which needed to block poc.7 itself.
 
-- [ ] **Remove `ActiveEffect._shimChanges` compat shim** (`ItemDnd35e.mts:131`): The `_shimChanges(changes)` call is explicitly marked `// todo remove in v16`. **Blocked — not actionable yet**: the system currently targets Foundry v14; revisit once the project actually upgrades to v16. If v16 migration transforms old AE data, remove the shim call and its TODO comment. If the shim is still required for pre-migration data, keep it but update the comment with the specific migration that will obsolete it.
-- [ ] **Integrate Hooks.onError pattern into LogHelper** (`ItemDnd35e.mts:93`): The `applyActiveEffects()` method uses `LogHelper.error()` as a substitute for Foundry's `Hooks.onError()` pattern. Evaluate whether `LogHelper` should wrap `Hooks.onError()` for consistency with Foundry's error surfacing (e.g., error hooks that modules can listen to), or if the current direct logging is sufficient.
+- [ ] **Remove `ActiveEffect._shimChanges` compat shim** ([`applyStackedChanges.mts`](../../../src/documents/activeEffects/baseActiveEffect/logic/applyStackedChanges.mts)): The `_shimChanges(changes)` call is explicitly marked for removal in v16. **Blocked — not actionable yet**: the system currently targets Foundry v14; revisit once the project actually upgrades to v16. If v16 migration transforms old AE data, remove the shim call and its TODO comment. If the shim is still required for pre-migration data, keep it but update the comment with the specific migration that will obsolete it.
+- [ ] **Integrate Hooks.onError pattern into LogHelper** ([`ItemDnd35e.mts`](../../../src/documents/items/baseItem/ItemDnd35e.mts)): The `applyActiveEffects()` method uses `LogHelper.error()` as a substitute for Foundry's `Hooks.onError()` pattern. Evaluate whether `LogHelper` should wrap `Hooks.onError()` for consistency with Foundry's error surfacing (e.g., error hooks that modules can listen to), or if the current direct logging is sufficient.
 
 ### Task 11.3 — Lang file cleanup (organization & deduplication)
 
@@ -61,6 +61,7 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - Inventory all `src/lang/en/*.json` files and flag duplicate string values/keys that should share one localization key.
 - Establish (or confirm) a consistent key-ordering/section convention per file and apply it uniformly.
 - Cross-check against `_old_lang/en.json` only for coverage gaps, not as a structural template.
+- Resolve the hardcoded Material details-tab label in [`index.mts`](../../../src/documents/activeEffects/material/sheet/tabs/index.mts), using the existing localization conventions.
 - No functional/rendering changes — this is a content-organization pass, verified by `npm run build` (lang bundling) still succeeding and no `game.i18n.localize` misses.
 
 ---
@@ -137,6 +138,177 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 
 ---
 
+### Task 11.9 — Hide undisclosed effects from field tooltips
+
+**Objective**: Review the TODO in [`HasActiveEffectsNotification.vue`](../../../src/vue/components/fields/formGroups/HasActiveEffectsNotification.vue) and prevent field indicators and tooltips from disclosing effects that should be hidden in the current view.
+
+**Draft acceptance criteria**:
+- Make field effect indicators and their tooltip entries respect the current view mode and effect disclosure rules, including additional field paths.
+- Verify that hidden-only effects do not reveal an indicator or details in player-visible views, while authorized views retain the appropriate details.
+- Add focused coverage for hidden-only and mixed visible/hidden effects.
+- Coordinate with the existing dual-stack UI design in [poc.2 §2.5.3](phase-02-active-effect-on-item.md#253-dual-stack-in-sheet-ui-hasactiveeffectsnotification--overrides); verify its terminology and assumptions against the current implementation.
+
+---
+
+### Task 11.10 — Secret image masking and refresh
+
+**Objective**: Complete the deferred root-level image masking work referenced by the TODO in [`refreshOwningDocument.mts`](../../../src/documents/activeEffects/baseActiveEffect/logic/refreshOwningDocument.mts).
+
+**Draft acceptance criteria**:
+- Resolve image-picker authoring, masked image storage, and Foundry file-field handling as described in the [poc.2 secret image follow-up](phase-02-active-effect-on-item.md#2124-secret-images-img--after-closeout).
+- Refresh affected sheet and directory/sidebar consumers when secret image values change, without exposing masked values to unauthorized users.
+- Verify masked and true image presentation and refresh behavior for appropriate users and views.
+
+---
+
+### Task 11.11 — Reassess skipped actor HP mask test
+
+**Objective**: Investigate the skipped actor delta-mirror test in [`hp-masked-edit.spec.ts`](../../../tests/e2e/hp-masked-edit.spec.ts), whose TODO cites an incomplete poc.6 mask implementation.
+
+**Draft acceptance criteria**:
+- Check the current actor mask read/write behavior and whether the skip rationale still applies.
+- Update and re-enable the test as appropriate, or address the missing behavior needed for it to pass.
+- Verify the actor's true and player-visible HP values after a masked edit.
+
+---
+
+### Task 11.12 — Investigate field-permissions E2E flakiness
+
+**Objective**: Investigate the isolation and flakiness TODO in [`field-permissions.spec.ts`](../../../tests/e2e/field-permissions.spec.ts).
+
+**Draft acceptance criteria**:
+- Identify and address the cause of the test suite's interference or flakiness.
+- Verify the affected tests alongside other E2E tests and restore parallel execution when safe.
+
+---
+
+### Task 11.13 — Review multi-option toggle permissions
+
+**Objective**: Assess the visibility and editability TODO in [`MultiOptionToggle.vue`](../../../src/vue/components/fields/MultiOptionToggle.vue) against its current consumers.
+
+**Draft acceptance criteria**:
+- Identify consumers that act on permission-controlled document fields and verify their visibility and editability behavior, including read-only sheets.
+- Address any gaps at the appropriate component or consumer boundary without imposing document-specific behavior on unrelated generic toggles.
+- Add focused coverage for any permission behavior changed.
+
+---
+
+### Task 11.14 — Reassess the equipment-slot "none" option
+
+**Objective**: Resolve the redundant sentinel TODO in [`equipmentSlots.mts`](../../../src/constants/equipmentSlots.mts) for the current multi-select.
+
+**Draft acceptance criteria**:
+- Review how an empty selection and the "none" option interact with `equippedSlotIds` and equipped state.
+- Remove or correct redundant behavior without assuming a single-select schema; verify selecting and clearing equipment slots.
+
+---
+
+### Task 11.15 — Configurable action-availability enforcement
+
+**Objective**: Replace the fixed warn-and-block behavior identified in [`ActionDataModel.mts`](../../../src/documents/items/baseItem/actions/ActionDataModel.mts) with the action-economy policy also planned in [alpha.7](../alpha/phase-07-combat-tracker.md#87-action-economy-settings).
+
+**Draft acceptance criteria**:
+- Provide world-configurable warn-and-allow and enforce modes, with a GM bypass; do not add a silent-allow mode.
+- Define and verify how allowed actions interact with an exhausted action budget, including the GM bypass.
+- Verify the selected policy is applied consistently to action execution and that warnings and blocking behave as intended.
+- Keep the alpha.7 plan aligned with the resulting implementation.
+
+---
+
+### Task 11.16 — FormGroup control-slot tests
+
+**Objective**: Resolve the pending editable-slot tests in [`NumberFormGroup.test.mts`](../../../tests/unit/components/NumberFormGroup.test.mts) and [`TextFormGroup.test.mts`](../../../tests/unit/components/TextFormGroup.test.mts).
+
+**Draft acceptance criteria**:
+- Verify both wrappers forward the resolved editable state to their controls slot for editable and non-editable fields.
+- Replace the pending cases with passing tests, addressing any behavior gaps found.
+
+---
+
+### Task 11.17 — Review header name formula wrapper
+
+**Objective**: Evaluate the [`HeaderNameField.vue`](../../../src/documents/document/sheet/components/HeaderNameField.vue) formula wrapper and its display/hint behavior, also tracked in [poc.7](phase-07-roll-formulas.md).
+
+**Draft acceptance criteria**:
+- Decide whether shared `FormulaFormGroup` functionality can replace the wrapper without regressing display-mode hints or styling.
+- Implement the chosen approach or document why the wrapper remains; verify edit and display modes.
+
+---
+
+### Task 11.18 — Review effect duration inputs
+
+**Objective**: Evaluate the `ValueUnitInput` reuse TODO in [`EffectDuration.vue`](../../../src/documents/activeEffects/baseActiveEffect/sheet/tabs/EffectDuration.vue).
+
+**Draft acceptance criteria**:
+- Reuse the shared component if appropriate, preserving centralized value/unit updates, field permissions, and display behavior; otherwise document why separate inputs remain.
+- Verify duration value and unit editing.
+
+---
+
+### Task 11.19 — Review event checker registry
+
+**Objective**: Reassess the registry TODO in [`DocumentEventEmitter.mts`](../../../src/helpers/documentEvents/DocumentEventEmitter.mts), including whether its note still matches the Set-based implementation.
+
+**Draft acceptance criteria**:
+- Review event-check registration and duplicate handling, and fix any issues identified.
+- Remove or update the stale TODO; add focused coverage for any behavior corrected.
+
+---
+
+### Task 11.20 — Review document ID typing
+
+**Objective**: Investigate the explicit `id` declaration and Foundry type inference TODO in [`DocumentDnd35e.mts`](../../../src/documents/document/DocumentDnd35e.mts).
+
+**Draft acceptance criteria**:
+- Determine whether the declaration is necessary and whether it correctly reflects Foundry document IDs.
+- Fix the typing or document the constraint, and verify type-checking.
+
+---
+
+### Task 11.21 — HP-driven conditions
+
+**Objective**: Replace the status placeholders in [`_debug.mts`](../../../src/documents/actors/creature/_debug.mts) with HP-driven condition automation using the built-in condition system.
+
+**Draft acceptance criteria**:
+- Automatically apply and remove the appropriate dead, dying, disabled, staggered, and unconscious conditions as HP and nonlethal damage change, including their gameplay effects.
+- Use the built-in condition system so GMs can toggle conditions on and off.
+- Define and verify how automatic changes interact with GM toggles and conditions from other sources, and how death and resurrection are handled; do not assume an HP increase alone is resurrection.
+- Verify threshold transitions and recovery, including simultaneous HP and nonlethal changes.
+
+---
+
+### Task 11.22 — Restore projectile action type coverage
+
+**Objective**: Resolve the stale projectile action type assertion TODO in [`formula-data-types.test.mts`](../../../tests/unit/familiar/formula-data-types.test.mts).
+
+**Draft acceptance criteria**:
+- Move or replace the assertion to cover the current projectile action's `isAmmoRequired` source type.
+- Verify the relevant type test passes.
+
+---
+
+### Task 11.23 — Review ESLint configuration
+
+**Objective**: Evaluate the semistandard integration TODO in [`eslint.config.js`](../../../eslint.config.js).
+
+**Draft acceptance criteria**:
+- Determine whether to keep the current integration or adopt the newer flat-config packages; document the rationale.
+- If changing configuration, preserve intended rules and verify linting.
+
+---
+
+### Task 11.24 — FormGroup audit backlog
+
+**Objective**: Review and address the unchecked work in the [FormGroup audit TODO](../../reference/form-groups-audit-todo.md) during PoC 11, coordinating with Task 11.1.
+
+**Draft acceptance criteria**:
+- Reconcile the audit against current implementation and identify overlap with other PoC 11 tasks.
+- Discuss unresolved behavioral and API design decisions before implementation; do not assume every proposed migration is still appropriate.
+- Complete the agreed audit work and verify permissions, view modes, masked editing, and affected FormGroup behavior.
+- Update the audit and related documentation to reflect the result.
+
+---
+
 ## Checklist
 
 ### ✅ Complete
@@ -154,6 +326,22 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - [ ] 11.6 Remove redundant per-component `localize` redeclarations now that `app.config.globalProperties.localize` covers template-only usage.
 - [ ] 11.7 Show total stack value on item sheets in display modes when quantity > 1, respecting visibility and masking.
 - [ ] 11.8 Refactor Token HUD data into Pinia stores and reuse the character-sheet HP bar presentation for token HP bars, including negative HP.
+- [ ] 11.9 Prevent field effect indicators and tooltips from disclosing hidden effects.
+- [ ] 11.10 Complete secret image masking, authoring, and refresh.
+- [ ] 11.11 Reassess and restore the skipped actor HP mask test.
+- [ ] 11.12 Investigate field-permissions E2E flakiness and parallel execution.
+- [ ] 11.13 Review multi-option toggle visibility and editability handling.
+- [ ] 11.14 Reassess the equipment-slot "none" option.
+- [ ] 11.15 Add warn/allow and enforce action-availability modes with a GM bypass.
+- [ ] 11.16 Resolve NumberFormGroup and TextFormGroup editable control-slot tests.
+- [ ] 11.17 Review the header name formula wrapper and display hints.
+- [ ] 11.18 Review shared value/unit input reuse for effect duration.
+- [ ] 11.19 Review event checker registration and its stale registry TODO.
+- [ ] 11.20 Review Foundry document ID typing in the document mixin.
+- [ ] 11.21 Automate HP-driven conditions and their mechanics using the built-in condition system.
+- [ ] 11.22 Restore projectile action type coverage.
+- [ ] 11.23 Review ESLint semistandard integration.
+- [ ] 11.24 Review and address the FormGroup audit backlog.
 - [ ] Add more POC cleanup tasks as they are discovered during final POC work.
 
 ---

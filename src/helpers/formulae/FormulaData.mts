@@ -264,7 +264,7 @@ class FormulaData extends foundry.abstract.DataModel {
     // expectedType === 'number'
     const trimmed = resolved.trim();
     if (!trimmed) return null;
-    // todo: we should consider consolidating terms here to simplify the formula  for display purposes.
+    // TODO(alpha, phase not yet assigned): consider consolidating terms for formula display.
     if (FormulaData._hasDiceTerms(trimmed)) return trimmed;
 
     const numericValue = Number(trimmed);

@@ -6,6 +6,13 @@ Stray ideas and "nice-to-haves" that don't yet warrant a full phase document liv
 
 ---
 
+## Development
+
+### Foundry declaration gaps
+Review actionable gaps in the local Foundry declarations as needed by system work rather than scheduling a blanket cleanup. For example, `Token.ring` is currently typed as `object` despite its nullable TokenRing documentation. Preserve notes about Foundry's own implementation; no phase is assigned.
+
+---
+
 ## Localization
 
 ### Localize compendium folder & entry names
@@ -21,6 +28,9 @@ Affects: `packs/_source/documentation/`, SRD import pipeline.
 ---
 
 ## Currency & Vaults
+
+### Merchant resale pricing
+Reassess the commented-out `resalePrice` and `brokenResalePrice` getters in `PhysicalItemStore` when merchant functionality is planned. No phase is assigned.
 
 ### Debt tracking
 Allow negative currency counts in `CurrencyField` to represent debts. A "negative coin" balance means the character owes that amount. Requires UI treatment (visual distinction for negatives, debt summary).

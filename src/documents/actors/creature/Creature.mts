@@ -85,7 +85,7 @@ abstract class Creature extends ActorDnd35e {
     // register built-in lifecycle events for this document type
     registerCreatureEventChecks(this);
 
-    // todo: sometime in alpha remove these
+    // TODO(alpha, phase not yet assigned): remove these debug subscriptions.
     // Test event subscriptions
     if (isCreatureDebugEnabled) {
       _debugCreature(this);
@@ -644,7 +644,7 @@ abstract class Creature extends ActorDnd35e {
       ...this.system.hp,
     };
 
-    // todo: DR should live here too, likely also in updateHpViaDamage
+    // TODO(alpha, phase not yet assigned): decide where DR applies; see the alpha.1 DR design.
     if (adjustmentType === HP_ADJUSTMENT_TYPE.NONLETHAL_ADJUSTMENT) {
       const { newNonLethal } = handleNonLethalDamageUpdate(this.system.hp, amount, updateObject);
       updatedHp.nonlethal = newNonLethal;
