@@ -274,6 +274,7 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - Use the built-in condition system so GMs can toggle conditions on and off.
 - Define and verify how automatic changes interact with GM toggles and conditions from other sources, and how death and resurrection are handled; do not assume an HP increase alone is resurrection.
 - Verify threshold transitions and recovery, including simultaneous HP and nonlethal changes.
+- Test the existing HP-adjustment lifecycle events across world-default and per-actor death thresholds, including damage, dying/death transitions, recovery payloads, and the distinction between damage-applier events and direct sheet HP edits.
 
 ---
 
@@ -364,7 +365,7 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 **Objective**: Complete the deferred Phase 3 manual verification of user-facing localization on currently implemented sheets.
 
 **Acceptance criteria**:
-- Build the system and inspect current item, weapon, effect, and material sheets.
+- Build the system and inspect current item, weapon, effect, material, and Character actor sheets, including Bio/Notes and Settings.
 - Verify section headers, tabs, buttons, dropdowns, tooltips, and schema-derived labels use localized text.
 - Switch to another system language and verify translated values when an additional locale is available.
 - Record and resolve concrete localization defects; route findings already assigned to a later phase there rather than duplicating them.
@@ -425,6 +426,18 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 
 ---
 
+### Task 11.35 — Test actor AC contributions
+
+**Objective**: Add focused regression coverage for the actor defense-change pipeline that provides the Phase 6 AC baseline.
+
+**Acceptance criteria**:
+- Cover normal and touch AC contributions from the current Creature defense-change pipeline, including base, size, and eligible DEX contributions.
+- Verify that denying DEX to AC removes the DEX contribution from both normal and touch AC.
+- Verify the resulting contributions affect the derived AC values and are represented in `effectOverrides`.
+- Keep equipment-based AC, armor/shield interactions, and armor check penalty out of scope; those belong to Beta Phase 1.
+
+---
+
 ## Checklist
 
 ### ✅ Complete
@@ -468,6 +481,7 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - [ ] 11.32 Verify and document the CSV authoring workflow.
 - [ ] 11.33 Cover Material AE application and stacking integration.
 - [ ] 11.34 Test compendium UUID helpers.
+- [ ] 11.35 Test actor AC contributions.
 - [ ] Add more POC cleanup tasks as they are discovered during final POC work.
 
 ---

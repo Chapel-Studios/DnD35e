@@ -177,7 +177,7 @@ Dependencies use `wave.N` notation (e.g. `poc.1`, `alpha.3`, `beta.2`).
 | 3 | [Localization](poc/phase-03-localization.md) | ✅ Complete | — | LOCALIZATION_PREFIXES, lang files, FormGroup auto-labels |
 | 4 | [Testing Infrastructure](poc/phase-04-testing-infrastructure.md) | ✅ Complete | poc.1, poc.2, poc.3 | Vitest, Foundry mocks, coverage tooling — establishes test patterns; back-fills poc.1–3 tests |
 | 5 | [Compendium Foundation](poc/phase-05-compendium-foundation.md) | ✅ Complete | poc.1, poc.2, poc.3 | Pack pipeline, migration version, UUID helpers, Material proof case; verification and test follow-ups tracked in POC 11 |
-| 6 | [Actor Foundation](poc/phase-06-actor-foundation.md) | 🔶 In Progress | poc.1, poc.3 | Character actor: abilities, AC shell, HP, saves, inventory, tokens, equipment slots |
+| 6 | [Actor Foundation](poc/phase-06-actor-foundation.md) | ✅ Complete | poc.1, poc.3 | Character runtime, core schema, sheet, inventory/encumbrance, actor events/effects; follow-up tests and condition automation tracked in POC 11 |
 | 7 | [Roll Formulas & Custom Rolls](poc/phase-07-roll-formulas.md) | 🔶 In Progress | poc.6 | D20Roll, DamageRoll, FormulaFamiliar roll data, formula paths |
 | 8 | [Pipeline & Branching](poc/phase-08-pipeline-and-branching.md) | 🔶 In Progress | — | Branching model, PR gate (`test.yml`), release pipeline (`build.yml`), `phases.json` sync. Independent of POC content; can land any time before POC closes. |
 | 9 | [Basic Tokens](poc/phase-09-basic-tokens.md) | ✅ Complete | poc.6 | Token placed on scene with correct size and HP bar, actor linkage wired; movement budget display on ruler; vision system (darkvision, low-light, tremorsense) automatically maps to canvas. Ruler/movement E2E deferred to poc.10 by design. |
