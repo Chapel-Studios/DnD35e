@@ -40,13 +40,15 @@ class TestWeaponAttack extends WeaponAttackDataModel {
 const buildCharge = async (bab: number) => {
   const actor = { system: { bab, aooCount: 1, attacks: { proficiencies: [] } }, items: [], statuses: new Set([CHARGED_CONDITION_ID]) } as unknown as Creature;
   const flags: Record<string, unknown> = {};
+  const tokenUuid = 'Scene.test.Token.attacker';
   const combatant = {
     combat: { started: true },
+    token: { uuid: tokenUuid },
     initiative: 10,
     getFlag: (_scope: string, key: string) => flags[key],
     setFlag: async (_scope: string, key: string, value: unknown) => { flags[key] = value; },
   } as unknown as CombatantSrd35e;
-  const token = { id: 'attacker', actor } as unknown as TokenSrd35e;
+  const token = { id: 'attacker', actor, document: { uuid: tokenUuid } } as unknown as TokenSrd35e;
   vi.stubGlobal('game', {
     ...game,
     combat: { started: true, getCombatantsByToken: () => [combatant], getFlag: () => undefined },

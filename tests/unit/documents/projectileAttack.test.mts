@@ -19,6 +19,10 @@ import type { WeaponAttackRollDialogData } from '@source/rollDialogs/WeaponAttac
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@documents/token/logic/rangeIncrement.mjs', () => ({ getRangeIncrement: vi.fn(() => 2) }));
+vi.mock('@documents/combat/attackResolutionLock.mjs', () => ({
+  requestResolutionClaim: vi.fn(async () => {}),
+  resolutionSnapshot: vi.fn(() => 'snapshot'),
+}));
 vi.mock('@items/baseItem/actions/logic/actionParticipant.mjs', () => ({
   participantActor: (participant: ActionParticipant) => 'actor' in participant ? participant.actor : participant,
   participantToken: (participant: ActionParticipant) => 'actor' in participant ? participant : null,

@@ -16,14 +16,15 @@ describe('bonus-round Total Defense availability', () => {
     const flags: Record<string, unknown> = {};
     const combatant = {
       id: 'one',
+      token: { uuid: 'Scene.test.Token.token-one' },
       getFlag: (_scope: string, key: string) => foundry.utils.getProperty(flags, key),
       setFlag: async (_scope: string, key: string, value: unknown) => {
         foundry.utils.setProperty(flags, key, structuredClone(value));
       },
     } as unknown as CombatantSrd35e;
-    const token = { id: 'token-one' } as TokenSrd35e;
-    const otherCombatant = { id: 'two' } as CombatantSrd35e;
-    const otherToken = { id: 'token-two' } as TokenSrd35e;
+    const token = { id: 'token-one', document: { uuid: 'Scene.test.Token.token-one' } } as unknown as TokenSrd35e;
+    const otherCombatant = { id: 'two', token: { uuid: 'Scene.test.Token.token-two' } } as unknown as CombatantSrd35e;
+    const otherToken = { id: 'token-two', document: { uuid: 'Scene.test.Token.token-two' } } as unknown as TokenSrd35e;
     const round: BonusRound = {
       id: 'first', status: 'active', currentRound: 0, currentIndex: 0, revision: 0,
       roundIds: ['first', 'second'],

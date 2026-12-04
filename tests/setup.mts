@@ -54,6 +54,8 @@ function setProperty (obj: any, path: string, value: unknown): boolean {
   return true;
 }
 
+let randomId = 0;
+
 function mergeObject<T extends Record<string, any>> (
   target: T | undefined,
   source: Partial<T> = {}
@@ -114,6 +116,7 @@ class ActiveEffectStub {
     getProperty,
     hasProperty,
     setProperty,
+    randomID: () => `test${++randomId}`,
     mergeObject,
     deepClone: <T,>(v: T): T => structuredClone(v),
     duplicate: <T,>(v: T): T => JSON.parse(JSON.stringify(v)),
