@@ -176,7 +176,7 @@ Dependencies use `wave.N` notation (e.g. `poc.1`, `alpha.3`, `beta.2`).
 | 2 | [Active Effect on Item](poc/phase-02-active-effect-on-item.md) | ✅ Complete | poc.1 | Material AE, Secret AE, phase system, stacking engine, proxy dispatcher, GeneralSystemModel; remaining validation/tests and secret-image work tracked in poc.11 |
 | 3 | [Localization](poc/phase-03-localization.md) | ✅ Complete | — | LOCALIZATION_PREFIXES, lang files, FormGroup auto-labels |
 | 4 | [Testing Infrastructure](poc/phase-04-testing-infrastructure.md) | ✅ Complete | poc.1, poc.2, poc.3 | Vitest, Foundry mocks, coverage tooling — establishes test patterns; back-fills poc.1–3 tests |
-| 5 | [Compendium Foundation](poc/phase-05-compendium-foundation.md) | 🔶 In Progress | poc.1, poc.2, poc.3 | Pack pipeline, origin tracking, UUID helpers, migration version field |
+| 5 | [Compendium Foundation](poc/phase-05-compendium-foundation.md) | ✅ Complete | poc.1, poc.2, poc.3 | Pack pipeline, migration version, UUID helpers, Material proof case; verification and test follow-ups tracked in POC 11 |
 | 6 | [Actor Foundation](poc/phase-06-actor-foundation.md) | 🔶 In Progress | poc.1, poc.3 | Character actor: abilities, AC shell, HP, saves, inventory, tokens, equipment slots |
 | 7 | [Roll Formulas & Custom Rolls](poc/phase-07-roll-formulas.md) | 🔶 In Progress | poc.6 | D20Roll, DamageRoll, FormulaFamiliar roll data, formula paths |
 | 8 | [Pipeline & Branching](poc/phase-08-pipeline-and-branching.md) | 🔶 In Progress | — | Branching model, PR gate (`test.yml`), release pipeline (`build.yml`), `phases.json` sync. Independent of POC content; can land any time before POC closes. |
@@ -715,7 +715,7 @@ Actor alignment is a strongly-typed tuple `[LawAxis, MoralAxis]`. Weapon alignme
 DR system handles complex RAW interactions while remaining user-friendly and homebrew-extensible. Core data structures in place. Typed damage (poc.10 Story J) lands first via `$typed(damageType, formula)`, with no mechanical DR/Resistance attached. Physical DR and Energy Resistance are now built together in alpha, alongside the Black Dragon's build and the lightweight NPC actor type introduced for it — tracked in `docs/migration-plan/alpha/phase-01-races-progression.md`'s "Damage Reduction & Energy Resistance" section, which carries forward poc.10 Story J's original DR design (array-of-grants schema at `system.defense.damageReduction`, per-hit bypass resolution, D35E-style reveal UX, dual-delta HP masking). Exact placement within alpha isn't pinned down pending alpha's planned replan.
 
 ### Migration Versioning
-Track `system.migration.version` on every actor/item. Field established in Phase 5. Runner in Phase 30.
+Track `system.origin.migrationVersion` on every actor/item. Field established in Phase 5. Runner in Phase 30.
 
 ### Action System Integration
 All combat-related data feeds the Action System:

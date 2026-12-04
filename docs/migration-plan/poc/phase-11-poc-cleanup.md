@@ -386,6 +386,43 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - Provide the complete cached material set when there is no parent and the parent-filtered set when composing with a parent material.
 - Add focused coverage for cache filtering, reuse, invalidation, and stale loads, plus E2E coverage for AspectPicker suggestions with and without a parent.
 
+### Task 11.31 — Verify compendium manifest and folder round-trip
+
+**Objective**: Close the remaining Phase 5 pack verification gaps without duplicating source-pack validation or existing compendium integration coverage.
+
+**Acceptance criteria**:
+- Validate generated production and development `system.json` manifests against Foundry's `PackageCompendiumData` schema.
+- Verify production builds exclude development-only packs while development builds include them; confirm the production documentation pack remains registered.
+- In Foundry, verify registered packs load and the existing in-pack folder structure survives unpack, rebuild, and reload without orphaned documents.
+
+### Task 11.32 — Verify and document the CSV authoring workflow
+
+**Objective**: Complete the deferred Phase 5 manual check for the existing development CSV macro and document the workflow that is actually supported.
+
+**Acceptance criteria**:
+- Run the dev CSV-import macro using [`ItemCreation.SAMPLE.csv`](../../../ItemCreation.SAMPLE.csv); verify it creates documents with valid Foundry-generated IDs and the expected source fields.
+- Unpack the created documents and verify the resulting JSON can be validated and rebuilt into the compendium.
+- Add `AUTHORING.md` documenting CSV → dev macro → unpack → edit JSON → validate/build, including the `_Folder.json` convention. Do not document Phase 5 transformation scripts; D35E transformation tooling belongs to Release Phase 6.
+
+### Task 11.33 — Cover Material AE application and stacking integration
+
+**Objective**: Add focused integration coverage for Material AE effects and stacking combinations not established by the current sync, details-tab, and generic stacking tests.
+
+**Acceptance criteria**:
+- Verify generated Material AE changes affect the parent item's derived values and regenerate after a subtype change.
+- Verify two standard Material AEs resolve highest-wins for a shared field, while standard, Broken, and Masterwork bonus types apply independently.
+- Verify Material AE change overrides carry the correct subtype and bonus-type metadata into stacking.
+- Verify the integrated result's stacking history identifies applied and suppressed changes correctly.
+
+### Task 11.34 — Test compendium UUID helpers
+
+**Objective**: Add direct regression coverage for the implemented UUID helpers, which currently have no matching tests.
+
+**Acceptance criteria**:
+- Cover valid and invalid UUID handling for `isValidUuid` and `fromCompendiumUuid`.
+- Cover successful and unsuccessful entries in `resolveUuids`, including preservation of the input UUID keys.
+- Keep Foundry resolution mocked or stubbed at the narrow boundary; do not require live compendium data for unit coverage.
+
 ---
 
 ## Checklist
@@ -427,6 +464,10 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - [ ] 11.28 Remove stale Player Edit Secrets when Reveal All is used.
 - [ ] 11.29 Verify localization across current UI.
 - [ ] 11.30 Cache named Material ActiveEffect entries for parent-material AspectPicker suggestions.
+- [ ] 11.31 Verify compendium manifest and folder round-trip.
+- [ ] 11.32 Verify and document the CSV authoring workflow.
+- [ ] 11.33 Cover Material AE application and stacking integration.
+- [ ] 11.34 Test compendium UUID helpers.
 - [ ] Add more POC cleanup tasks as they are discovered during final POC work.
 
 ---
