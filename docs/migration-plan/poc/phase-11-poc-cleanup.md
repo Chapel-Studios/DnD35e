@@ -43,6 +43,7 @@
 - [ ] [E.2](#e2--srdogl-licensing) Address SRD/OGL licensing.
 - [ ] [F.1 / 11.31](#task-1131--verify-compendium-manifest-and-folder-round-trip) Verify production manifest schema, pack exposure, and Foundry loading.
 - [ ] [F.2](#f2--production-pack-builds) Ensure production builds include packs.
+- [ ] [F.3](#f3--release-pack-data-cleanup) Update release pack data, actions, descriptions, and missing fields for the current system.
 - [ ] [G.1 / 11.38](#task-1138--add-pr-and-release-test-gates) Add PR and release test gates.
 - [ ] [G.2 / 11.39](#task-1139--add-phase-sync-and-coverage-thresholds) Add phase sync and coverage thresholds.
 - [ ] [G.3 / 11.40](#task-1140--finish-e2e-ci-and-repository-protection-setup) Finish E2E CI and repository protection setup.
@@ -108,7 +109,7 @@ Original task IDs and headings are retained for cross-references. The checklist 
 | [C](#story-c--secrets-and-effect-disclosure) | Before | Effect disclosure, secret images, and reveal cleanup. | No additional story dependency specified. |
 | [D](#story-d--equipment-and-action-availability) | Before | Equipment slot correctness and action policies. | No additional story dependency specified. |
 | [E](#story-e--licensing-and-provenance) | Before | Project and Foundry types review, plus SRD/OGL licensing. | No additional story dependency specified. |
-| [F](#story-f--production-compendium-packaging) | Before | Production pack builds, manifests, and loading. | No additional story dependency specified. |
+| [F](#story-f--production-compendium-packaging) | Before | Production pack builds, manifests, loading, and release data cleanup. | Pack data cleanup coordinates with E.2 for SRD/OGL licensing. |
 | [G](#story-g--pipeline-and-repository-protection) | Before | Release and PR gates, phase sync, and E2E CI. | Coverage and workflow/branch checks depend on G.1; phase sync and runner provisioning can proceed independently. |
 | [H](#story-h--formgroup-api-cleanup) | After | Updater contracts and remaining FormGroup audit. | No additional story dependency specified. |
 | [I](#story-i--token-hud-and-hp-test-follow-ups) | After | Token HUD store refactor and masked HP test. | No additional story dependency specified. |
@@ -310,6 +311,19 @@ The skipped test follow-up is tracked in I.2.
 #### E.2 — SRD/OGL licensing
 
 - The documentation pack and its SRD diagrams are excluded from production/dist builds, but retained for development. An isolated production build and ZIP check verified their absence; the source remains in the repository and automatically generated source archives. Reintroduction into packaged releases requires separate text and image provenance and redistribution review.
+- The production weapons pack currently contains 37 weapons and 5 ammunition items. All 42 have empty descriptions and no embedded effects, so there is no weapon-description prose to compare with the SRD. The entries contain names and structured statistics; their images reference Foundry's `icons/svg/item-bag.svg`.
+- A comparison against the working reference's equipment table found all 37 weapon names, prices, weights, first medium damage dice, critical ranges and multipliers, proficiency categories, handedness categories, and listed damage-type sets agree, accounting for table footnotes and name order. This does not verify all action mechanics or establish provenance. Four of the five ammunition entries match the table's per-unit prices and weights; the Dart entry does not. Quarterstaff's second damage component and the distinction between alternative and combined damage types also need mechanics review under F.3.
+- A recursive review of release-pack JSON found nine non-empty `description` fields: seven in Crown Knight and two in Lily Knight, all on embedded effects. They describe PoC test effects, masks, and formulas; no descriptions were found in the weapons or materials packs. Git history attributes all nine current description lines to PoC fixture changes (`63a88277`, `d3818cff`, `95fdd237`, `dc62c495`, and `3bfee75e`). Their project-specific content and history support treating them as project contributions, but do not independently prove authorship or establish provenance for other release text, including localization and names. Artwork remains a separate review.
+- Example data boundaries: the Longsword entry combines rules statistics and an attack action with system-specific JSON fields and a Foundry icon reference; Broken Weapon contains system-managed effect configuration; Crown Knight includes a project-specific effect description and references a separate image asset. Pack membership alone does not establish ownership or make every field Open Game Content, and an asset path does not grant rights to the referenced image.
+- The project confirmed authority to contribute its original game-data contributions and chose OGL 1.0a for the game-content portions of release packs, including project-authored descriptions and actions. Code, artwork, and technical metadata remain outside that choice; third-party material retains its applicable terms. The chosen original-content notice is "3.5 System Game Content, Copyright 2026, Rev. Jake Blackwell".
+- Project-original character and item names, such as Crown Knight, Lily Knight, Crownguard, and Regent's Thorn, are excluded from the project's Open Game Content designation. This decision does not change the existing terms for generic SRD names.
+- `NOTICE` designates rules descriptions, statistics, and embedded action/effect mechanics in current and future production packs as Open Game Content, subject to the stated rights and exclusions for original character and item names, code, images, and technical metadata. Verify third-party provenance and required notices whenever pack contents change.
+- English localization contains 1,698 strings. A review of all 129 strings at least 70 characters long, plus 43 rule-related strings at least 55 characters long, found interface guidance and short rules summaries rather than an identifiable block of website prose; condition entries are labels only. This is a screening, not proof of provenance for every string or a comparison against an authoritative 3.5 SRD.
+- Wizards' former [3.5 SRD download page](https://www.wizards.com/default.asp?x=d20/article/srd35) now redirects elsewhere. The [Wayback index](https://web.archive.org/cdx/search/cdx?url=wizards.com%2Fdefault.asp%3Fx%3Dd20%2Farticle%2Fsrd35&output=json&filter=statuscode%3A200&filter=mimetype%3Atext%2Fhtml&collapse=timestamp%3A4) records historical captures, but replay returned HTTP 503 during this review. Use the [third-party RTF collection](https://github.com/orey/DD-3e/tree/1686f078c29496815dac11a6c6482f889e024779/en/rtf-source) as the working reference for now: sampled files have Wizards of the Coast document metadata, but the collection has not been verified against an original publisher download and is not established as authoritative.
+- The working reference's [legal document](https://github.com/orey/DD-3e/blob/1686f078c29496815dac11a6c6482f889e024779/en/rtf-source/00_Legal.rtf) designates certain material as Product Identity, describes the remainder as Open Game Content, and includes the OGL and an SRD copyright notice. For distributed Open Game Content, OGL 1.0a requires identifying the content, including the license and relevant copyright notices, and marking it for use under the license. The OGL does not restrict Open Game Content to noncommercial use; keep its boundaries distinct from the project code's PolyForm terms.
+- The working reference's equipment document marks its content as OGL 1.0a material, and its legal document's Section 15 contains separate OGL and SRD copyright notices. `OGL-1.0a.txt` retains these notices and adds the project's approved original-content notice. An isolated dist build and ZIP check verified the packaged `LICENSE`, `NOTICE`, and `OGL-1.0a.txt` match their source files alongside the three production packs. Verify the actual release artifact and any additional applicable third-party notices before release.
+- The reference's Product Identity list includes Dungeons & Dragons and D&D. The current [system manifest template](../../../system.json.template) uses the full name as its title; rebranding to "3.5 SRD System" is being handled separately. Review remaining compatibility references against the OGL's Product Identity and trademark provisions and any separate applicable permission; the SRD license alone should not be assumed to authorize branding. Descriptive trademark use and the OGL's contractual provisions are separate questions; an unofficial disclaimer alone does not resolve them.
+- The RTF collection has not been copied into this repository. Before vendoring it, review the entire collection for source fidelity, Product Identity, embedded assets, and redistribution terms, and include the applicable license, notices, and Open Game Content identification. A sample of five files showed no RTF picture or embedded-object markers; this does not establish that the remaining files or their contents are clear to redistribute.
 - Inventory retained game data and verify any text sourced from SRD websites against the actual licensed SRD material; do not assume every page or image on an SRD website is licensed SRD content.
 - Identify Open Game Content and product identity, verify source-specific copyright notices, and include the OGL text and applicable notices with distributed Open Game Content. Do not copy the legacy D35E product declaration or copyright list wholesale without verifying applicability.
 - Resolve how project-authored data is identified and licensed under the preferred OGL direction, subject to confirmed rights and appropriate review.
@@ -320,7 +334,7 @@ The skipped test follow-up is tracked in I.2.
 
 **Timing**: Before PoC release.
 
-**Scope**: Production pack builds, manifests, and loading.
+**Scope**: Production pack builds, manifests, loading, and release data cleanup.
 
 #### Task 11.31 — Verify compendium manifest and folder round-trip
 
@@ -339,6 +353,17 @@ Development manifest and folder round-trip verification are tracked in L.1.
 
 Ensure production builds include packs. Restricting non-production pack-build triggers is tracked in L.2.
 
+#### F.3 — Release pack data cleanup
+
+**Objective**: Before release, update shipped compendium data to match the system's current data models and action functionality.
+
+**Acceptance criteria**:
+- Review production pack entries and update outdated data and applicable actions to work with the system as it exists at release.
+- Check the Dart ammunition entry's price and weight against the working SRD reference. Review Quarterstaff's second damage component and whether Dagger, Halberd, and Scythe correctly implement alternative rather than combined damage types.
+- Add missing descriptions and other applicable data, including for weapons, ammunition, and material effects.
+- Use the working SRD reference in E.2 to check SRD-derived content; coordinate licensing and attribution with E.2, and do not assume website additions or images are SRD content.
+- Validate the updated pack data and verify representative entries and actions in the built system.
+
 ---
 
 ### Story G — Pipeline and repository protection
@@ -356,6 +381,7 @@ Ensure production builds include packs. Restricting non-production pack-build tr
 **Acceptance criteria**:
 - Add the PR gate for pull requests to `dev` and `main`, running install, prebuild checks, `npm run test:ci`, and `npm run coverage` so configured thresholds are enforced.
 - Update the tag-driven release workflow to validate the package version and require the test suite to pass before building and publishing release assets.
+- Rename the GitHub repository to match the planned `srd35e` system ID and update repository links, remotes, and pipeline references as appropriate; preserve required historical attribution and verify releases and CI still work.
 - Reconcile or remove the legacy `version.yaml` updater workflow and script so version handling matches the chosen `package.json` source of truth.
 - Update the pipeline reference documentation to match the workflows that actually ship.
 

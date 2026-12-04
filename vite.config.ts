@@ -130,7 +130,7 @@ export function copyStaticFiles (mode: string): Plugin {
           await fs.copy(src, path.join(buildOutDir, file));
         }
       }
-      const licenseFiles = ['LICENSE', 'NOTICE'];
+      const licenseFiles = ['LICENSE', 'NOTICE', 'OGL-1.0a.txt'];
       if (mode === 'development') {
         licenseFiles.push('types/foundry/LICENSE', 'types/foundry/NOTICE');
       }

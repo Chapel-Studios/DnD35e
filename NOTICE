@@ -27,10 +27,30 @@ copies of the system as standalone versions. PolyForm defines permitted purposes
 and includes specific permissions for certain organizations regardless of their
 funding.
 
-The code license does not automatically apply to game data, artwork, or other
-non-code material; their applicable terms are under review. Third-party material
-may have different terms. Earlier license grants may still apply to material
-received under those terms.
+Open Game Content
+
+The following portions of the system's production compendiums, including their
+sources in packs/_source, are Open Game Content and may be used only under
+the Open Game License Version 1.0a in OGL-1.0a.txt:
+- Generic SRD names, rules descriptions, and game statistics, including
+  prices, weights, weapon classifications, damage, criticals, abilities,
+  hit points, and speeds.
+- Game mechanics and descriptions in embedded actions and effects, including
+  their mechanical values and formulas.
+
+This designation applies to current and future production compendiums, including
+embedded documents, and covers project-authored contributions and content
+previously designated Open Game Content under OGL 1.0a by its rights holder.
+Applicable third-party copyright notices must be included in OGL-1.0a.txt.
+Project-original character and item names, including Crown Knight, Lily Knight,
+Crownguard, and Regent's Thorn, are not designated Open Game Content.
+
+Implementation code, technical schema and metadata (including document IDs,
+ownership, flags, and _stats), image files and image references, and material
+in non-production packs or localization files are not designated Open Game
+Content by this notice. Artwork and third-party material remain subject to
+their own terms. Earlier license grants may still apply to material received
+under those terms.
 
 The source repository's types/foundry directory includes Apache-2.0-licensed
 PF2e type definitions and additional third-party notices. See

@@ -1,5 +1,8 @@
 # d35e
 
+Project code, game content, and artwork have different terms. See
+[`NOTICE`](NOTICE), [`LICENSE`](LICENSE), and [`OGL-1.0a.txt`](OGL-1.0a.txt).
+
 * The Foundry types include work by the PF2e system developers. See
   [`types/foundry/NOTICE`](types/foundry/NOTICE) and
   [`types/foundry/LICENSE`](types/foundry/LICENSE) for attribution and Apache-2.0 terms.
