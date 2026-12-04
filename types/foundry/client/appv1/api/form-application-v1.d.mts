@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { EditorCreateOptions } from '@client/applications/ux/prosemirror-editor.mjs';
 import { Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * An interface for defining shader-based weather effects
  * @param {object} config   The config object to create the shader effect

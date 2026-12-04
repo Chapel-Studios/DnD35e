@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { RulerWaypoint } from '@client/_types.mjs';
 import User from '@client/documents/user.mjs';
 import BaseRuler from './base-ruler.mjs';

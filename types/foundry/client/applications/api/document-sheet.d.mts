@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import User from '@client/documents/user.mjs';
 import { DatabaseCreateOperation, DatabaseUpdateOperation, DataSchema } from '@common/abstract/_types.mjs';
 import Document from '@common/abstract/document.mjs';

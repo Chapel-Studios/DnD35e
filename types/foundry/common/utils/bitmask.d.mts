@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export default class BitMask extends Number {
   /**
      * Create a new BitMask instance.

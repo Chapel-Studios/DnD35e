@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { CompendiumDocumentType } from '@client/utils/helpers.mjs';
 import { DataModelConstructionContext, DataSchema } from '@common/abstract/_types.mjs';
 import { DocumentOwnershipLevel, PackageAvailabilityCode, PackageType, UserRole } from '@common/constants.mjs';

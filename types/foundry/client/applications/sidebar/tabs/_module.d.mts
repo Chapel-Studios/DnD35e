@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as ActorDirectory } from './actor-directory.mjs';
 export { default as CardsDirectory } from './cards-directory.mjs';
 export { default as ChatLog } from './chat.mjs';

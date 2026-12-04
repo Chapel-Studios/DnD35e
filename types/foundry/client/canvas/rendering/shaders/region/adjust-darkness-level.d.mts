@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Abstract shader used for Adjust Darkness Level region behavior.
  * @abstract

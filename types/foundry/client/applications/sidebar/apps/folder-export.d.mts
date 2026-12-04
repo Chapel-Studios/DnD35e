@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { HandlebarsRenderOptions } from '@client/applications/api/handlebars-application.mjs';
 import DialogV2, { DialogV2Configuration } from '../../api/dialog.mjs';
 

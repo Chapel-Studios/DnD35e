@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Color from '@common/utils/color.mjs';
 import CanvasGroupMixin from './canvas-group-mixin.mjs';
 

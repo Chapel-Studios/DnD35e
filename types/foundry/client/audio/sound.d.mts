@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { EventEmitter } from '@common/utils/event-emitter.mjs';
 import { SoundPlaybackOptions, SoundScheduleCallback } from './_types.mjs';
 

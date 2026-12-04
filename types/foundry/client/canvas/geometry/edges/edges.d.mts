@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export class CanvasEdges extends Map {
   /**
      * Initialize all active edges for the Scene. This workflow occurs once only when the Canvas is first initialized.

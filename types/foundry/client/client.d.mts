@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * The Foundry Virtual Tabletop client-side ESModule API.
  * @module foundry

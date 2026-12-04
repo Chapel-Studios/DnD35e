@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ImageFilePath, VideoFilePath } from '@common/constants.mjs';
 import { DocumentConstructionContext } from '../_types.mjs';
 import {

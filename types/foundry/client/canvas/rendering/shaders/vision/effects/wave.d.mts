@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Shader specialized in wave like senses (tremorsenses)
  */

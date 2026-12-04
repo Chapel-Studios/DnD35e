@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DeepReadonly, ElevatedPoint, Point, SocketRequest, SocketResponse, TokenPosition } from '@common/_types.mjs';
 import { DataModel } from '@common/abstract/_module.mjs';
 import { DataField } from '@common/data/fields.mjs';

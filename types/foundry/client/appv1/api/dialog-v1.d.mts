@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Application, { AppV1RenderOptions, ApplicationV1Options } from './application-v1.mjs';
 
 /**

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DocumentOwnershipLevel, DocumentOwnershipString, ImageFilePath, VideoFilePath } from '@common/constants.mjs';
 import Document, { DocumentMetadata } from '../abstract/document.mjs';
 import * as fields from '../data/fields.mjs';

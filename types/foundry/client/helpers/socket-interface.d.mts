@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { SocketResponse } from '@common/_types.mjs';
 
 /**

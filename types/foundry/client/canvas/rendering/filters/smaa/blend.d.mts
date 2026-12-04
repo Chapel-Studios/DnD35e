@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * The neighborhood blending filter for {@link foundry.canvas.rendering.filters.SMAAFilter}.
  */

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import DiceTerm from '@client/dice/terms/dice.mjs';
 import Roll from '../../dice/roll.mjs';
 import {

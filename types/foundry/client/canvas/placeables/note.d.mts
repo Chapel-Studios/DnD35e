@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { JournalEntry, NoteDocument, Scene, User } from '@client/documents/_module.mjs';
 import { DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';
 import { ControlIcon } from '../containers/_module.mjs';

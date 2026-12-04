@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Collection from '@common/utils/collection.mjs';
 
 import { BasePackage, Module, RelatedPackage, System } from './_module.mjs';

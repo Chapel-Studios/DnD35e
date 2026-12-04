@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A custom Transform class allowing to observe changes with a callback.
  */

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { FormInputConfig } from '@common/data/_module.mjs';
 import FilePicker, { FilePickerFileType } from '../apps/file-picker.mjs';
 import AbstractFormInputElement from './form-element.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import DataModel from '@common/abstract/data.mjs';
 import { FilePath } from '@common/constants.mjs';
 import { DataFieldOptions } from '@common/data/_module.mjs';

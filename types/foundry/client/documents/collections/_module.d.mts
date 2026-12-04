@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as Actors } from './actors.mjs';
 export { default as CardStacks } from './card-stacks.mjs';
 export { default as Messages } from './chat-messages.mjs';

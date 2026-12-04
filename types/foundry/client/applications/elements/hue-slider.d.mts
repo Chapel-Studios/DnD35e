@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { HexColorString } from '@common/constants.mjs';
 import { FormInputConfig } from '@common/data/_types.mjs';
 import AbstractFormInputElement from './form-element.mjs';

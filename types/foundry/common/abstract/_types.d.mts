@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DocumentUUID } from '@client/utils/helpers.mjs';
 import { DataField } from '@common/data/fields.mjs';
 import { DataModel, Document } from './_module.mjs';

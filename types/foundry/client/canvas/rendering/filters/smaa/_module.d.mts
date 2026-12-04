@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as SMAAFilter } from './smaa.mjs';
 export { default as SMAANeighborhoodBlendingFilter } from './blend.mjs';
 export { default as SMAAEdgeDetectionFilter } from './edges.mjs';

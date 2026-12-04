@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Color from '@common/utils/color.mjs';
 import { PointSourceMesh } from '../containers/_module.mjs';
 import { PlaceableObject } from '../placeables/_module.mjs';

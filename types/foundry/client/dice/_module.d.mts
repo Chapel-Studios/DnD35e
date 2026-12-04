@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** @module dice */
 
 import { RollParseNode } from './_types.mjs';

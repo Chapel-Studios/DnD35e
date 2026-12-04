@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { EmittedEventListener } from './_types.mjs';
 
 export default function EventEmitterMixin<TBase extends object>(

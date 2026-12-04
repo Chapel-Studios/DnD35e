@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export * from './actor-sheet.mjs';
 export { default as ActorSheet } from './actor-sheet.mjs';
 export * from './adventure-importer.mjs';

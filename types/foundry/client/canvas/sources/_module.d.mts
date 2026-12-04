@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as BaseEffectSource } from './base-effect-source.mjs';
 export { default as BaseLightSource } from './base-light-source.mjs';
 export { default as GlobalLightSource } from './global-light-source.mjs';

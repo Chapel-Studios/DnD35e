@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** @module audio */
 
 export * from './_types.mjs';

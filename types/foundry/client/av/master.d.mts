@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { KeyboardEventContext } from '@common/_types.mjs';
 
 /**

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Roling mass illumination shader - intended primarily for darkness
  */

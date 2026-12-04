@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { PlaylistMode, PlaylistSortMode } from '@common/constants.mjs';
 import { Document, DocumentMetadata, EmbeddedCollection } from '../abstract/_module.mjs';
 import * as fields from '../data/fields.mjs';

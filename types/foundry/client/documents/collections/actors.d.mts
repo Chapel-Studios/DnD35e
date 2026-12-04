@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import WorldCollection, { FromCompendiumOptions } from '../abstract/world-collection.mjs';
 import Actor from '../actor.mjs';
 

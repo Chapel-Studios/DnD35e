@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** @module nue */
 
 import Tour from './tour.mjs';

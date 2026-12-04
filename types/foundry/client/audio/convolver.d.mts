@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A sound effect which applies a convolver filter.
  * The convolver effect splits the input sound into two separate paths:

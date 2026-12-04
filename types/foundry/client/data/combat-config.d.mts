@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import * as fields from '../../common/data/fields.mjs';
 import { TurnMarkerAnimationData } from '../canvas/placeables/tokens/turn-marker-data.mjs';
 

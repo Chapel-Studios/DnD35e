@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Point } from '@common/_types.mjs';
 import { PulsePingOptions } from '../_types.mjs';
 import PulsePing from './pulse.mjs';

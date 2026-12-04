@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { SpriteMesh } from '../containers/_module.mjs';
 import { TextureAlphaData } from '../loader.mjs';
 import { PrimaryBaseSamplerShader } from '../rendering/shaders/_module.mjs';

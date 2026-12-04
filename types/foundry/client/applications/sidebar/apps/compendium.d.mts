@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ApplicationRenderContext } from '@client/applications/_types.mjs';
 import { HandlebarsRenderOptions, HandlebarsTemplatePart } from '@client/applications/api/handlebars-application.mjs';
 import { ContextMenuEntry } from '@client/applications/ux/context-menu.mjs';

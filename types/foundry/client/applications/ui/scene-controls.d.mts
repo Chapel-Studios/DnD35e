@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import type { ApplicationConfiguration, ApplicationPosition, ApplicationRenderOptions } from '../_types.mjs';
 import type { ApplicationV2, HandlebarsApplicationMixin } from '../api/_module.mjs';
 import type { HandlebarsRenderOptions, HandlebarsTemplatePart } from '../api/handlebars-application.mjs';

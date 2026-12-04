@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { BaseAdventure } from './_module.mjs';
 import ClientDocumentMixin from './abstract/client-document.mjs';
 

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { CanvasAnimationAttribute, CanvasAnimationData, CanvasAnimationOptions } from './_types.mjs';
 
 /**

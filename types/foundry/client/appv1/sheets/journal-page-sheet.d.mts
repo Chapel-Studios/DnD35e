@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { JournalEntryPageHeading } from '@client/_module.mjs';
 import { EditorCreateOptions } from '@client/applications/ux/prosemirror-editor.mjs';
 import JournalEntryPage from '@client/documents/journal-entry-page.mjs';

@@ -1,5 +1,10 @@
 This project is licensed under the Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License.
 
+Third-party material retains its own license terms. In particular,
+types/foundry includes Apache-2.0-licensed PF2e type definitions; see
+types/foundry/LICENSE and types/foundry/NOTICE. The restrictions below do not
+override rights granted under those third-party licenses.
+
 You MAY:
 - Use this system in your own Foundry VTT worlds.
 - Modify it for personal use.

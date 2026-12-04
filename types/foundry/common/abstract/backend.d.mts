@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { CompendiumIndexData } from '@client/documents/collections/compendium-collection.mjs';
 import BaseUser from '@common/documents/user.mjs';
 import {

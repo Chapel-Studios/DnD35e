@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A simple Semaphore implementation which provides a limited queue for ensuring proper concurrency.
  *

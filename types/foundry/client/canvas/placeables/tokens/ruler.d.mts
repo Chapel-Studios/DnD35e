@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { TokenRulerData, TokenRulerWaypoint } from '@client/_module.mjs';
 import { GridOffset3D } from '@common/grid/_types.mjs';
 import { Token } from '../_module.mjs';

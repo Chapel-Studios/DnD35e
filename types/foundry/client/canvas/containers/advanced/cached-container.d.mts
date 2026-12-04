@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import SpriteMesh from '../elements/sprite-mesh.mjs';
 
 /**

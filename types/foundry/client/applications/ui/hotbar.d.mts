@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Macro, RollTable } from '@client/documents/_module.mjs';
 import { DocumentUUID } from '@client/utils/_module.mjs';
 import Document from '@common/abstract/document.mjs';

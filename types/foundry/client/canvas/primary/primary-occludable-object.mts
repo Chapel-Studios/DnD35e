@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import type { TileOcclusionMode } from '@common/constants.mjs';
 
 import Token from '../placeables/token.mjs';

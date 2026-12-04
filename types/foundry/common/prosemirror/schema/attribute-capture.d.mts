@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { MarkSpec, NodeSpec } from 'prosemirror-model';
 
 /**

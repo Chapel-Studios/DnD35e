@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { SceneControl } from '@client/applications/ui/scene-controls.mjs';
 import Note from '../placeables/note.d.mjs';
 import { PlaceablesLayerOptions } from './_types.mjs';

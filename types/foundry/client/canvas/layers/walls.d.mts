@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Point, PointArray } from '@common/_types.mjs';
 import { SceneControl } from '../../applications/ui/scene-controls.mjs';
 import Wall from '../placeables/wall.mjs';

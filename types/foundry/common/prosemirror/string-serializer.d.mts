@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DOMOutputSpec, Fragment, Mark, Node, Schema } from 'prosemirror-model';
 import { ProseMirrorNodeOutput } from './_types.mjs';
 

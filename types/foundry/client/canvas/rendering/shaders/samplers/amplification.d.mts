@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import ColorAdjustmentsSamplerShader from './color-adjustments.mjs';
 
 /**

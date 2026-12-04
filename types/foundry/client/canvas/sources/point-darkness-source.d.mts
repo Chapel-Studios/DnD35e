@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { LightSourceAnimationConfig } from '@client/config.mjs';
 import { Point } from '@common/_types.mjs';
 import { LightingLevel } from '@common/constants.mjs';

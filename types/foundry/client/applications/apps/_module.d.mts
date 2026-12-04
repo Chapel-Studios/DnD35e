@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export * as av from './av/_module.mjs';
 
 export { default as CombatTrackerConfig } from './combat-tracker-config.mjs';

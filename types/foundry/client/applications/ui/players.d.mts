@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import User from '@client/documents/user.mjs';
 import { ApplicationConfiguration } from '../_module.mjs';
 import ApplicationV2 from '../api/application.mjs';

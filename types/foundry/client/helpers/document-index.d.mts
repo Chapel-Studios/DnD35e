@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { WorldDocument } from '@client/documents/_module.mjs';
 import { CompendiumCollection } from '@client/documents/collections/_module.mjs';
 import Document from '@common/abstract/document.mjs';

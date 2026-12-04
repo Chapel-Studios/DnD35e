@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import DrawingHUD from '@client/applications/hud/drawing-hud.mjs';
 import { Point } from '@common/_types.mjs';
 import Collection from '@common/utils/collection.mjs';

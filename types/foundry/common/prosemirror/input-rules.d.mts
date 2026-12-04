@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { InputRule } from 'prosemirror-inputrules';
 import { Schema } from 'prosemirror-model';
 import { Plugin } from 'prosemirror-state';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * The shader definition which powers the TokenRing.
  */

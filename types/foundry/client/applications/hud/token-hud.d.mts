@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Token } from '@client/canvas/placeables/_module.mjs';
 import Actor from '@client/documents/actor.mjs';
 import { ImageFilePath } from '@common/constants.mjs';

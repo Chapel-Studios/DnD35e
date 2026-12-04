@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { SceneControl } from '../../applications/ui/scene-controls.mjs';
 import MeasuredTemplate from '../placeables/template.mjs';
 import { PlaceablesLayerOptions } from './_types.mjs';

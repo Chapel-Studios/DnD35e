@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * @import RegionMesh from "@client/canvas/placeables/regions/mesh.mjs";
  */

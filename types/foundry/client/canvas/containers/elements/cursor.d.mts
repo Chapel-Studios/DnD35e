@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import User from '@client/documents/user.mjs';
 import { Point } from '@common/_types.mjs';
 

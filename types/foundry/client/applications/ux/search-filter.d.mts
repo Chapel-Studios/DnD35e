@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export interface SearchFilterCallback {
     (event: KeyboardEvent, query: string, rgx?: RegExp, content?: HTMLElement | null): void;
 }

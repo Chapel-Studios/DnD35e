@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A modified version of the PIXI.smooth.DashLineShader that supports an offset.
  * @internal

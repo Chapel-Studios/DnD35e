@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * The base shader class for weather shaders.
  */

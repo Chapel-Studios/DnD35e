@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export class ProseMirrorDropDown {
   /** The default title for this drop-down.  */
   title: string;

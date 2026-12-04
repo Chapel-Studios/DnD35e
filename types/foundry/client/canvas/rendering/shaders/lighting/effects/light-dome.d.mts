@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Light dome animation coloration shader
  */

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DataField } from '@common/data/fields.mjs';
 import { NumberInputConfig, SelectInputConfig } from './forms/fields.mjs';
 

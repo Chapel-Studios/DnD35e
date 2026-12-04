@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Management class for Gamepad events.
  */

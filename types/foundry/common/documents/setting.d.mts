@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Document, DocumentMetadata, MetadataPermission } from '../abstract/_module.mjs';
 import * as fields from '../data/fields.mjs';
 import BaseUser from './user.mjs';

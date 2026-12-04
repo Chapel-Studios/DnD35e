@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Document from '@common/abstract/document.mjs';
 import { ApplicationConfiguration, ApplicationRenderContext } from '../_types.mjs';
 import {

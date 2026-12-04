@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import SpriteMesh from '../../containers/elements/sprite-mesh.mjs';
 import AbstractBaseFilter from './base-filter.mjs';
 

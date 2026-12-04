@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ImageFilePath, MacroScope, MacroType } from '@common/constants.mjs';
 import { Document, DocumentMetadata, MetadataPermission } from '../abstract/_module.mjs';
 import { DatabaseCreateCallbackOptions } from '../abstract/_types.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as CanvasDocumentMixin } from './canvas-document.mjs';
 export * from './client-document.mjs';
 export { default as ClientDocumentMixin } from './client-document.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as AVConfig } from './av-config.mjs';
 export { default as DefaultSheetsConfig } from './default-sheets-config.mjs';
 export { default as DiceConfig } from './dice-config.mjs';

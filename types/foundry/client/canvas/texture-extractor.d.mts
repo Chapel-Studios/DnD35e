@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A class or interface that provide support for WebGL async read pixel/texture data extraction.
  */

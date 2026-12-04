@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Responsible for managing the New User Experience workflows.
  * @see {@link foundry.Game#nue}

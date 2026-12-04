@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * An extension of the default PIXI.Text object which forces double resolution.
  * At default resolution Text often looks blurry or fuzzy.

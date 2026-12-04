@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { MeasuredTemplateDocument, User } from '@client/documents/_module.mjs';
 import { Point } from '@common/_types.mjs';
 import { DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';

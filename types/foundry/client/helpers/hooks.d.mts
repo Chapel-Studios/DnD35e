@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import type { DialogV2 } from '@client/applications/api/_module.mjs';
 import type { CombatTrackerConfig } from '@client/applications/apps/_module.mjs';
 import SettingsConfig from '@client/applications/settings/config.mjs';

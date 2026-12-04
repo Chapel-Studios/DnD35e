@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import FormDataExtended from '@client/applications/ux/form-data-extended.mjs';
 import { Actor, Scene, TokenDocument } from '@client/documents/_module.mjs';
 import { DatabaseCreateOperation, DatabaseUpdateOperation } from '@common/abstract/_types.mjs';

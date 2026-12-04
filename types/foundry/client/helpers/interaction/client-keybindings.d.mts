@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { KeybindingAction, KeybindingActionBinding, KeybindingActionConfig } from '@common/_types.mjs';
 
 /**

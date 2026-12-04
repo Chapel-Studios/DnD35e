@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Extension of a PIXI.Mesh, with the capabilities to provide a snapshot of the framebuffer.
  */

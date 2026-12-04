@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import DocumentCollection from '@client/documents/abstract/document-collection.mjs';
 import { Point } from '@common/_types.mjs';
 import Document from '@common/abstract/document.mjs';

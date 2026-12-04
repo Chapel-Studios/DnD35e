@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import RegionBehavior from '@client/documents/region-behavior.mjs';
 import { RegionEvent } from '@client/documents/region.mjs';
 import { DataSchema } from '@common/abstract/_types.mjs';

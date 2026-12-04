@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { TextureData } from '@common/data/data.mjs';
 import type * as fields from '@common/data/fields.mjs';
 

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ClientDocument } from '@client/documents/abstract/client-document.mjs';
 import { Schema, Slice } from 'prosemirror-model';
 import { Plugin } from 'prosemirror-state';

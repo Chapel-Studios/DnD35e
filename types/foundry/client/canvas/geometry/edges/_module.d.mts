@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export * from './collision.mjs';
 export { default as Edge } from './edge.mjs';
 export * from './edges.mjs';

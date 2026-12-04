@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** @module packages */
 
 import Module from './module.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Roll from '@client/dice/roll.mjs';
 import { DatabaseCreateCallbackOptions, DatabaseCreateOperation } from '@common/abstract/_types.mjs';
 import { AudioFilePath, ChatMessageStyle, DocumentOwnershipLevel, RollMode } from '@common/constants.mjs';

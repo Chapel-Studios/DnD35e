@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import ApplicationV2 from '@client/applications/api/application.mjs';
 import Application from '@client/appv1/api/application-v1.mjs';
 import Sound from '@client/audio/sound.mjs';

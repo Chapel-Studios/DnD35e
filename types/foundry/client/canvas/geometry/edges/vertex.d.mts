@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Point } from '@common/_types.mjs';
 import Edge from './edge.mjs';
 

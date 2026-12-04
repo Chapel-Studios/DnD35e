@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ApplicationConfiguration, ApplicationRenderOptions } from '../_types.mjs';
 import ApplicationV2 from './application.mjs';
 

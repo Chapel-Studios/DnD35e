@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { CanvasAnimationData } from '@client/canvas/animation/_types.mjs';
 import { Point } from '@common/_types.mjs';
 import Color from '@common/utils/color.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Wall } from '@client/canvas/placeables/_module.mjs';
 import WallDocument from '@client/documents/wall.mjs';
 

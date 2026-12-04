@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A colorization shader which keeps brightness contrary to "normal tinting"
  */

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Token from '@client/canvas/placeables/token.mjs';
 import TokenDocument from '@client/documents/token.mjs';
 import { DataSchema } from '@common/abstract/_types.mjs';

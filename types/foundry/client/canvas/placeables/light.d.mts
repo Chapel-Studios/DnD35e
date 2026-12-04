@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { AmbientLightDocument, Scene, User } from '@client/documents/_module.mjs';
 import {
   DatabaseCreateCallbackOptions,

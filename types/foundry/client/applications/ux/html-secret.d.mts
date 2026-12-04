@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ClientDocument } from '@client/documents/abstract/client-document.mjs';
 
 export interface HTMLSecretConfiguration {

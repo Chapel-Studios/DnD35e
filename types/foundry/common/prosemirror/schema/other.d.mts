@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 // These nodes are supported for HTML preservation purposes, but do not have robust editing support for now.
 
 export const details: {

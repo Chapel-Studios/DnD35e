@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { AdjustDarknessLevelRegionBehaviorType } from './adjust-darkness-level.mjs';
 export { RegionBehaviorType } from './base.mjs';
 export { ExecuteMacroRegionBehaviorType } from './execute-macro.mjs';

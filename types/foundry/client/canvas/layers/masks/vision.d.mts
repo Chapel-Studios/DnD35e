@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import AlphaBlurFilter from '@client/canvas/rendering/filters/blur.mjs';
 import CachedContainer from '../../containers/advanced/cached-container.mjs';
 import { CanvasVisionContainer } from '../_types.mjs';

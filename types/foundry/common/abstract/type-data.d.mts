@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { HTMLDocumentEmbedElement } from '@client/applications/elements/_module.mjs';
 import { DocumentHTMLEmbedConfig, EnrichmentOptions } from '@client/applications/ux/text-editor.mjs';
 import User from '@client/documents/user.mjs';

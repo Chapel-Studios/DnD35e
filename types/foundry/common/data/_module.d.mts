@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { ActorDeltaField } from '../documents/token.mjs';
 export * from './_types.mjs';
 export * from './data.mjs';

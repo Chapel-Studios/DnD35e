@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Schema } from 'prosemirror-model';
 import { Plugin } from 'prosemirror-state';
 import ProseMirrorPlugin from './plugin.mjs';

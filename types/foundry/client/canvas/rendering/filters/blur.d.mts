@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Apply a vertical or horizontal gaussian blur going inward by using alpha as the penetrating channel.
  */

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ModelPropsFromSchema } from '@common/data/fields.mjs';
 import { BasePackageSchema, PackageAuthorSchema, PackageLanguageSchema } from './base-package.mjs';
 

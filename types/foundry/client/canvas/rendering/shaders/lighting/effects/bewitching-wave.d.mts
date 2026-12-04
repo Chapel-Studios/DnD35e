@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Bewitching Wave animation illumination shader
  */

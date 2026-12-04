@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import SpriteMesh from '@client/canvas/containers/elements/sprite-mesh.mjs';
 import { ImageFileExtension, VideoFilePath } from '@common/constants.mjs';
 

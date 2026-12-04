@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { PlaceableObject } from '../placeables/_module.mjs';
 import BaseEffectSource from './base-effect-source.mjs';
 import PointEffectSourceMixin from './point-effect-source.mjs';

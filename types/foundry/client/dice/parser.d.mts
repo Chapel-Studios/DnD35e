@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { RollParseArg, RollParseNode, StringParseNode } from './_types.mjs';
 import RollTerm from './terms/term.mjs';
 

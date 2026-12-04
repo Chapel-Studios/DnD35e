@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Sound from './sound.mjs';
 
 interface AudioBufferCacheEntry {

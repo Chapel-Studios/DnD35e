@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A custom HTMLElement that is used to wrap enriched content that requires additional interactivity.
  */

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DataSchema } from '@common/abstract/_types.mjs';
 import type * as fields from '@common/data/fields.mjs';
 import { RegionBehaviorType } from './base.mjs';

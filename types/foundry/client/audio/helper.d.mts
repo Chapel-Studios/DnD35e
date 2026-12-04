@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { BandName, ContextName, SoundCreationOptions } from './_types.mjs';
 import AudioBufferCache from './cache.mjs';
 import Sound from './sound.mjs';

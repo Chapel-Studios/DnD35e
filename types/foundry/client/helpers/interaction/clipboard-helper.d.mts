@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A singleton helper class to manage requesting clipboard permissions.
  * Provoides common functionality for working with the clipboard.

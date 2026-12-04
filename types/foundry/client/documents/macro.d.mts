@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ImageFilePath } from '@common/constants.mjs';
 import Token from '../canvas/placeables/token.mjs';
 import { BaseMacro } from './_module.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Document, DocumentMetadata, EmbeddedCollection } from '../abstract/_module.mjs';
 import * as fields from '../data/fields.mjs';
 import { BaseFolder, BaseJournalEntryPage } from './_module.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { SceneDimensions } from '@client/_types.mjs';
 import { TokenAnimationOptions } from '@client/canvas/placeables/token.mjs';
 import {

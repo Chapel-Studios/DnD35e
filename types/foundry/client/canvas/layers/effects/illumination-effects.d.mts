@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import VisualEffectsMaskingFilter from '@client/canvas/rendering/filters/effects-masking.mjs';
 import CachedContainer from '../../containers/advanced/cached-container.mjs';
 import SpriteMesh from '../../containers/elements/sprite-mesh.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export interface ContextMenuEntry {
     /** The context menu label. Can be localized. */
     name: string;

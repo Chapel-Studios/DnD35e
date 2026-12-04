@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import TokenDocument from '../../documents/token.mjs';
 import Token from '../placeables/token.mjs';
 

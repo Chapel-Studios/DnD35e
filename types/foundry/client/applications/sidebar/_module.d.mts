@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export * as apps from './apps/_module.mjs';
 export { default as DocumentDirectory, DocumentDirectoryConfiguration } from './document-directory.mjs';
 export { default as AbstractSidebarTab } from './sidebar-tab.mjs';

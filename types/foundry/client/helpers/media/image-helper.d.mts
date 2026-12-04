@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ImageFilePath } from '@common/constants.mjs';
 
 /**

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Scene, User, WallDocument } from '@client/documents/_module.mjs';
 import {
   DatabaseCreateCallbackOptions,

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Ghost light animation illumination shader
  */

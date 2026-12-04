@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export interface AllowedAttributeConfiguration {
     /** The set of exactly-matching attribute names. */
     attrs: Set<string>;

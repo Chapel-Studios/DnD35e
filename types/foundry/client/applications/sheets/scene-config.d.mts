@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Scene from '@client/documents/scene.mjs';
 import { ApplicationClosingOptions, ApplicationFormConfiguration, ApplicationTabsConfiguration } from '../_types.mjs';
 import DocumentSheetV2, { DocumentSheetConfiguration, DocumentSheetRenderContext } from '../api/document-sheet.mjs';

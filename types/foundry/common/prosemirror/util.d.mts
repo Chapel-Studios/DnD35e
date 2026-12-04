@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Schema, Slice } from 'prosemirror-model';
 import { ProseMirrorSliceTransformer } from './_types.mjs';
 

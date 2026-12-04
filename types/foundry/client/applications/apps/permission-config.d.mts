@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ApplicationConfiguration, FormFooterButton } from '../_types.mjs';
 import { HandlebarsApplicationMixin, HandlebarsRenderOptions, HandlebarsTemplatePart } from '../api/_module.mjs';
 import ApplicationV2 from '../api/application.mjs';

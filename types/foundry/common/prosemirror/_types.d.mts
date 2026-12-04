@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Document from '@common/abstract/document.mjs';
 import { DOMOutputSpec, Mark, MarkType, Node, NodeType } from 'prosemirror-model';
 import { EditorState } from 'prosemirror-state';

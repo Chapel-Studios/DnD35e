@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import User from '@client/documents/user.mjs';
 import { ElevatedPoint, Point, Rectangle } from '@common/_types.mjs';
 import { UnboundContainer } from '../containers/_module.mjs';

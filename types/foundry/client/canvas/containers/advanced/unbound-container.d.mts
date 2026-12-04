@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import UnboundTransform from '../../geometry/unbound-transform.mjs';
 
 /**

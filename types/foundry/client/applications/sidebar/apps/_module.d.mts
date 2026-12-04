@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as ChatPopout } from './chat-popout.mjs';
 export { default as Compendium } from './compendium.mjs';
 export { default as ControlsConfig } from './controls-config.mjs';

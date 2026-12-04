@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import BatchShaderGenerator from './batch-shader-generator.mjs';
 
 /**

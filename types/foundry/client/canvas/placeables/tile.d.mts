@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Scene, TileDocument, User } from '@client/documents/_module.mjs';
 import { DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';
 import { TileSource } from '@common/documents/tile.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A mixin wich decorates a shader or filter and construct a fragment shader according to a choosen channel.
  * @param ShaderClass The parent ShaderClass class being mixed.

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Edge, PolygonVertex } from './_module.mjs';
 
 /**

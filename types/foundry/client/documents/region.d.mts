@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { RegionPolygonTree } from '@client/data/region-shapes/polygon-tree.mjs';
 import { RegionShape } from '@client/data/region-shapes/shape.mjs';
 import EmbeddedCollection from '@common/abstract/embedded-collection.mjs';

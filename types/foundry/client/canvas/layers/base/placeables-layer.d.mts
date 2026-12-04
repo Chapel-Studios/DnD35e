@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import BasePlaceableHUD from '@client/applications/hud/placeable-hud.mjs';
 import DocumentCollection from '@client/documents/abstract/document-collection.mjs';
 import User from '@client/documents/user.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A disco like star light.
  */

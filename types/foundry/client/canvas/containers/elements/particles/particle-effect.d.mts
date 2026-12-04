@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import FullCanvasObjectMixin from '../../advanced/full-canvas-mixin.mjs';
 
 /**

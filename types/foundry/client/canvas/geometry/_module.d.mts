@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export * from './_types.mjs';
 export * as edges from './edges/_module.mjs';
 

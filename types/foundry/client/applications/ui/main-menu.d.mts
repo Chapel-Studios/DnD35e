@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ApplicationConfiguration } from '../_module.mjs';
 import ApplicationV2 from '../api/application.mjs';
 import HandlebarsApplicationMixin, { HandlebarsTemplatePart } from '../api/handlebars-application.mjs';

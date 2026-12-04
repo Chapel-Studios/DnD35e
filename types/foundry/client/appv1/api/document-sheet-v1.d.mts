@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import ProseMirrorEditor, { EditorCreateOptions } from '@client/applications/ux/prosemirror-editor.mjs';
 import User from '@client/documents/user.mjs';
 import Document from '@common/abstract/document.mjs';

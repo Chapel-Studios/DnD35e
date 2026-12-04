@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A helper class used to construct triangulated polygon meshes
  * Allow to add padding and a specific depth value.

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A custom HTML element used to wrap secret blocks in HTML content in order to provide additional interactivity.
  */

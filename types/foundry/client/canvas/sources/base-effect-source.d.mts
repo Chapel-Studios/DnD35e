@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ElevatedPoint } from '@common/_types.mjs';
 import Collection from '@common/utils/collection.mjs';
 import PlaceableObject from '../placeables/placeable-object.mjs';

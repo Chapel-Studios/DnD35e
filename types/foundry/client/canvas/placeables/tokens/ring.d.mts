@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { CanvasAnimationOptions } from '@client/canvas/animation/_types.mjs';
 import PrimarySpriteMesh from '@client/canvas/primary/primary-sprite-mesh.mjs';
 import { TokenRingSamplerShader } from '@client/canvas/rendering/shaders/_module.mjs';

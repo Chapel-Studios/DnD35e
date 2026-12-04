@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Siren light animation coloration shader
  */

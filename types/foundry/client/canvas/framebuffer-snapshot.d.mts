@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Provide the necessary methods to get a snapshot of the framebuffer into a render texture.
  * Class meant to be used as a singleton.

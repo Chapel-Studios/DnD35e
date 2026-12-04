@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ApplicationRenderOptions } from '@client/applications/_types.mjs';
 import ApplicationV2 from '@client/applications/api/application.mjs';
 import Application, { AppV1RenderOptions } from '@client/appv1/api/application-v1.mjs';

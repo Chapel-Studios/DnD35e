@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Collection from '@common/utils/collection.mjs';
 import Tour from './tour.mjs';
 

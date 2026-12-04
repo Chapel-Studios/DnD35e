@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Sound from '@client/audio/sound.mjs';
 import AmbientSoundDocument from '@client/documents/ambient-sound.mjs';
 import Scene from '@client/documents/scene.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DatabaseCreateOperation, DatabaseDeleteOperation } from '@common/abstract/_types.mjs';
 import Document from '@common/abstract/document.mjs';
 import EmbeddedCollection from '@common/abstract/embedded-collection.mjs';

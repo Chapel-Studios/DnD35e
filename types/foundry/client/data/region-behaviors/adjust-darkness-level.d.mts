@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import * as fields from '@common/data/fields.mjs';
 import { RegionBehaviorType } from './base.mjs';
 

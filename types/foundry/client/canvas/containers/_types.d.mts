@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import * as CONST from '@common/constants.mjs';
 import { GridType } from '@common/constants.mjs';
 

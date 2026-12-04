@@ -275,7 +275,13 @@ The skipped test follow-up is tracked in I.2.
 
 **Timing**: Before PoC release.
 
-**Scope**: Project and Foundry types review, plus SRD/OGL licensing.
+**Scope**: Project and Foundry types review, SRD/OGL licensing, and asset provenance.
+
+**Working direction**:
+- Use MPL-2.0 for project-owned code, subject to confirming the necessary rights.
+- Prefer OGL 1.0a for original game data that the project has the rights to contribute, as well as applicable SRD-derived content. Confirm the boundaries and requirements before applying it.
+- Review art separately by asset and existing license, including Andy's custom assets; do not assume one license applies to all art.
+- Exclude the SRD journal compendium item and its diagrams from release artifacts pending provenance review. This does not by itself remove copies from the repository or prior releases.
 
 #### Task 11.25 — Resolve Phase 1 licensing and Foundry types provenance
 
@@ -285,17 +291,26 @@ The skipped test follow-up is tracked in I.2.
 
 **Why now**:
 - The repository metadata is inconsistent: `package.json` declares ISC, while `LICENSE`, `README.md`, and `NOTICE` describe CC BY-NC-ND 4.0.
-- `types/foundry/package.json` identifies the package as Foundry types used by PF2e and declares Apache-2.0; confirm the source and applicable notices before deciding whether to retain or replace it.
+- `types/foundry/package.json` identifies the package as Foundry types used by PF2e and declares Apache-2.0. The original local package metadata and `common/utils/bitmask.d.mts` have identical Git blob hashes to [PF2e commit `4f678afabc`](https://github.com/foundryvtt/pf2e/tree/4f678afabc/types/foundry); that commit's repository license is Apache-2.0. Other sampled files differ, so this does not establish the exact import revision or the origin of every declaration.
+- Against [PF2e commit `f82093f9`](https://github.com/foundryvtt/pf2e/tree/f82093f9e8ab35dcb0e6592a38784d27138a5adf/types/foundry), 510 of 639 files in the initial local import match exactly, 122 differ, and 7 are absent upstream. The local repository has since modified 607 of the initially imported files; the exact upstream baseline and changes predating the local import remain unresolved.
+- The declarations include additional attribution and MIT license markers, and may contain Foundry-derived material. The [historical PF2e README](https://github.com/foundryvtt/pf2e/blob/4f678afabc/README.md#licenses) also cites Foundry's limited package-development license; review these separately instead of assuming the PF2e package label resolves every right.
+- `types/foundry/LICENSE` now includes Apache-2.0 and `types/foundry/NOTICE` records the PF2e attribution and upstream copyright notice. The 607 files changed since the initial local import now carry prominent modification notices. Of the 32 unchanged since import, 26 match one of the two PF2e snapshots above; the remaining six are `.mjs` files absent from both snapshots, whose provenance still needs review.
 - The separate SRD/OGL licensing work in E.2 concerns shipped game content and does not resolve the project-license or type-definition provenance questions.
 
 **Acceptance criteria**:
-- Record the project-license decision with appropriate review; align `LICENSE`, `README.md`, `NOTICE`, and `package.json` with that decision.
-- Verify the provenance and license terms for `types/foundry`; retain it with any required notices or replace declarations only if the review requires it.
+- Inventory source and release content, rights holders, and applicable licenses; verify authority from contributors before applying a new license to their work.
+- Record the project-license decision with appropriate review; align `LICENSE`, `README.md`, `NOTICE`, `package.json`, and `package-lock.json` with the resulting license boundaries.
+- Trace the `types/foundry` import as far as possible, including applicable upstream and third-party notices and Foundry terms; retain it with required license copies, attribution, preserved notices, and prominent notices in modified files, or replace declarations only if the review requires it.
 - If replacement is required, limit the rewrite to the Foundry API surface used by this system and verify with `npm run typecheck`.
+- Review asset provenance and per-asset permissions separately; preserve existing licenses and obtain permission or remove/replace assets whose redistribution rights cannot be established.
+- Ensure release artifacts include the applicable license texts, notices, attribution, and MPL source-location information; verify the contents of the actual release package.
 
 #### E.2 — SRD/OGL licensing
 
-- copy the SRD/OGL license (`OGL.txt`) from the old D35E system and find a way to display/reference it in dnd35e — needed since the system ships SRD-derived content (the SRD journal, and eventually spells/powers/magic items/bestiary) and the OGL requires a copy of the license to accompany any Open Game Content distributed.
+- Exclude the SRD journal compendium item and its diagrams from release artifacts, and verify both are absent from the built package. Reintroduction requires separate text and image provenance and redistribution review.
+- Inventory retained game data and verify any text sourced from SRD websites against the actual licensed SRD material; do not assume every page or image on an SRD website is licensed SRD content.
+- Identify Open Game Content and product identity, verify source-specific copyright notices, and include the OGL text and applicable notices with distributed Open Game Content. Do not copy the legacy D35E product declaration or copyright list wholesale without verifying applicability.
+- Resolve how project-authored data is identified and licensed under the preferred OGL direction, subject to confirmed rights and appropriate review.
 
 ---
 

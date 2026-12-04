@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Radial rainbow animation coloration shader
  */

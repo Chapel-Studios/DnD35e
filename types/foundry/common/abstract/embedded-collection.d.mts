@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DocumentConstructionContext } from '@common/_types.mjs';
 import Collection, { CollectionGetOptions } from '../utils/collection.mjs';
 import Document from './document.mjs';

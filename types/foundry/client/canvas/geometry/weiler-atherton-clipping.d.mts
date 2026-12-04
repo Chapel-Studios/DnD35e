@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * An implementation of the Weiler Atherton algorithm for clipping polygons.
  * This currently only handles combinations that will not result in any holes.

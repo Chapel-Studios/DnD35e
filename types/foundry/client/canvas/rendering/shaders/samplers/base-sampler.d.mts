@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import BatchRenderer from '../../batching/batch-renderer.mjs';
 import BatchShaderGenerator from '../../batching/batch-shader-generator.mjs';
 import AbstractBaseShader from '../base-shader.mjs';

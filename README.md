@@ -1,6 +1,8 @@
 # d35e
 
-* the Foundry Types were originally created by the PFE2 team. original credit to them.
+* The Foundry types include work by the PF2e system developers. See
+  [`types/foundry/NOTICE`](types/foundry/NOTICE) and
+  [`types/foundry/LICENSE`](types/foundry/LICENSE) for attribution and Apache-2.0 terms.
 
 ## Development Setup
 

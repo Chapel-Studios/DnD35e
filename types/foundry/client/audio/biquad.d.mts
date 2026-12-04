@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A sound effect which applies a biquad filter.
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode}

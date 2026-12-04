@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Drawing from '../canvas/placeables/drawing.mjs';
 import { BaseDrawing, Scene } from './_module.mjs';
 import { CanvasDocument } from './abstract/canvas-document.mjs';

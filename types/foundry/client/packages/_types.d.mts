@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export * from '@common/packages/_types.mjs';
 
 export interface PackageCompatibilityBadge {
