@@ -309,6 +309,22 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 
 ---
 
+### Task 11.25 — Resolve Phase 1 licensing and Foundry types provenance
+
+**Objective**: Close the deferred Phase 1 items 1.W and 1.X by resolving the project-license review and determining whether the vendored Foundry type declarations can remain.
+
+**Why now**:
+- The repository metadata is inconsistent: `package.json` declares ISC, while `LICENSE`, `README.md`, and `NOTICE` describe CC BY-NC-ND 4.0.
+- `types/foundry/package.json` identifies the package as Foundry types used by PF2e and declares Apache-2.0; confirm the source and applicable notices before deciding whether to retain or replace it.
+- The separate SRD/OGL license note below concerns shipped game content and does not resolve the project-license or type-definition provenance questions.
+
+**Acceptance criteria**:
+- Record the project-license decision with appropriate review; align `LICENSE`, `README.md`, `NOTICE`, and `package.json` with that decision.
+- Verify the provenance and license terms for `types/foundry`; retain it with any required notices or replace declarations only if the review requires it.
+- If replacement is required, limit the rewrite to the Foundry API surface used by this system and verify with `npm run typecheck`.
+
+---
+
 ## Checklist
 
 ### ✅ Complete
@@ -342,6 +358,7 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - [ ] 11.22 Restore projectile action type coverage.
 - [ ] 11.23 Review ESLint semistandard integration.
 - [ ] 11.24 Review and address the FormGroup audit backlog.
+- [ ] 11.25 Resolve the Phase 1 project-license review and Foundry type-definition provenance.
 - [ ] Add more POC cleanup tasks as they are discovered during final POC work.
 
 ---
@@ -356,6 +373,5 @@ When adding tasks to this phase:
 
 # manual notes to be sorted later
 - fix pack building to only happen on specific command and as part of prod build.
-- implement weapons pack with srd weapons
 - copy the SRD/OGL license (`OGL.txt`) from the old D35E system and find a way to display/reference it in dnd35e — needed since the system ships SRD-derived content (the SRD journal, and eventually spells/powers/magic items/bestiary) and the OGL requires a copy of the license to accompany any Open Game Content distributed.
 - we need to update secrets to be able to apply to the entire item, e.g. a curse or diseased item the character doesn't know they're carrying.

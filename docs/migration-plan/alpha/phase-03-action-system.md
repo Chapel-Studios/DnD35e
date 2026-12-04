@@ -1293,6 +1293,8 @@ AoO uses the same `ActionDataModel` with `activation: 'aoo'`. The weapon's attac
 - [ ] Test: Reorder actions → order persists on save
 - [ ] Test: Chain link references valid action IDs from same item
 - [ ] Test: item-on-creature filter panel appears only when effect target is 'item-on-creature'
+- [ ] Resolve the Phase 1 `contextNotes` carry-forward: decide whether action-level notes supersede the legacy array; if retained, define where they attach to action outcomes and honor the existing player-display setting.
+- [ ] Support dragging an item action to the Foundry action bar and verify the resulting hotbar entry invokes the intended action.
 
 **Combat Maneuver Templates:**
 - [ ] Create `src/actions/maneuvers/Trip.mts` with complete action set

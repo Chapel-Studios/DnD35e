@@ -111,6 +111,11 @@ Affects: `init` hook registration, new enricher/listener functions, journal/item
 
 ## Weapons & Combat
 
+### Read-only selected base-weapon properties
+Optionally show the configured properties of a weapon's selected base type as read-only information on the weapon sheet. Base-weapon selection, compendium records, and editable action-level properties already exist; this would surface the selected base weapon's properties without duplicating their data or changing the weapon's stored actions.
+
+---
+
 ### Combat chat-card lifecycle and hydration
 
 Re-evaluate combat chat-card refresh at the architectural level. As chat history grows, unrelated updates should not repeatedly refresh historical cards. Consider identifying cards by encounter and round and maintaining a client-side index of live cards, with inactive cards dehydrated and rehydrated on demand. Compare this with targeted refreshes without introducing a shared lifecycle.

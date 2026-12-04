@@ -11,7 +11,10 @@
 ## Summary
 
 **Items Completed (9)**: 1.A, 1.B, 1.C, 1.G, 1.H, 1.I, 1.L, 1.M, 1.N  
-**Items Deferred (8)**: 1.E (→ Phase 10), 1.F (→ Future), 1.K (→ Phase 4), 1.O–1.W (→ Phase 2.§2.7 Secret AE Redesign)  
+**Still Deferred**: 1.E (→ poc.10), 1.W–1.X (→ poc.11 Task 11.25)
+**Wishlisted**: 1.F (→ [Post-Release Wishlist](../post-release/WISHLIST.md#weapons--combat))
+
+**Follow-Up Completed**: 1.K (→ poc.4), 1.O–1.V (→ poc.2 §2.7), inventory/equipment (→ poc.6)
 **Items Already Complete (pre-session)**: Data model chain, document chain, infrastructure, identifiable system
 
 **Key Achievements**:
@@ -27,7 +30,7 @@
 
 ### ✅ Complete — Data Model Chain
 
-- [x] `Dnd35eDocumentSystemModel` — `version`, `slug`, `derivedName`, `nameFormula`, `description`
+- [x] `Dnd35eDocumentSystemModel` — `version`, `slug`, `nameFormula`, `description`
 - [x] `ItemSystemModelBase` — `origin` (originId/originVersion/originPack), `isPsionic`, `isEpic`
 - [x] `IdentifiableSchemaMixin` — `isIdentifiable`, `isIdentified`
 - [x] `PhysicalItemSystemModel` — `hp`, `hardness`, `quantity`, `weight`, `isCarried`, `size`, `price`, `resalePrice`, `brokenResalePrice`, `isBroken`, `containerId`
@@ -58,7 +61,7 @@
 
 ### 🔶 Remaining Work Items
 
-> **Execution Note**: Items are grouped into execution cycles for build feasibility. Order: 1.A+B+C → 1.M → 1.G → 1.H+I → 1.L → 1.N → 1.O–W. This note will be updated as cycles are completed.
+> **Execution Note**: Items are grouped into execution cycles for build feasibility. Order: 1.A+B+C → 1.M → 1.G → 1.H+I → 1.L → 1.N → 1.O–1.V. Items 1.W–1.X are tracked separately in POC Phase 11.
 
 #### Data Model Gaps
 
@@ -70,7 +73,7 @@
 #### Vue Sheet Gaps
 
 - [x] ~~**1.E — `WeaponCombatFields.vue` Component**~~: **DEFERRED to Phase 10 (Action System).** Combat-oriented fields (damage, crit, formulas, attack/damage notes) belong in the action system, not the item sheet. Will be implemented when actions land.
-- [x] ~~**1.F — `WeaponBaseTypeInfo.vue` Component**~~: **DEFERRED.** Requires the base type data config (special properties, stat blocks) which is a future phase feature. When the base type config exists, this component will show read-only property tags (e.g., "Reach, Trip, Disarm +2"). For Phase 1, the base type is just a string field rendered in 1.E.
+- [x] ~~**1.F — `WeaponBaseTypeInfo.vue` Component**~~: **WISHLIST** ([Post-Release Wishlist](../post-release/WISHLIST.md#weapons--combat)). Base weapon flags, selection, name caching, compendium records, and editable action-level properties exist. Showing the selected base weapon's properties as read-only information is an optional UI enhancement; the action editor is not a substitute.
 - [x] **1.G — Header Status Components**: ✅ Complete. Created `PhysicalItemHeaderStatus.vue` (carried badge) and `EquippableHeaderStatus.vue` (equipped/carried badge). Components placed in their respective component layer folders.
 - [x] **1.H — Effects Tab Audit**: ✅ Verified. Item-level AEs work correctly, Effects tab displays/creates/edits/deletes AEs.
 - [x] **1.I — `WeaponStore` Completeness**: ✅ Verified. All schema fields reactive, nested `weaponDamage` sub-fields properly reactive via dot-path mutations.
@@ -86,7 +89,7 @@
 
 #### Test Designs (for Phase 4 Framework)
 
-- [ ] ~~**1.K — Test Case Designs**~~: **DEFERRED to Phase 4 (Testing Framework).** Test case designs will be specified once the testing framework is in place and we understand the test structure.
+- [x] ~~**1.K — Test Case Designs**~~: **COMPLETED in POC Phase 4.** Weapon schema and FormulaFamiliar coverage were added with the testing framework.
 
 #### Cleanup
 
@@ -118,25 +121,22 @@
 
 #### Dnd35eField Replacement → `useDnd35eField()` 
 
-> **DEFERRED to Phase 2** (§2.7 Secret AE Redesign): Items 1.O–1.W form a massive refactor replacing the `Dnd35eField` compound wrapper with `useDnd35eField()` helper. This work is deferred because:
-> - Phase 2 introduces the **Secret AE** system, which replaces the identifiable dual-value pattern
-> - `Dnd35eField`'s `{ value, unidentifiedValue }` compound shape will be superseded by the MASK change mode
-> - The `useDnd35eField()` migration should happen as part of that refactor, not independently
-> 
-> Current `Dnd35eField` pattern remains functional. When Phase 2 lands, these 15 sub-tasks will execute as a coordinated refactor across the entire codebase.
+> **COMPLETED in POC Phase 2** (§2.7 Secret AE Redesign): the coordinated refactor replaced the `Dnd35eField` compound wrapper with `useDnd35eField()` and migrated its consumers.
 
-- [ ] ~~**1.O — Extend Foundry field typings with `Dnd35eFieldOptions`**~~: **DEFERRED to Phase 2.§2.7**
-- [ ] ~~**1.P — Create `useDnd35eField()` helper**~~: **DEFERRED to Phase 2.§2.7**
-- [ ] ~~**1.Q — Root-level field familiar registries**~~: **DEFERRED to Phase 2.§2.7**
-- [ ] ~~**1.R — Update schema walker**~~: **DEFERRED to Phase 2.§2.7**
-- [ ] ~~**1.S — Migrate all `new Dnd35eField(...)` calls**~~: **DEFERRED to Phase 2.§2.7**
-- [ ] ~~**1.T — Remove `Dnd35eSectionField`**~~: **DEFERRED to Phase 2.§2.7**
-- [ ] ~~**1.U — Update consumers**~~: **DEFERRED to Phase 2.§2.7**
-- [ ] ~~**1.V — Remove `Dnd35eField` class**~~: **DEFERRED to Phase 2.§2.7**
+- [x] ~~**1.O — Extend Foundry field typings with `Dnd35eFieldOptions`**~~: **COMPLETED in POC Phase 2 §2.7**
+- [x] ~~**1.P — Create `useDnd35eField()` helper**~~: **COMPLETED in POC Phase 2 §2.7**
+- [x] ~~**1.Q — Root-level field familiar registries**~~: **COMPLETED in POC Phase 2 §2.7**
+- [x] ~~**1.R — Update schema walker**~~: **COMPLETED in POC Phase 2 §2.7**
+- [x] ~~**1.S — Migrate all `new Dnd35eField(...)` calls**~~: **COMPLETED in POC Phase 2 §2.7**
+- [x] ~~**1.T — Remove `Dnd35eSectionField`**~~: **COMPLETED in POC Phase 2 §2.7**
+- [x] ~~**1.U — Update consumers**~~: **COMPLETED in POC Phase 2 §2.7**
+- [x] ~~**1.V — Remove `Dnd35eField` class**~~: **COMPLETED in POC Phase 2 §2.7**
 
 #### License Review
 
-- [ ] **1.W — Review and update project license** *(non-blocking)*: The current CC BY-NC-ND 4.0 license is too restrictive — the ND (No Derivatives) clause prevents third-party module authors from creating add-on modules that hook into this system, which is counter to the FoundryVTT ecosystem's culture of interoperable modules. Goals:
+- [x] ~~**1.W — Review and update project license**~~: **DEFERRED to POC Phase 11, Task 11.25.** The current license review remains open; see the task for project-license metadata and attribution alignment.
+
+  Original scope: the current CC BY-NC-ND 4.0 license may not support the intended third-party integrations. Goals:
   - Allow third-party modules to extend/integrate with this system
   - Prevent wholesale forks that rebrand the system without meaningful contribution
   - Evaluate alternatives: GPL family (copyleft forces forks to stay open), LGPL (allows proprietary modules linking to it), custom clause on a permissive base, or a more permissive CC variant (CC BY-NC-SA allows derivatives if shared alike)
@@ -147,7 +147,7 @@
 
 #### Foundry Type Definitions Rebuild
 
-- [ ] **1.X — Rebuild `types/` folder from scratch** *(May workload, pending 1.W outcome)*: The current `types/foundry/` directory is branched from a different project under a potentially incompatible license. Whether a full rewrite is needed depends on the license chosen in 1.W — if the new license is compatible with the upstream types' license, a rewrite may be unnecessary. If incompatible, the entire folder must be replaced with freshly authored type declarations. Scope (if rewrite needed):
+- [x] ~~**1.X — Rebuild `types/` folder from scratch**~~: **DEFERRED to POC Phase 11, Task 11.25.** The task will determine whether a rewrite is required after reviewing the upstream type definitions' provenance and license compatibility. If required, scope:
   - Delete all existing files in `types/foundry/`
   - Author new Foundry VTT v14 type declarations from scratch, covering only the API surface this system actually uses
   - Use `verbatimModuleSyntax`-compliant imports from the start
@@ -161,26 +161,23 @@
 
 ---
 
-### ⏳ Deferred to Future Phases
+### ⏳ Deferred Work: Delivery and Targets
 
 | Item | Target Phase | Rationale |
 |------|-------------|-----------|
-| Enhancement bonus (`enh`) | Phase 8 (Combat) | Requires attack/damage roll integration |
-| Alignment property (`alignment`) | Phase 8 (Combat) | DR bypass rules need combat system |
-| `contextNotes` array | Phase 8 (Combat) | Conditional bonuses need roll pipeline |
-| `enhancements` sub-items | Phase 15 (Item Enhancements) | Full enhancement/special ability sub-item system |
-| `light` properties | Phase 12 (Conditions & Effects) | Light emission tied to lighting system |
-| `linkedItems` | Phase 15 (Item Enhancements) | Cross-item references for upgrade paths |
-| Identifiable redesign → Secret AE | Phase 2 (§2.7) | Secret AE type replaces compound pattern; `isIdentified` becomes derived; `Dnd35eField` class replaced by `useDnd35eField()` in Phase 1 (1.O–1.W) |
-| Attack rolls | Phase 8 (Combat) | Full attack/damage roll pipeline |
-| Inventory display | Phase 5 (Inventory) | Requires actor inventory system |
-| Drag-and-drop to inventory | Phase 5 (Inventory) | Requires actor inventory management |
-| Drag-and-drop to equipment slots | Phase 5 (Inventory) | Requires equipment slot system |
-| Drag-and-drop to action bar | Phase 8 (Combat) | Requires action bar system |
-| Proficiency (real) | Phase 8 (Combat) | Requires class/feat proficiency grants |
-| Double weapons | Late Beta / Post-Release | Two damage entries, two crit profiles, special TWF rules — deep combat territory |
-| Base type data config (auto-fill, properties) | Future Phase (TBD) | Requires advanced compendium picker UI; `isBaseWeaponType` bool + free string is sufficient for Phase 1 |
-| `WeaponBaseTypeInfo.vue` (1.F) | Future Phase (TBD) | Requires base type data config to display property tags |
+| Enhancement bonus (`enh`) | Beta Phase 8 (Enhancements) | Weapon/armor enhancement effects and attack/damage integration |
+| Alignment property (`alignment`) | Beta Phase 8 (Enhancements) | Weapon alignment and DR bypass are handled as enhancement effects |
+| `contextNotes` array | Alpha Phase 3 (Action System) | Decide whether action-level contextual notes supersede this legacy shape; respect the existing player-display setting |
+| `enhancements` sub-items | Beta Phase 8 (Enhancements) | Full enhancement/special ability system |
+| `light` properties | Deferred; code TODO in [`DisplaySettingsConfig.mts`](../../../src/settings/display/sheet/DisplaySettingsConfig.mts) | Item light emission depends on an item light-emission schema |
+| `linkedItems` | Beta Phase 8 (Enhancements) | Cross-item references for upgrade paths |
+| Attack rolls | POC Phase 10 / Alpha Phase 3 | Basic attacks are in the combat PoC; the full action system owns further attack workflows |
+| Inventory display | POC Phase 6 — completed | Requires actor inventory system |
+| Drag-and-drop to inventory | POC Phase 6 — completed | Requires actor inventory management |
+| Drag-and-drop to equipment slots | POC Phase 6 — completed | Requires equipment slot system |
+| Drag-and-drop to action bar | Alpha Phase 3 (Action System) | Requires action-bar integration for item actions |
+| Proficiency (real) | Alpha Phase 2 (Classes) / Alpha Phase 4 (Feats) — delivered | Class grants and attack proficiency checks are implemented |
+| Double weapons | Beta Phase 1 §10.5 | Multiple attack actions and special TWF rules; may remain post-release |
 
 ---
 
@@ -235,7 +232,7 @@ WeaponSheet (AppV2 + VueDocumentSheetMixin)
 │   ├── PhysicalItemFields.vue (weight, price, hp, hardness — EXISTS)
 │   ├── EquippableFields.vue (equip slots, size — EXISTS)
 │   ├── WeaponCombatFields.vue ← NEW (1.E): damage, crit, range, notes
-│   └── (WeaponBaseTypeInfo.vue — DEFERRED, see 1.F)
+│   └── (WeaponBaseTypeInfo.vue — WISHLIST, see 1.F)
 ├── Effects Tab
 │   └── DocumentEffects.vue (verify item-level AEs — 1.H)
 └── Description Tab
