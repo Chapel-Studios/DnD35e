@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Scene from '@client/documents/scene.mjs';
 
 /**

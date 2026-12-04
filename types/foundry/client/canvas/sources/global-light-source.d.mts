@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import AbstractBaseShader from '../rendering/shaders/base-shader.mjs';
 import BaseLightSource, { LightSourceData } from './base-light-source.mjs';
 

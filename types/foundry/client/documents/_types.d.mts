@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { TokenConstrainMovementPathOptions, TokenMovementActionConfig } from '@client/_types.mjs';
 import Roll from '@client/dice/roll.mjs';
 import { ElevatedPoint, TokenPosition } from '@common/_types.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A collection of application instances
  * @module ui

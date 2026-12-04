@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DrawingDocument, Scene, User } from '@client/documents/_module.mjs';
 import { DatabaseDeleteCallbackOptions } from '@common/abstract/_types.mjs';
 import { DrawingsLayer } from '../layers/_module.mjs';

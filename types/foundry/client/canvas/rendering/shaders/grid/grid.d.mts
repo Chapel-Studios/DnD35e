@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * @import GridMesh from "@client/canvas/containers/elements/grid-mesh.mjs";
  */

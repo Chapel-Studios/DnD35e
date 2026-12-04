@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { SpriteMesh } from '../../containers/_module.mjs';
 import Token from '../token.mjs';
 import { TurnMarkerAnimationConfigData } from './turn-marker-data.mjs';

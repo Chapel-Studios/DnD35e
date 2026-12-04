@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DocumentOwnershipLevel, DocumentOwnershipString, DrawingFillType, ImageFilePath } from '@common/constants.mjs';
 import * as abstract from '../abstract/_module.mjs';
 import * as data from '../data/data.mjs';

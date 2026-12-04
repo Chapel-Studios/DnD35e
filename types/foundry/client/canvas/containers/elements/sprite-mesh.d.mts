@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import BaseSamplerShader from '../../rendering/shaders/samplers/base-sampler.mjs';
 
 /**

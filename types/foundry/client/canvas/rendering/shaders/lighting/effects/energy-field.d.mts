@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Energy field animation coloration shader
  */

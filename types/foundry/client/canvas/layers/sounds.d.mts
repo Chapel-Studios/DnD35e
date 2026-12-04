@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { SoundPlaybackOptions } from '@client/audio/_types.mjs';
 import { ElevatedPoint, Point } from '@common/_types.mjs';
 import Collection from '@common/utils/collection.mjs';

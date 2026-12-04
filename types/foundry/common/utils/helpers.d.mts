@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ClientDocument, DocumentCollection } from '@client/documents/abstract/_module.mjs';
 import Document from '@common/abstract/document.mjs';
 import { CompatibilityMode } from '@common/constants.mjs';

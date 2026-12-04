@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DocumentOwnershipLevel, DocumentOwnershipString, ImageFilePath, TextAnchorPoint } from '@common/constants.mjs';
 import { Document, DocumentMetadata, MetadataPermission } from '../abstract/_module.mjs';
 import * as data from '../data/data.mjs';

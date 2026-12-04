@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ElevatedPoint } from '@common/_types.mjs';
 import { PointSourcePolygonConfig } from '../geometry/_module.mjs';
 import Edge from '../geometry/edges/edge.mjs';

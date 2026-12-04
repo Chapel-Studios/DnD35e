@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import WorldCollection from '../abstract/world-collection.mjs';
 import FogExploration from '../fog-exploration.mjs';
 

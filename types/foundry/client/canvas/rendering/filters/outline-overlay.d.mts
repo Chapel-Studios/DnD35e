@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import AbstractBaseFilter from './base-filter.mjs';
 
 /**

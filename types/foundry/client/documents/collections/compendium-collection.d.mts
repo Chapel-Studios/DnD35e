@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { CompendiumDocumentType, CompendiumUUID } from '@client/utils/helpers.mjs';
 import {
   DatabaseAction,

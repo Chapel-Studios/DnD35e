@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Roll, { Rolled } from '@client/dice/roll.mjs';
 import type { DocumentConstructionContext } from '../../common/_types.mjs';
 import {

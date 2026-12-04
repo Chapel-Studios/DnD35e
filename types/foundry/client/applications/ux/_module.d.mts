@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as HTMLSecret } from '../html-secret.mjs';
 export { default as ContextMenu } from './context-menu.mjs';
 export { default as DragDrop } from './drag-drop.mjs';

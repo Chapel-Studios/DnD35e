@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import ClientPackageMixin from '@client/packages/client-package.mjs';
 import { DataModelConstructionContext } from '@common/abstract/_types.mjs';
 import BaseWorld, { WorldSource } from '@common/packages/base-world.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import * as constants from '@common/constants.mjs';
 import * as PixiParticles from '@pixi/particle-emitter';
 import 'gsap';

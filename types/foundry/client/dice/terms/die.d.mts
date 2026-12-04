@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import DiceTerm, { DiceTermData } from './dice.mjs';
 
 /**

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { MovementDirection } from '@common/constants.mjs';
 import { Point, Rectangle } from '../_types.mjs';
 import { BaseGrid } from './base.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ParticleEffect } from '@client/canvas/containers/_module.mjs';
 import { WeatherShaderEffect } from '@client/canvas/rendering/shaders/_module.mjs';
 import FullCanvasObjectMixin from '../../containers/advanced/full-canvas-mixin.mjs';

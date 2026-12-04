@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import AbstractBaseMaskFilter from './base-mask-filter.mjs';
 
 export default class VisionMaskFilter extends AbstractBaseMaskFilter {

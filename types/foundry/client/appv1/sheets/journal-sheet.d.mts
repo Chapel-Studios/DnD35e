@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { JournalEntryPageHeading } from '@client/_module.mjs';
 import { ContextMenuEntry } from '@client/applications/ux/context-menu.mjs';
 import JournalEntryPage from '@client/documents/journal-entry-page.mjs';

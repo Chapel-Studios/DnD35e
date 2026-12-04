@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Item from '@client/documents/item.mjs';
 import DocumentSheet, { DocumentSheetData, DocumentSheetV1Options } from '../api/document-sheet-v1.mjs';
 

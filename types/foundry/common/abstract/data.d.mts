@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import * as fields from '../data/fields.mjs';
 import {
   DataModelConstructionContext,

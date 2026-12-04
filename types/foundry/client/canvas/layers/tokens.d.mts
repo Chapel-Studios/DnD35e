@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { TokenPlannedMovement } from '@client/_module.mjs';
 import TokenHUD from '@client/applications/hud/token-hud.mjs';
 import { SceneControl } from '@client/applications/ui/scene-controls.mjs';

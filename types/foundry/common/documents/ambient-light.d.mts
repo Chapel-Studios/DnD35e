@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Document, DocumentMetadata } from '../abstract/_module.mjs';
 import * as data from '../data/data.mjs';
 import * as fields from '../data/fields.mjs';

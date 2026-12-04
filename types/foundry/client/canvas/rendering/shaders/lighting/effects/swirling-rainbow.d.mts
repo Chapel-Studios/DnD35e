@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Swirling rainbow animation coloration shader
  */

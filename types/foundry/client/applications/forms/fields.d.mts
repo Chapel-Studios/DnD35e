@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { FormGroupConfig, FormInputConfig } from '@common/data/_types.mjs';
 import { HTMLMultiSelectElement } from '../elements/multi-select.mjs';
 

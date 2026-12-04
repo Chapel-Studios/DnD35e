@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ModelPropsFromSchema } from '@common/data/fields.mjs';
 import CalendarData, { CalendarDataSchema } from './calendar.mjs';
 

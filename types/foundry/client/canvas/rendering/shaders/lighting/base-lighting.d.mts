@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * @typedef {Object} ShaderTechnique
  * @property {number} id                       The numeric identifier of the technique

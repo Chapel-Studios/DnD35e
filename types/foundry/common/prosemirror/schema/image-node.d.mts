@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { AttributeSpec, MarkSpec, Node, NodeSpec } from 'prosemirror-model';
 import SchemaDefinition from './schema-definition.mjs';
 

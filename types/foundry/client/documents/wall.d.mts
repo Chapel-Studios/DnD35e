@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Wall from '../canvas/placeables/wall.mjs';
 import { BaseWall } from './_module.mjs';
 import { CanvasDocument, CanvasDocumentStatic } from './abstract/canvas-document.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import CombatantConfig from '@client/applications/sheets/combatant-config.mjs';
 import { DatabaseCreateOperation, DatabaseDeleteOperation, DatabaseUpdateOperation } from '@common/abstract/_types.mjs';
 import Document from '@common/abstract/document.mjs';

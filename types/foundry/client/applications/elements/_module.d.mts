@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Custom HTMLElement implementations for use in template rendering.
  * @module elements

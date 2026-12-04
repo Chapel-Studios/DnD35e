@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import TileHUD from '@client/applications/hud/tile-hud.mjs';
 import { Point } from '@common/_types.mjs';
 import { SceneControl } from '../../applications/ui/scene-controls.mjs';

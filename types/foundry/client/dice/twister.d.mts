@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A standalone, pure JavaScript implementation of the Mersenne Twister pseudo random number generator.
  */

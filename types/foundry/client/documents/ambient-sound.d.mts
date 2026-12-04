@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import AmbientSound from '@client/canvas/placeables/sound.mjs';
 import { BaseAmbientSound } from './_module.mjs';
 import { CanvasDocument } from './abstract/canvas-document.mjs';

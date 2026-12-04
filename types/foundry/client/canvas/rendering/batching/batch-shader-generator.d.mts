@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A batch shader generator that could handle extra uniforms during initialization.
  */

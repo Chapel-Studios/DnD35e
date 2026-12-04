@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { GridType, MovementDirection } from '@common/constants.mjs';
 import { Color, ColorSource } from 'pixi.js';
 import { Point, Rectangle } from '../_types.mjs';

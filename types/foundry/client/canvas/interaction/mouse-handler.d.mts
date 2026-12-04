@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ControlIcon } from '../containers/_module.mjs';
 
 /**

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Revolving animation coloration shader
  */

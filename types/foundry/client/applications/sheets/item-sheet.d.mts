@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Item from '@client/documents/item.mjs';
 import DocumentSheetV2, { DocumentSheetConfiguration, DocumentSheetRenderOptions } from '../api/document-sheet.mjs';
 import HandlebarsApplicationMixin from '../api/handlebars-application.mts';

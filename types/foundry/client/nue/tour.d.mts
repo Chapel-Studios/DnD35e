@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { TooltipDirection } from '@client/helpers/interaction/tooltip-manager.mjs';
 
 /**

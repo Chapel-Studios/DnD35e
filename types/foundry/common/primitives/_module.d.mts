@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** @module primitives */
 
 export * as Array from './array.mjs';

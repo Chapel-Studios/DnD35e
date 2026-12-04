@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import type { ApplicationConfiguration, ApplicationRenderOptions } from '../_types.mjs';
 import type ApplicationV2 from '../api/application.mjs';
 

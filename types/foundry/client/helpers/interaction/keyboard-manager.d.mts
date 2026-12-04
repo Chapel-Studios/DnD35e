@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { KeybindingAction, KeyboardEventContext } from '@common/_types.mjs';
 
 /**

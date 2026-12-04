@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Application } from '@client/appv1/api/_module.mjs';
 import { ClientDocument } from '@client/documents/abstract/client-document.mjs';
 import { DataField } from '@common/data/fields.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Setting, WorldDocument } from '@client/documents/_module.mjs';
 import WorldCollection from '@client/documents/abstract/world-collection.mjs';
 import Module from '@client/packages/module.mjs';

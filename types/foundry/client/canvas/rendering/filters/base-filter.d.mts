@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import BaseShaderMixin from '../mixins/base-shader-mixin.mjs';
 
 /**

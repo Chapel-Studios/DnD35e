@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import CanvasGroupMixin from './canvas-group-mixin.mts';
 
 export default class RenderedCanvasGroup extends CanvasGroupMixin(PIXI.Container) {

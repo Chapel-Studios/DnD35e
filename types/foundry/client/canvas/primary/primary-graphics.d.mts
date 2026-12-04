@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Point } from '@common/_types.mjs';
 import { SmoothGraphics } from '@pixi/graphics-smooth';
 import PrimaryCanvasObjectMixin from './primary-canvas-object.mjs';

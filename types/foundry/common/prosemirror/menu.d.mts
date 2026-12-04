@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { MarkType, NodeType, Schema } from 'prosemirror-model';
 import { Command, Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';

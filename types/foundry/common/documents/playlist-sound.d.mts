@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { AudioFilePath, DocumentOwnershipLevel, DocumentOwnershipString } from '@common/constants.mjs';
 import { Document, DocumentMetadata } from '../abstract/_module.mjs';
 import * as fields from '../data/fields.mjs';

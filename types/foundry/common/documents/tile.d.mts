@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { TileOcclusionMode } from '@common/constants.mjs';
 import { Document, DocumentMetadata } from '../abstract/_module.mjs';
 import { TextureData } from '../data/data.mjs';

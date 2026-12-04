@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DataModelConstructionContext } from '@common/abstract/_types.mjs';
 import BaseModule, { ModuleSource } from '@common/packages/base-module.mjs';
 import ClientPackageMixin from './client-package.mjs';

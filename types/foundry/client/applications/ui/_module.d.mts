@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as GamePause } from './game-pause.mjs';
 export { default as Hotbar } from './hotbar.mjs';
 export { default as MainMenu } from './main-menu.mjs';

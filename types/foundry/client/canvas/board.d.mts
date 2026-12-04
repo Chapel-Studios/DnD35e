@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { SceneDimensions } from '@client/_types.mjs';
 import { Point } from '@common/_types.mjs';
 import { CanvasPerformanceMode } from '@common/constants.mjs';

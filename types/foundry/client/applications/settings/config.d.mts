@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import CategoryBrowser, { CategoryBrowserConfiguration } from '../api/category-browser.mjs';
 
 /**

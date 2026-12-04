@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { CalendarData, TimeComponents } from '@client/data/_module.mjs';
 
 /**

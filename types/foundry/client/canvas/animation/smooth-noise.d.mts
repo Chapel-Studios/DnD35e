@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A smooth noise generator for one-dimensional values.
  */

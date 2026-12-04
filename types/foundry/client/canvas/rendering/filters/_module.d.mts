@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as SMAAFilter } from './smaa/smaa.mjs';
 export { default as AbstractBaseFilter } from './base-filter.mjs';
 export { default as AbstractBaseMaskFilter } from './base-mask-filter.mjs';

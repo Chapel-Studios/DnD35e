@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DatabaseUpdateOperation, DataModelConstructionContext } from '@common/abstract/_types.mjs';
 import {
   DocumentOwnershipLevel,

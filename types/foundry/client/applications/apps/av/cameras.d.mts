@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ApplicationConfiguration, ApplicationRenderContext } from '@client/applications/_types.mjs';
 import AVMaster from '@client/av/master.mjs';
 import { AVSettingsData } from '@client/av/settings.mjs';

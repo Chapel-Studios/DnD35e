@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import DataModel from '@common/abstract/data.mjs';
 import * as fields from '@common/data/fields.mjs';
 import Token from '../placeables/token.mjs';

@@ -1,3 +1,4 @@
+// Generated from Foundry type definitions adapted for dnd35e.
 /**
  * A mixin which decorates a DisplayObject with additional properties expected for rendering in the PrimaryCanvasGroup.
  * @category - Mixins

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Document, DocumentMetadata } from '../abstract/_module.mjs';
 import { FOLDER_DOCUMENT_TYPES, FolderDocumentType } from '../constants.mjs';
 import * as fields from '../data/fields.mjs';

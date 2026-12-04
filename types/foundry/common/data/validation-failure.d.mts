@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** A class responsible for recording information about a validation failure. */
 export class DataModelValidationFailure {
   /**

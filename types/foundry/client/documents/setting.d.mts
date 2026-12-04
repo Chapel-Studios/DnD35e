@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import SettingsConfig from '@client/applications/settings/config.mjs';
 import { DatabaseCreateCallbackOptions, DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';
 import { BaseSetting } from './_module.mjs';

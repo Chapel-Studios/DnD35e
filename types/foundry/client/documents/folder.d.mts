@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DatabaseCreateCallbackOptions, DatabaseDeleteCallbackOptions } from '@common/abstract/_types.mjs';
 import Collection from '@common/utils/collection.mjs';
 import { FormApplicationOptions } from '../appv1/api/form-application-v1.mjs';

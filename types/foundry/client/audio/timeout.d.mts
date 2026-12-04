@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export interface AudioTimeoutOptions {
     context?: AudioContext;
     callback?: () => unknown;

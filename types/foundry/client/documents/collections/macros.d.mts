@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import DocumentDirectory from '@client/applications/sidebar/document-directory.mjs';
 import WorldCollection from '../abstract/world-collection.mjs';
 import Macro from '../macro.mjs';

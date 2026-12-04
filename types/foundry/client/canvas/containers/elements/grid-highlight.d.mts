@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { SmoothGraphics, SmoothGraphicsGeometry } from '@pixi/graphics-smooth';
 import { IDestroyOptions } from 'pixi.js';
 

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import AbstractBaseShader from '@client/canvas/rendering/shaders/base-shader.mjs';
 import DataModel from '@common/abstract/data.mjs';
 import * as fields from '@common/data/fields.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** @module documents */
 
 import { default as Actor } from './actor.mjs';

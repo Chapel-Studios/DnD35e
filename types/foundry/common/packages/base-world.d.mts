@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { PackageAvailabilityCode } from '@common/constants.mjs';
 import * as fields from '../data/fields.mjs';
 import * as packages from './_module.mjs';

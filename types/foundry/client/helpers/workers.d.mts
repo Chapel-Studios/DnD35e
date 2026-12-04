@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 interface WorkerTask {
     /** An incrementing task ID used to reference task progress */
     taskId?: number;

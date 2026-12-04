@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import PlaceableObject from '@client/canvas/placeables/placeable-object.mjs';
 import { Point } from '@common/_types.mjs';
 import { WallSenseType } from '@common/constants.mjs';

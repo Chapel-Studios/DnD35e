@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as ClientKeybindings } from './client-keybindings.mjs';
 export { default as ClipboardHelper } from './clipboard-helper.mjs';
 export { default as GamepadManager } from './gamepad-manager.mjs';

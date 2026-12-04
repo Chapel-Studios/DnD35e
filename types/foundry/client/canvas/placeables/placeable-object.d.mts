@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { CanvasDocument } from '@client/documents/abstract/canvas-document.mjs';
 import User from '@client/documents/user.mjs';
 import { Point } from '@common/_types.mjs';

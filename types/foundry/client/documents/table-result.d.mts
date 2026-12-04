@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DatabaseUpdateCallbackOptions } from '@common/abstract/_module.mjs';
 import { BaseTableResult, BaseUser } from './_module.mjs';
 import { ClientDocument } from './abstract/client-document.mjs';

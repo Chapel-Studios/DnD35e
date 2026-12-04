@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import VisualEffectsMaskingFilter from '@client/canvas/rendering/filters/effects-masking.mjs';
 import CanvasLayer from '../base/canvas-layer.mjs';
 

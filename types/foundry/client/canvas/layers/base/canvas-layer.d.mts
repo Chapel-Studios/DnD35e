@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * An abstract pattern for primary layers of the game canvas to implement
  */

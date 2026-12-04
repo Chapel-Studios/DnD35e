@@ -1,3 +1,4 @@
+// Generated from Foundry type definitions adapted for dnd35e.
 import PrimaryCanvasObjectMixin from "./primary-canvas-object.mjs";
 /**
  * A mixin which decorates a DisplayObject with depth and/or occlusion properties.

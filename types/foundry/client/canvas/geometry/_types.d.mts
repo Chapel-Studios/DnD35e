@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { PointEffectSource } from '../sources/point-effect-source.mjs';
 import { Ray } from './_module.mjs';
 import { CollisionResult } from './edges/collision.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { StringTreeNode, WordTreeEntry } from './_types.mjs';
 import StringTree, { StringTreeEntryFilter } from './string-tree.mjs';
 

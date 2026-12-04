@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { PointSourcePolygon, PointSourcePolygonConfig } from '../geometry/_module.mjs';
 import VisionMode from '../perception/vision-mode.mjs';
 import { AmbientLight, Token } from '../placeables/_module.mjs';

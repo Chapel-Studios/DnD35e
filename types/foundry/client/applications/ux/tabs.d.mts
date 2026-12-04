@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export interface TabsConfiguration {
     /** The name of the tabs group */
     group?: string;

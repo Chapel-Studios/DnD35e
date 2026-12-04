@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Document from '@common/abstract/document.mjs';
 import Collection from '@common/utils/collection.mjs';
 import { Adventure, Folder, Setting, WorldDocument } from '../_module.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Sound from '@client/audio/sound.mjs';
 import { ElevatedPoint } from '@common/_types.mjs';
 import { SpriteMesh } from '../containers/_module.mjs';

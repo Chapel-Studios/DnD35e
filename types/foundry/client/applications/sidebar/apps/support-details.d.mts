@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ApplicationConfiguration, ApplicationRenderContext } from '@client/applications/_module.mjs';
 import {
   ApplicationV2,

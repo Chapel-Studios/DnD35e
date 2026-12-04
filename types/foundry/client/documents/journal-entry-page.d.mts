@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Note from '@client/canvas/placeables/note.mjs';
 import { DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';
 import { DocumentOwnershipLevel } from '@common/constants.mjs';

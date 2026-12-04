@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { CanvasVisibilityTest, CanvasVisibilityTestConfiguration } from '@client/_module.mjs';
 import * as fields from '../../../common/data/fields.mjs';
 import { PlaceableObject, Token } from '../placeables/_module.mjs';

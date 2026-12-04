@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export * from './_types.mjs';
 export { default as Coin } from './coin.mjs';
 export { default as DiceTerm } from './dice.mjs';

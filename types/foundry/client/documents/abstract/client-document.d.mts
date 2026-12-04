@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import ApplicationV2 from '@client/applications/api/application.mjs';
 import HTMLDocumentEmbedElement from '@client/applications/elements/document-embed.mjs';
 import {

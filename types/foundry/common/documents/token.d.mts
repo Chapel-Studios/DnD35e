@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Document, { DocumentMetadata } from '@common/abstract/document.mjs';
 import { ImageFilePath, TokenDisplayMode, TokenDisposition, VideoFilePath } from '@common/constants.mjs';
 import * as data from '../data/data.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { TrackedAttributesDescription } from '@client/_types.mjs';
 import { TurnMarkerData } from '@client/canvas/placeables/tokens/_module.mjs';
 import CombatConfiguration from '@client/data/combat-config.mjs';

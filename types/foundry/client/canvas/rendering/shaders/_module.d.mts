@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export * as types from './_types.mjs';
 export { default as AbstractBaseShader } from './base-shader.mjs';
 

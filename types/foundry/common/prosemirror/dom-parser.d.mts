@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DOMParser as BaseDOMParser, ParseOptions, Node as ProseMirrorNode, Schema } from 'prosemirror-model';
 
 export default class DOMParser extends BaseDOMParser {

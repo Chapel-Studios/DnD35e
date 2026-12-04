@@ -1,0 +1,78 @@
+Foundry VTT type definitions
+
+This directory includes type definitions by the PF2e system developers,
+distributed under the Apache License, Version 2.0. The dnd35e project has
+modified the definitions. See LICENSE in this directory and the repository
+history for the changes.
+
+Production packages do not include the vendored type definitions or their
+license and notice. These files remain in the project source repository.
+
+The six .mjs files in this directory were generated from the corresponding
+vendored .mts definitions.
+
+The upstream repository's license appendix includes:
+Copyright 2019 Hooking
+
+Upstream: https://github.com/foundryvtt/pf2e/tree/f82093f9e8ab35dcb0e6592a38784d27138a5adf/types/foundry
+
+Some declarations contain additional third-party attribution or license
+notices; those notices are retained in the relevant files.
+
+The identifyInteriorArea declaration in client/canvas/layers/walls.d.mts
+retains an MIT license marker. Foundry's version 12 API documentation also
+marks this method MIT:
+https://foundryvtt.com/api/v12/classes/client.WallsLayer.html#identifyInteriorArea
+The method's copyright holder and any additional applicable notice have not
+been identified; the marker alone does not establish those details.
+Foundry's issue records the method as part of its wall-to-region feature:
+https://github.com/foundryvtt/foundryvtt/issues/10710
+The independent Foundry VTT Types project also notes that Foundry marked the
+method MIT, but does not identify a copyright holder:
+https://github.com/League-of-Foundry-Developers/foundry-vtt-types/commit/b9cc8502330b34e8af7066846d0734e3131faf8f
+
+The glow and outline filter declarations cite PixiJS filters as inspiration
+and carry MIT license markers. The referenced project provides the following
+license:
+https://github.com/pixijs/filters/blob/8883b9364a578685168d60db554f71d6bb8bd6ff/LICENSE
+
+The MIT License
+
+Copyright (c) 2013-2025 Mathew Groves, Chad Engler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+The geometry declarations cite robust-predicates as an adaptation source.
+That project is distributed under the Unlicense:
+https://github.com/mourner/robust-predicates/blob/5f104142d05709c1d29a68491cb1d3c0873c2504/LICENSE
+
+Other declaration comments reference sources for underlying algorithms:
+- common/utils/geometry.d.mts cites Paul Bourke's line-intersection material:
+  https://paulbourke.net/geometry/pointlineplane/
+- common/utils/helpers.d.mts and common/utils/color.d.mts cite Wikipedia's
+  HSV color-space conversion formulas:
+  https://en.wikipedia.org/wiki/HSL_and_HSV
+- client/canvas/geometry/clockwise-sweep.d.mts refers to Clipper's
+  CleanPolygon function, without identifying a version or source URL.
+- client/canvas/placeables/drawing.d.mts cites Rob Spencer's spline article:
+  https://scaledinnovation.com/analytics/splines/aboutSplines.html
+
+These are references preserved in declarations, not confirmation that the
+referenced implementation code or article text is included in this directory.
+The references alone do not establish the terms applicable to each source.

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * This filter handles masking and post-processing for visual effects.
  */

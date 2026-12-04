@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DatabaseCreateCallbackOptions } from '@common/abstract/_types.mjs';
 import {
   ActiveEffectChangeType,

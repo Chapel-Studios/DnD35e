@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** @module canvas */
 
 export * as animation from './animation/_module.mjs';

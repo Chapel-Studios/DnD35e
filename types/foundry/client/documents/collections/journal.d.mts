@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import * as io from 'socket.io';
 import WorldCollection from '../abstract/world-collection.mjs';
 import JournalEntry from '../journal-entry.mjs';

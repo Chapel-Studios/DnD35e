@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { CanvasTransformMixin } from './primary-canvas-object.mjs';
 
 /**

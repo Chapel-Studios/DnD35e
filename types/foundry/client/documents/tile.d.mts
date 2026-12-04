@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Tile from '../canvas/placeables/tile.mjs';
 import { BaseTile } from './_module.mjs';
 import { CanvasDocument, CanvasDocumentStatic } from './abstract/canvas-document.mjs';

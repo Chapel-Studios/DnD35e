@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ApplicationRenderContext } from '@client/applications/_types.mjs';
 import { HandlebarsRenderOptions, HandlebarsTemplatePart } from '@client/applications/api/handlebars-application.mjs';
 import HTMLRangePickerElement from '@client/applications/elements/range-picker.mjs';

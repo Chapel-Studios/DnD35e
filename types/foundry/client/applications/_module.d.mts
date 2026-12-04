@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import ApplicationV2 from './api/application.mjs';
 
 export * from './_types.mjs';

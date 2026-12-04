@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { TokenRulerData } from '@client/_module.mjs';
 import Token from '../token.mjs';
 

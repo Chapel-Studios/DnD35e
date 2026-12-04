@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Management class for Mouse events.
  * @see {@link foundry.Game#mouse}

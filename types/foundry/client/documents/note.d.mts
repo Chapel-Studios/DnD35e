@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Note from '../canvas/placeables/note.mjs';
 import { BaseNote, JournalEntry, JournalEntryPage, Scene } from './_module.mjs';
 import { CanvasDocument } from './abstract/canvas-document.mjs';

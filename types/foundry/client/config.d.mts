@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DataSchema, Document, TypeDataModel } from '@common/abstract/_module.mjs';
 import { AudioFilePath, ImageFilePath, RollMode } from '@common/constants.mjs';
 import { DocumentConstructionContext, Point } from '../common/_types.mjs';

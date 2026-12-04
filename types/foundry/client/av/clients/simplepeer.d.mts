@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { SimplePeer } from 'simple-peer';
 import AVClient from '../client.mjs';
 

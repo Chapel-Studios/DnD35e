@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { User, UserSource } from '../_module.mjs';
 import WorldCollection from '../abstract/world-collection.mjs';
 import { UserActivity } from '../user.mjs';

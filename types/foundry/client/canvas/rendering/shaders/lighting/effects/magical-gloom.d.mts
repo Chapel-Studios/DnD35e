@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Creates a gloomy ring of pure darkness.
  */

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** Partial TinyMCE types to avoid having an old version of TinyMCE as a dev dependency.
  *  Remove once TinyMCE is no longer in use.
  */

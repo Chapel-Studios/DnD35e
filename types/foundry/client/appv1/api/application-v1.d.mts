@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Tabs } from '@client/applications/ux/_module.mjs';
 import DragDrop from '@client/applications/ux/drag-drop.mjs';
 import { TabsConfiguration } from '@client/applications/ux/tabs.mjs';

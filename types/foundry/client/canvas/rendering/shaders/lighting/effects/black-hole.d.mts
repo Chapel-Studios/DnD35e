@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Black Hole animation illumination shader
  */

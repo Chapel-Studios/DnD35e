@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as BaseTokenRuler } from './base-ruler.mjs';
 export { default as TokenRingConfig } from './ring-config.mjs';
 export { default as DynamicRingData } from './ring-data.mjs';

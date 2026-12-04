@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import ChatMessage from '@client/documents/chat-message.mjs';
 import { RollMode } from '@common/constants.mjs';
 import { ChatMessageSource } from '@common/documents/chat-message.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import type { DocumentConstructionContext } from '../../common/_types.mjs';
 import type { RegionBehaviorSource } from '@common/documents/region-behavior.mjs';
 import BaseRegionBehavior from '@common/documents/region-behavior.mjs';

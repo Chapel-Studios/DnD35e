@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import AmbientLight from '@client/canvas/placeables/light.mjs';
 import { DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';
 import { BaseAmbientLight } from './_module.mjs';

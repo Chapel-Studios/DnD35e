@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { SceneControl } from '@client/applications/ui/scene-controls.mjs';
 import User from '@client/documents/user.mjs';
 import CanvasLayer, { CanvasLayerOptions } from './canvas-layer.mjs';

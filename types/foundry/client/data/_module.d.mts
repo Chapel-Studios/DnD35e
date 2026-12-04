@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** @module data */
 
 export * from '@common/data/_module.mjs';

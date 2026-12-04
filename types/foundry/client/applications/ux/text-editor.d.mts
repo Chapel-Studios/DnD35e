@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { TextEditorEnricherConfig } from '@client/config.mjs';
 import { ClientDocument } from '@client/documents/abstract/client-document.mjs';
 import ChatMessage from '@client/documents/chat-message.mjs';

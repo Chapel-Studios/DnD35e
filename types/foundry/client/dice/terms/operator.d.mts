@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { RollTermData } from './_types.mjs';
 import RollTerm from './term.mjs';
 

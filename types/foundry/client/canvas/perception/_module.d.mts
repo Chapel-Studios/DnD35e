@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export * from './_types.mjs';
 
 export { default as FogManager } from './fog.mjs';

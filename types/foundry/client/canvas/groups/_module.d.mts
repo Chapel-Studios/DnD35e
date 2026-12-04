@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as CanvasGroupMixin } from './canvas-group-mixin.mjs';
 export { default as EffectsCanvasGroup } from './effects.mjs';
 export * from './environment.mjs';

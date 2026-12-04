@@ -1,3 +1,4 @@
+// Generated from Foundry type definitions adapted for dnd35e.
 /**
  * A client-side mixin used for all Package types.
  */

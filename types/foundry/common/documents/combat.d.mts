@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DatabaseUpdateCallbackOptions, Document, DocumentMetadata, EmbeddedCollection } from '../abstract/_module.mjs';
 import * as fields from '../data/fields.mjs';
 import { BaseCombatant, BaseScene, BaseUser } from './_module.mjs';

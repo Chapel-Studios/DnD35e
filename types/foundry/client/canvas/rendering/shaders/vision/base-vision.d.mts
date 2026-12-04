@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import AdaptiveLightingShader, { ShaderTechnique } from '../lighting/base-lighting.mjs';
 
 /**

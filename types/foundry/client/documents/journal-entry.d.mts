@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import Note from '@client/canvas/placeables/note.mjs';
 import { DatabaseDeleteCallbackOptions, DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';
 import EmbeddedCollection from '@common/abstract/embedded-collection.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { CanvasVisibilityTextureConfiguration } from '@client/_module.mjs';
 import FogExploration from '@client/documents/fog-exploration.mjs';
 import { EventEmitter } from '@common/utils/event-emitter.mjs';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import ApplicationV2 from '@client/applications/api/application.mjs';
 import DocumentSheetConfig from '@client/applications/apps/document-sheet-config.mjs';
 import DocumentDirectory from '@client/applications/sidebar/document-directory.mjs';

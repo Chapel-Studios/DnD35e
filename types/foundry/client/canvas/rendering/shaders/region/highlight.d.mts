@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Shader for the Region highlight.
  * @internal

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Hexagonal dome animation coloration shader
  */

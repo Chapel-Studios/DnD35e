@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import RollTableDirectory from '@client/applications/sidebar/tabs/roll-table-directory.mjs';
 import WorldCollection from '../abstract/world-collection.mjs';
 import RollTable from '../roll-table.mjs';

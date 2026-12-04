@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { PrimaryBaseSamplerShader } from '@client/canvas/rendering/shaders/_module.mjs';
 import { DynamicRingData, TokenRing } from './_module.mjs';
 

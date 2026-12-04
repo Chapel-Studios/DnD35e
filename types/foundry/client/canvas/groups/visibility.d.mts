@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { PointVisionSource } from '@client/canvas/sources/_module.mjs';
 import { Point } from '@common/_types.mjs';
 import { CanvasVisibilityTestConfiguration, CanvasVisibilityTextureConfiguration } from '../../_types.mjs';

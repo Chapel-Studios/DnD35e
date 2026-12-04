@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { TokenPlannedMovement } from '@client/_types.mjs';
 import { TokenDocument, User } from '@client/documents/_module.mjs';
 import { ColorSource, Point } from '@common/_types.mjs';

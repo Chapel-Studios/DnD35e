@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DatabaseOperation } from '@common/abstract/_types.mjs';
 import { GridType, ImageFilePath, VideoFilePath } from '@common/constants.mjs';
 import { Document, DocumentMetadata, EmbeddedCollection } from '../abstract/_module.mjs';

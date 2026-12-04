@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * Constant definitions used throughout the Foundry Virtual Tabletop framework.
  * @module CONST

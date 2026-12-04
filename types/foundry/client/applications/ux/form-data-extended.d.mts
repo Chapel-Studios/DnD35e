@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { TinyMCEEditorData } from '../../appv1/api/form-application-v1.mjs';
 import ProseMirrorEditor from './prosemirror-editor.mjs';
 

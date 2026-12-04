@@ -27,7 +27,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "SEE LICENSE IN NOTICE",
   "type": "module",
   "devDependencies": {
     "@foundryvtt/foundryvtt-cli": "^3.0.3",

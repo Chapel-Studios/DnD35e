@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Folder } from '@client/documents/_module.mjs';
 import { DirectoryCollection, DirectoryMixinEntry } from '@client/documents/abstract/directory-collection-mixin.mjs';
 import { CompendiumIndexData } from '@client/documents/collections/compendium-collection.mjs';

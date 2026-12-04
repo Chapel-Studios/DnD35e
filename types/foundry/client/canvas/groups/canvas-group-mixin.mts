@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import CanvasLayer from '../layers/base/canvas-layer.mjs';
 
 /**

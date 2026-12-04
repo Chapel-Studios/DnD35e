@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import CategoryBrowser, { CategoryBrowserConfiguration } from '@client/applications/api/category-browser.mjs';
 import { SchemaField } from '@common/data/fields.mjs';
 

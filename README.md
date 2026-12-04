@@ -1,6 +1,12 @@
 # d35e
 
-* the Foundry Types were originally created by the PFE2 team. original credit to them.
+Project code, game content, and artwork have different terms. See
+[`NOTICE`](NOTICE), [`LICENSE`](LICENSE), [`OGL-1.0a.txt`](OGL-1.0a.txt), and
+[`THIRD_PARTY_LICENSES.txt`](THIRD_PARTY_LICENSES.txt).
+
+* The Foundry types include work by the PF2e system developers. See
+  [`types/foundry/NOTICE`](types/foundry/NOTICE) and
+  [`types/foundry/LICENSE`](types/foundry/LICENSE) for attribution and Apache-2.0 terms.
 
 ## Development Setup
 
@@ -208,24 +214,31 @@ For the full list with detailed capabilities, see [.github/AGENTS.md](.github/AG
 
 ## License
 
-This system is licensed under **CC BY-NC-ND 4.0**.
+Project-owned code is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE),
+with additional permissions described in [NOTICE](NOTICE).
 
 ### What you can do
-- Use the system in your own Foundry VTT worlds.
-- Modify it for personal use.
-- Extend it privately.
-- Study the code and learn from it.
+- Use, study, and modify the code for noncommercial purposes.
+- Publish and share noncommercial forks, preserving the required notices.
+- Charge for hosting official releases, including modifications needed for
+  compatibility with the hosting service.
+- Develop and sell independently authored modules that call APIs, wrap or extend
+  classes, and monkey-patch or replace system behavior at runtime.
 
-### What you cannot do
-- Redistribute the system (original or modified).
-- Publish forks or repackaged versions.
-- Use it commercially.
+### Commercial use
+The additional permissions do not authorize selling modified standalone versions
+or distributing project-owned implementation code in a module. Commercial uses
+outside these permissions may require separate permission. PolyForm includes
+specific permissions for certain organizations regardless of their funding;
+see [LICENSE](LICENSE).
 
-### Attribution
-If you build on this system privately or internally, please include:
+These are summaries, not substitutes for the license and additional permissions.
+PolyForm does not require fork authors to publish their changes.
 
->This project includes or builds upon work from DnD35e by RevJake,
->licensed under CC BY-NC-ND 4.0. Original source:
->[<REPO URL>](https://github.com/Chapel-Studios/DnD35e)
+### Attribution and other material
+Required Notice: This project includes DnD35e code by RevJake.
+Required Notice: Original source: https://github.com/Chapel-Studios/DnD35e
 
-Full license text: https://creativecommons.org/licenses/by-nc-nd/4.0/
+Game data and artwork are not automatically covered by the code license; their
+applicable terms are under review. Third-party material retains its own terms,
+and earlier license grants may still apply; see [NOTICE](NOTICE).

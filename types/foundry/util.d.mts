@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DataSchema, DatabaseUpdateOperation } from '@common/abstract/_module.mjs';
 import Collection from '@common/utils/collection.mjs';
 import type DataModel from './common/abstract/data.mjs';

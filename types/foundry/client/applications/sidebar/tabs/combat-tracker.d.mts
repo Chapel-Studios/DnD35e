@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ApplicationConfiguration, ApplicationRenderContext } from '@client/applications/_types.mjs';
 import { ContextMenuEntry } from '@client/applications/ux/context-menu.mjs';
 import { Token } from '@client/canvas/placeables/_module.mjs';

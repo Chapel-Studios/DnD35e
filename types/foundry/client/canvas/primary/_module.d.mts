@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as PrimaryCanvasContainer } from './primary-canvas-container.mjs';
 export { default as PrimaryGraphics } from './primary-graphics.mjs';
 export { default as PrimaryParticleEffect } from './primary-particle-effect.mjs';

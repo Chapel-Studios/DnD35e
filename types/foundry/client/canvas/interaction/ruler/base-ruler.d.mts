@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import User from '@client/documents/user.mjs';
 import { ElevatedPoint, Point } from '@common/_types.mjs';
 import { RenderFlag } from '../_types.mjs';

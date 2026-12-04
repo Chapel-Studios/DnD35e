@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import GridShader from '../../rendering/shaders/grid/grid.mjs';
 import { GridMeshData } from '../_types.mjs';
 import QuadMesh from './quad-mesh.mjs';

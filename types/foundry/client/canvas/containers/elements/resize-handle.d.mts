@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Point, Rectangle } from '@common/_types.mjs';
 
 /**

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * The default coloration shader used for vision sources.
  */

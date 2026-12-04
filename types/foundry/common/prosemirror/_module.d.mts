@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** @module prosemirror */
 
 import * as collab from 'prosemirror-collab';

@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { ApplicationConfiguration, ApplicationRenderContext } from '@client/applications/_types.mjs';
 import ApplicationV2 from '@client/applications/api/application.mjs';
 import HandlebarsApplicationMixin, {

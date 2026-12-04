@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { SceneDimensions } from '@client/_types.mjs';
 import { GridType } from '@common/constants.mjs';
 import Color from '@common/utils/color.mjs';

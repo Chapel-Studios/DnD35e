@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { HexColorString } from '@common/constants.mjs';
 
 /**

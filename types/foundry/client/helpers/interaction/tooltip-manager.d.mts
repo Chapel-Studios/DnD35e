@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A singleton Tooltip Manager class responsible for rendering and positioning a dynamic tooltip element which is
  * accessible as `game.tooltip`.

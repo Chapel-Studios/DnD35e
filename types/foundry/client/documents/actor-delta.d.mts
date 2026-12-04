@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DatabaseDeleteCallbackOptions, DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';
 import Document from '@common/abstract/document.mjs';
 import { Actor, BaseActorDelta, BaseToken, BaseUser, TokenDocument } from './_module.mjs';

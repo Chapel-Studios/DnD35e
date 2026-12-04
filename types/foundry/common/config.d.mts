@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import DataModel from './abstract/data.mjs';
 import { SoftwareUpdateChannel } from './constants.mjs';
 import * as fields from './data/fields.mjs';

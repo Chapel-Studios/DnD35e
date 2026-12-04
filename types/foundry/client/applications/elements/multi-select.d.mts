@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { MultiSelectInputConfig } from '../forms/fields.mjs';
 import AbstractFormInputElement from './form-element.mjs';
 

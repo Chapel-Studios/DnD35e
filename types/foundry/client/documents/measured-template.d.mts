@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import MeasuredTemplateConfig from '@client/applications/sheets/template-config.mjs';
 import MeasuredTemplate from '../canvas/placeables/template.mjs';
 import { BaseMeasuredTemplate, Scene } from './_module.mjs';

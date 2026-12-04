@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { Point } from '@common/_types.mjs';
 import { ClockwiseSweepPolygonConfig, EdgeType, PolygonRay } from './_types.mjs';
 import { Edge, PolygonVertex } from './edges/_module.mjs';

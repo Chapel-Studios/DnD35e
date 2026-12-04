@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * @typedef {object} SMAAFilterConfig
  * @property {number} threshold                    Specifies the threshold or sensitivity to edges. Lowering this value you will be able to detect more edges at the expense of performance. Range: [0, 0.5]. 0.1 is a reasonable value, and allows to catch most visible edges. 0.05 is a rather overkill value, that allows to catch 'em all.

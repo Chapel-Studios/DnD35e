@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { AsyncWorker, AsyncWorkerOptions } from '@client/helpers/workers.mjs';
 
 /**

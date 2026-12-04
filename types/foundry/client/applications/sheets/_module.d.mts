@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export * from './active-effect-config.mjs';
 export { default as ActiveEffectConfig } from './active-effect-config.mjs';
 export { default as ActorSheetV2 } from './actor-sheet.mjs';

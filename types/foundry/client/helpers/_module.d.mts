@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** @module helpers */
 
 export * from './_types.mjs';

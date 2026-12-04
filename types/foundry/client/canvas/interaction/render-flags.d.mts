@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import PlaceableObject from '../placeables/placeable-object.mjs';
 import { RenderFlag } from './_types.mjs';
 

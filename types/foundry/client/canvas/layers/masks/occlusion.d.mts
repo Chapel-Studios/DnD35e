@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { CachedContainer, SpriteMesh } from '@client/canvas/containers/_module.mjs';
 import { Token } from '@client/canvas/placeables/_module.mjs';
 import { PrimaryCanvasObject } from '@client/canvas/primary/primary-canvas-object.mjs';

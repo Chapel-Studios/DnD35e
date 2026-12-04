@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { DiceTermResult } from '../_types.mjs';
 import { RollTermData } from './_types.mjs';
 import RollTerm, { Evaluated } from './term.mjs';

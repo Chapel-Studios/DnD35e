@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export { default as BaseModule } from './base-module.mjs';
 export * from './base-package.mjs';
 export { default as BasePackage } from './base-package.mjs';

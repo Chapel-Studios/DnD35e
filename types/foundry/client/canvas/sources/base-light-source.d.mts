@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 import { LightSourceAnimationConfig } from '@client/config.mjs';
 import { LightingLevel } from '@common/constants.mjs';
 import { AmbientLight, Token } from '../placeables/_module.mjs';

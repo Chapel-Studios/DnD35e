@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 export * from './application.mjs';
 export { default as ApplicationV2 } from './application.mjs';
 export * from './dialog.mjs';

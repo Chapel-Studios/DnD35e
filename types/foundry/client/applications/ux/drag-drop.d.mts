@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 type DragAction = 'dragstart' | 'dragover' | 'drop' | 'dragenter' | 'dragleave' | 'dragend';
 
 interface DragDropConfiguration {
