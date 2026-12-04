@@ -371,6 +371,23 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 
 ---
 
+### Task 11.30 — Cache material types for AspectPicker
+
+**Objective**: Build a compendium-index-backed cache of named Material ActiveEffect entries and use it to support parent-material composition in the Material AspectPicker, following the base weapon name pattern in [`BaseWeaponNameCache`](../../../src/documents/items/physical/weapon/logic/BaseWeaponNameCache.mts), [`ItemTypeNameCache`](../../../src/documents/items/physical/logic/ItemTypeNameCache.mts), and [`useItemTypeNames`](../../../src/documents/items/physical/logic/useItemTypeNames.mts).
+
+**Why now**:
+- Phase 4's parent/no-parent Material AspectPicker E2E scenario was deferred because parent-material composition had no production surface.
+- Materials are ActiveEffect documents in compendia, so this cache must index Material effects rather than rely on the Item-only base weapon cache.
+
+**Acceptance criteria**:
+- Read only the required index fields from ActiveEffect compendium packs and include named entries of the Material effect type.
+- Cache names and only the metadata needed for parent filtering; do not load full documents just to build the suggestion set.
+- Follow the base weapon name cache lifecycle: share an in-flight load, support invalidation and subscriber refresh, ignore superseded results, clean up subscriptions with the caller's scope, and surface index errors through the established error-reporting path. Adapt the index query for ActiveEffect packs rather than weakening the Item-only query used by base weapon names.
+- Provide the complete cached material set when there is no parent and the parent-filtered set when composing with a parent material.
+- Add focused coverage for cache filtering, reuse, invalidation, and stale loads, plus E2E coverage for AspectPicker suggestions with and without a parent.
+
+---
+
 ## Checklist
 
 ### ✅ Complete
@@ -409,6 +426,7 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - [ ] 11.27 Test compendium transfer of embedded Secret AEs.
 - [ ] 11.28 Remove stale Player Edit Secrets when Reveal All is used.
 - [ ] 11.29 Verify localization across current UI.
+- [ ] 11.30 Cache named Material ActiveEffect entries for parent-material AspectPicker suggestions.
 - [ ] Add more POC cleanup tasks as they are discovered during final POC work.
 
 ---
