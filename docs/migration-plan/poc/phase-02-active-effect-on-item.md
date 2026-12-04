@@ -1,12 +1,12 @@
 # POC Phase 2: Active Effect on Item (Material)
 
-**Status**: 🔶 In Progress
+**Status**: ✅ Complete — remaining validation and test follow-ups are tracked in POC Phase 11.
 
 > **Milestone**: POC  
 > **Dependencies**: Phase 1  
 > **Goal**: A Material active effect that lives on a weapon and modifies the weapon's data. Establishes the "Material pattern" (items/effects generate AE changes dynamically in `prepareDerivedData()`), the **bonus type stacking engine** (per-field highest-wins resolution), and the `materialSubtype` field that distinguishes standard materials from broken and masterwork effects. Broken and masterwork AE **content and sync logic** are deferred to Phase 5 (Compendium Foundation) because they pull defaults from compendium packs.
 
-**For execution planning**, see [Phase 2 Task Decomposition](phase-02-task-decomposition.md) — documents the 12-track breakdown with parallelization analysis and skill routing.
+**For execution history and follow-up destinations**, see [Phase 2 Task Decomposition](phase-02-task-decomposition.md).
 
 ---
 
@@ -37,7 +37,7 @@
 - [x] **Bonus Type Stacking Engine**:
   - [x] Create `src/helpers/stacking.mts` with `resolveActiveEffectChanges()` function
   - [x] Implement interfaces: `ResolvedChanges`, `ChangeHistory`, `ChangeApplication`, `ChangeIgnored`
-  - [x] Implement stacking rules: untyped always stacks, dodge always stacks, named types highest-wins, penalties always apply
+  - [x] Implement stacking rules: untyped always stacks, named types use highest-wins, penalties always apply; dodge stacking is deferred to Alpha Phase 4
   - [x] Write history tracking logic that captures applied/ignored bonuses with reasons
   - [x] Export `BonusType` with initial types: 'material' | 'broken' | 'masterwork'
 - [x] **Material Subtype Field**:
@@ -94,7 +94,7 @@
   - [x] "Reveal All" disables all Secret AEs on the item
   - [x] GM can also disable individual Secrets for partial reveals
 
-### 🔶 In Progress (Remaining for Phase 2 Completion)
+### ✅ Complete — Core Work and Follow-Up Disposition
 
 - [x] **AE Visibility & Secrets List (§2.7.6)** — Track 12:
   - [x] Add `isHidden: boolean` to `ActiveEffectSystemModelBase` schema (default: `false`)
@@ -129,33 +129,15 @@
   - [x] `revealAllSecrets()` also disables Player Edit Secrets (they're regular Secret AEs)
   - [x] Player Edit Secrets excluded from real stack (MASK changes skipped in `applyActiveEffects()`)
 
-- [ ] **Material Dev Testing Follow-Up**:
-  - [ ] Run a dedicated dev-world verification pass on Material AE authoring and propagation
-  - [ ] Verify subtype switching, stacking presentation, and live item updates in practical use
-  - [ ] Capture and resolve any Material-specific UX gaps found during that pass before calling Phase 2 closed
+- [x] **Material Dev Testing Follow-Up**: Unit and E2E tests cover change generation, propagation, and subtype sync. The remaining interactive subtype-switching and stacking-presentation smoke pass is tracked in POC Phase 11, Task 11.26.
 
-- [ ] **General AE Cleanup Follow-Up**:
-  - [ ] Move General AE off the default Foundry-style fallback workflow and onto the intended dnd35e sheet/tabs flow
-  - [ ] Verify General AE is the clean baseline for standard change editing and future effect work
+- [x] **General AE Cleanup Follow-Up**: Completed in POC Phase 7 with the General AE custom sheet and General/Material tab-parity coverage.
 
-- [ ] **Secret Images — Deferred Until After Phase 2 Follow-Ups**:
-  - [ ] Revisit masked `img` support after Material dev testing and General AE cleanup are complete
-  - [ ] Design the image-picker, root-field refresh, and Foundry file-field handling story before implementing secret images
+- [x] **Secret Images**: Remaining root-level masked-image authoring and refresh work is tracked in POC Phase 11, Task 11.10.
 
-- [ ] **Documentation & Code Comments**:
-  - [ ] Document Material pattern (AE → buildChanges() → applyActiveEffects() → history)
-  - [ ] Explain bonus type system
-  - [ ] Document that Phase 5 will reuse this exact stacking engine for actors
+- [x] **Documentation & Code Comments**: The Material pattern and stacking rules are documented in the Active Effect lifecycle and bonus-type references; POC Phase 5 documents actor-side reuse.
 
-- [ ] **Secret AE Tests (§2.7)** — **deferred to Phase 4** (testing infrastructure):
-  - ~~Secret AE masks a field → masked value returned by store, real data unchanged~~
-  - ~~Disable Secret → store returns real value~~
-  - ~~Multiple Secrets with priority → highest priority mask wins per field~~
-  - [ ] ~~`isIdentified` derived: no Secrets = true, active Secret = false~~
-  - [ ] ~~MASK changes excluded from stacking engine~~
-  - [ ] ~~Compendium item with embedded Secret transfers correctly~~
-  - [ ] ~~GM eye toggle switches between real and masked values in store~~
-  - [ ] ~~Player always sees masked values regardless of view mode~~
+- [x] **Secret AE Tests (§2.7)**: Unit and E2E coverage verifies mask resolution, identification state, priority, and GM/player view behavior. The embedded-Secret compendium-import regression test is tracked in POC Phase 11, Task 11.27.
 
 ---
 
@@ -232,9 +214,9 @@ The stacking engine is the core resolution system for all AE changes across the 
 During `applyActiveEffects()`, after collecting all changes for a target:
 1. Group changes by `{ targetField, bonusType }`
 2. **Untyped** (`bonusType: undefined` or `'untyped'`): always stack (sum all values)
-3. **Dodge**: always stacks (sum all values)
-4. **All other named types**: only apply the highest value per type per field
-5. **Penalties**: always apply (always stack)
+3. **Dodge**: currently follows named-type resolution; its intended always-stacking behavior is deferred to Alpha Phase 4
+4. **All other named types**: only apply the highest bonus per type per field
+5. **Penalties**: always apply, using the worst penalty per type
 6. Sum the winning values across all bonus types for each target field
 
 **Example**: A weapon with standard Material (+10 hardness, `bonusType: 'material'`), Broken (-2 attack, `bonusType: 'broken'`), and Masterwork (+1 attack, `bonusType: 'masterwork'`) all apply because they have different bonus types. If two standard Materials both specified hardness, only the highest wins.
@@ -404,14 +386,14 @@ export function resolveActiveEffectChanges(
     const typedBonusType = bonusType as BonusType;
 
     // Apply stacking rules per bonus type
-    if (bonusType === 'untyped' || bonusType === 'dodge') {
-      // Always stack: all changes are winners
+    if (bonusType === 'untyped') {
+      // Untyped changes always stack
       const total = list.reduce((sum, c) => sum + (c.value as number), 0);
       const applied: ChangeApplication = {
         source: list.map(c => c.source).join(' + '),
         value: total,
         bonusType: typedBonusType,
-        reason: 'stacking (untyped/dodge)',
+        reason: 'stacking (untyped)',
       };
       fieldData.types.set(typedBonusType, { applied, ignored: [], winnerChanges: list });
     } else {
@@ -922,7 +904,7 @@ Player Edit Secrets appear in the GM-only Secrets list with:
 
 #### Cleanup on Reveal
 
-When the GM uses "Reveal All" to disable all Secrets, Player Edit Secrets are also disabled. Since the item is now fully identified, the player sees real values and their overrides become moot. If the GM later re-hides the item (creates new Secrets), the Player Edit Secret stays disabled — the player would need to re-edit to create new overrides. Automatic cleanup (deleting stale Player Edit Secrets) is a stretch goal, not required for Phase 2.
+When the GM uses "Reveal All" to disable all Secrets, Player Edit Secrets are also disabled. Since the item is now fully identified, the player sees real values and their overrides become moot. If the GM later re-hides the item (creates new Secrets), the Player Edit Secret stays disabled — the player would need to re-edit to create new overrides. Automatic cleanup of these stale effects is tracked in POC Phase 11, [Task 11.28](phase-11-poc-cleanup.md).
 
 ---
 
@@ -1272,34 +1254,29 @@ Features designed in Phase 2 but not implemented here. Each entry lists where it
 | Per-Secret reveal hooks | **Bonus** | [beta.8 Enhancements](../beta/phase-08-enhancements.md) | Each Secret can define a hook/event that fires on reveal. Natural fit alongside enchantment identification (Spellcraft/Identify). |
 | Per-player knowledge ("Advanced Secrets") | **Bonus** | [beta.6 Advanced Actors](../beta/phase-06-advanced-actors.md) | Different players see different mask states. Requires player-scoped AE visibility. Phase 23 already references Secret AE dependency for NPC/Object identifiability. |
 | 3-state AE visibility | **Deferred to beta** | [release.7 Community Hardening](../release/phase-07-community-hardening.md) | Upgrade from 2-state (hidden/identified) to 3-state (unknown/known-unidentified/identified). Community hardening is the natural fit for UX refinements. |
-| Player Edit Secret cleanup on reveal | **Stretch** | Phase 2 or Phase 31 | When GM reveals all Secrets, Player Edit Secrets become stale. Auto-delete is a stretch goal; GM can manually delete for now. |
-| Material dev testing follow-up | **Phase 2 closeout** | Phase 2 | Dedicated dev-world validation pass for Material authoring, subtype switching, propagation, and stacking UX before Phase 2 is considered fully closed. |
-| General AE cleanup follow-up | **Phase 2 closeout** | Phase 2 | Move General AE off the default Foundry fallback path and onto the intended dnd35e sheet/tabs flow. |
-| Secret images (`img`) | **Deferred after closeout** | Phase 2 follow-up after Material dev testing + General AE cleanup | Root-level image masking needs a focused pass for refresh behavior, image-picker UX, and Foundry file-field handling. |
+| Player Edit Secret cleanup on reveal | **POC 11** | [Task 11.28](phase-11-poc-cleanup.md) | Delete stale Player Edit Secrets when Reveal All disables every Secret AE. |
+| Material dev testing follow-up | **POC 11** | [Task 11.26](phase-11-poc-cleanup.md) | Verify interactive subtype switching and stacking-presentation UX in the dev world; core changes and sync already have unit/E2E coverage. |
+| General AE cleanup follow-up | **Complete** | [POC 7](phase-07-roll-formulas.md) | General AE custom sheet and shared-tab parity were implemented in POC 7. |
+| Secret images (`img`) | **POC 11** | [Task 11.10](phase-11-poc-cleanup.md) | Root-level image masking needs a focused pass for refresh behavior, image-picker UX, and Foundry file-field handling. |
+| Embedded Secret compendium-import test | **POC 11** | [Task 11.27](phase-11-poc-cleanup.md) | Add direct regression coverage that a compendium import preserves an embedded Secret AE and its mask behavior. |
 | ~~Player Edit Secrets~~ | **Absorbed into Phase 2** | §2.7.10 + Track 14 | Originally Phase 45. Pulled forward because player edit protection is essential for the identification system to work correctly. Phase 45 marked as absorbed. |
 
-### 2.12.1 Phase 2 Closeout Ordering
+### 2.12.1 Phase 2 Follow-Up Destinations
 
-Before Phase 2 is treated as fully complete, do the closeout work in this order:
-
-1. **Material dev testing follow-up** — practical validation of Material AE authoring and propagation in the dev world.
-2. **General AE cleanup** — remove the remaining default Foundry/fallback feel from the General AE sheet flow.
-3. **Secret images (`img`)** — come back to root-level image masking only after the two follow-ups above are done.
-
-The reasoning is deliberate: secret image work is not blocked on the core masking idea, but it is image-specific and will need focused handling for image-picker UX and Foundry's file-field expectations. That is easier to approach after the Material and General AE surfaces are cleaned up.
+Phase 2 is complete at implementation scope. Remaining verification, cleanup, and image work are tracked in POC Phase 11 rather than gating this phase: Material UX verification in Task 11.26, embedded-Secret compendium-import coverage in Task 11.27, Player Edit Secret cleanup in Task 11.28, and root-level secret-image support in Task 11.10. General AE cleanup was completed in POC Phase 7.
 
 ### 2.12.2 Material Dev Testing Follow-Up
 
-This closeout pass is for practical validation, not new architecture. The goal is to run the Material workflow against real dev-world items and verify that authoring, subtype switching, propagation, and stacking presentation all behave the way the phase design expects.
+This verification pass is for practical validation, not new architecture. Task 11.26 checks interactive subtype switching and stacking presentation against dev-world items, complementing the existing unit and E2E coverage for change generation and propagation.
 
-This is the right place to catch any remaining Material-specific UX rough edges before Phase 2 is declared done.
+Any concrete Material-specific UX issue discovered there should be recorded with a narrow follow-up rather than reopening the completed Phase 2 scope.
 
 ### 2.12.3 General AE Cleanup Follow-Up
 
-The `general` effect type should be treated as the baseline effect-authoring surface for later phases. It still needs a cleanup pass so it no longer feels like a default Foundry fallback or default-tab path.
+The `general` effect type is the baseline effect-authoring surface for later phases. POC Phase 7 completed its custom sheet and verified tab parity with Material.
 
-That follow-up should align General AE with the intended dnd35e sheet/tabs experience and make sure ordinary change authoring is clean there.
+No remaining General AE cleanup is required for Phase 2.
 
 ### 2.12.4 Secret Images (`img`) — After Closeout
 
-Secret image support stays after the two closeout tasks above. The remaining work is not just another field mask; it needs a deliberate answer for root-level refresh behavior, image-picker authoring, and Foundry's file/image field expectations.
+The remaining secret-image work is tracked in POC Phase 11, Task 11.10. It needs a deliberate answer for root-level refresh behavior, image-picker authoring, and Foundry's file/image field expectations.

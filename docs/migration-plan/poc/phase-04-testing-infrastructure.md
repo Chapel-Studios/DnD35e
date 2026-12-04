@@ -42,7 +42,7 @@
 | **FormulaFamiliar schema walker** (Story 6 cycle C) | `tests/unit/familiar/schema-walker.test.mts` | Opt-out model; `formulaVisible: false` removes a field; `isFamiliarLeaf` stops recursion; `aspectKey` / `aspectType` / `aliases` overrides; SchemaField recursion with dotted access paths; document-level `name` always merged; live value resolution. |
 | **Material AE change emission** (Story 6 cycle C) | `tests/unit/effects/material-changes.test.mts` | `buildMaterialChanges` pure helper (extracted from `MaterialSystemModel.buildChanges`) — preserves non-system changes verbatim; emits one system change per non-zero/non-empty Details field (price, magicEquivalency, hardness, bonusHp, DR types); preserves user-customised change `type` on existing system changes; tags each with the subtype's `bonusType`. |
 | ~~PhysicalItem host-side state derivation~~ (deferred to poc.5) | `tests/unit/effects/physical-item-state.test.mts` | Deferred — material AE *emission* is covered above; host-side derivation that consumes those changes through the stacking engine (resolved effective weight/price/hardness on the parent item) is not wired yet. Lands with poc.5 once compendium-sourced materials drive end-to-end derivation. |
-| ~~EquippableItem state derivation~~ (deferred to poc.5) | `tests/unit/effects/equippable-item-state.test.mts` | Deferred — `isEquipped` is a plain schema boolean with no derivation; equipped-gates-effects behaviour is not wired yet. |
+| ~~EquippableItem state derivation~~ (remaining contribution coverage routed to Beta Phase 1) | `tests/unit/effects/equippable-item-state.test.mts` | `isEquipped` is derived, and equip/unequip UI is covered by [`equip-toggle.spec.ts`](../../../tests/e2e/equip-toggle.spec.ts). Test equipment-effect contributions with the equipment implementation in [Beta Phase 1](../beta/phase-01-equipment-loot.md). |
 
 **Material AE integration tests** (material bonus applies to weapon, masterwork flag, broken penalty) are deferred to **poc.5** — they depend on compendium-sourced content and require more Foundry infrastructure than Phase 4 establishes.
 
@@ -278,7 +278,7 @@ Stories 2–5 are independent after Story 1 completes — a small team can run t
 - [x] Verify: `npm run test:ci` exits 0 (2/2 sanity tests pass); `npm run test:e2e` exits 0 (1/1 runner sanity passes); `npm run build` clean
 - [x] Update `local.config.json.example` with optional `foundryLicenseKey`, `foundryAppPath`, `foundryE2EDataDir`, `foundryE2EPort`
 
-### ❌ Not Started
+### ✅ Complete — Remaining Work Routed
 
 **Story 2 — Stacking Engine Tests (`tests/unit/effects/stacking-engine.test.mts`)**
 
@@ -414,7 +414,7 @@ Mechanical fan-out of the Story 5 cycle 2 isolation pattern across the remaining
 - [x] `tests/unit/familiar/schema-walker.test.mts`: FormulaFamiliar schema walker — opt-out model (all fields included by default); `formulaVisible: false` removes a field; `isFamiliarLeaf` markers stop recursion; `aspectKey` / `aspectType` / `aliases` overrides; SchemaField recursion with dotted access paths; document-level `name` always merged; live value resolution
 - [x] `tests/unit/effects/material-changes.test.mts`: `buildMaterialChanges` pure helper (extracted from `MaterialSystemModel.buildChanges`) — non-system user-authored changes preserved verbatim; one system change emitted per non-zero/non-empty Details field; existing system change `type` (ADD/UPGRADE) preserved when re-emitting; `bonusType` tag follows the chosen `materialSubtype`; empty/zero fields emit nothing
 - [~] ~~`tests/unit/effects/physical-item-state.test.mts`~~ — **deferred to poc.5 (Compendium Foundation)**. Material AE *emission* is covered by `material-changes.test.mts` above; the host-side derivation that *consumes* those changes through the stacking engine to produce resolved weight/price/hardness on the parent item is not wired yet. Add the unit once host-side resolution exists.
-- [~] ~~`tests/unit/effects/equippable-item-state.test.mts`~~ — **deferred to poc.5**. `isEquipped` is currently a schema boolean with no derivation; the proposed behaviour (equipped flag gating item-level effects in the resolution chain) is not yet wired. Add the unit when the gating actually exists.
+- [~] ~~`tests/unit/effects/equippable-item-state.test.mts`~~ — `isEquipped` derivation and equip/unequip UI are covered by the current implementation and E2E test. Remaining equipment-effect contribution coverage belongs with the equipment implementation in [Beta Phase 1](../beta/phase-01-equipment-loot.md).
 
 > Each unit cycle follows the same extraction discipline used in Story 3/5: if the target logic is currently embedded in a store/mixin method, extract a pure helper alongside the consumer (one-liner call site) and unit-test the helper. No new Foundry surface invented for testability.
 
@@ -431,7 +431,7 @@ Both drive the same Material AE sheet → build a `materialSheet` page object on
 
 - [x] `tests/e2e/helpers/materialSheet.mts`: page object for the Material AE sheet (open, switch tabs, read change rows). Aspect-selection helpers deferred with the aspect-picker spec below.
 - [x] `tests/e2e/material-details-changes-tab.spec.ts`: Material AE created via `createActiveEffect` with seeded Details-tab fields → activates Details tab (default) → switches to Changes tab → cross-checks DOM row count against `ae.system.changes`, asserts each row carries the subtype-derived bonus type (`dnd35e.BONUS_TYPES.Material` for `standard`), and that the Details values feed the change values verbatim (`system.hardness`, `system.hp.max`, `system.damageReductionTypes`).
-- [ ] **Deferred — pending parent-material composition.** `tests/e2e/material-aspect-picker.spec.ts`: "parent material" relationship is not yet implemented on `MaterialSystemModel`; the current AspectPicker derives suggestions from the target item context only (`registerFamiliarSchema('ActiveEffect', materialEffectType, …)`). Re-introduce when parent-material composition lands (likely **poc.5+**). The branching behaviour described in the original cycle (no parent → full base set; with parent → filtered) has no production surface to exercise today.
+- [ ] **Deferred to POC 11 Task 11.30.** `tests/e2e/material-aspect-picker.spec.ts`: parent-material composition has no production surface yet. Task 11.30 adds a compendium-backed cache of named Material AEs and uses it to support parent-material AspectPicker options; the E2E spec will cover the full set without a parent and filtered suggestions with a parent.
 
 **Cycle F — Setting-driven validation E2E (one spec)**
 
@@ -451,9 +451,9 @@ The view-mode bar is a cross-cutting UI primitive every sheet renders, owned by 
 
 *(Originally deferred at the end of Cycle G under the rationale "the phase that next touches the mode bar." Reviewed during phase closure: that's scope-leakage from cycle-level discipline into phase-level deferral. The mode bar is testing-infrastructure work; it belongs in Phase 4.)*
 
-- [ ] `tests/e2e/view-mode-bar.spec.ts`: 6 tests against a weapon (identifiable, owner-permissioned). Tests select buttons by FontAwesome icon class (`i.fa-dice-d20` / `i.fa-eye` / `i.fa-pen-to-square`) for stability across localization.
+- [x] `tests/e2e/view-mode-bar.spec.ts`: 6 tests against a weapon (identifiable, owner-permissioned). Tests select buttons by FontAwesome icon class (`i.fa-dice-d20` / `i.fa-eye` / `i.fa-pen-to-square`) for stability across localization.
   1. **GM, no secrets**: bar shows exactly the Edit and Play buttons; True button absent.
-  2. **GM, with Secret AE attached**: bar shows all three buttons (Edit, Play, True). Removing the Secret AE (set `disabled: true`) re-renders the bar and removes the True button.
+  2. **GM, with Secret AE attached**: bar shows all three buttons (Edit, Play, True). Deleting the Secret AE re-renders the bar and removes the True button.
   3. **Player, owner permission**: bar shows Edit (owner can edit) and Play; True button absent regardless of secrets.
   4. **Player, observer-only permission**: bar shows Play only; Edit and True absent.
   5. **Active state**: the button matching the current mode carries `.active`; clicking another button moves `.active` to it.

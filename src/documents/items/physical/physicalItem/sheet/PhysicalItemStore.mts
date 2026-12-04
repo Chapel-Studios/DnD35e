@@ -125,7 +125,7 @@ const usePhysicalItemStore = <TDocument extends PhysicalItemLike = PhysicalItemL
     // Identifiable props: use effective value to allow overrides when viewing as unidentified
     price: computed(() => getViewAwareFieldValue('system.price') || createDefaultPrice()),
     isBroken: computed(() => document.value.system.isBroken ?? false),
-    // TODO(Phase ?): These need to be reassessed for merchants (advanced actors)
+    // TODO(wishlist, no phase assigned): reassess resale prices for merchants.
     // resalePrice: computed(() => getViewAwareFieldValue('system.resalePrice') ?? null),
     // brokenResalePrice: computed(() => getViewAwareFieldValue('system.brokenResalePrice') ?? null),
 

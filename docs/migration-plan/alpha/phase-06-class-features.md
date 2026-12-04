@@ -12,6 +12,8 @@
 
 Phase 8 (Classes) builds the **progression** infrastructure — BAB, saves, HD, skills, level-up, grant schedule. Class features are **what the progression grants** — they use the Action System (Phase 9) and AE Generator pattern (Phase 2) to produce gameplay effects. Separating them keeps Phase 8 focused on the ledger mechanics and lets this phase focus purely on "class feature items that do things."
 
+- [ ] Replace the character sheet's `FeaturesTab.vue` placeholder with class feature presentation.
+
 ---
 
 ## 12.2 Paladin Class Features (Level 5)

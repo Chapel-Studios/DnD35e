@@ -19,11 +19,11 @@ const _debugCreature = (creature: Creature) => {
     console.log('Creature bloodied event fired', payload);
   });
   creature.events.on(CreatureLifeCycle.damageTaken, (payload: DamageTakenPayload) => {
-    // TODO[statuses]: future hook point for damage reactions (DR, retaliation, etc.)
+    // TODO(alpha, phase not yet assigned): revisit damage reactions, including DR and retaliation.
     console.log('[dnd35e] DAMAGE TAKEN', creature.name, payload);
   });
   creature.events.on(CreatureLifeCycle.healingReceived, (payload: HealingReceivedPayload) => {
-    // TODO[statuses]: future hook point for healing reactions
+    // TODO(alpha, phase not yet assigned): revisit healing reactions.
     console.log('[dnd35e] HEALING RECEIVED', creature.name, payload);
   });
   creature.events.on(CreatureLifeCycle.nonlethalTaken, (payload: NonlethalTakenPayload) => {
@@ -33,23 +33,23 @@ const _debugCreature = (creature: Creature) => {
     console.log('[dnd35e] TEMP HP CHANGED', creature.name, payload);
   });
   creature.events.on(CreatureLifeCycle.died, (payload: DeathPayload) => {
-    // TODO[statuses]: set or remove 'dead' status based on payload.isDead
+    // TODO(poc.11): automate the dead condition using the built-in condition system.
     console.log('[dnd35e] DEATH', creature.name, payload.isDead ? 'ENTERED' : 'LEFT', payload);
   });
   creature.events.on(CreatureLifeCycle.dying, (payload: DyingPayload) => {
-    // TODO[statuses]: set or remove 'dying' status based on payload.isDying
+    // TODO(poc.11): automate the dying condition using the built-in condition system.
     console.log('[dnd35e] DYING', creature.name, payload.isDying ? 'ENTERED' : 'LEFT', payload);
   });
   creature.events.on(CreatureLifeCycle.disabledViaHealth, (payload: DisabledViaHealthPayload) => {
-    // TODO[statuses]: set or remove 'disabled' status based on payload.isDisabled
+    // TODO(poc.11): automate the disabled condition using the built-in condition system.
     console.log('[dnd35e] DISABLED', creature.name, payload.isDisabled ? 'ENTERED' : 'LEFT', payload);
   });
   creature.events.on(CreatureLifeCycle.staggeredFromNonLethal, (payload: StaggeredFromNonLethalPayload) => {
-    // TODO[statuses]: set or remove 'staggered' status based on payload.isStaggered
+    // TODO(poc.11): automate the staggered condition using the built-in condition system.
     console.log('[dnd35e] STAGGERED (NL)', creature.name, payload.isStaggered ? 'ENTERED' : 'LEFT', payload);
   });
   creature.events.on(CreatureLifeCycle.unconsciousFromNonLethal, (payload: UnconsciousFromNonLethalPayload) => {
-    // TODO[statuses]: set or remove 'unconscious' status based on payload.isUnconscious
+    // TODO(poc.11): automate the unconscious condition using the built-in condition system.
     console.log('[dnd35e] UNCONSCIOUS (NL)', creature.name, payload.isUnconscious ? 'ENTERED' : 'LEFT', payload);
   });
 };

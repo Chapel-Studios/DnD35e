@@ -92,6 +92,7 @@ Phase 28 revealed what settings GMs actually want, which defaults felt off, and 
 - Spells link to material components (linked to equipment)
 - Classes link to class skills and bonus feats
 - Full-text searchable
+- [ ] Audit the POC SRD journal for legacy D35E compendium links and D35E-specific markup; replace links with dnd35e destinations where available, and update or remove references where equivalent content is not yet available.
 
 ### Implementation
 - Create from existing SRD compendium data
@@ -122,6 +123,9 @@ Common issues from Phase 28 feedback:
 - "How do I adjust default values?"
 - "Can I hide/show sheets fields?"
 - "What modules are compatible?"
+
+### POC Workflow Topics
+- [ ] Fold the deferred POC Phase 5 workflow topics (Material patterns, compendium authoring, bonus stacking, and creating materials or weapons) into finalized user-facing help; choose the appropriate in-game or external documentation surface based on the completed system.
 
 ---
 

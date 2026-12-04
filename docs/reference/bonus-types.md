@@ -1,6 +1,6 @@
 # Bonus Types Reference
 
-Quick-reference table for all D&D 3.5e bonus types implemented in the stacking engine.
+Quick-reference table for bonus types handled by the stacking engine, including planned behavior where noted.
 
 > For architecture details, see [Bonus Type Stacking Engine](../architecture/bonus-stacking.md).
 
@@ -25,7 +25,7 @@ Quick-reference table for all D&D 3.5e bonus types implemented in the stacking e
 | Natural | Highest wins | Natural armor, Barkskin, Amulet of Natural Armor | AC only |
 | Deflection | Highest wins | Ring of Protection, Shield of Faith | AC only |
 | Enhancement | Highest wins | Magic weapons (+1–+5), magic armor, ability-boosting items | Most common bonus type |
-| Dodge | Always stacks | Dodge feat, Fighting Defensively, Haste | AC only; lost when flat-footed |
+| Dodge | Highest wins (current) | Dodge feat, Fighting Defensively, Haste | Intended to always stack; support deferred to Alpha Phase 4. AC only; lost when flat-footed |
 | Size | Highest wins | Size category (Fine to Colossal) | Affects AC, attack, grapple, Hide |
 | Morale | Highest wins | Bless, Heroism, Rage, Inspire Courage | Mental effects; immune creatures unaffected |
 | Sacred | Highest wins | Holy auras, divine blessings | Good-aligned sources |
@@ -59,7 +59,7 @@ Shield:       +2 (Heavy Shield)     → Shield type, highest wins
 DEX:          +1 (14 DEX, max +1)   → Ability modifier (no bonus type)
 Deflection:   +2 (Shield of Faith)  → Deflection type, Ring of Protection +1 ignored
 Natural:      +3 (Barkskin)         → Natural type
-Dodge:        +1 (Dodge feat)       → Dodge type, always stacks
+Dodge:        +1 (Dodge feat)       → Dodge type; sole source, so it wins
 Size:         +0 (Medium)           → Size type
                                     ─────
 Total AC:     27

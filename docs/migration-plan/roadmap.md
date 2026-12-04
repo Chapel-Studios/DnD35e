@@ -173,16 +173,16 @@ Dependencies use `wave.N` notation (e.g. `poc.1`, `alpha.3`, `beta.2`).
 | # | Phase | Status | Dependencies | Notes |
 |---|-------|--------|--------------|-------|
 | 1 | [Item Foundation](poc/phase-01-item-foundation.md) | ✅ Complete | — | Weapon DataModel, mixin chain, Vue sheet, Identifiable |
-| 2 | [Active Effect on Item](poc/phase-02-active-effect-on-item.md) | 🔶 In Progress | poc.1 | Material AE, phase system, stacking engine, proxy dispatcher, GeneralSystemModel |
+| 2 | [Active Effect on Item](poc/phase-02-active-effect-on-item.md) | ✅ Complete | poc.1 | Material AE, Secret AE, phase system, stacking engine, proxy dispatcher, GeneralSystemModel; remaining validation/tests and secret-image work tracked in poc.11 |
 | 3 | [Localization](poc/phase-03-localization.md) | ✅ Complete | — | LOCALIZATION_PREFIXES, lang files, FormGroup auto-labels |
 | 4 | [Testing Infrastructure](poc/phase-04-testing-infrastructure.md) | ✅ Complete | poc.1, poc.2, poc.3 | Vitest, Foundry mocks, coverage tooling — establishes test patterns; back-fills poc.1–3 tests |
-| 5 | [Compendium Foundation](poc/phase-05-compendium-foundation.md) | 🔶 In Progress | poc.1, poc.2, poc.3 | Pack pipeline, origin tracking, UUID helpers, migration version field |
-| 6 | [Actor Foundation](poc/phase-06-actor-foundation.md) | 🔶 In Progress | poc.1, poc.3 | Character actor: abilities, AC shell, HP, saves, inventory, tokens, equipment slots |
-| 7 | [Roll Formulas & Custom Rolls](poc/phase-07-roll-formulas.md) | 🔶 In Progress | poc.6 | D20Roll, DamageRoll, FormulaFamiliar roll data, formula paths |
-| 8 | [Pipeline & Branching](poc/phase-08-pipeline-and-branching.md) | 🔶 In Progress | — | Branching model, PR gate (`test.yml`), release pipeline (`build.yml`), `phases.json` sync. Independent of POC content; can land any time before POC closes. |
+| 5 | [Compendium Foundation](poc/phase-05-compendium-foundation.md) | ✅ Complete | poc.1, poc.2, poc.3 | Pack pipeline, migration version, UUID helpers, Material proof case; verification and test follow-ups tracked in POC 11 |
+| 6 | [Actor Foundation](poc/phase-06-actor-foundation.md) | ✅ Complete | poc.1, poc.3 | Character runtime, core schema, sheet, inventory/encumbrance, actor events/effects; follow-up tests and condition automation tracked in POC 11 |
+| 7 | [Roll Formulas & Custom Rolls](poc/phase-07-roll-formulas.md) | ✅ Complete | poc.6 | FormulaFamiliar, D20Roll, and save-roll dialog/card pipeline; focused D20Roll/save tests tracked in POC 11. DamageRoll and attack confirmation belong to Phase 10; optional custom-roll AC is in WISHLIST. |
+| 8 | [Pipeline & Branching](poc/phase-08-pipeline-and-branching.md) | ✅ Complete | — | Branching model established; remaining PR/release automation, phase sync/coverage gates, and E2E/admin setup are tracked in POC 11 Tasks 11.38–11.40. |
 | 9 | [Basic Tokens](poc/phase-09-basic-tokens.md) | ✅ Complete | poc.6 | Token placed on scene with correct size and HP bar, actor linkage wired; movement budget display on ruler; vision system (darkvision, low-light, tremorsense) automatically maps to canvas. Ruler/movement E2E deferred to poc.10 by design. |
 | 10 | [Basic Combat](poc/phase-10-basic-combat.md) | 🔶 In Progress | poc.6, poc.7, poc.9 | Combat tracker functional; detects basic move, double move, and main-hand attack. Seeds alpha.3 Action System. [Story J](poc/phase-10-basic-combat.md#story-j--typed-damage-components) (✅ complete) added `$typed(damageType, formula)`; DR/resistance/secret-disclosure moved to alpha alongside the Black Dragon's build. [Story Q](poc/phase-10-basic-combat.md#story-q--threat-detection-and-visualization) (✅ complete) adds shared threat geometry, selected-token overlays/badges and display controls. Remaining combat work is tracked in the phase checklist. |
-| 11 | [POC Cleanup](poc/phase-11-poc-cleanup.md) | 📖 Rough Sketch | poc.1–poc.10 | End-of-POC hardening bucket. Initial task: make FormGroup updaters consistently async and Promise-returning. |
+| 11 | [POC Cleanup](poc/phase-11-poc-cleanup.md) | 📝 Planned | poc.1–poc.10 | Release-critical functionality, licensing, and pipeline work, followed by post-release cleanup and verification. |
 
 **Exit criteria**: A Character actor exists on a scene with derived ability scores, saves, and HP. Weapons can be created, identified, and equipped. Material AEs modify item stats with correct stacking. Roll formulas resolve with FormulaFamiliar context. Compendium items can be imported with origin tracking. All strings are localized. Test framework is in place with unit/integration test examples covering poc.1–3.
 
@@ -715,7 +715,7 @@ Actor alignment is a strongly-typed tuple `[LawAxis, MoralAxis]`. Weapon alignme
 DR system handles complex RAW interactions while remaining user-friendly and homebrew-extensible. Core data structures in place. Typed damage (poc.10 Story J) lands first via `$typed(damageType, formula)`, with no mechanical DR/Resistance attached. Physical DR and Energy Resistance are now built together in alpha, alongside the Black Dragon's build and the lightweight NPC actor type introduced for it — tracked in `docs/migration-plan/alpha/phase-01-races-progression.md`'s "Damage Reduction & Energy Resistance" section, which carries forward poc.10 Story J's original DR design (array-of-grants schema at `system.defense.damageReduction`, per-hit bypass resolution, D35E-style reveal UX, dual-delta HP masking). Exact placement within alpha isn't pinned down pending alpha's planned replan.
 
 ### Migration Versioning
-Track `system.migration.version` on every actor/item. Field established in Phase 5. Runner in Phase 30.
+Track `system.origin.migrationVersion` on every actor/item. Field established in Phase 5. Runner in Phase 30.
 
 ### Action System Integration
 All combat-related data feeds the Action System:

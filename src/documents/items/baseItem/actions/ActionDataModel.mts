@@ -354,14 +354,14 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
     } as ActionResult as TResult;
 
     if (!this._isActionAvailable(context)) {
-      // todo: this should be based on a user setting to warn / block or silently allow this
+      // TODO(poc.11): support warn/allow and enforce policies with a GM bypass.
       ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
       result.cancelled = true;
       result.reason = 'noActionAvailable';
       return result;
     }
 
-    // TODO: enforce target min/max requirements based on combat settings.
+    // TODO(alpha.3): enforce target min/max requirements based on combat settings.
     // const { enforceActionTargetMinMax } = useCombatSettings();
     const enforceActionTargetMinMax = false; // Placeholder until combat settings are integrated
 

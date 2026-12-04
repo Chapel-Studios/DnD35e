@@ -30,7 +30,7 @@ class Weapon extends EquippableItem {
    * Usage:
    *   weapon.events.on(Weapon.LifeCycle.onHit, ({ target, damage }) => { ... });
    */
-  // TODO these need to be put in traditional lifecycle event files after the combat system is implemented
+  // TODO(alpha.3): move weapon lifecycle events into the usual event files when their emission points are implemented.
   static override readonly LifeCycle = {
     ...super.LifeCycle,
     /** Before a weapon action executes. Allows cancellation. (Emission: alpha Phase 3) */

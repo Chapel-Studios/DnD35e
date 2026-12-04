@@ -93,7 +93,7 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
 
     // This has to happen here instead of in PrepareActionContext because we need instance data
     // All light weapons are finesse weapons as well
-    // todo: The finesse weapon property needs to autocheck & disable in the ui when the attack is attached to light weapons
+    // TODO(alpha.3): auto-check and disable the finesse property UI for light weapons.
     if (
       actor.system.attacks.finesseTypes?.includes(this.item?.system.weaponBaseType ?? '')
       && (

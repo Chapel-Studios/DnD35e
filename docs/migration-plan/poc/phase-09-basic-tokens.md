@@ -1,6 +1,6 @@
 # POC Phase 9: Basic Tokens
 
-**Status**: ✅ Complete (Stories 1-4 complete; ruler/movement E2E and live actor→token vision sync deferred to poc.10 per design — see Tests section and `WISHLIST.md`)
+**Status**: ✅ Complete (Stories 1-4 complete; ruler and movement-action HUD E2E follow-ups are tracked in poc.11 Tasks 11.41-11.42; live vision sync to already-placed tokens remains in `WISHLIST.md`)
 
 > **Milestone**: POC  
 > **Dependencies**: poc.6  
@@ -24,7 +24,7 @@ Phase 6 creates `ActorDnd35e` and the character schema. Phase 9 wires it to the 
 4. Register `CONFIG.Token.documentClass`, `CONFIG.Token.objectClass` (`CONFIG.Actor.documentClass` already registered by Phase 6)
 5. `TokenRulerDnd35e` subclass for movement budget display (distance / speed, path color changes when budget exceeded)
 6. Full vision system: map D&D senses (darkvision, low-light, tremorsense) to Foundry visionMode/detectionModes
-7. Wire senses to tokens: `Creature._preCreate()` applies default vision; update hooks sync changes
+7. Derive prototype-token vision from actor senses and keep the prototype token current as actor data changes; live sync to already-placed scene tokens remains in `WISHLIST.md`
 
 ---
 
@@ -192,13 +192,13 @@ DetectionModes stack — actor can have tremorsense + seeInvisibility all active
 
 Foundry v13+'s Movement Action system (Token HUD "select movement action" button) ships 9 generic actions (`walk`, `fly`, `swim`, `burrow`, `crawl`, `climb`, `jump`, `blink`, `displace`), each `canSelect(token) => true` by default — every token can select every action regardless of whether the actor can actually do it.
 
-**What we want**: only show movement actions the actor's `system.speed` actually supports, and never show actions we haven't implemented rules for yet.
+**What we want**: only show movement actions supported by the actor's speed and current conditions, and never show actions we haven't implemented rules for yet.
 
 **Gating rules for poc.9**:
 - `walk` — always selectable (default, untouched).
 - `fly`, `swim`, `burrow`, `climb` — `canSelect` gated on `(actor?.system?.speed?.<action> ?? 0) > 0` via `SPEED_GATED_ACTIONS`/`canSelectSpeedGatedMovementAction()`. Wired in the actor init hook (`registration.mts`), same place as the other `CONFIG.Token` registration. **`climb` was moved into this speed-gated set rather than disabled** — a creature with a persisted climb speed (spider climb, natural climbers) can already select it; a creature without one still can't. Full Climb-*skill*-based climbing (DC check per move, half speed without a climb speed, fall risk on failure) is still deferred — revisit once the skill-check system exists (tracked in `WISHLIST.md`).
 - `run` — **new dnd35e-specific action, not one of Foundry's built-in defaults**: SRD running (move up to 4x land speed, straight line only). Gated the same way as `fly`/`swim`/`burrow`/`climb` — `canSelect` on `system.speed.land > 0` (same `SPEED_GATED_ACTIONS` map, mapped to the `land` speed key with a 4x multiplier for animation/budget purposes). The straight-line SRD constraint is enforced separately, by `TokenDnd35e#_addDragWaypoint` refusing intermediate waypoints while `run` is the active action. Config built by `buildRunMovementActionConfig()`, registered in `registerActors()` alongside the other `CONFIG.Token.movement.actions` entries. Addition beyond original spec.
-- `crawl` — **disabled outright**: `canSelect: () => false`. 3.5e ties crawling to being prone, which doesn't exist yet as a condition. Revisit once the condition system lands (tracked in `WISHLIST.md`).
+- `crawl` — Initially disabled in poc.9 while Prone support was unavailable. Once the condition system landed, it became selectable only while Prone; walk/run are blocked while Prone. The remaining HUD E2E verification is tracked in poc.11 Task 11.42.
 - `jump` — **disabled outright**: `canSelect: () => false`. 3.5e's Jump is a skill check for a single leap distance, not a sustained drag-across-the-canvas movement mode — Foundry's generic `jump` action (flat 2x cost multiplier) doesn't represent that. Revisit once the skill-check system exists (tracked in `WISHLIST.md`).
 - `blink`, `displace` — **disabled outright**: `canSelect: () => false`. Both represent spell/effect-granted teleportation (Dimension Door, Teleport, Blink) — not a default movement mode any actor should always have available. Revisit once spell-granted movement/teleport effects exist (tracked in `WISHLIST.md`).
 
@@ -246,9 +246,9 @@ Implementation: Vision wiring to tokens
 1. **`TokenRulerDnd35e` subclass** — extend `TokenRuler`, override `_getWaypointLabelContext()`, `_getWaypointStyle()`, `_getSegmentStyle()` to inject distance budget labels and path coloring. *(Unit test: waypoint beyond 30ft budget returns red color)*
 2. **Movement budget calculation** — read `actor.system.speed.land` (single persisted field) as the token's movement budget. *(Unit test: 30ft speed actor returns 30 from budget getter)*
 3. **Path coloring logic** — cumulative distance per segment; flag segment red if total distance exceeds budget. *(Unit test: 40ft drag on 30ft actor marks last 10ft red)*
-4. **Movement action gating** — wire `CONFIG.Token.movement.actions.{fly,swim,burrow,climb}.canSelect` to the matching `system.speed.*` field; explicitly disable `crawl`, `jump`, `blink`, `displace` (`canSelect: () => false`) until their prerequisite systems (prone condition, skill checks, spell-granted teleport) exist. See "Movement Action Gating" in §9.5. *(Unit tests: gate function returns true/false per speed value; crawl/jump/blink/displace gates always return false)*
+4. **Movement action gating** — wire `CONFIG.Token.movement.actions.{fly,swim,burrow,climb}.canSelect` to the matching `system.speed.*` field; initially disable `crawl`, `jump`, `blink`, `displace` until their prerequisite systems exist. Crawl is now gated on Prone; jump/blink/displace remain disabled. See "Movement Action Gating" in §9.5. *(Unit tests: speed gates; crawl only while Prone; jump/blink/displace remain disabled)*
 
-**E2E acceptance**: Drag token 40ft (actor has 30ft speed) → first 30ft normal color, last 10ft red → label shows "40 / 30 ft". Token HUD movement-action menu does not offer crawl, jump, blink, or displace (offers climb only if the actor has a climb speed).
+**E2E acceptance**: Drag token 40ft (actor has 30ft speed) → first 30ft normal color, last 10ft red → label shows "40 / 30 ft". The Token HUD offers only currently valid movement actions: crawl only while Prone, speed-based actions only when supported, and no jump/blink/displace until their rules are implemented.
 
 ---
 
@@ -328,7 +328,7 @@ Implementation: Vision wiring to tokens
 - [x] Override `_getSegmentStyle()` to color segment line red once cumulative distance exceeds budget
 - [x] Add `getMovementBudget()`/`isOverBudget()` helpers (`src/canvas/token/logic/movementBudget.mts`) reading actor speed as the movement budget
 - [x] Wire `CONFIG.Token.movement.actions.{climb,fly,swim,burrow}.canSelect` to the matching `system.speed.*` field (> 0) via `SPEED_GATED_ACTIONS`/`canSelectSpeedGatedMovementAction()` in `movementActionGating.mts` — `climb` was moved into this speed-gated set rather than disabled outright (a creature with a natural climb speed can already select it; see the Deferred Exploration note in phase-02 §8.8 for the future Climb-skill-check extension covering creatures without one)
-- [x] Disable `crawl`, `jump`, `blink`, `displace` movement actions (`canSelect: () => false`) until their prerequisite systems (prone condition, spell-granted teleport) exist (see WISHLIST.md)
+- [x] At poc.9 delivery, disable `crawl`, `jump`, `blink`, `displace` movement actions (`canSelect: () => false`) until their prerequisite systems exist; after Prone support landed, crawl was changed to Prone-only gating. Jump/blink/displace remain disabled (see `WISHLIST.md`)
 - [x] Spike resolved: `CONFIG.Token.movement.actions[action].canSelect` (`TokenMovementActionConfig`) is the correct per-action gating extension point — a custom `TokenRuler` override is only needed for the budget/color visualization, not gating
 - [x] Spike resolved: `CONFIG.Token.rulerClass` is the correct extension point for `TokenRulerDnd35e` (confirmed in `types/foundry/client/config.d.mts`; registered in `registerActors()`)
 - [x] **Addition beyond original spec**: dnd35e-specific `run` movement action (4x land speed, straight-line-only via `TokenDnd35e#_addDragWaypoint`) registered via `buildRunMovementActionConfig()` and gated the same way as the other speed-based actions — see `RUN_MOVEMENT_ACTION`/`RUN_SPEED_MULTIPLIER` in `movementActionGating.mts`
@@ -337,7 +337,7 @@ Implementation: Vision wiring to tokens
 - [x] `tests/unit/models/movementBudget.test.mts` — budget resolution per action, over-budget marking
 - [x] `tests/unit/models/movementActionGating.test.mts` — speed-gated `canSelect` resolution, disabled actions always return false
 
-**Story 2 status: done, dev-tested in Foundry (ruler display, run action, movement gating all confirmed live). E2E coverage deliberately deferred — see Tests section below.**
+**Story 2 status: done, dev-tested in Foundry (ruler display, run action, movement gating all confirmed live). The remaining ruler and movement-action HUD E2E coverage is tracked in poc.11 Tasks 11.41-11.42.**
 
 ### ✅ Story 3 & 4 Complete
 
@@ -392,11 +392,12 @@ Implementation: Vision wiring to tokens
 - [x] Unit: shared-vision-scope resolution (`resolveEffectiveVisionScope`, `resolveSharedVisionSource`)
 - [x] E2E: drag Character actor to scene → correctly-sized, actor-linked token with HP bar appears (`tests/e2e/token-placement.spec.ts` — Large actor → 2×2 token, verified via `getBarAttribute('bar1')`; also uncovered and fixed a real bug where the default `bar1: { attribute: 'hp' }` never resolved because this system's HP schema uses `.current`/`.max`, not Foundry's expected `.value`/`.max` — added a derived `hp.value` mirror in `CreatureSystemModel.prepareDerivedData()`)
 - [x] E2E: move token → position persists after reload (`tests/e2e/token-placement.spec.ts`)
-- [ ] **Deferred to poc.10 (Basic Combat)**: E2E: drag token across canvas → ruler waypoints show distance labels
-- [ ] **Deferred to poc.10 (Basic Combat)**: E2E: drag 40ft on 30ft-speed actor → path turns red after 30ft
+- [ ] **Moved to poc.11 Task 11.41**: E2E: drag token across canvas → ruler waypoints show distance labels
+- [ ] **Moved to poc.11 Task 11.41**: E2E: drag 40ft on 30ft-speed actor → path turns red after 30ft
+- [ ] **Moved to poc.11 Task 11.42**: E2E: Token HUD offers only movement actions valid for the actor's speed and current condition
 - [x] E2E: dwarf (darkvision 60) on dark scene → token sight works, sees in grayscale (`tests/e2e/dwarf-darkvision.spec.ts`)
 
-> **Note**: Movement/ruler e2e coverage is deferred until poc.10 (Basic Combat) lands. Combat introduces reactions, opportunity attacks, and other interactions that will materially change how movement e2e scenarios need to be set up — better to write that coverage once against the real combat-aware drag/measure flow than twice.
+> **Note**: These E2E checks were deferred until poc.10's combat-aware movement flow existed. Phase 10 now covers movement action economy and combat-only action availability, but not the ruler's visual budget feedback or the full actor/condition capability gates; those gaps are tracked in poc.11 Tasks 11.41-11.42.
 
 **Story 4 (Effects tab):**
 - [x] 4.A — `ItemEffects.vue` refactored onto `CategorizedListTable` + shared `EffectRow.vue`

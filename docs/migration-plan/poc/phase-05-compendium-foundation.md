@@ -1,6 +1,6 @@
 # POC Phase 5: Compendium Foundation
 
-**Status**: 🔶 In Progress (pack pipeline, origin tracking, authoring workflow, Foundry integration)
+**Status**: ✅ Complete — remaining verification and test work is tracked in POC 11; final workflow documentation and SRD link repair are routed to Release Phase 2; transformation tooling remains in Release Phase 6.
 
 > **Milestone**: POC  
 > **Dependencies**: Phase 1, Phase 2, Phase 3  
@@ -16,69 +16,22 @@ Additionally, this gives us a solid content authoring workflow from the start �
 
 ---
 
-## 5.2 Source Format Decision: JSON vs YAML
+## 5.2 Source Format Decision: JSON
 
-### Decision Framework
-
-Phase 5 establishes the canonical source format for all compendium content. This choice affects:
-- Build pipeline complexity
-- Developer editing experience
-- Version control diffs
-- Transformation script architecture
-- Long-term maintenance burden
-
-### Format Comparison
-
-| Criteria | JSON | YAML |
-|----------|------|------|
-| **TypeScript ecosystem alignment** | ✅ Native | ⚠️ Requires parser |
-| **Tooling overhead** | ✅ Minimal | ⚠️ YAML parser dependency |
-| **Serialization from Foundry** | ✅ Direct | ⚠️ Requires export flag |
-| **Human readability** | ⚠️ Dense | ✅ Clear structure |
-| **Manual editing** | ⚠️ Tedious | ✅ Easy |
-| **Version control diffs** | ⚠️ Verbose | ✅ Concise |
-| **Transformation scripting** | ✅ Simple | ⚠️ Extra parsing |
-| **File sizes** | ✅ Smaller | ⚠️ Larger |
-| **Compatibility with CLI** | ✅ Default | ✅ Supported |
-
-### Implementation Decision Required
-
-**Choose one format for Phase 5** and document your choice in this section with rationale. Considerations:
-
-1. **Automation-first approach**: If Phase 5 relies on CSV → Macro → Script workflow (programmatic generation), manual editing overhead doesn't matter much. _Favors JSON._
-
-2. **Developer experience**: If team members will frequently hand-edit source files, readability and diff quality matter. _Favors YAML._
-
-3. **Build pipeline maturity**: JSON requires only default CLI behavior. YAML requires extra parser. _Favors JSON for Phase 5; YAML can be added in the Compendium Browser phase (release.1)._
-
-4. **Transformation scripts**: If scripts must process source files frequently, JSON is simpler. YAML requires parsing overhead. _Favors JSON._
-
-### Exploration Tool: Foundry CLI
-
-The `@foundryvtt/foundryvtt-cli` supports both JSON and YAML extraction via flags (`--yaml`). At phase start, use the CLI to extract a sample pack in both formats and compare:
-- Diff readability (git diff on a field change)
-- Round-trip fidelity (extract → edit → compile → extract again)
-- File sizes and nesting depth
-- How transformation scripts interact with each format
-
-This hands-on comparison will inform the final decision. See §5.15 risk_5 for how the plan proceeds while this remains open.
-
-### Deferred Flexibility
-
-- The decision is not permanent — conversion infrastructure can be added in release.1 (Compendium Browser) if team consensus shifts.
-- If JSON is chosen now, YAML export/import can be layered on top later without disrupting the core system.
-- If YAML is chosen now, JSON fallback can be supported for tooling that expects it.
+**Decision: JSON is the canonical source format for compendium content.** The committed pack sources, Foundry CLI workflow, validation script, and build pipeline all use JSON. YAML extraction remains available through the CLI but is not part of the current authoring workflow; reconsider only if a concrete future requirement justifies adding it.
 
 ---
 
 ## 5.3 Source Data Structure
 
-Compendium source data is stored as **one JSON file per document**, organized into a tree that reflects how the content will appear in Foundry's compendium sidebar. Foundry's sidebar has **two** independent grouping mechanisms and the on-disk layout mirrors both:
+Compendium source data is stored as **one JSON file per document** under `packs/_source/<packName>/`. Foundry's sidebar has **two** independent grouping mechanisms: `packFolders` groups whole packs, while `_Folder.json` documents group content within a pack. Source directories do not need to mirror sidebar grouping; the pack path defaults to `packs/<packName>`.
 
 1. **Pack folders** — sidebar folders that group whole compendium packs (declared via `packFolders` in `system.json`). See [§5.4.5 Pack Folders](#545-pack-folders-grouping-packs-in-the-sidebar).
 2. **In-pack folders** — folders *inside* a pack that group documents (declared as `_Folder.json` documents inside the pack). See [§5.5.4 In-Pack Folders](#554-in-pack-folders).
 
-### Canonical on-disk layout
+### Illustrative nested layout
+
+The following tree illustrates how a future pack could organize source files and folders. It is not the current source layout or a required hierarchy.
 
 ```
 packs/
@@ -123,39 +76,36 @@ Every JSON file is a complete Foundry document (with `_id`, `_key`, `name`, `typ
 
 ## 5.4 Pack Registration in system.json
 
-Each compendium pack is declared in `system.json` following Foundry's `PackageCompendiumData` structure (from `app/common/packages/_types.mjs`). The build pipeline that generates `system.json` from a template **already exists** (it landed alongside Phase 1's build infrastructure). Phase 5 adds the `packs` array to that template and extends the build script to handle dev-only packs conditionally.
+Each compendium pack is declared in generated `system.json` following Foundry's `PackageCompendiumData` structure (from `app/common/packages/_types.mjs`). The tracked `system.json.template` declares the packs; `scripts/build-system-json.mjs` expands them and conditionally includes development packs.
 
 > **Implementation status**: The template, build script, version substitution, per-developer Foundry copy-out, and CI-mode fallback are **already in place**. What this phase adds is documented in [§5.4.3](#543-what-this-phase-adds).
 
 ### 5.4.1 What's Already Implemented
 
 #### `system.json.template`
-Lives at the repo root. Currently declares document types for Item and ActiveEffect, plus the `{{VERSION}}` placeholder:
+Lives at the repo root and is the tracked source for the generated, git-ignored `system.json`. It declares document types, production and development packs, sidebar pack folders, and the `{{VERSION}}` placeholder. The pack list currently includes `materials`, `documentation`, `weapons`, `POC-Actors`, and the development-only `macros-dev` and `dev-effects`:
 
 ```jsonc
-// system.json.template (current actual content)
 {
-  "id": "dnd35e",
-  "title": "Dungeons & Dragons 3.5 Edition SRD",
-  "version": "{{VERSION}}",
-  "compatibility": { "minimum": "14.354", "verified": "14.354" },
-  "esmodules": ["main.mjs"],
-  "styles": ["main.css"],
-  "languages": [{ "lang": "en", "path": "lang/en.json", "name": "English" }],
-  "documentTypes": {
-    "Item": { "weapon": {} },
-    "ActiveEffect": { "general": {}, "material": {}, "secret": {} }
-  }
+  "packs": [
+    { "name": "materials", "type": "ActiveEffect" },
+    { "name": "documentation", "type": "JournalEntry" },
+    { "name": "weapons", "type": "Item" },
+    { "name": "POC-Actors", "type": "Actor" },
+    { "name": "macros-dev", "type": "Macro", "_dev": true },
+    { "name": "dev-effects", "type": "ActiveEffect", "_dev": true }
+  ],
+  "packFolders": [
+    { "name": "Content", "packs": ["materials", "weapons", "documentation", "POC-Actors"] }
+  ]
 }
 ```
-
-There is **no `packs` array yet** — adding it is part of this phase.
 
 #### `scripts/build-system-json.mjs`
 - Reads `local.config.json` (git-ignored, **not** `.env.local`/dotenv) for the per-developer `foundrySystemDir` path
 - Normalizes `foundrySystemDir`: strips trailing `/dnd35e` if developer included it
 - Reads version from `version.yaml` (the canonical version source — see `scripts/update-version-yaml.mjs`), **not** `package.json`
-- Substitutes `{{VERSION}}` only — no conditional template syntax yet
+- Substitutes `{{VERSION}}`, expands pack entries, filters `_dev: true` entries unless passed `--dev`, and validates pack-folder references
 - Validates the result parses as JSON before writing
 - Writes to repo-root `system.json`
 - Copies to `<foundrySystemDir>/dnd35e/system.json` when configured (creates the directory if missing)
@@ -174,24 +124,17 @@ Committed reference template. Single field:
 Note the path points at the **`systems` parent directory**, not the `dnd35e` subfolder.
 
 #### `.gitignore`
-Already excludes `local.config.json`. The generated `system.json` is **not** gitignored (it's checked in as a build artifact for users who clone and run without npm). This differs from earlier planning notes — confirm whether this should change before Phase 5 ships any volatile content.
+Both `local.config.json` and generated `system.json` are git-ignored. The template is tracked; build scripts generate `system.json` for local Foundry and distribution builds.
 
 #### `package.json` scripts (current)
-```json
-{
-  "build:system-json": "node scripts/build-system-json.mjs",
-  "prebuild": "npm run lint && npm run typecheck && npm run build:system-json",
-  "build": "vite build --mode production",
-  "dev:watch": "npm run build:system-json && vite build --watch --mode development"
-}
-```
+Relevant scripts: `build:system-json`, `build:system-json:dev`, `build`, `build:dist`, `build:dev`, and `dev:watch`. Production commands generate the manifest without `--dev`; development commands pass `--dev`. `build:dist` and `build:dev` run lint, typecheck, test-world generation, and pack validation before Vite.
 
-`prebuild` runs `build:system-json` automatically before `npm run build`. `dev:watch` runs it explicitly because npm's `pre*` hook chain doesn't cover watch mode.
+The dev manifest is generated with the explicit `--dev` flag. `build:dist` and `build:dev` run pack validation before Vite compiles packs; `dev:watch` generates a dev manifest but does not run pack validation.
 
 #### `vite.config.ts` integration
-- Reads the same `local.config.json` to resolve `buildOutDir` (Foundry path or `dist/` CI fallback)
-- The `copyStaticFiles` plugin copies `system.json` into the build output via `closeBundle`
-- `--mode production` / `--mode development` is what currently distinguishes builds at the **Vite** level — but the `build-system-json` script itself is mode-agnostic today
+- Registers `compilePacksPlugin()` to compile the packs declared by the generated manifest.
+- Build output uses the configured Foundry system directory or the distribution output path.
+- Vite mode does not select packs; `build-system-json.mjs --dev` controls development-only pack inclusion.
 
 ### 5.4.2 Pack Field Schema
 
@@ -199,7 +142,7 @@ When `packs` are added in Phase 5, each entry stores only the unique fields:
 - `name` — canonical identifier (also pack ID and UUID prefix)
 - `label` — i18n key for the user-facing title in the Compendium sidebar
 - `type` — document class (`Item`, `ActiveEffect`, `Macro`, `JournalEntry`, etc.)
-- `path` (optional in template) — if the pack lives somewhere other than `packs/{name}`, declare it explicitly. With the canonical layout (§5.3) this is usually `packs/<docType>/<sidebarFolder>/<packName>` (e.g. `packs/items/Gear/Weapons`).
+- `path` (optional in template) — if the pack lives somewhere other than the default `packs/{name}`, declare it explicitly.
 - `flags.dnd35e.indexFields` (optional) — extra index fields beyond Foundry's defaults; see [§5.6](#56-build--validation-setup)
 
 The build script will fill in defaults during expansion:
@@ -208,23 +151,23 @@ The build script will fill in defaults during expansion:
 
 ### 5.4.3 What This Phase Adds
 
-> **Scope note (impl)**: Phase 5 only ships the packs it needs — `materials` and a single unified `documentation` pack (workflows + SRD reference live as in-pack folders inside it). The separate `d35e-docs-workflows` / `d35e-srd-reference` packs from earlier drafts were consolidated. Production content packs (`weapons`, `feats`, `races`, `classes`) are deferred to their respective phases. A minimal `packFolders[]` entry groups `materials` + `documentation` under a `"Content"` folder to exercise the sidebar grouping mechanism; this will be expanded as more packs are added.
+> **Current implementation**: The template registers `materials`, `documentation`, `weapons`, and `POC-Actors` as production packs; `macros-dev` and `dev-effects` are development-only. A single `documentation` pack is used rather than the separate workflow and SRD packs proposed in earlier drafts. The `"Content"` `packFolders[]` entry groups the production packs.
 
-- [x] **Add a `packs` array to `system.json.template`** for the Phase 5 packs: `materials`, `documentation`, and the dev-only `macros-dev`
-- [x] **Per-pack `_dev: true` flag** (replaces the earlier `_devPacks` proposal): the dev-only `macros-dev` carries `"_dev": true` inline; the build script strips entries where `_dev` is truthy unless `--dev` is passed, and drops the `_dev` key from kept entries
+- [x] **Add a `packs` array to `system.json.template`** for the production packs and development-only packs
+- [x] **Per-pack `_dev: true` flag**: `macros-dev` and `dev-effects` carry `"_dev": true`; the build script strips them unless `--dev` is passed, and drops the `_dev` key from kept entries
 - [x] **Extend `build-system-json.mjs` to expand pack entries**: fills in `path: packs/{name}` (when absent) and `system: 'dnd35e'`
 - [x] **Validate `packFolders[].packs` references**: dev-stripped names are silently filtered; references to packs that don't exist fail the build (implemented; behavior currently exercised only when a `packFolders[]` is declared)
 - [x] **Add dev-mode awareness to `build-system-json.mjs`**: `--dev` CLI flag honors per-pack `_dev: true` stripping
 - [x] **Update `package.json` scripts**: `build:system-json:dev` runs the script with `--dev`; `dev:watch` and new `build:dev` use it
-- [ ] **Verify generated `system.json` against Foundry's `PackageCompendiumData`** schema (deferred to `validate:packs` work in [§5.6](#56-build--validation-setup))
+- [ ] **Verify generated `system.json` against Foundry's `PackageCompendiumData` schema** — routed to [POC 11 Task 11.31](phase-11-poc-cleanup.md).
 
-### 5.4.4 Decisions to Confirm Before Coding
+### 5.4.4 Resolved Implementation Decisions
 
-These were assumed in earlier drafts but contradict current state — confirm intent before implementing:
+The earlier open questions are resolved by the current implementation:
 
-1. **Should `system.json` be gitignored?** The earlier draft said yes; current `.gitignore` keeps it tracked. If it stays tracked, every `npm run build` will produce a dirty working tree. If it becomes ignored, downstream tooling that expects it (e.g. CI extracting metadata, manifest URLs) needs review.
-2. **Where should dev-mode detection live?** Two choices: (a) explicit `--dev` flag passed to `build-system-json` from npm scripts (matches current build-script style); (b) `process.env.NODE_ENV` (set automatically by Vite). Option (a) is more explicit and works whether or not Vite is involved.
-3. **Should the SRD reference journal pack be production-shipped or dev-only?** [§5.11](#511-documentation-stubs-workflow-journals-compendium-foundation) implies prod, but it carries the largest content cost; revisit once authoring is underway.
+1. **Generated manifest**: `system.json` is ignored; `system.json.template` is tracked.
+2. **Development pack selection**: the build scripts pass an explicit `--dev` flag; `_dev: true` packs are excluded by default.
+3. **Documentation pack**: `documentation` is production-shipped; the planned separate workflow/SRD packs were not created.
 
 ### 5.4.5 Pack Folders (Grouping Packs in the Sidebar)
 
@@ -245,7 +188,9 @@ type PackageCompendiumFolderSchema = {
 
 Foundry v11+ runtime also supports a `folders: SetField<PackageCompendiumFolder>` field for nested pack folders, even though our local type defs don't yet reflect it. If the team wants nested sidebar folders later, the build script can emit them; for Phase 5 we keep it flat.
 
-#### Example: `system.json` excerpt
+#### Illustrative `system.json` excerpt
+
+The current template uses a single `"Content"` pack folder; this example shows other possible groupings.
 
 ```jsonc
 {
@@ -282,9 +227,9 @@ Foundry v11+ runtime also supports a `folders: SetField<PackageCompendiumFolder>
 
 #### Mapping to on-disk layout
 
-The canonical layout in [§5.3](#53-source-data-structure) puts each pack inside a directory named after its sidebar folder (e.g. `packs/_source/items/Gear/Weapons/`). This is **convention only** — the build script does **not** auto-generate `packFolders[]` from the directory tree. Authors declare `packFolders` explicitly in the template; the on-disk layout is a human-readability mirror that should match.
+The current source layout uses one directory per pack under `packs/_source/`; it does not mirror sidebar pack folders. The build script does **not** auto-generate `packFolders[]` from the directory tree. Authors declare `packFolders` explicitly in the template.
 
-The pack's `path` field in `system.json` must reflect the on-disk location (e.g. `path: "packs/items/Gear/Weapons"`), or the build pipeline can derive `path` from a flat pack name if the pack source dir is at `packs/_source/{name}` instead. Recommend explicit `path` in the template once the canonical layout is adopted, to keep one obvious source of truth.
+The pack's `path` field in `system.json` defaults to `packs/{name}`; source files live at the corresponding `packs/_source/{name}` directory. Set an explicit path only when a pack requires a different destination.
 
 ---
 
@@ -322,8 +267,8 @@ export function compilePacksPlugin() {
       const systemJson = JSON.parse(fs.readFileSync("system.json", "utf8"));
 
       for (const pack of systemJson.packs ?? []) {
-        // pack.path is e.g. "packs/items/Gear/Weapons" (canonical layout per §5.3)
-        // Source mirrors this under packs/_source/, dest is the path itself.
+        // pack.path defaults to "packs/weapons"; source mirrors it under packs/_source/.
+        // The destination is the pack path itself.
         const src = path.resolve(pack.path.replace(/^packs\//, "packs/_source/"));
         const dest = path.resolve(pack.path);
 
@@ -471,7 +416,7 @@ This means: **the directory layout on disk is cosmetic for compilation, but sema
 
 #### What the dnd35e pipeline does
 
-1. **Authoring loop**: GM creates folders + documents in the dev world via Foundry UI → `npm run unpack -- --pack <pack>` runs `extractPack({ folders: true, omitVolatile: true })` → source tree gets rewritten with the canonical nested layout → commit the diff.
+1. **Authoring loop**: GM creates folders + documents in the dev world via Foundry UI → `npm run unpack -- --pack <pack>` runs `extractPack({ folders: true, omitVolatile: true })` → source tree gets rewritten, preserving any in-pack folder hierarchy → commit the diff.
 2. **Compile loop**: `npm run build` invokes the Vite plugin → plugin calls `compilePack(src, dest, { recursive: true })` → every `*.json` (including `_Folder.json`) gets packed by `_key` → Foundry sees the folder hierarchy at world load.
 3. **Validation** ([§5.6](#56-build--validation-setup)) treats `_Folder.json` like any other document: requires `_id`, `_key: "!folders!<id>"`, `name`, `type` matching the pack's content type, and a `folder` parent reference that resolves to another folder in the same pack (or `null`).
 
@@ -482,9 +427,9 @@ This means: **the directory layout on disk is cosmetic for compilation, but sema
 - **Folder type must match pack content type.** A `weapons` pack (`type: "Item"`) cannot contain `_Folder.json` whose `type` is `"ActiveEffect"`.
 - **Moving an item between folders** is a one-field edit: change `folder` to the new parent's `_id` (or `null`). The directory placement on disk matters only for human readability and for round-trips through unpack.
 
-#### Decision to confirm
+#### Current folder scope
 
-Whether each pack ships with a default folder structure is a content decision, not a pipeline decision. The pipeline supports folders unconditionally; whether `weapons`, `materials`, `feats`, etc. carry folders at v1.0 ships is left to the authoring tasks in Stories 1–3.
+There is no required default folder hierarchy for every pack. Existing in-pack folders are authored content; POC 11 Task 11.31 verifies that the folder structures currently present survive round-trip.
 
 ---
 
@@ -508,10 +453,7 @@ export default defineConfig((env) => ({
 }));
 ```
 
-When you run:
-- `npm run dev` — dev server with `macros-dev` pack included
-- `npm run build:dev` — production bundle with `macros-dev` pack included (for testing)
-- `npm run build` — production bundle without `macros-dev` pack
+The supported build commands are `npm run build:dev` and `npm run dev:watch` for development packs, and `npm run build` / `npm run build:dist` for production packs.
 
 **Build Configuration:**
 
@@ -537,29 +479,11 @@ export function compilePacksPlugin() {
 ```
 
 **How dev vs prod packs are filtered:**
-- `npm run build` → `build-system-json.mjs` runs without `--dev` → `system.json` excludes `macros-dev`, `d35e-docs-workflows-dev` → Vite plugin only sees prod packs.
-- `npm run dev:watch` → `build-system-json.mjs --dev` → `system.json` includes dev packs → Vite plugin compiles them too.
+- `npm run build` / `npm run build:dist` → the generated manifest excludes `_dev: true` packs (`macros-dev`, `dev-effects`).
+- `npm run build:dev` / `npm run dev:watch` → `build-system-json.mjs --dev` includes development packs → the Vite plugin compiles them too.
 - Single source of truth: the generated `system.json`. The plugin never hard-codes pack names.
 
-**Validation Tech Stack:**
-
-Before build, validate all source JSON:
-
-**AJV (JSON Schema):**
-- `npm install ajv`
-- Validates `_id` format (16-char alphanumeric, required, unique per pack)
-- Checks all required fields present
-- Reports: "missing required field `system.weaponType`", etc.
-
-**Foundry DataModel:**
-- Custom field validators
-- Cross-field constraints
-- Example: "Attack bonus cannot exceed +10"
-
-**CI/Pre-commit:**
-```bash
-npm run validate:packs  # Must pass before commit
-```
+**Source-pack validation:** `npm run validate:packs` uses AJV to validate source documents, required fields, identifiers, duplicate IDs, and `_Folder.json` references. It does not validate the generated `system.json` against Foundry's `PackageCompendiumData` schema or run Foundry DataModel validation; the manifest check is tracked in [POC 11 Task 11.31](phase-11-poc-cleanup.md).
 
 ### Compendium Index Configuration
 
@@ -616,12 +540,13 @@ This enables fast lookups when loading default Broken/Masterwork AEs during item
 
 ## 5.7 Content Authoring Tooling
 
-### Canonical Workflow: CSV + Macro + Transformation Script
+**Current workflow**: CSV sample → dev macro → unpack → edit source JSON → validate/build. The CSV macro is available in the development pack, while compendium source JSON remains the canonical content. Verify this workflow and write its guide in [POC 11 Task 11.32](phase-11-poc-cleanup.md).
 
-✅ **STANDARD FOR ALL PHASES**: This is the workflow pattern for:
-- Phase 5: Creating SRD content (Broken/Masterwork)
-- Phase 5+: Feats, races, classes, spells
-- release.6 (Content Migration): Migrating old D35E data to new system
+**Transformation scripts are not part of this workflow.** D35E data transformation is explicitly deferred to [Release Phase 6](../release/phase-06-content-migration.md).
+
+### Historical Draft: CSV + Macro + Transformation Script
+
+The following earlier workflow proposal is retained for historical context only; its transformation-script steps are not implemented in Phase 5.
 
 **Overview:**  
 ```
@@ -758,81 +683,13 @@ Use when adding one or two items, or for quick prototyping.
 
 ## 5.8 Foundation Infrastructure
 
-### Origin Tracking
+### Implemented Origin Scope
 
-When a document moves from a compendium to the world (or vice versa), track where it came from and whether it has been modified:
-
-```typescript
-// On every document (actor, item, etc.)
-interface OriginTracking {
-  // The original compendium source UUID (e.g., "Compendium.dnd35e.weapons.Item.abc123")
-  sourceId: string | null;
-
-  // Hash of the original source document's system data (at import time)
-  sourceHash: string | null;
-
-  // Current hash of this document's system data
-  currentHash: string | null;
-
-  // Convenience: isModified = (currentHash !== sourceHash && sourceId !== null)
-  get isModified(): boolean {
-    return this.sourceId !== null && this.currentHash !== this.sourceHash;
-  }
-}
-```
-
-**Implementation:**
-
-```typescript
-// In Dnd35eDocumentMixin or base document class
-static async _onCreateDocuments(documents, context) {
-  // If created from a compendium (context.fromCompendium), stamp origin
-  for (const doc of documents) {
-    if (context.fromCompendium) {
-      const sourceHash = computeHash(doc.system);
-      await doc.setFlag("dnd35e", "origin", {
-        sourceId: context.sourceUuid,
-        sourceHash,
-        currentHash: sourceHash,
-      });
-    }
-  }
-}
-
-// On every update to a document with origin tracking:
-static async _onUpdateDocuments(documents, context) {
-  for (const doc of documents) {
-    const origin = doc.getFlag("dnd35e", "origin");
-    if (origin?.sourceId) {
-      origin.currentHash = computeHash(doc.system);
-      await doc.setFlag("dnd35e", "origin", origin);
-    }
-  }
-}
-
-function computeHash(obj: object): string {
-  // Use crypto.subtle.digest or a library like object-hash
-  // Returns stable hash of serialized system data
-}
-```
-
-**Update Detection & Modification Warning:**
-
-- Add "Check for Updates" button on item sheet (visible when `origin.sourceId` is set)
-- On click: Fetch current compendium source and compare hashes
-- If hashes differ: display warning with diff preview
-- Modification warning logic: If user has changed item, warn before overwriting
-
-**Use Cases:**
-- Update detection: "This longsword v4 has v5 available from SRD weapons"
-- Non-destructive updates: If unmodified, update silently
-- Diffing: Show what fields changed
-- Re-import: Replace world document with latest compendium version
-- Content migration (release.6): Know origin for migration transforms
+Phase 5 implements `system.origin.migrationVersion` on documents. Foundry's native `_stats.compendiumSource` identifies compendium sources where needed. Source-hash tracking, modified-state detection, update warnings, and diff/re-import tooling are deferred beyond the POC; they are not implemented by this phase.
 
 ### Type-Safe UUID Helpers
 
-Centralized UUID resolution with TypeScript generics in `src/helpers/uuid.mts`:
+UUID resolution helpers are implemented in `src/helpers/uuid.mts`, including `isValidUuid`, `fromCompendiumUuid`, and `resolveUuids`. Focused unit coverage is tracked in [POC 11 Task 11.34](phase-11-poc-cleanup.md).
 
 ```typescript
 export async function fromCompendiumUuid<T extends foundry.abstract.Document>(
@@ -864,36 +721,12 @@ Used by the grant system (Phases 11–12) when races/classes reference compendiu
 
 ### Migration Version Field
 
-Establish the migration version tracking field on every document. The actual migration **runner** (iterate all docs, execute transforms) is deferred to release.6 (Content Migration).
-
-```typescript
-// In Core Mixin's defineSchema()
-schema.migration = new foundry.data.fields.SchemaField({
-  version: new foundry.data.fields.StringField({
-    required: true,
-    nullable: false,
-    initial: () => game.system.version,  // Auto-populate at document creation
-  }),
-});
-```
-
-**Foundry DataModel Integration:**
-
-Foundry's `DataModel` class provides built-in schema validation:
-- `DataModel._initialize()` — Can check `data.migration.version` and dispatch to version-specific handlers
-- `SchemaField.initial` — Auto-populates new documents with `game.system.version`
-- `CompendiumDocument._preUpdateData()` — Can validate before packs write documents
-
-**Migration runner (release.6):**
-- Iterate all world documents
-- For each: compare `doc.system.migration.version < game.system.version`
-- Call version-specific migration transform
-- Update version after transform
+The `system.origin.migrationVersion` field is present on every document. The actual migration **runner** (iterate all docs, execute transforms) is deferred to [Release Phase 6](../release/phase-06-content-migration.md).
 
 **Key facts:**
-- Every document tracks `system.migration.version`
-- Version field exists from Phase 5 onward (all docs have it)
-- On world load, documents with `migration.version < currentVersion` are upgrade candidates
+- Every document tracks `system.origin.migrationVersion`.
+- New documents receive the current system version.
+- Migration transforms and the runner are outside POC scope.
 
 ---
 
@@ -915,15 +748,7 @@ These are standard Material AE documents with `materialSubtype` set. They use th
 
 ### Broken AE — Sync Logic
 
-Every physical item gets a Broken AE pulled from the compendium at creation time, in a **disabled** state:
-
-```
-Item._onCreate() →
-  1. Determine item category (weapon, armor, other)
-  2. fromCompendiumUuid() → fetch matching broken-{category}.json
-  3. Create the AE on the item with disabled: true
-  4. Stamp origin tracking (sourceId → compendium UUID)
-```
+Broken AEs are **not** auto-attached when an item is created. GMs can add them manually; the system also creates or synchronizes a system-managed Broken AE through the HP-driven sync behavior below.
 
 **`isBroken` is a derived property — the Broken AE is the source of truth:**
 - `isBroken` is NOT stored in the schema. It is computed in `PhysicalItemSystemModel.prepareDerivedData()` by checking whether any active (`!disabled`) Material AE with `materialSubtype === 'broken'` exists on the item.
@@ -978,7 +803,7 @@ Masterwork changes use `bonusType: 'masterwork'` — resolved independently from
 ### Implementation Notes
 
 - Sync logic lives on `PhysicalItem._onUpdate()` watching `system.hp` changes (not per-subclass)
-- `isMasterwork` stays as a boolean on `WeaponSystemModel` (and later `EquipmentSystemModel` in Phase 15)
+- `isMasterwork` is derived from Material AE state on the Equippable item layer; it is not a stored Weapon schema field
 - `isBroken` is a **derived boolean** on `PhysicalItemSystemData` — computed in `PhysicalItemSystemModel.prepareDerivedData()` from AE state; it is NOT a stored schema field
 - The compendium UUIDs for default broken/masterwork are stored as system constants (not hardcoded strings scattered through code)
 
@@ -987,52 +812,42 @@ Masterwork changes use `bonusType: 'masterwork'` — resolved independently from
 The following items were deferred from Phase 2 to this phase because they require compendium content:
 
 - [x] **`materialSubtype` selector UI**: Visible and functional in Material AE sheet — user can pick `standard` / `broken` / `masterwork`
-- [ ] **Material AE creation workflow end-to-end test**: Create Material AE → verify changes propagate to weapon stats
-- [ ] **Material AE updates propagate immediately to weapon stats**: Verify `buildChanges()` regeneration after materialSubtype change
-- [ ] **Integration tests for material stacking**: Single material applies; two materials → highest-wins per field; standard + broken + masterwork all apply (different bonus types); overrides enriched correctly
-- [ ] **Integration test: History tracking accuracy across material subtypes**: Verify stacking history correctly records applied/ignored changes for each subtype
+- [ ] **Material AE application, subtype-update, stacking, and history integration tests** — routed to [POC 11 Task 11.33](phase-11-poc-cleanup.md).
 
 ### Codebase TODO Notes (Landing Here)
 
-The following TODO notes exist in the Phase 1/2 codebase and are tracked here for resolution:
+The following existing follow-ups are tracked elsewhere:
 
-- [ ] **`resalePrice` / `brokenResalePrice` / `isBroken` reassessment as material effects** (`PhysicalItemStore.mts:77`): These getters are commented out pending material effects redesign. Once Broken/Masterwork AE content is authored in this phase, determine whether resale pricing should be a derived value from the Broken material AE (computed from base price × broken multiplier) or remain as standalone schema fields. Resolve alongside the `isBroken` sync logic above.
-- [ ] **Material details tab hardcoded label** (`material/sheet/tabs/index.mts:7`): Tab label is hardcoded as `'Details'` instead of using a localization key like `dnd35e.MATERIAL.Tab.Details`. Replace with `game.i18n.localize('dnd35e.MATERIAL.Tab.Details')` and add the key to `effects.json`. (Cross-tracked with Phase 3 remaining hardcoded string audit.)
+- **Resale getters**: Already listed in [WISHLIST.md](../post-release/WISHLIST.md); no POC 11 task is added.
+- **Material Details tab localization**: Existing code TODO and POC 11 Task 11.29 cover the current-UI localization pass.
 
 > **Moved out:** The "Random-Price Art Objects" GM use case (`priceFormula` → `_preCreate` formula resolution → `system.price`) was formerly section 4.11 of this phase. It has been relocated to [post-release/phase-09-random-treasure.md](../post-release/phase-09-random-treasure.md), which is its natural thematic home. The `_preCreate` formula resolution mechanism it relies on is already established in Phase 1 (`Dnd35eDocumentMixin`) — Phase 5 does not need to demonstrate it.
 
 ---
 
-## 5.10 Files to Create/Modify
+## 5.10 Implementation Inventory
+
+The following implementation areas are present; this is a reference inventory, not an outstanding task list. Phase closure and remaining work are summarized in §5.13.
 
 | Action | Path |
 |--------|------|
-| Create | `packs/_source/` — compendium source directory structure |
-| Create | `packs/_source/materials/broken-weapon.json` — default Broken AE for weapons |
-| Create | `packs/_source/materials/broken-armor.json` — default Broken AE for armor |
-| Create | `packs/_source/materials/masterwork-weapon.json` — default Masterwork AE for weapons |
-| Create | `packs/_source/materials/masterwork-armor.json` — default Masterwork AE for armor |
-| Create | `packs/.gitignore` — exclude compiled LevelDB packs from version control |
-| Create | `vite-plugin-compile-packs.ts` — custom Vite plugin for pack compilation (at project root) |
-| Create | `src/helpers/uuid.mts` — type-safe UUID helpers |
-| Create | `src/constants/compendiumUuids.mts` — constants for default broken/masterwork UUIDs |
-| Modify | `package.json` — add `@foundryvtt/foundryvtt-cli` as devDependency |
-| Modify | `vite.config.ts` — import and register compilePacksPlugin() |
-| Modify | `system.json` — add `packs[]` entries (including materials pack) |
-| Modify | All DataModel `defineSchema()` methods — add `migration.version` field |
-| Modify | `Dnd35eDocumentMixin` — add origin tracking in `_onCreateDocuments` |
-| Modify | `src/entities/items/baseItem/ItemDnd35e.mts` — `_onCreate()` pulls Broken AE from compendium |
-| Modify | `src/entities/items/weapon/WeaponDnd35e.mts` — `_onUpdate()` / `_onCreateDescendantDocuments()` sync logic |
-| Modify | `src/entities/items/components/Physical/data/PhysicalItemSystemModel.mts` — add `isBroken` field |
-| Modify | Item sheet Vue components — `isMasterwork` checkbox, `isBroken` toggle |
+| Pack source and validation | `packs/_source/`, `scripts/validate-packs.mjs` |
+| Manifest generation and pack build | `system.json.template`, `scripts/build-system-json.mjs`, `vite-plugin-compile-packs.ts` |
+| Pack extraction and compilation | `scripts/unpack-packs.mjs`, `scripts/compile-packs.mjs` |
+| UUID helpers and material references | `src/helpers/uuid.mts`, `src/constants/compendiumUuids.mts` |
 
 ---
 
-## 5.11 Documentation Stubs: Workflow Journals (Compendium Foundation)
+## 5.11 Documentation Pack and Release Deferral
 
-### Rationale
+The current implementation registers a single production `documentation` pack and includes the SRD journal there. The separate `d35e-docs-workflows` and `d35e-srd-reference` packs, along with five workflow stub journals, were not created; the earlier multi-pack proposal below is superseded.
 
-Starting in Phase 5, establish **journal compendiums** to house workflow documentation and operational guidance. These stubs evolve throughout development as each phase adds complexity. The intent is to give end users and DMs accessible reference material early, embedded in their Foundry workspace. Final documentation hardening happens in release.2 (Documentation & SRD).
+The imported SRD journal still contains legacy D35E compendium links. Final link repair and the deferred material, compendium, bonus-stacking, and authoring workflow documentation are assigned to [Release Phase 2](../release/phase-02-documentation-srd.md). The POC authoring guide and macro verification remain in [POC 11 Task 11.32](phase-11-poc-cleanup.md).
+
+<details>
+<summary>Superseded original proposal</summary>
+
+The original proposal called for separate workflow and SRD packs and five in-game workflow stubs. It is retained below for historical context only.
 
 ### Journal Compendium Structure
 
@@ -1123,6 +938,8 @@ A user-translated SRD journal export exists at `fvtt-JournalEntry-3.5-srd-workin
 - Localization (Phase 3 infrastructure ready; content translation deferred)
 - Content hardening and stabilization
 
+</details>
+
 ---
 
 ## 5.12 Deferred to release.1 (Compendium Browser)
@@ -1139,34 +956,35 @@ Everything listed here is deferred to release.1 (Compendium Browser & Management
 
 ## 5.13 Completion Checklist
 
-This is the **acceptance-gate** view of the phase. For task-level routing, dependencies, and parallelization, see [§5.14 Execution Plan](#514-execution-plan) — which is the source of truth for what work exists. Each gate below corresponds to a story in §5.14 and lists only the user-verifiable success signals.
+This is the current acceptance-gate and follow-up routing for Phase 5. The phase is closed at POC scope; remaining manual verification and test gaps are explicitly assigned below.
 
-> Status: 🔶 In Progress (pipeline + manifest scripts shipped; validation, dev macro, transformation scripts still pending).
+> Status: ✅ Complete for POC scope. Follow-up verification and tests are tracked in POC 11; final user-facing documentation is assigned to Release Phase 2; D35E transformation tooling is assigned to Release Phase 6.
 
-### Gate 1 — Pipeline & Authoring Workflow Ship
+### Gate 1 — Pipeline and Authoring Workflow
 
-The compendium build pipeline works end-to-end, and the authoring tooling devs will use for the rest of the project is in place.
+The build pipeline is implemented. The final package/folder smoke verification and dev-macro authoring workflow remain assigned to POC 11.
 
-- [x] `npm run build` (prod) and `npm run build:dev` / `npm run dev:watch` (dev) both succeed; both produce a Foundry-loadable `system.json` plus compiled LevelDB packs via `vite-plugin-compile-packs` (output lands in `<foundryDataPath>/systems/dnd35e/` when configured, `dist/` otherwise)
-- [x] `system.json` is generated from `system.json.template` via `scripts/build-system-json.mjs`; the `packs[]` array is populated from the template; dev-only packs (`macros-dev`) are conditionally included via the `--dev` flag and the per-pack `_dev: true` marker
-- [x] `system.json` `packFolders[]` declares sidebar pack grouping; build fails when a `packFolders[].packs[]` entry references an unknown pack. A `"Content"` folder grouping `materials` + `documentation` is declared in the template to exercise the mechanism.
+- [x] `npm run build` / `npm run build:dist` (prod) and `npm run build:dev` / `npm run dev:watch` (dev) generate manifests and compile declared LevelDB packs through `vite-plugin-compile-packs`.
+- [x] `system.json` is generated from `system.json.template` via `scripts/build-system-json.mjs`; development-only packs (`macros-dev`, `dev-effects`) are included only with `--dev`.
+- [x] `system.json` `packFolders[]` declares sidebar pack grouping; build fails when a `packFolders[].packs[]` entry references an unknown pack. The `"Content"` folder groups `materials`, `weapons`, `documentation`, and `POC-Actors`.
 - [x] Compiled LevelDB packs are git-ignored; sources in `packs/_source/` are committed; `local.config.json` remains git-ignored; `system.json` is git-ignored (generated artifact)
-- [x] `npm run validate:packs` (AJV) catches malformed `_id`s and missing required fields, and validates `_Folder.json` files (folder type matches pack content type, parent folder reference resolves or is null)
-- [ ] **Folder round-trip works** at both layers: (a) `packFolders[]` sidebar grouping is visible in Foundry's compendium sidebar *(infrastructure ready — verify by reloading dev world)*; (b) in-pack folders authored in Foundry unpack to `_Folder.json` subdirs via `npm run unpack -- --pack <pack>` and re-compile cleanly *(infrastructure ready — verify manually: create item in folder → close Foundry → `npm run unpack -- --pack materials` → check JSON → `npm run build:dev` → reload)*
-- [ ] Dev macro `import-csv-items` creates items with valid Foundry-generated `_id`s when run in the dev world
-- ~~[ ] Transformation scripts (`transform-weapons.mjs`, `transform-materials.mjs`) run and produce schema-correct output~~ *(deferred to Content Migration phase)*
+- [x] `npm run validate:packs` validates source-document structure, IDs, required fields, duplicate IDs, and `_Folder.json` references. It does not validate the generated manifest against Foundry's package schema.
+- [ ] **Verify manifest schema, production/development pack exposure, and existing folder round-trip** — routed to [POC 11 Task 11.31](phase-11-poc-cleanup.md).
+- [ ] **Run the dev CSV macro and document the current authoring workflow** — routed to [POC 11 Task 11.32](phase-11-poc-cleanup.md).
+- Transformation scripts are not part of this phase; D35E transformation tooling is deferred to [Release Phase 6](../release/phase-06-content-migration.md).
 - [x] CSV skeleton template (`docs/ItemCreation.SAMPLE.csv`) exists with `name,type,slug,pack` columns; intentionally minimal — CSV is for ID generation only, not data migration
-- [ ] `AUTHORING.md` exists with the canonical CSV → Macro → Unpack (--folders) → Edit JSON → Build workflow, including the `_Folder.json` convention *(written last in phase, after full round-trip is verified)*
+- [ ] `AUTHORING.md` documents CSV → Macro → Unpack → Edit JSON → Validate/Build, including the `_Folder.json` convention — routed to [POC 11 Task 11.32](phase-11-poc-cleanup.md).
 
-### Gate 2 — Documents Remember Their Origin
+### Gate 2 — UUID Helpers and Migration Version
 
-Items and actors track where they came from and whether they've been changed; UUIDs resolve type-safely; documents stamp their migration version.
+UUID helpers resolve references type-safely, and documents stamp their migration version. Hash-based update detection is deferred.
 
 > **Scope change (feat/poc-05.2-tracking)**: `origin.sourceId`/`sourceHash`/`isModified` hash tracking was deferred to post-release. Foundry's native `_stats.compendiumSource` is sufficient to identify system-managed AEs for Story 3 — it's set automatically on drag-drop import and can be set programmatically (mirrors Foundry's own region behavior pattern at foundry.mjs L76331). The `system.origin` schema was reduced to `migrationVersion` only.
 
 - ~~`[ ]` Importing a doc from a compendium populates `origin.sourceId` + `sourceHash`~~ — **deferred to post-release** (use `_stats.compendiumSource` natively instead)
 - ~~`[ ]` Modifying an imported doc flips `isModified` (current hash diverges from source hash)~~ — **deferred to post-release**
-- [ ] `fromCompendiumUuid<T>()` and batch `resolveUuids<T>()` resolve correctly; invalid UUIDs return `null` without throwing
+- [x] `fromCompendiumUuid<T>()`, `resolveUuids<T>()`, and `isValidUuid()` are implemented.
+- [ ] Direct unit coverage for the UUID helpers is tracked in [POC 11 Task 11.34](phase-11-poc-cleanup.md).
 - [x] `system.origin.migrationVersion` is auto-populated to `game.system.version` on document creation
 - [x] All document DataModels carry `system.origin.migrationVersion` (via `DocumentSystemModel` base — propagates to items, AEs, actors)
 
@@ -1183,34 +1001,34 @@ The headline POC proof case: GMs and players can apply Broken or Masterwork to a
 - [x] Manually enabling/disabling either AE syncs `isBroken`/`isMasterwork` derived values on next render
 - [x] Effects visibly modify weapon stats per their `bonusType` (broken / masterwork stack independently from `material`) — **verified in-game**
 
-### Gate 4 — Workflow Journals Visible in Dev World
+### Gate 4 — Documentation Pack
 
-Contributors and DMs see workflow documentation embedded in Foundry from the start.
+The production `documentation` pack is registered and contains the imported SRD journal. Separate workflow packs and stub journals were not created.
 
-- [ ] Five journal stub entries (`01-material-pattern` … `05-how-to-create-weapon`) compile into the `d35e-docs-workflows` pack
-- [ ] `d35e-docs-workflows` (prod) and `d35e-docs-workflows-dev` (dev-only) are registered via `system.json.template`
-- [ ] SRD reference journal imported into a `d35e-srd-reference` compendium with D35E → dnd35e schema cleanup
-- [ ] Each journal entry has `flags.phase` versioning metadata and uses i18n keys (Phase 3 is complete)
+- [x] The production `documentation` pack is registered in `system.json.template` and contains the imported SRD journal.
+- [ ] Final workflow documentation and repair of legacy D35E SRD links are assigned to [Release Phase 2](../release/phase-02-documentation-srd.md).
 
 ### Gate 5 — Final Smoke Test
 
-- [ ] System loads in Foundry with no console warnings about missing packs or UUIDs
-- [ ] Compendium sidebar lists all registered packs (prod build) and all + dev packs (dev build)
-- [ ] No regression on Phase 1/2 weapon-and-material flows
+- [ ] Verify generated manifests, pack visibility, folder round-trip, and Foundry loading in [POC 11 Task 11.31](phase-11-poc-cleanup.md).
+- [x] Existing Phase 1/2 weapon-and-material behavior is covered by the current sync and E2E test suites; the material integration gaps remain tracked in POC 11 Task 11.33.
 
 ---
 
 
 ## 5.14 Execution Plan
 
-Story-oriented decomposition. Each story delivers something a developer, GM, or player can interact with or notice. Within stories, tasks are atomic and routed by skill. Between stories, dependencies flow from foundation upward — but parallelization is generous because Stories 2 and 4 don't depend on each other.
+This section preserves the original story decomposition. Its remaining work is superseded by the dispositions in [§5.13 Completion Checklist](#513-completion-checklist); use that checklist as the current status source.
 
-> **Open decision (Explore-at-phase-start):** JSON vs YAML source format (see §5.2 / §5.15 risk_5). The plan proceeds on JSON as the default; if YAML wins after exploration, the delta is small and confined to the pipeline tasks of Story 1.
+> **Resolved decision:** JSON is the canonical source format; see §5.2.
+
+<details>
+<summary>Original implementation plan (historical)</summary>
 
 ### Story 1 — Devs ship content through the pipeline
 
 > **User**: Developer / content author
-> **Delivers**: Drop a JSON file into `packs/_source/<pack>/`, run `npm run build:dev`, and see the entry appear in Foundry's compendium sidebar. The full authoring toolchain (CSV → macro → unpack → transform → commit → build) is real and documented.
+> **Delivers**: Drop a JSON file into `packs/_source/<pack>/`, validate it, run `npm run build:dev`, and see the entry appear in Foundry's compendium sidebar. The remaining macro smoke test and authoring guide are routed in §5.13.
 
 This is foundational — every other story rides on it. Authoring tooling (dev macro, transformation scripts, CSV templates, AUTHORING.md, TRANSFORMATION.md) lives here because devs use those tools to do *this phase's own* content authoring in Story 3 and Story 4.
 
@@ -1277,21 +1095,20 @@ task_1h: # ✅ Complete — docs/ItemCreation.SAMPLE.csv serves as the skeleton 
     canonical example. No per-type files or README needed at this stage.
   verify: "docs/ItemCreation.SAMPLE.csv exists with name,type,slug,pack columns"
 
-task_1i: # ⏳ LAST in phase — deferred until all other implementation is stable
-  name: "Author AUTHORING.md and TRANSFORMATION.md"
+task_1i: # ROUTED to POC 11 Task 11.32
+  name: "Verify and document AUTHORING.md workflow"
   routing: Flexible
   depends_on: [1f, 1j] # removed 1g (deferred); added 1j so the unpack workflow is proven first
   note: >-
-    Must be last in the phase. The authoring workflow evolves as implementation progresses
-    and documenting it mid-phase produces stale docs. Write once the full cycle
-    (CSV → macro → unpack → edit JSON → build) is verified end-to-end.
-  verify: "AUTHORING.md documents CSV→Macro→Unpack(--folders)→Edit JSON→Build with step-by-step, including the _Folder.json convention from §5.5.4; omits TRANSFORMATION.md (content migration scripts deferred to release.6)"
+    The manual workflow verification and current authoring guide are tracked in POC 11.
+    D35E transformation documentation belongs with Release Phase 6.
+  verify: "POC 11 Task 11.32 verifies the macro, unpacks sample documents, and documents CSV→Macro→Unpack→Edit JSON→Validate/Build, including the _Folder.json convention."
 
 task_1j:
-  name: "Verify folder round-trip end-to-end (both layers: packFolders sidebar grouping AND in-pack folders)"
+  name: "Verify manifest and folder round-trip (both packFolders and in-pack folders)"
   routing: Pair (Lead + Jr)
   depends_on: [1b, 1d, 1f]
-  verify: "(a) Sidebar pack folders: system.json packFolders[] groups packs as declared (e.g. Gear contains weapons + armor) and Foundry's compendium sidebar shows the grouping. (b) In-pack folders: dev world has weapons in nested Simple/Martial/Exotic folders → npm run unpack -- --pack weapons writes _Folder.json files in subdirectories matching the hierarchy → npm run build compiles without warnings → reloading the world shows the same folder tree in the compendium sidebar with no orphaned docs."
+  verify: "POC 11 Task 11.31 verifies production/development manifest exposure, Foundry pack loading, and round-tripping the in-pack folder structures currently present in source."
 ```
 
 **Story 1 acceptance**: A developer can author a single sample item in `packs/_source/`, run `npm run build:dev`, and see it in the Foundry compendium sidebar. CSV-driven workflow is documented and the macro generates valid IDs.
@@ -1301,7 +1118,7 @@ task_1j:
 ### Story 2 — Documents remember where they came from
 
 > **User**: Developer (POC scope) — the visible payoff comes in alpha races/classes when grant systems resolve UUIDs and content updates can be detected. POC value: it's the foundation Story 3 stamps onto its Broken AEs, and it unblocks alpha.1.
-> **Delivers**: Imported docs carry origin metadata; modifications flip `isModified`; UUIDs resolve type-safely; new docs auto-stamp `migration.version`.
+> **Delivers**: Documents carry `system.origin.migrationVersion`; Foundry's native `_stats.compendiumSource` identifies compendium sources where needed; UUID helpers resolve references type-safely. Hash-based update detection is deferred.
 
 Independent of Story 1's pipeline (pure schema + helpers + lifecycle hooks), so it can run fully in parallel.
 
@@ -1316,7 +1133,7 @@ task_2a:  # DONE (combined with 2c)
     DocumentSystemModel now has: origin SchemaField { migrationVersion: StringField(nullable, stamps game.system.version at creation) }
   verify: "New document created → system.origin.migrationVersion === game.system.version."
 
-task_2b:  # TODO
+task_2b:  # IMPLEMENTED — tests routed to POC 11 Task 11.34
   name: "src/helpers/uuid.mts (fromCompendiumUuid<T>, resolveUuids<T>, isValidUuid, error-safe variants)"
   routing: Jr dev or Pair
   blocking: [3c, 3d]
@@ -1335,7 +1152,7 @@ task_2c:  # DONE (combined with 2a)
 ### Story 3 — GMs apply Broken or Masterwork to a weapon
 
 > **User**: GM and Player
-> **Delivers**: The headline POC proof. Create a weapon → a disabled Broken AE is auto-attached from the compendium with origin metadata. Toggle `isBroken` or `isMasterwork` on the sheet → effects enable/disable with bidirectional sync. Stats visibly change.
+> **Delivers**: The headline POC proof. GMs can add a Broken AE manually or through HP-driven sync; Masterwork is created on demand. Effects synchronize with derived state and visibly change stats.
 
 Depends on Story 1 (pipeline must compile materials) and Story 2 (origin stamps the auto-attached Broken AE; UUID helpers fetch the compendium source).
 
@@ -1389,18 +1206,17 @@ task_3g:
   name: "Integration tests: full Broken/Masterwork sync cycle"
   routing: Jr dev or Pair
   depends_on: [3f]
-  verify: "Tests cover: auto-attach on create, sheet toggle bidirectional sync, manual AE toggle reverse sync, custom MW preservation, broken+material+masterwork stacking with independent bonus types"
+  verify: "Existing unit/E2E tests cover sync, manual AE state changes, and custom Masterwork preservation. POC 11 Task 11.33 adds the remaining integrated numeric stacking and history assertions."
   # ✅ IMPLEMENTED — tests/unit/effects/material-sync.test.mts (39 tests); weapon.model.test.mts updated (isMasterwork removed from schema assertions)
 ```
 
-**Story 3 acceptance**: All four material AEs ship in the compiled materials pack. Creating a weapon attaches Broken (disabled) automatically. Both toggles work end-to-end with origin tracking, bidirectional sync, and custom-AE preservation.
+**Story 3 acceptance**: All four material AEs ship in the compiled materials pack. Broken can be added manually or through HP-driven sync; Masterwork is created on demand. Sync behavior and custom-AE preservation are covered by existing tests; integrated Material stacking/history coverage is tracked in POC 11 Task 11.33.
 
 ---
 
-### Story 4 — Workflow journals appear in the dev world
+### Story 4 — Documentation pack
 
-> **User**: Developer / GM browsing in-Foundry documentation
-> **Delivers**: Five workflow stub journals plus the SRD reference journal compile through the same pipeline as item packs and show up in the dev world's compendium sidebar.
+> **Disposition**: The production `documentation` pack includes the SRD journal. Five workflow stubs and separate workflow/SRD packs were not created; final workflow help and legacy link repair are routed to Release Phase 2.
 
 Depends on Story 1 (pipeline) only. Doubles as a real second consumer of the pipeline beyond materials, which strengthens Story 1's verification.
 
@@ -1431,7 +1247,7 @@ task_4c:
 ### Final Gate — Smoke test
 
 ```yaml
-task_smoke:
+task_smoke: # ROUTED to POC 11 Task 11.31
   name: "Full system load smoke test"
   routing: Lead dev
   depends_on: [3g, 4b]
@@ -1502,16 +1318,16 @@ There is no standalone "research" or "infrastructure setup" track. Build pipelin
 
 ```yaml
 risk_1:
-  name: "Phase 2 ~90% — Broken/Masterwork sync near-unblocked"
-  impact: "Track D (sync logic) depends on MaterialSystemModel and buildChanges() from Phase 2"
-  mitigation: "Phase 2 is approximately 90% complete (MaterialSystemModel landed). Tracks A, B, E, F can proceed in full. Track C can create the material JSON files. Track D should be safe to start once the final 10% of Phase 2 lands; verify before kickoff."
-  status: "Confirm remaining Phase 2 work does not affect MaterialSystemModel or buildChanges() before starting D1/D2."
+  name: "Phase 2 Material AE behavior"
+  impact: "Phase 5 material sync and stacking depend on the Material model and generated changes."
+  mitigation: "Phase 2 is complete; current unit and E2E tests cover sync and related material behavior. Remaining integrated stacking/history assertions are tracked in POC 11 Task 11.33."
+  status: "Resolved as a phase dependency; no Phase 2 blocker remains."
 
 risk_2:
-  name: "Phase 3 complete — i18n keys available"
-  impact: "Track F journal stubs use i18n keys, not hardcoded English"
-  mitigation: "Phase 3 is complete. Use proper i18n keys for all journal stubs from the start — no placeholder English needed."
-  status: "Resolved (Phase 3 done)."
+  name: "POC workflow journal localization"
+  impact: "The original workflow-journal proposal required localized strings."
+  mitigation: "Those POC stubs were not created; finalized user-facing workflow documentation is routed to Release Phase 2."
+  status: "Resolved by deferral; no POC journal localization work remains."
 ```
 
 ### Technical Risks
@@ -1519,20 +1335,19 @@ risk_2:
 ```yaml
 risk_3:
   name: "Foundry CLI V14 compatibility"
-  impact: "@foundryvtt/foundryvtt-cli may not support V14 LevelDB format yet"
-  mitigation: "Verify CLI works with V14 early in Track A (task A2). If incompatible, fall back to direct LevelDB API or pin CLI version."
-  check: "npm install @foundryvtt/foundryvtt-cli && run compilePack() on a test pack"
+  impact: "Pack compile/extract behavior must match the Foundry version used by the system."
+  mitigation: "The CLI is integrated into the current build and unpack scripts. Verify the generated packs load and existing folders round-trip in POC 11 Task 11.31."
 
 risk_4:
   name: "Vite plugin hook ordering"
   impact: "writeBundle runs after Vue compilation — if source JSON is also generated during build, pack compilation may see stale files"
-  mitigation: "Source JSON is static (committed to repo), not generated at build time. writeBundle hook is correct. Only system.json is generated, and that's a separate pre-build step."
+  mitigation: "Source JSON is committed; generated system.json is prepared before the Vite build. The current build pipeline compiles declared packs."
 
 risk_5:
-  name: "Open decision: JSON vs YAML source format (§5.2)"
-  impact: "Build pipeline, CLI commands, and transformation scripts all depend on format choice"
-  mitigation: "Decision intentionally deferred to phase start — needs hands-on exploration. Tracks A-B can proceed with JSON as the default assumption since CLI defaults to JSON. If YAML is chosen after exploration, the delta is: add yaml parser dep, change CLI flags, update transform scripts."
-  type: "Explore-at-phase-start"
+  name: "JSON vs YAML source format"
+  impact: "Source format determines validation and authoring behavior."
+  mitigation: "Resolved as JSON; see §5.2. YAML is not part of the current workflow."
+  status: "Resolved."
 ```
 
 ---
@@ -1541,3 +1356,5 @@ risk_5:
 - Phase 11 (Races) uses grant system with compendium UUIDs
 - Phase 12 (Classes) uses grant system with compendium UUIDs
 - release.1 (Compendium Browser) extends with end-user features
+
+</details>

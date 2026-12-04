@@ -12,7 +12,7 @@ Phase 2 decomposes into **17 work tracks** spanning two major subsystems plus cl
 
 1. **Material AE + Bonus Type Stacking**: Core game mechanic
 2. **Secret AE + Identification System**: Player masking / GM transparency
-3. **Phase 2 Closeout Follow-Ups**: Material dev testing, General AE cleanup, then deferred secret image work
+3. **Closeout follow-ups**: Material UX verification and Secret AE compendium-import coverage are tracked in POC 11; secret-image work is already tracked there; General AE cleanup was completed in POC 7.
 
 Tracks run in **3 concurrent streams** with carefully managed dependencies. The Material subsystem gates the Secret subsystem only at one synchronization point (GeneralSystemModel exists). Both subsystems enable Phase 5's actor-level integration.
 
@@ -30,7 +30,7 @@ Completed in current implementation pass:
 - Track 13 render-mode sync fix: `hasSecrets` is no longer constructor-captured only; RenderModeStore now supports live secret-state updates and the sheet syncs from the live document on render.
 - Data-layer boundary cleanup: Secret system data now imports base AE data types directly from the data module (not barrel exports).
 
-Phase 2 remains in progress; several implementation tracks are still open and can be delegated.
+Phase 2 is complete at implementation scope. Track 15's focused Material UX pass is POC 11 Task 11.26; Track 16 was completed by POC 7's General AE custom sheet; Track 17's secret-image work is POC 11 Task 11.10. The missing embedded-Secret compendium-import test is POC 11 Task 11.27.
 
 ---
 
@@ -892,7 +892,7 @@ Phase 2 remains in progress; several implementation tracks are still open and ca
 
 **Depends on**: Track 5, Track 6, Track 7
 
-**Blocking**: Track 17 (secret image work stays deferred until this and Track 16 are complete)
+**Disposition**: Core behavior is covered by unit/E2E tests; the remaining interactive subtype-switching and stacking-presentation smoke pass is POC 11 Task 11.26.
 
 **Tasks**:
 
@@ -925,7 +925,7 @@ Phase 2 remains in progress; several implementation tracks are still open and ca
 
 **Depends on**: Track 4, Track 12, Track 13
 
-**Blocking**: Track 17 (secret image work remains deferred until General AE is cleaned up)
+**Disposition**: Completed in POC 7 with the General AE custom sheet and tab-parity test.
 
 **Tasks**:
 
@@ -954,7 +954,7 @@ Phase 2 remains in progress; several implementation tracks are still open and ca
 
 **Rationale**: The remaining work is image-specific, not just another field mask. It involves top-level refresh behavior, Foundry's expected file/image field handling, and the image-picker authoring story.
 
-**Depends on**: Track 15, Track 16
+**Disposition**: Secret-image support is tracked in POC 11 Task 11.10; it is no longer a Phase 2 closeout gate.
 
 **Tasks**:
 

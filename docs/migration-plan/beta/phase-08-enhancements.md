@@ -62,6 +62,7 @@ EnhancementSystemModel extends Dnd35eActiveEffectSystemModel
 - [ ] Define schema: casterLevel (NumberField, caster level of enhancement, min 3 × enhancement bonus)
 - [ ] Define schema: identificationType (StringField, "identify", "spellcraft", "use", for identifying enchantment)
 - [ ] Inherit from ActiveEffectSystemModel: duration, changes[], origin
+- [ ] Define and implement `linkedItems` references for cross-item enhancement/upgrade paths.
 - [ ] Test: EnhancementSystemModel instantiation
 
 **Per-Secret Reveal Hooks (from Phase 2 §2.12):**
