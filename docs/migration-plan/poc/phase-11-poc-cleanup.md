@@ -22,11 +22,12 @@
 
 ### ✅ Complete
 - [x] Create cleanup phase stub and register in roadmap tracking.
+- [x] [E.1 / 11.25](#task-1125--resolve-phase-1-licensing-and-foundry-types-provenance) Review project licensing and Foundry type-definition provenance.
+- [x] [E.2](#e2--srdogl-licensing) Review SRD/OGL licensing.
 - [x] [E.3](#e3--remove-placeholder-roll-cursor) Disable the unfinished roll cursor.
 
 ### 🔶 In Progress
-- [ ] [E.1 / 11.25](#task-1125--resolve-phase-1-licensing-and-foundry-types-provenance) Complete release-package verification for the project-license and Foundry types review.
-- [ ] [E.2](#e2--srdogl-licensing) Complete release-package verification for SRD/OGL licensing.
+- None yet.
 
 ### ❌ Not Started — Before PoC release
 
@@ -318,9 +319,9 @@ The skipped test follow-up is tracked in I.2.
 - Trace the `types/foundry` import as far as possible, including applicable upstream and third-party notices and Foundry terms; retain it with required license copies, attribution, preserved notices, and prominent notices in modified files, or replace declarations only if the review requires it.
 - If replacement is required, limit the rewrite to the Foundry API surface used by this system and verify with `npm run typecheck`.
 - Review asset provenance and per-asset permissions separately; preserve existing licenses and obtain permission or remove/replace assets whose redistribution rights cannot be established.
-- Ensure release artifacts include the applicable license texts, notices, and attribution; verify the contents of the actual release package.
+- Verify an isolated production package includes the applicable license texts, notices, and attribution.
 
-The review and isolated package checks are complete to the extent described above. Final verification remains pending: inspect the actual release ZIP after the separate rebrand and pack cleanup, and check its notices, artwork attribution, production packs, and exclusion of the SRD journal and diagrams. No project release was available to inspect at the time of this review.
+The review and isolated package checks are complete to the extent described above. Actual release ZIP verification remains under [F.3](#f3--release-pack-data-cleanup); no project release was available to inspect at the time of this review.
 
 #### E.2 — SRD/OGL licensing
 
@@ -335,7 +336,7 @@ The review and isolated package checks are complete to the extent described abov
 - English localization contains 1,698 strings. A review of all 129 strings at least 70 characters long, plus 43 rule-related strings at least 55 characters long, found interface guidance and short rules summaries rather than an identifiable block of website prose; condition entries are labels only. This is a screening, not proof of provenance for every string or a comparison against an authoritative 3.5 SRD.
 - Wizards' former [3.5 SRD download page](https://www.wizards.com/default.asp?x=d20/article/srd35) now redirects elsewhere. The [Wayback index](https://web.archive.org/cdx/search/cdx?url=wizards.com%2Fdefault.asp%3Fx%3Dd20%2Farticle%2Fsrd35&output=json&filter=statuscode%3A200&filter=mimetype%3Atext%2Fhtml&collapse=timestamp%3A4) records historical captures, but replay returned HTTP 503 during this review. Use the [third-party RTF collection](https://github.com/orey/DD-3e/tree/1686f078c29496815dac11a6c6482f889e024779/en/rtf-source) as the working reference for now: sampled files have Wizards of the Coast document metadata, but the collection has not been verified against an original publisher download and is not established as authoritative.
 - The working reference's [legal document](https://github.com/orey/DD-3e/blob/1686f078c29496815dac11a6c6482f889e024779/en/rtf-source/00_Legal.rtf) designates certain material as Product Identity, describes the remainder as Open Game Content, and includes the OGL and an SRD copyright notice. For distributed Open Game Content, OGL 1.0a requires identifying the content, including the license and relevant copyright notices, and marking it for use under the license. The OGL does not restrict Open Game Content to noncommercial use; keep its boundaries distinct from the project code's PolyForm terms.
-- The working reference's equipment document marks its content as OGL 1.0a material, and its legal document's Section 15 contains separate OGL and SRD copyright notices. `OGL-1.0a.txt` retains these notices and adds the project's approved original-content notice. An isolated dist build and ZIP check verified the packaged `LICENSE`, `NOTICE`, and `OGL-1.0a.txt` match their source files alongside the three production packs. Verify the actual release artifact and any additional applicable third-party notices before release.
+- The working reference's equipment document marks its content as OGL 1.0a material, and its legal document's Section 15 contains separate OGL and SRD copyright notices. `OGL-1.0a.txt` retains these notices and adds the project's approved original-content notice. An isolated dist build and ZIP check verified the packaged `LICENSE`, `NOTICE`, and `OGL-1.0a.txt` match their source files alongside the three production packs. Actual release verification is tracked in F.3.
 - The reference's Product Identity list includes Dungeons & Dragons and D&D. The current [system manifest template](../../../system.json.template) uses the full name as its title; rebranding to "3.5 SRD System" is being handled separately. Review remaining compatibility references against the OGL's Product Identity and trademark provisions and any separate applicable permission; the SRD license alone should not be assumed to authorize branding. Descriptive trademark use and the OGL's contractual provisions are separate questions; an unofficial disclaimer alone does not resolve them.
 - A targeted search also found user-visible D&D references in the character-sheet and theme labels, and Player's Handbook and Dungeon Master's Guide labels for diagonal movement options in `src/lang/en`. These remain on the separate `poc/11p-rebrand` branch and require review; their presence alone does not determine whether their use is permitted. The same targeted search found no matching terms in the current production-pack source JSON.
 - The RTF collection has not been copied into this repository. Before vendoring it, review the entire collection for source fidelity, Product Identity, embedded assets, and redistribution terms, and include the applicable license, notices, and Open Game Content identification. A sample of five files showed no RTF picture or embedded-object markers; this does not establish that the remaining files or their contents are clear to redistribute.
@@ -363,7 +364,7 @@ Rollable controls use the normal pointer instead of the unfinished custom cursor
 
 **Acceptance criteria**:
 - Validate the generated production `system.json` manifest against Foundry's `PackageCompendiumData` schema.
-- Verify production builds exclude development-only packs and the production documentation pack remains registered.
+- Verify production builds exclude development-only packs, including the documentation pack.
 - In Foundry, verify registered production packs load.
 
 Development manifest and folder round-trip verification are tracked in L.1.
@@ -382,6 +383,7 @@ Ensure production builds include packs. Restricting non-production pack-build tr
 - Add missing descriptions and other applicable data, including for weapons, ammunition, and material effects.
 - Use the working SRD reference in E.2 to check SRD-derived content; coordinate licensing and attribution with E.2, and do not assume website additions or images are SRD content.
 - Validate the updated pack data and verify representative entries and actions in the built system.
+- After the rebrand and pack cleanup, inspect the actual release ZIP for applicable license texts, notices, artwork attribution, production packs, and exclusion of the SRD journal and diagrams. Check additional third-party notices as needed.
 
 ---
 
