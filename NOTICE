@@ -52,6 +52,14 @@ Content by this notice. Artwork and third-party material remain subject to
 their own terms. Earlier license grants may still apply to material received
 under those terms.
 
+Bundled third-party code
+
+The production JavaScript bundle includes @vue/shared, @vue/reactivity,
+@vue/runtime-core, and @vue/runtime-dom. These packages are distributed under
+the MIT License; their copyright and license text are in
+THIRD_PARTY_LICENSES.txt. The project code license and additional permissions
+do not replace those terms.
+
 The source repository's types/foundry directory includes Apache-2.0-licensed
 PF2e type definitions and additional third-party notices. See
 types/foundry/LICENSE and types/foundry/NOTICE in the source repository.

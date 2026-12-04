@@ -22,7 +22,7 @@ describe('license packaging', () => {
     if (typeof hook !== 'function') throw new Error('Expected a closeBundle function');
     await Reflect.apply(hook, {}, []);
 
-    for (const file of ['LICENSE', 'NOTICE', 'OGL-1.0a.txt']) {
+    for (const file of ['LICENSE', 'NOTICE', 'OGL-1.0a.txt', 'THIRD_PARTY_LICENSES.txt']) {
       const call = copy.mock.calls.find(([source]) => String(source) === path.resolve(file));
       expect(call).toBeDefined();
       expect(String(call?.[1]).endsWith(path.sep + path.normalize(file))).toBe(true);
@@ -35,7 +35,7 @@ describe('license packaging', () => {
     }
   });
 
-  it.each(['LICENSE', 'OGL-1.0a.txt'])('fails the build if %s cannot be copied', async file => {
+  it.each(['LICENSE', 'OGL-1.0a.txt', 'THIRD_PARTY_LICENSES.txt'])('fails the build if %s cannot be copied', async file => {
     vi.spyOn(fs, 'pathExists').mockImplementation(async () => true);
     vi.spyOn(fs, 'copy').mockImplementation(async source => {
       if (String(source) === path.resolve(file)) throw new Error('missing license');
