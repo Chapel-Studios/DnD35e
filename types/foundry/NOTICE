@@ -16,6 +16,13 @@ Upstream: https://github.com/foundryvtt/pf2e/tree/f82093f9e8ab35dcb0e6592a38784d
 Some declarations contain additional third-party attribution or license
 notices; those notices are retained in the relevant files.
 
+The identifyInteriorArea declaration in client/canvas/layers/walls.d.mts
+retains an MIT license marker. Foundry's version 12 API documentation also
+marks this method MIT:
+https://foundryvtt.com/api/v12/classes/client.WallsLayer.html#identifyInteriorArea
+The method's copyright holder and any additional applicable notice have not
+been identified; the marker alone does not establish those details.
+
 The glow and outline filter declarations cite PixiJS filters as inspiration
 and carry MIT license markers. The referenced project provides the following
 license:
