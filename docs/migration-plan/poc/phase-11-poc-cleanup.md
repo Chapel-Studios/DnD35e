@@ -450,6 +450,47 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 
 ---
 
+### Task 11.38 — Add PR and release test gates
+
+**Objective**: Complete the repository-owned PR and release workflows from poc.8, using the existing test commands.
+
+**Acceptance criteria**:
+- Add the PR gate for pull requests to `dev` and `main`, running install, prebuild checks, `npm run test:ci`, and `npm run coverage` so configured thresholds are enforced.
+- Update the tag-driven release workflow to validate the package version and require the test suite to pass before building and publishing release assets.
+- Reconcile or remove the legacy `version.yaml` updater workflow and script so version handling matches the chosen `package.json` source of truth.
+- Update the pipeline reference documentation to match the workflows that actually ship.
+
+---
+
+### Task 11.39 — Add phase sync and coverage thresholds
+
+**Objective**: Complete `phases.json`-driven GitHub milestone/label synchronization and establish measurable coverage gates.
+
+Coverage enforcement depends on Task 11.38's PR workflow; phase synchronization can proceed independently.
+
+**Acceptance criteria**:
+- Add and verify scripts/workflows that sync milestones and generated phase labels from `phases.json`.
+- Add the generated-label configuration and ensure the sync remains idempotent.
+- Run the existing coverage command, record the baseline, and configure thresholds in `vitest.config.ts` just below that baseline.
+- Verify that a below-threshold change fails the CI coverage check.
+
+---
+
+### Task 11.40 — Finish E2E CI and repository protection setup
+
+**Objective**: Complete the self-hosted Foundry E2E workflows and configure branch protections to enforce the intended checks.
+
+The workflow and branch-check portions depend on Task 11.38; runner provisioning can proceed independently.
+
+**Acceptance criteria**:
+- Add nightly `dev`, `dev`→`main` promotion, and tag-release E2E workflows using the existing Playwright setup.
+- Provision a self-hosted runner with Foundry v14 and Playwright, plus the `E2E_LICENSE_JSON` repository secret; do not expose secret contents in logs.
+- Require the PR test workflow on both `dev` and `main`, and the promotion E2E workflow on `main`.
+- Preserve the current review requirements: two approvals on `dev`, one on `main`.
+- Verify that failing required checks block promotion/release and that the nightly workflow reports failures.
+
+---
+
 ## Checklist
 
 ### ✅ Complete
@@ -496,6 +537,9 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - [ ] 11.35 Test actor AC contributions.
 - [ ] 11.36 Make save-pill behavior view-mode aware.
 - [ ] 11.37 Cover D20Roll serialization and save-roll contracts.
+- [ ] 11.38 Add PR and release test gates.
+- [ ] 11.39 Add phase sync and coverage thresholds.
+- [ ] 11.40 Finish E2E CI and repository protection setup.
 - [ ] Add more POC cleanup tasks as they are discovered during final POC work.
 
 ---
