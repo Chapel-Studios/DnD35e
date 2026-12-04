@@ -491,6 +491,28 @@ The workflow and branch-check portions depend on Task 11.38; runner provisioning
 
 ---
 
+### Task 11.41 — Cover token ruler movement-budget feedback in E2E
+
+**Objective**: Add real-Foundry E2E coverage for the ruler behavior delivered in poc.9.
+
+**Acceptance criteria**:
+- Verify token-drag ruler waypoints display the traveled distance and movement budget.
+- Verify that the path/waypoint styling changes after the actor's movement budget is exceeded, including a 40ft drag on a 30ft-speed actor.
+
+---
+
+### Task 11.42 — Cover movement-action HUD capability gates in E2E
+
+**Objective**: Verify the Token HUD only offers movement actions valid for the actor's current speed and condition.
+
+**Acceptance criteria**:
+- Verify speed-based actions, including climb, appear only when the actor has the matching speed.
+- Verify crawl is unavailable while standing and available while Prone.
+- Verify jump, blink, and displace remain unavailable until their movement rules are implemented.
+- Keep combat-only action availability and movement action economy coverage in the existing poc.10 E2E tests.
+
+---
+
 ## Checklist
 
 ### ✅ Complete
@@ -540,6 +562,8 @@ The workflow and branch-check portions depend on Task 11.38; runner provisioning
 - [ ] 11.38 Add PR and release test gates.
 - [ ] 11.39 Add phase sync and coverage thresholds.
 - [ ] 11.40 Finish E2E CI and repository protection setup.
+- [ ] 11.41 Cover token ruler movement-budget feedback in E2E.
+- [ ] 11.42 Cover movement-action HUD capability gates in E2E.
 - [ ] Add more POC cleanup tasks as they are discovered during final POC work.
 
 ---
