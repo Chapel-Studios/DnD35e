@@ -78,8 +78,6 @@ Placed tokens copy `sight`/`detectionModes` from the actor's `prototypeToken` on
 
 Revisit if this friction proves painful in practice — a hook could push `buildTokenVisionFromSenses()` output onto linked placed tokens on `system.bio.senses` changes, surgically merging `detectionModes` (preserving unrelated GM-added entries like `seeInvisibility`).
 
----
-
 ## Formula System
 
 ### Structured Condition Builder & Conditional Values rule-list editor

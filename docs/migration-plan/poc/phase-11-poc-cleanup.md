@@ -325,6 +325,40 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 
 ---
 
+### Task 11.26 — Verify Material AE UX in the dev world
+
+**Objective**: Complete the practical Material workflow verification deferred from POC Phase 2, focusing on interactive behaviors not directly covered by current automated tests.
+
+**Acceptance criteria**:
+- In the dev world, edit a Material AE and switch its subtype through the sheet UI.
+- Verify generated changes and the parent item's derived values update after edits.
+- Review stacking feedback in the sheet for understandable applied/ignored results.
+- Record any concrete UX defects; keep fixes within existing behavior and route net-new UI requests separately.
+
+---
+
+### Task 11.27 — Test compendium transfer of embedded Secret AEs
+
+**Objective**: Add direct regression coverage for the POC Phase 2 requirement that a compendium item with an embedded Secret AE transfers correctly.
+
+**Acceptance criteria**:
+- Export an item with an embedded Secret AE to a test compendium and import it into the world.
+- Verify the imported Secret retains its type, mask change data, and player-visible masking behavior while the true item data remains unchanged.
+- Verify the source compendium item and its embedded Secret remain unchanged.
+
+---
+
+### Task 11.28 — Remove stale Player Edit Secrets on reveal
+
+**Objective**: Delete stale Player Edit Secret AEs when Reveal All disables every Secret AE, rather than leaving disabled overrides for the GM to remove manually.
+
+**Acceptance criteria**:
+- Reveal All disables ordinary Secret AEs and deletes Player Edit Secret AEs from the item.
+- After Reveal All, Player Edit Secret overrides no longer affect the player's view, which shows the item's true values.
+- Disabling or revealing an individual Secret does not trigger this cleanup.
+
+---
+
 ## Checklist
 
 ### ✅ Complete
@@ -359,6 +393,9 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - [ ] 11.23 Review ESLint semistandard integration.
 - [ ] 11.24 Review and address the FormGroup audit backlog.
 - [ ] 11.25 Resolve the Phase 1 project-license review and Foundry type-definition provenance.
+- [ ] 11.26 Verify Material AE UX in the dev world.
+- [ ] 11.27 Test compendium transfer of embedded Secret AEs.
+- [ ] 11.28 Remove stale Player Edit Secrets when Reveal All is used.
 - [ ] Add more POC cleanup tasks as they are discovered during final POC work.
 
 ---

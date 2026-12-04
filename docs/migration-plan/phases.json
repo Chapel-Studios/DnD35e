@@ -8,7 +8,7 @@
   },
   "phases": [
     { "wave": "poc",     "number": "01", "title": "Item Foundation",                 "file": "poc/phase-01-item-foundation.md",                    "status": "complete"     },
-    { "wave": "poc",     "number": "02", "title": "Active Effects on Items",          "file": "poc/phase-02-active-effect-on-item.md",              "status": "in-progress"  },
+    { "wave": "poc",     "number": "02", "title": "Active Effects on Items",          "file": "poc/phase-02-active-effect-on-item.md",              "status": "complete"     },
     { "wave": "poc",     "number": "03", "title": "Localization",                     "file": "poc/phase-03-localization.md",                       "status": "complete"     },
     { "wave": "poc",     "number": "04", "title": "Testing Infrastructure",           "file": "poc/phase-04-testing-infrastructure.md",             "status": "approved"      },
     { "wave": "poc",     "number": "05", "title": "Compendium Foundation",            "file": "poc/phase-05-compendium-foundation.md",              "status": "planned"      },
