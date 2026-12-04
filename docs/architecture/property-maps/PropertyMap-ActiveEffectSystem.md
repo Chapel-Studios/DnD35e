@@ -255,7 +255,7 @@ erDiagram
 
 | Type | Document Class | System Model | Sheet | Status |
 |------|---------------|-------------|-------|--------|
-| `general` | `DnD35eActiveEffect` | `GeneralSystemModel` | Default AE sheet | 🔲 Planned (Phase 2) |
+| `general` | `ActiveEffectSrd35e` | `GeneralSystemModel` | Default AE sheet | 🔲 Planned (Phase 2) |
 | `material` | `Material` | `MaterialSystemModel` | `MaterialSheet` | ✅ Implemented |
 | `enhancement` | — | `EnhancementSystemModel` | — | 🔲 Planned (Phase 23) |
 | `buff` | — | `BuffSystemModel` | — | 🔲 Planned (Phase 20) |
@@ -267,7 +267,7 @@ erDiagram
 
 ```
 Foundry ActiveEffect
-  └─ DnD35eActiveEffect (base class, custom transfer/hasItemChanges)
+  └─ ActiveEffectSrd35e (base class, custom transfer/hasItemChanges)
        └─ Srd35eDocumentMixin (doc-level helpers)
             └─ IdentifiableDocumentMixin (isIdentifiable/isIdentified)
                  ├─ General (default type, no extra fields)
@@ -283,7 +283,7 @@ Each `Srd35eEffectChangeData` has a `target` field that determines where the cha
 | `item` | Change applies to the parent item's system data |
 | `actor` | Change transfers to and applies on the owning actor |
 
-- `DnD35eActiveEffect.transfer` is computed: `true` if any change targets `actor`
+- `ActiveEffectSrd35e.transfer` is computed: `true` if any change targets `actor`
 - `Material.transfer` is overridden to always `false` (materials only modify items)
 
 ## Effect Change Data

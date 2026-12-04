@@ -262,7 +262,7 @@ In D&D 3.5e, a material (like Adamantine or Cold Iron) modifies the properties o
 ### Class Composition
 
 ```
-DnD35eActiveEffect
+ActiveEffectSrd35e
   → Srd35eDocumentMixin    (formula resolution, registeredFormulas)
   → IdentifiableDocumentMixin  (secret-aware name/display behavior)
   = Material
