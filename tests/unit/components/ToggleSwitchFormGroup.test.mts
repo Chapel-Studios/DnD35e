@@ -25,8 +25,8 @@ const mountToggleSwitchFormGroup = (options: { editable: boolean; value?: boolea
       fieldPath: FIELD_PATH,
       label: 'Identified',
       value,
-      trueLabel: 'dnd35e.COMMON.Yes',
-      falseLabel: 'dnd35e.COMMON.No',
+      trueLabel: 'srd35e.COMMON.Yes',
+      falseLabel: 'srd35e.COMMON.No',
     },
     global: {
       provide: makeGlobalProvide({

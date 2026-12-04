@@ -99,7 +99,7 @@ export async function getTokenLightData (
  * Read the currently-initialized `PointVisionSource` for the given token placeable
  * (must already be controlled — Foundry only initializes a token's own vision source
  * while it's controlled or otherwise counted as an active vision source, see
- * `TokenDnd35e#_isVisionSource`). Returns `null` if no vision source is active.
+ * `TokenSrd35e#_isVisionSource`). Returns `null` if no vision source is active.
  */
 export async function getTokenVisionData (
   page: Page,

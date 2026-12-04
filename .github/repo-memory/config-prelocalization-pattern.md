@@ -13,7 +13,7 @@ registerConfigPreLocalization('item.enums.sizes', { key: 'label' });
 registerConfigPreLocalization('gameRules.damageReductionTypes', { key: 'label' });
 
 // In src/main.mts (already wired — do NOT add a duplicate)
-Hooks.once('i18nInit', () => { preLocalizeConfig(CONFIG.dnd35e as unknown as Record<string, unknown>); });
+Hooks.once('i18nInit', () => { preLocalizeConfig(CONFIG.srd35e as unknown as Record<string, unknown>); });
 ```
 
 Utility lives in `src/helpers/localization/preLocalizeConfig.mts`. Always builds a fresh key array (never mutates the `keys` argument):
@@ -28,7 +28,7 @@ const keysToStore = key
 Stores and settings UI merge CONFIG pre-localized labels at read-time. System entries use CONFIG; custom entries fall back to stored label:
 
 ```typescript
-const systemDefaults = CONFIG.dnd35e.gameRules.damageReductionTypes as Record<string, { label: string }>;
+const systemDefaults = CONFIG.srd35e.gameRules.damageReductionTypes as Record<string, { label: string }>;
 .map(([key, entry]) => ({
   value: key,
   label: systemDefaults[key]?.label ?? entry.label,
@@ -43,21 +43,21 @@ Always spread-merge when writing into CONFIG. Bare assignment wipes anything reg
 
 ```typescript
 // ✅ Correct
-CONFIG.dnd35e.item = { ...CONFIG.dnd35e.item, ...ItemConfig };
+CONFIG.srd35e.item = { ...CONFIG.srd35e.item, ...ItemConfig };
 
 // ❌ Wrong — wipes pre-registered enums
-CONFIG.dnd35e.item = ItemConfig;
+CONFIG.srd35e.item = ItemConfig;
 ```
 
 Both `src/documents/items/registration.mts` and `src/documents/activeEffects/registration.mts` use spread merge.
 
 ## i18n Key Naming Convention
 
-Default entries use `dnd35e.DOMAIN_UPPER.EntryName` keys in `src/lang/en/*.json`:
+Default entries use `srd35e.DOMAIN_UPPER.EntryName` keys in `src/lang/en/*.json`:
 ```
-dnd35e.DAMAGE_REDUCTION_TYPES.Acid
-dnd35e.SIZES.Medium
-dnd35e.WEAPON_TYPES.Simple
+srd35e.DAMAGE_REDUCTION_TYPES.Acid
+srd35e.SIZES.Medium
+srd35e.WEAPON_TYPES.Simple
 ```
 
-**Related**: `dnd35e-patterns.instructions.md` → Localization Architecture section
+**Related**: `srd35e-patterns.instructions.md` → Localization Architecture section

@@ -63,7 +63,7 @@ other, already-settled `'final'`-phase stats.
 
 ---
 
-## 3. Our Item pipeline (`ItemDnd35e.mts`)
+## 3. Our Item pipeline (`ItemSrd35e.mts`)
 
 Items don't have a native `applyActiveEffects()` in core Foundry (only `Actor` does), so ours is a manual
 port of the same logic (per the code comment on the method: *"Implementation from actor.mjs on version
@@ -72,7 +72,7 @@ port of the same logic (per the code comment on the method: *"Implementation fro
 ```mermaid
 sequenceDiagram
     participant FVTT as Foundry Core
-    participant Item as ItemDnd35e
+    participant Item as ItemSrd35e
     participant Model as ItemSystemModel subclass
 
     FVTT->>Item: prepareBaseData
@@ -92,25 +92,25 @@ sequenceDiagram
 
 | Method | Location | What it does |
 |---|---|---|
-| `prepareBaseData()` | `ItemDnd35e.mts` | Resets `_completedActiveEffectPhases`, `effectOverrides`, `_masks` |
-| `prepareEmbeddedDocuments()` | `ItemDnd35e.mts` | `super()` then `applyActiveEffects(INITIAL_EFFECT_CHANGE_PHASE)` |
-| `prepareDerivedData()` | `ItemDnd35e.mts` | `super()`, `_buildMasks()`, `_prepareDerivedItemData()` (subclass hook, e.g. `Container` seeds `contentsWeight` here), then `applyActiveEffects(FINAL_EFFECT_CHANGE_PHASE)`, then `applyActiveEffects(POST_EFFECT_CHANGE_PHASE)` |
-| `_buildMasks()` | `ItemDnd35e.mts` | Reads MASK-type changes directly off `this.effects` (does **not** go through `applyActiveEffects`/phase filtering at all) and builds the `_masks` dictionary, highest-priority-per-key wins |
-| `applyActiveEffects(phase)` | `ItemDnd35e.mts` | Filters `allApplicableEffects()` to item-targeted, non-MASK changes matching `phase`, sorts by priority, applies via `applyStackedActiveEffectChanges` |
+| `prepareBaseData()` | `ItemSrd35e.mts` | Resets `_completedActiveEffectPhases`, `effectOverrides`, `_masks` |
+| `prepareEmbeddedDocuments()` | `ItemSrd35e.mts` | `super()` then `applyActiveEffects(INITIAL_EFFECT_CHANGE_PHASE)` |
+| `prepareDerivedData()` | `ItemSrd35e.mts` | `super()`, `_buildMasks()`, `_prepareDerivedItemData()` (subclass hook, e.g. `Container` seeds `contentsWeight` here), then `applyActiveEffects(FINAL_EFFECT_CHANGE_PHASE)`, then `applyActiveEffects(POST_EFFECT_CHANGE_PHASE)` |
+| `_buildMasks()` | `ItemSrd35e.mts` | Reads MASK-type changes directly off `this.effects` (does **not** go through `applyActiveEffects`/phase filtering at all) and builds the `_masks` dictionary, highest-priority-per-key wins |
+| `applyActiveEffects(phase)` | `ItemSrd35e.mts` | Filters `allApplicableEffects()` to item-targeted, non-MASK changes matching `phase`, sorts by priority, applies via `applyStackedActiveEffectChanges` |
 
 ---
 
-## 4. Our Actor pipeline (`ActorDnd35e.mts` / `Creature.mts`)
+## 4. Our Actor pipeline (`ActorSrd35e.mts` / `Creature.mts`)
 
-`ActorDnd35e` does not override `prepareEmbeddedDocuments()` or `prepareDerivedData()` — those run exactly
+`ActorSrd35e` does not override `prepareEmbeddedDocuments()` or `prepareDerivedData()` — those run exactly
 as core defines them (§2). It overrides `prepareBaseData()`, `applyActiveEffects(phase)`, and (as of the
 `'post'` phase addition) `prepareData()`.
 
 ```mermaid
 sequenceDiagram
     participant FVTT as Foundry Core
-    participant ActorDoc as ActorDnd35e
-    participant Items as ItemDnd35e each
+    participant ActorDoc as ActorSrd35e
+    participant Items as ItemSrd35e each
     participant SysModel as CreatureSystemModel
 
     FVTT->>ActorDoc: prepareData
@@ -126,10 +126,10 @@ sequenceDiagram
 
 | Method | Location | What it does |
 |---|---|---|
-| `prepareBaseData()` | `ActorDnd35e.mts` | Resets `effectOverrides` (core's `_clearData()` still runs too, per §2) |
-| `prepareData()` | `ActorDnd35e.mts` | `super.prepareData()` (runs core's full chain, including `applyActiveEffects('final')`), then `applyActiveEffects(POST_EFFECT_CHANGE_PHASE)` |
-| `applyActiveEffects(phase)` | `ActorDnd35e.mts` | Validates phase, filters to actor-targeted AE changes, sorts by priority, applies via `applyStackedActiveEffectChanges` (shared engine with `ItemDnd35e`). Also merges in each owned item's `getContributedActorChanges(phase)` and the actor's own `getSelfContributedChanges(phase)` (see §6) before stacking. |
-| `getSelfContributedChanges(phase)` | `ActorDnd35e.mts` (base returns `[]`) | Overridden by `Creature` to supply: encumbrance-penalty changes in `'final'` (max Dex bonus, armor check penalty, land speed downgrade); save-ability-mod and AC changes in `'post'` (read the already-settled ability mods after `'final'` completes) |
+| `prepareBaseData()` | `ActorSrd35e.mts` | Resets `effectOverrides` (core's `_clearData()` still runs too, per §2) |
+| `prepareData()` | `ActorSrd35e.mts` | `super.prepareData()` (runs core's full chain, including `applyActiveEffects('final')`), then `applyActiveEffects(POST_EFFECT_CHANGE_PHASE)` |
+| `applyActiveEffects(phase)` | `ActorSrd35e.mts` | Validates phase, filters to actor-targeted AE changes, sorts by priority, applies via `applyStackedActiveEffectChanges` (shared engine with `ItemSrd35e`). Also merges in each owned item's `getContributedActorChanges(phase)` and the actor's own `getSelfContributedChanges(phase)` (see §6) before stacking. |
+| `getSelfContributedChanges(phase)` | `ActorSrd35e.mts` (base returns `[]`) | Overridden by `Creature` to supply: encumbrance-penalty changes in `'final'` (max Dex bonus, armor check penalty, land speed downgrade); save-ability-mod and AC changes in `'post'` (read the already-settled ability mods after `'final'` completes) |
 | `CreatureSystemModel.prepareDerivedData()` | `CreatureSystemModel.mts` (private `_prepareEncumbrance()`) | Reads `encumbrance.carriedWeight` (set during the `'initial'` phase above via `PhysicalItem.getContributedActorChanges()`) and computes `tier` |
 
 ---
@@ -176,9 +176,9 @@ automatically.
 |---|---|
 | [Data Preparation Pipeline](data-preparation-pipeline.md) | Conceptual 3-stage model this doc traces to actual call sites |
 | [Active Effect Lifecycle](active-effect-lifecycle.md) | Phase semantics (`core`/`initial`/`final`/`post`) |
-| [Bonus Stacking](bonus-stacking.md) | `applyStackedActiveEffectChanges` is the shared engine both `ActorDnd35e` and `ItemDnd35e` call into |
-| `ActorDnd35e.mts` | Actor-level phase application |
-| `ItemDnd35e.mts` | Item-level phase application, `_buildMasks()` |
+| [Bonus Stacking](bonus-stacking.md) | `applyStackedActiveEffectChanges` is the shared engine both `ActorSrd35e` and `ItemSrd35e` call into |
+| `ActorSrd35e.mts` | Actor-level phase application |
+| `ItemSrd35e.mts` | Item-level phase application, `_buildMasks()` |
 | `PhysicalItem.mts` | Live carried-weight contribution (`getContributedActorChanges()`/`_buildCarriedChanges()`), no backing AE |
 | `EquippableItem.mts` | Live equipped-status contribution (`getContributedActorChanges()`/`_buildEquippedChanges()`), no backing AE |
 | `Creature.mts` / `CreatureSystemModel.mts` | Encumbrance tier (`CreatureSystemModel._prepareEncumbrance()`) + live penalty changes (`Creature.getSelfContributedChanges()`/`_buildEncumberedChanges()`), no backing AE |

@@ -1,6 +1,6 @@
 import type { Creature } from '@actors/creature/Creature.mjs';
 import { getActiveCombatant, getAoOActionChoices, getCombatManeuverChoices, getWeaponActionChoices, isActiveAoOBonusTurn } from '@documents/token/hud/tokenHudActions.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import type { IWeaponAction } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -42,7 +42,7 @@ function setup() {
     system: { value: { bab: 6, actions } },
     items: { get: () => { throw new Error('HUD discovery must not read source items.'); } },
   });
-  const token: TokenDnd35e = Object.create(null);
+  const token: TokenSrd35e = Object.create(null);
   Object.defineProperties(token, {
     id: { value: 'token' },
     document: { value: { uuid: 'Scene.current.Token.token' } },

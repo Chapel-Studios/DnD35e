@@ -1,4 +1,4 @@
-# D35E → dnd35e Migration Plan
+# D35E → srd35e Migration Plan
 
 > Rebuild of the legacy D35E system into a modern Foundry VTT v14 system using TypeScript, Vue 3, Vite, and modern data model patterns.
 
@@ -254,7 +254,7 @@ Dependencies use `wave.N` notation (e.g. `poc.1`, `alpha.3`, `beta.2`).
 | 3 | [Epic Level Rules](release/phase-03-epic-level-rules.md) | 📖 Rough Sketch | alpha.2, alpha.4, beta.2 | Epic BAB/saves, epic feats, epic spellcasting, epic DR (SRD content, exists in D35E) |
 | 4 | [Psionic Rules (Full)](release/phase-04-psionic-rules-full.md) | 📖 Rough Sketch | beta.11, beta.8, release.3 | Full psionic expansion: prestige classes, psi-spell transparency, psionic items, feats |
 | 5 | [Cards](release/phase-05-cards.md) | 📖 Rough Sketch | alpha.3 | Card item for tracking abilities, conditions, resources. Counters with rest resets. |
-| 6 | [Content Migration](release/phase-06-content-migration.md) | 📖 Rough Sketch | release.1 | D35E → dnd35e transforms, backup/validate/import workflow, world migration runner |
+| 6 | [Content Migration](release/phase-06-content-migration.md) | 📖 Rough Sketch | release.1 | D35E → srd35e transforms, backup/validate/import workflow, world migration runner |
 | 7 | [Community Hardening](release/phase-07-community-hardening.md) | 📖 Rough Sketch | release.6 | Playtesting feedback, balance tuning, default value adjustments. Documentation gets a refresh pass after this lands. |
 
 ---
@@ -421,7 +421,7 @@ flowchart TD
 These apply across multiple phases and should be kept in mind throughout.
 
 ### Bonus Type Stacking
-The `Dnd35eEffectChangeData` is extended with a `bonusType` field that determines stacking resolution. During `applyActiveEffects()`, bonuses of the same type to the same field only apply the highest value (except dodge, untyped, and circumstance — which always stack). Penalties always apply. For Material AEs, bonus type is auto-set based on subtype and never exposed to the UI. How bonus type is exposed for other AE types is determined per-phase.
+The `Srd35eEffectChangeData` is extended with a `bonusType` field that determines stacking resolution. During `applyActiveEffects()`, bonuses of the same type to the same field only apply the highest value (except dodge, untyped, and circumstance — which always stack). Penalties always apply. For Material AEs, bonus type is auto-set based on subtype and never exposed to the UI. How bonus type is exposed for other AE types is determined per-phase.
 
 **Alpha stacking proof** — Paladin attacking with a +1 longsword under Bless + Divine Favor + Aura of Courage:
 
@@ -515,9 +515,9 @@ Some spells and effects target **items**, not creatures (Magic Weapon, Magic Ves
 | Is it temporary / has a duration? | **Active Effect** | Depends |
 | Does it transfer to the parent's parent? (item → actor) | **Active Effect** with `transfer: true` | AE with `transfer: false` |
 
-### D35E Item → dnd35e Type Mapping
+### D35E Item → srd35e Type Mapping
 
-| D35E Type | dnd35e Type | Phase | Notes |
+| D35E Type | srd35e Type | Phase | Notes |
 |-----------|-------------|-------|-------|
 | Weapon | Weapon item | 1 ✅ | Field renames |
 | Equipment | Equipment item | 19 | Armor, shield, wondrous |
@@ -540,22 +540,22 @@ Some spells and effects target **items**, not creatures (Magic Weapon, Magic Ves
 
 ---
 
-## D35E → dnd35e Full Coverage Audit
+## D35E → srd35e Full Coverage Audit
 
 Every D35E feature, every SRD rule area, accounted for. Nothing dropped.
 
-### D35E Actor Types (4) → dnd35e
+### D35E Actor Types (4) → srd35e
 
-| D35E Type | dnd35e Type | Phase |
+| D35E Type | srd35e Type | Phase |
 |-----------|-------------|-------|
 | character | Character actor | 6 |
 | npc | NPC actor | 23 |
 | trap | Trap actor | 6 (TrapSystemModel shell), 23 (full) |
 | object | Object actor | 23 |
 
-### D35E Item Types (18) → dnd35e
+### D35E Item Types (18) → srd35e
 
-| D35E Type | dnd35e Type | Phase | Notes |
+| D35E Type | srd35e Type | Phase | Notes |
 |-----------|-------------|-------|-------|
 | weapon | Weapon item | 1 ✅ | Field renames |
 | equipment | Equipment item | 19 | Armor, shield, wondrous |
@@ -576,9 +576,9 @@ Every D35E feature, every SRD rule area, accounted for. Nothing dropped.
 | card | Card item | 37 | Post-Release |
 | valuable | Loot subtype | 19 | Merged into loot |
 
-### D35E combatChanges → dnd35e AE Action-Phase Changes
+### D35E combatChanges → srd35e AE Action-Phase Changes
 
-| D35E combatChange itemType | dnd35e Equivalent | Phase |
+| D35E combatChange itemType | srd35e Equivalent | Phase |
 |----------------------------|-------------------|-------|
 | `all` / `allOptional` | AE change with `phase: 'action.*'` | 10, 11 |
 | `attack` / `attackOptional` | AE change with `phase: 'action.attack'` | 10, 11 |
@@ -589,7 +589,7 @@ Every D35E feature, every SRD rule area, accounted for. Nothing dropped.
 | `skill` / `skillOptional` | AE change with `phase: 'action.check'` targeting skills | 6, 7 |
 | `resistance` / `resistanceOptional` | AE change with `phase: 'action.spell'` targeting SR | 20, 21 |
 
-### D35E Condition Indicators (25) → dnd35e
+### D35E Condition Indicators (25) → srd35e
 
 | D35E Condition | Phase | Status |
 |----------------|-------|--------|
@@ -618,7 +618,7 @@ Every D35E feature, every SRD rule area, accounted for. Nothing dropped.
 | invisible | 21 | 📝 Planned |
 | banished | 21 | 📝 Planned |
 
-### D35E Bonus Types (21) → dnd35e
+### D35E Bonus Types (21) → srd35e
 
 | D35E Type | Stacking Rule | Phase |
 |-----------|--------------|-------|

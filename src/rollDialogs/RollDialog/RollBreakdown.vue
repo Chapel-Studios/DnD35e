@@ -18,7 +18,7 @@
       :schema="schema"
     />
     <div v-if="type === 'single'" class="total-row subgrid">
-      <span class="label">{{ localize('dnd35e.ROLL.Total') }}</span>
+      <span class="label">{{ localize('srd35e.ROLL.Total') }}</span>
       <span class="value">
         {{ displayFormula }}
         <RollModifierTooltip :modifiers="modifiers" />
@@ -45,7 +45,7 @@
   }>(), {
     type: 'single',
     inputId: 'situational-modifier',
-    situationalLabel: 'dnd35e.ROLL.SituationalModifier',
+    situationalLabel: 'srd35e.ROLL.SituationalModifier',
     showSign: true,
   });
   const { situationalModifier, label, modifiers, baseTotal } = props;

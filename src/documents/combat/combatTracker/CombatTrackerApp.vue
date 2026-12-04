@@ -109,7 +109,7 @@
         <Transition :name="context.bonusRound ? 'to-bonus' : 'to-normal'">
           <span :key="context.bonusRound ? 'bonus' : 'normal'">
             <template v-if="context.bonusRound">
-              {{ localize('dnd35e.COMBAT.BONUS_ROUND.TrackerRound', { round: context.bonusRound.round, total: context.bonusRound.total }) }}
+              {{ localize('srd35e.COMBAT.BONUS_ROUND.TrackerRound', { round: context.bonusRound.round, total: context.bonusRound.total }) }}
             </template>
             <template v-else-if="context.combats.length">
               {{ context.combatRound ? localize('COMBAT.Round', { round: context.combatRound }) : localize('COMBAT.NotStarted') }}
@@ -129,7 +129,7 @@
           :data-bonus-revision="context.bonusRound.revision"
           :disabled="context.bonusRound.awaitingEnd"
         >
-          {{ localize('dnd35e.COMBAT.BONUS_ROUND.Skip') }}
+          {{ localize('srd35e.COMBAT.BONUS_ROUND.Skip') }}
         </button>
         <div v-else class="spacer" />
         <button
@@ -142,35 +142,35 @@
   </header>
 
   <p v-if="context.bonusRound?.resumesParent" class="bonus-round" data-bonus-resumes-parent>
-    {{ localize('dnd35e.COMBAT.BONUS_ROUND.ResumesParent') }}
+    {{ localize('srd35e.COMBAT.BONUS_ROUND.ResumesParent') }}
   </p>
 
   <section v-if="context.isGM && context.combatRound" class="bonus-round">
     <button type="button" class="inline-control" data-action="createBonusRound">
-      {{ localize('dnd35e.COMBAT.BONUS_ROUND.Create') }}
+      {{ localize('srd35e.COMBAT.BONUS_ROUND.Create') }}
     </button>
     <div v-for="pending in context.pendingBonusRounds" :key="pending.id" class="bonus-pending">
-      <span>{{ localize('dnd35e.COMBAT.BONUS_ROUND.PendingSummary', { count: pending.total }) }}: {{ pending.participants.join(', ') }}</span>
+      <span>{{ localize('srd35e.COMBAT.BONUS_ROUND.PendingSummary', { count: pending.total }) }}: {{ pending.participants.join(', ') }}</span>
       <button type="button" data-action="editBonusRound" :data-bonus-id="pending.id">
-        {{ localize('dnd35e.COMBAT.BONUS_ROUND.Edit') }}
+        {{ localize('srd35e.COMBAT.BONUS_ROUND.Edit') }}
       </button>
       <button type="button" data-action="startBonusRound" :data-bonus-id="pending.id" :disabled="!!context.bonusRound">
-        {{ localize('dnd35e.COMBAT.BONUS_ROUND.Start') }}
+        {{ localize('srd35e.COMBAT.BONUS_ROUND.Start') }}
       </button>
       <button type="button" data-action="discardBonusRound" :data-bonus-id="pending.id">
-        {{ localize('dnd35e.COMBAT.BONUS_ROUND.Discard') }}
+        {{ localize('srd35e.COMBAT.BONUS_ROUND.Discard') }}
       </button>
     </div>
   </section>
 
   <section v-if="context.bonusRound && (context.bonusRound.awaitingEnd || (context.isGM && context.pendingBonusOperations.length))" class="bonus-round">
-    <p v-if="context.bonusRound.awaitingEnd">{{ localize('dnd35e.COMBAT.BONUS_ROUND.AwaitingEnd') }}</p>
+    <p v-if="context.bonusRound.awaitingEnd">{{ localize('srd35e.COMBAT.BONUS_ROUND.AwaitingEnd') }}</p>
     <div v-if="context.isGM && context.pendingBonusOperations.length">
-      <p>{{ localize('dnd35e.COMBAT.BONUS_ROUND.PendingActions') }}</p>
+      <p>{{ localize('srd35e.COMBAT.BONUS_ROUND.PendingActions') }}</p>
       <div v-for="operation in context.pendingBonusOperations" :key="`${operation.flag}-${operation.id}`">
         <small>{{ operation.flag }} / {{ operation.id }} / {{ operation.status }}</small>
         <button type="button" data-action="reconcileBonusOperation" :data-receipt-flag="operation.flag" :data-receipt-id="operation.id">
-          {{ localize('dnd35e.COMBAT.BONUS_ROUND.Reconcile') }}
+          {{ localize('srd35e.COMBAT.BONUS_ROUND.Reconcile') }}
         </button>
       </div>
     </div>
@@ -218,7 +218,7 @@
             :data-bonus-revision="context.bonusRound.revision"
           >
             <i class="fa-solid fa-xmark" inert />
-            <span>{{ localize('dnd35e.COMBAT.BONUS_ROUND.End') }}</span>
+            <span>{{ localize('srd35e.COMBAT.BONUS_ROUND.End') }}</span>
           </button>
           <button v-else type="button" class="combat-control combat-control-lg" data-action="endCombat">
             <i class="fa-solid fa-xmark" inert />

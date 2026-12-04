@@ -119,7 +119,7 @@ override > prop > fieldMeta > hardcoded default
 All form inputs inherit from `FormGroup.vue`. Labels and hints are **auto-derived from schema** via `LOCALIZATION_PREFIXES` — no explicit label prop needed:
 
 ```vue
-<!-- Label auto-derived from dnd35e.PHYSICAL_ITEM.FIELDS.hardness.label -->
+<!-- Label auto-derived from srd35e.PHYSICAL_ITEM.FIELDS.hardness.label -->
 <FormGroup 
   :value="hardness"
   field-path="system.hardness"
@@ -217,9 +217,9 @@ this.renderModeStore = useRenderModeStore(
 
 ## Sheet Store Composition
 
-Sheet stores follow a unified composition chain (`useDocumentSheetStore` → `useActorSheetStore`/`useItemSheetStore` → … → leaf). Each layer takes `(context, options?)`, calls its direct parent internally, and returns the fully composed store. **Only the runtime leaf** (e.g. `useCharacterStore`, `useWeaponStore`) writes to `game.dnd35e.stores`. Intermediate `.vue` sheet shells call the store with a single arg and `provide()` it without registering.
+Sheet stores follow a unified composition chain (`useDocumentSheetStore` → `useActorSheetStore`/`useItemSheetStore` → … → leaf). Each layer takes `(context, options?)`, calls its direct parent internally, and returns the fully composed store. **Only the runtime leaf** (e.g. `useCharacterStore`, `useWeaponStore`) writes to `game.srd35e.stores`. Intermediate `.vue` sheet shells call the store with a single arg and `provide()` it without registering.
 
-See `dnd35e-patterns.instructions.md` → "Sheet Store Composition Chain" for the full pattern, type shape, and rationale.
+See `srd35e-patterns.instructions.md` → "Sheet Store Composition Chain" for the full pattern, type shape, and rationale.
 
 ## Test Coverage & Phase Boundaries
 

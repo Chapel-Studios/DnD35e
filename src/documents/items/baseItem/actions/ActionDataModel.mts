@@ -15,15 +15,15 @@
  */
 import { ACTION_ECONOMY, ACTION_ECONOMY_TYPES } from '@constants/actionEconomy.mjs';
 import { canUseAction, isCombatEconomyActive } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { pushPreparationWarning } from '@documents/document/preparationWarnings.mjs';
 import { EFFECT_CHANGE_PHASE, EFFECT_CHANGE_TARGET, EFFECT_CHANGE_TYPE } from '@effects/baseActiveEffect/data/constants.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/index.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/index.mjs';
 import { requiredStringField, requiredTypedStringField } from '@fields/fieldBuilders.mjs';
 import type { DocumentContext, FormulaContextDeclaration, FormulaDataSource } from '@helpers/formulae/index.mjs';
 import { FormulaData, FormulaField, FormulaResolver } from '@helpers/formulae/index.mjs';
-import type { ITEMS_DND35E } from '@items/itemTypes.mjs';
+import type { ITEMS_SRD35E } from '@items/itemTypes.mjs';
 
 import { ACTION_TRIGGER, ACTION_TRIGGERS, ACTION_TYPE, ACTION_TYPES } from '../actions/constants.mjs';
 import type { ActionResult, IAction, UseActionContext } from '../actions/types.mjs';
@@ -116,8 +116,8 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
   }
 
   /** The weapon this action is embedded on. */
-  get item(): ITEMS_DND35E | undefined {
-    return this.parent?.parent as ITEMS_DND35E | undefined;
+  get item(): ITEMS_SRD35E | undefined {
+    return this.parent?.parent as ITEMS_SRD35E | undefined;
   }
 
   /**
@@ -139,11 +139,11 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
     );
   }
 
-  protected getCombatant(context: UseActionContext): CombatantDnd35e<CombatDnd35e> | undefined {
+  protected getCombatant(context: UseActionContext): CombatantSrd35e<CombatSrd35e> | undefined {
     const token = participantToken(context.actor);
     
     return token
-      ? game.combat?.getCombatantsByToken(token.id)[0] as CombatantDnd35e<CombatDnd35e> | undefined
+      ? game.combat?.getCombatantsByToken(token.id)[0] as CombatantSrd35e<CombatSrd35e> | undefined
       : undefined;
   }
 
@@ -152,7 +152,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
    * cycle's active effects apply. AE `add`/`subtract` changes now target the `.formula` leaf
    * directly (see `RollFormulaStringField`), so without this reset their deltas would compound
    * across every `prepareData()` pass (the "Lucky Lucky Lucky" accumulation bug). Mirrors
-   * `ItemDnd35e.prepareBaseData()`'s own `nameFormula.formula` reset. Called explicitly by the
+   * `ItemSrd35e.prepareBaseData()`'s own `nameFormula.formula` reset. Called explicitly by the
    * owning system model (see `WeaponSystemModel.prepareBaseData()`).
    */
   resetFormulaFields(): void {
@@ -215,7 +215,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
         { id: `action:${this._id}:formula:${key}` }
       );
       if (validateRoll && !formulaSource?.formula.trim()) {
-        report(game.i18n.localize('dnd35e.COMMON.PreparationWarningMissingFormula'));
+        report(game.i18n.localize('srd35e.COMMON.PreparationWarningMissingFormula'));
         if (formulaSource) formulaSource.resolvedValue = null;
         continue;
       }
@@ -233,9 +233,9 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
         formulaSource, dataMap, '', field.excludedFields, deferred ? undefined : report
       );
       if (validateRoll && !deferred && resolved !== null && !Roll.validate(String(resolved))) {
-        report(game.i18n.localize('dnd35e.COMMON.PreparationWarningInvalidFormula'));
+        report(game.i18n.localize('srd35e.COMMON.PreparationWarningInvalidFormula'));
       }
-      // `resolvedValue` is a StringField — stringify number/boolean results before storing (see ItemDnd35e._maskedNameFormula for the same convention).
+      // `resolvedValue` is a StringField — stringify number/boolean results before storing (see ItemSrd35e._maskedNameFormula for the same convention).
       formulaSource.resolvedValue = resolved === null ? null : String(resolved);
     }
   }
@@ -304,7 +304,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
    * the owning item's own diagnostics tab is still where the GM goes to see and fix the
    * underlying issue.
    */
-  createActionChange(): EffectChangeDataDnd35e | null {
+  createActionChange(): EffectChangeDataSrd35e | null {
     const stub = this.actionIndexData;
     if (!stub) return null;
     return {
@@ -355,7 +355,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
 
     if (!this._isActionAvailable(context)) {
       // TODO(poc.11): support warn/allow and enforce policies with a GM bypass.
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.NoActionAvailable'));
       result.cancelled = true;
       result.reason = 'noActionAvailable';
       return result;
@@ -372,7 +372,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
         return result;
       }
 
-      result.warnings!.push(game.i18n.localize('dnd35e.COMBAT.NoTargets'));
+      result.warnings!.push(game.i18n.localize('srd35e.COMBAT.NoTargets'));
     }
 
     if (
@@ -385,7 +385,7 @@ abstract class ActionDataModel<TResult extends ActionResult = ActionResult> exte
         return result;
       }
 
-      result.warnings!.push(game.i18n.format('dnd35e.COMBAT.TooManyTargets', { max: this.maxTargets }));
+      result.warnings!.push(game.i18n.format('srd35e.COMBAT.TooManyTargets', { max: this.maxTargets }));
     }
     
     return result;

@@ -149,18 +149,18 @@ Real snippet: `src/documents/actors/creature/data/CreatureSystemModel.mts`
 
 ```ts
 schema.hp = new SchemaField({
-  max: useDnd35eField(derivedNumberField(0)),
-  current: useDnd35eField(requiredNumberField(0), {
+  max: useSrd35eField(derivedNumberField(0)),
+  current: useSrd35eField(requiredNumberField(0), {
     maskedEditStrategy: MASKED_EDIT_STRATEGY.DELTA_MIRROR, //'deltaMirror'
   }),
-  temp: useDnd35eField(requiredNumberField(0), {
+  temp: useSrd35eField(requiredNumberField(0), {
     maskedEditStrategy: MASKED_EDIT_STRATEGY.DELTA_MIRROR,
   }),
-  nonlethal: useDnd35eField(requiredNumberField(0), {
+  nonlethal: useSrd35eField(requiredNumberField(0), {
     maskedEditStrategy: MASKED_EDIT_STRATEGY.DELTA_MIRROR,
   }),
-  regeneration: useDnd35eField(derivedNumberField(0)),
-  fastHealing: useDnd35eField(derivedNumberField(0)),
+  regeneration: useSrd35eField(derivedNumberField(0)),
+  fastHealing: useSrd35eField(derivedNumberField(0)),
 });
 ```
 
@@ -393,8 +393,8 @@ Real snippet: `src/settings/health/sheet/HealthSettingsApp.vue`
 
 ```vue
 <SelectFormGroup
-  label="dnd35e.SETTINGS.Health.Rounding.Name"
-  hint="dnd35e.SETTINGS.Health.Rounding.Hint"
+  label="srd35e.SETTINGS.Health.Rounding.Name"
+  hint="srd35e.SETTINGS.Health.Rounding.Hint"
   :value="context.data.rounding"
   :options="roundingOptions"
   :on-update="(v: unknown) => onUpdate('rounding', v)"
@@ -426,7 +426,7 @@ Real schema snippet: `src/documents/actors/creature/data/CreatureSystemModel.mts
 
 ```ts
 schema.settings = new SchemaField({
-  isPartyMember: useDnd35eField(new BooleanField({ initial: false }), {
+  isPartyMember: useSrd35eField(new BooleanField({ initial: false }), {
     maskable: false,
   }),
 });

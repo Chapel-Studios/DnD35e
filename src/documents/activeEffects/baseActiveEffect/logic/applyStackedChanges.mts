@@ -1,7 +1,7 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { EffectChangeData } from '@common/documents/active-effect.mjs';
-import type { ActiveEffectDnd35e } from '@effects/baseActiveEffect/ActiveEffectDnd35e.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { ActiveEffectSrd35e } from '@effects/baseActiveEffect/ActiveEffectSrd35e.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import type { ChangeHistory, Override, StackingChange } from '@helpers/stacking.mjs';
 import {
   parseNumericChangeValue,
@@ -9,7 +9,7 @@ import {
   STACK_RESULT_APPLIED,
   STACK_RESULT_IGNORED,
 } from '@helpers/stacking.mjs';
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 
 /**
  * A resolved active effect change, ready for stacking + application. Produced by each
@@ -17,13 +17,13 @@ import type { ItemDnd35e } from '@items/baseItem/index.mjs';
  * deep-clone) - this module is only concerned with stacking resolution and applying
  * the winning changes.
  */
-interface ResolvedEffectChange extends EffectChangeDataDnd35e {
+interface ResolvedEffectChange extends EffectChangeDataSrd35e {
   /**
    * The ActiveEffect/Item/Actor that sourced this change. May be a live-computed source
-   * (e.g. `ItemDnd35e.getContributedActorChanges()`) with no backing AE. Always set for
+   * (e.g. `ItemSrd35e.getContributedActorChanges()`) with no backing AE. Always set for
    * override history attribution.
    */
-  effect: ActiveEffectDnd35e | ItemDnd35e | ActorDnd35e;
+  effect: ActiveEffectSrd35e | ItemSrd35e | ActorSrd35e;
 }
 
 /**
@@ -43,7 +43,7 @@ interface StackableChangeTarget {
  * changes, then apply the winners to `document` and record `Override` metadata
  * (source effect, stack result, rejection reason) for every field touched.
  *
- * Shared by `ActorDnd35e.applyActiveEffects()` and `ItemDnd35e.applyActiveEffects()` so
+ * Shared by `ActorSrd35e.applyActiveEffects()` and `ItemSrd35e.applyActiveEffects()` so
  * both document types resolve stacking identically.
  *
  * @param document - The Actor or Item receiving the changes. Its `effectOverrides` is mutated.
@@ -147,7 +147,7 @@ function applyStackedActiveEffectChanges<TDocument extends StackableChangeTarget
 
     // Apply the change (winner, stacking-summed group member, or non-stackable).
     // Type cast: core handler expects Actor | Item. change.effect may now be an
-    // ItemDnd35e (no `applyChange` method) for live-contributed changes, so use the
+    // ItemSrd35e (no `applyChange` method) for live-contributed changes, so use the
     // base handler instead of relying on subclass overrides.
     const result = (ActiveEffect.CHANGE_TYPES[change.type].handler?.(document as never, change as unknown as EffectChangeData)
       ?? ActiveEffect.applyChange(document as never, change as unknown as EffectChangeData, { replacementData })

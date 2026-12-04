@@ -14,7 +14,7 @@
 
 - **No `@attr` bridging.** The system sends zero `@`-prefixed tokens to Foundry's `Roll`/`_castChangeDelta` pipeline. Every authored formula (weapon damage, DC, AE change value, AE change condition) resolves exclusively through FormulaFamiliar's `#context.property` syntax to a literal value *before* it ever reaches `Roll` or `NumberField._castChangeDelta`. This is already how the shipped code behaves — this phase formalizes it as the permanent design rather than the two-syntax bridge originally sketched below (see §7.2).
 - **Typed resolution.** FormulaFamiliar formulas resolve to one of three output types — `string` (default, name/text interpolation), `number` (already implemented, e.g. Spell Resistance), and `boolean` (new — comparison/logical expressions like `#self.skill.concentration.ranks > 5`). Each `FormulaField`/`FormulaData` declares its `expectedType`, and resolution enforces it instead of only coercing at read time.
-- **First boolean consumer: AE change conditional gate.** A `condition` formula (boolean-typed) on an individual AE change determines whether that change applies at all. This slot already exists as a typed placeholder (`EffectChangeSourceDnd35e.condition`) — this phase implements it for real.
+- **First boolean consumer: AE change conditional gate.** A `condition` formula (boolean-typed) on an individual AE change determines whether that change applies at all. This slot already exists as a typed placeholder (`EffectChangeSourceSrd35e.condition`) — this phase implements it for real.
 - **Story C rescoped: basic multiline editor + engine consolidation, advanced Condition Builder deferred.** Story C originally planned a full structured Condition Builder / Conditional Values rule-list UI. The FormulaFamiliar resolution engine (parsing, `#context.property` substitution, boolean grammar, `$conditional(when()else())`, and type validation) is consolidated in `FormulaResolver`; every `FormulaFormGroup` has a button (opt out via `hideAdvancedEditor`) that opens a multiline rich-text editor with the inline field's rules, highlighting, and validation. Line breaks are collapsed when the formula is displayed in the single-line field. Structured aspect/operator/value pickers, AND/OR clause building, and the ordered Conditional Values rule list remain deferred to WISHLIST; the `$conditional(when()else())` grammar is already implemented, so those items are front-end enhancements. See §7.10.
 - **Boolean grammar supports arithmetic operands.** Comparison operands in a boolean-typed formula may themselves be arithmetic sub-expressions, e.g. `#actor.hp.current > (#actor.hp.max / 2)`. Required because a `condition` string resolves as one fully-substituted expression handed whole to `evaluateBooleanExpression()` — there is no separate per-operand resolution step, so `+ - * /` (with standard precedence and unary minus) must be part of the same grammar as the comparison/logical operators. **Implemented** — see §7.2a.
 - **AE Sheet Revamp (Story B, redesigned).** Story B's first UI pass (a collapsed toggle row per change) was built, reviewed, and **rejected** — it buried the condition behind an icon and conflated the simple boolean gate with Story C's conditional-value editor. Story B is now scoped as part of a broader Changes-tab redesign, using the AE sheet (General + Material) as the flagship use case for FormulaFamiliar across the system. See §7.7b.
@@ -37,7 +37,7 @@ Stories A→B and A→C are the only hard dependencies; B and C can proceed in p
 
 ## 7.1 Roll Data Assembly
 
-**Cut.** Originally scoped to define a minimal `getRollData()` shape purely for Foundry-native `@attr` consumers (Combat Tracker initiative formula, raw chat `/roll` commands) — decided against. This system does not bridge to `@attr` syntax at all; `getRollData()` stays at its Foundry default (unused) on `ActorDnd35e`/`ItemDnd35e`. Deferred to the wishlist (`docs/migration-plan/post-release/WISHLIST.md`) — chat-command support (`/roll`, `/r`) needs `getRollData()` populated to work at all, so it's tracked there instead of here.
+**Cut.** Originally scoped to define a minimal `getRollData()` shape purely for Foundry-native `@attr` consumers (Combat Tracker initiative formula, raw chat `/roll` commands) — decided against. This system does not bridge to `@attr` syntax at all; `getRollData()` stays at its Foundry default (unused) on `ActorSrd35e`/`ItemSrd35e`. Deferred to the wishlist (`docs/migration-plan/post-release/WISHLIST.md`) — chat-command support (`/roll`, `/r`) needs `getRollData()` populated to work at all, so it's tracked there instead of here.
 
 ## 7.2 Formula Resolution Pipeline
 
@@ -192,7 +192,7 @@ While the caret is inside an open `$contains(`/`$find(` call, past its array-ref
 - **`EmbeddedCollection` support**: Foundry's `actor.items`/`item.items` are Map-based `EmbeddedCollection`s, not real arrays — `resolveFunctionBlock()`'s array-retrieval step now accepts any iterable (`Symbol.iterator`) and materializes it via spread, in addition to `Array.isArray()`.
 - **Autocomplete union with provenance (`ownerTypes`)**: `buildMergedFamiliarContext(documentType, subtypes)` (`registry.mts`) tags each merged leaf field with `ownerTypes: string[]` listing which subtype(s) it came from, then strips `ownerTypes` from fields universal to every merged subtype (so only subtype-specific fields are flagged). `itContext.mts`'s `buildItFamiliarContext()` calls this for `arrayElement.kind === 'heterogeneous'`, using `filterTypes` when present or `getRegisteredSubtypes(documentType)` otherwise, to build the `#it` autocomplete context for `$find(#self.items, #it. ...)`.
 - **Provenance badge UI**: `FamiliarDropdown.vue` renders a small badge (`.option-owner-badge`) next to any autocomplete option carrying `ownerTypes`, showing which item subtype(s) the field applies to.
-- **i18n**: `dnd35e.Formula.ItemCollections.items`/`.weapons`/`.equipment` added to `src/lang/en/common.json` (labels for the three built-in collections; `itemCollectionFamiliar.mts`'s `localize()` helper falls back to hardcoded English if a key is ever missing).
+- **i18n**: `srd35e.Formula.ItemCollections.items`/`.weapons`/`.equipment` added to `src/lang/en/common.json` (labels for the three built-in collections; `itemCollectionFamiliar.mts`'s `localize()` helper falls back to hardcoded English if a key is ever missing).
 - **Tests**: `tests/unit/familiar/item-collection-contexts.test.mts` (8 tests) covers `withItemCollectionAspects` shape/live-count, `$count`/`$any` over a heterogeneous fixture collection, the "field doesn't exist on this subtype → non-matching, not throwing" case, and `buildMergedFamiliarContext`'s `ownerTypes` tagging (unique-to-one-subtype vs. universal fields, and the empty/no-registered-subtypes case).
 
 **Goal**: `#self.items` (and, symmetrically, a container item's own `#self.items` for its contents) exposes a document's embedded Item collection as a queryable array:
@@ -246,11 +246,11 @@ Establish the canonical formula contexts used throughout the system:
 
 ```typescript
 // FormulaFamiliar schema registration (per document type)
-Dnd35eDocumentMixin.registerFormulaContexts("Actor", "character", {
+Srd35eDocumentMixin.registerFormulaContexts("Actor", "character", {
   self: CharacterDataModel.schema,  // generates #self.abilities.str.mod etc.
 });
 
-Dnd35eDocumentMixin.registerFormulaContexts("Item", "weapon", {
+Srd35eDocumentMixin.registerFormulaContexts("Item", "weapon", {
   self: CharacterDataModel.schema,
   item: WeaponDataModel.schema,     // generates #item.enhancement etc.
 });
@@ -341,9 +341,9 @@ this._preparationWarnings.push({
 The design below was implemented essentially as sketched, with these concrete details:
 
 - Registry lives in `src/helpers/formulae/changeTargetGroups.mts`: `changeTargetGroups` Map, `registerChangeTargetGroup()`, `resolveChangeTargets()`, plus two helpers not in the original sketch:
-  - `expandChangeTargetGroups(changes, actor)` — flat-maps an array of resolved changes, cloning each change once per expanded field path. Extracted as its own exported function (rather than inlined in the apply loop) so it's testable without importing `ActorDnd35e` as a live module (see below).
+  - `expandChangeTargetGroups(changes, actor)` — flat-maps an array of resolved changes, cloning each change once per expanded field path. Extracted as its own exported function (rather than inlined in the apply loop) so it's testable without importing `ActorSrd35e` as a live module (see below).
   - `withChangeTargetGroups(context)` — appends registered groups as synthetic `isGroup: true` leaf entries onto a `FamiliarContext.properties`, without mutating the input context.
-- **Apply-loop wiring is actor-only**: `ActorDnd35e.applyActiveEffects()` calls `expandChangeTargetGroups(changes, this)` right before `applyStackedActiveEffectChanges()`. `ItemDnd35e.applyActiveEffects()` was NOT wired up — `ChangeTargetGroup.expand(actor)` takes an actor, and no groups currently target item-only fields. If a future group needs to target items, `expand()`'s signature and the item apply loop will both need revisiting.
+- **Apply-loop wiring is actor-only**: `ActorSrd35e.applyActiveEffects()` calls `expandChangeTargetGroups(changes, this)` right before `applyStackedActiveEffectChanges()`. `ItemSrd35e.applyActiveEffects()` was NOT wired up — `ChangeTargetGroup.expand(actor)` takes an actor, and no groups currently target item-only fields. If a future group needs to target items, `expand()`'s signature and the item apply loop will both need revisiting.
 - **Formula Familiar wiring is key-picker-only, actor-target-only**: `EffectChangesList.vue`'s `getKeyPickerContext(target)` calls `withChangeTargetGroups()` only when `target === EFFECT_CHANGE_TARGET.ACTOR`; the Value/Condition column contexts (`getContextsForTarget()`) are untouched, so groups never leak into formula value/condition autocomplete — matching the "natural boundary" described above.
 - **Visual hint**: `FamiliarDropdown.vue` renders a small `fa-layer-group` icon plus an italicized label for any `AutocompleteOption` with `isGroup: true` (propagated from `FieldAspect.isGroup` via `getAutocompleteOptions()`).
 - **Key format redesign (post-POC)**: the original POC used an invented `group:` prefix (e.g. `group:allSaves`) with hand-authored flat keys, requiring `AspectPicker.vue` to special-case registered groups during parsing since the colon isn't legal in `VARIABLE_REGEX`'s path-segment character class. This was replaced with a genuine `#<contextName>.<treePath>` canonical formula key (e.g. `#actor.saves.all`), auto-derived by `registerChangeTargetGroup()` from the group's own `contextName`/`treePath` — matching the convention already used for `$conditional()` branch targets (`resolveChangeKey.mts`). Because `FieldAspect.accessPath` is treated as a fully opaque string everywhere else in the pipeline (`canonicalizeFormula`, `localizeFormula`, `resolveFamiliarLeafToAccessPath`, `findAspectByAccessPath`), this required zero special-casing in `AspectPicker.vue` — group keys resolve, display, and round-trip through the exact same generic machinery as any other formula reference.
@@ -372,7 +372,7 @@ interface ChangeTargetGroup {
   /** Category header in the FF picker dropdown. */
   category: string;
   /** Expand to concrete field paths on a live actor. */
-  expand(actor: Dnd35eActor): string[];
+  expand(actor: Srd35eActor): string[];
 }
 
 /** Registry — populated by later phases as data models land. */
@@ -386,7 +386,7 @@ function registerChangeTargetGroup(group: ChangeTargetGroup): void {
  * Resolve a change key to one or more concrete field paths.
  * If the key is a registered group, expands it. Otherwise returns it unchanged.
  */
-function resolveChangeTargets(key: string, actor: Dnd35eActor): string[] {
+function resolveChangeTargets(key: string, actor: Srd35eActor): string[] {
   const group = changeTargetGroups.get(key);
   return group ? group.expand(actor) : [key];
 }
@@ -453,7 +453,7 @@ D35E's `getChangeFlat()` + `buffTargets` config served the same purpose but was 
 
 ### Relationship to Field Permission Metadata
 
-This system is orthogonal to field permission metadata for schema field groups on item sheets (e.g., the `hp` section). Group Change Targets are about AE targeting — expanding a single AE change across multiple fields at runtime. Field permission concerns are handled by schema metadata (`useDnd35eField()` defaults) plus runtime overrides in `flags.dnd35e.fieldOverrides`. Neither system depends on the other.
+This system is orthogonal to field permission metadata for schema field groups on item sheets (e.g., the `hp` section). Group Change Targets are about AE targeting — expanding a single AE change across multiple fields at runtime. Field permission concerns are handled by schema metadata (`useSrd35eField()` defaults) plus runtime overrides in `flags.srd35e.fieldOverrides`. Neither system depends on the other.
 
 ### Relationship to AE Change Conditional Gate (§7.7a)
 
@@ -467,7 +467,7 @@ Also orthogonal, and easy to conflate since both live on the `changes` array. Gr
 
 ### Schema
 
-`EffectChangeSourceDnd35e.condition` already exists as a typed placeholder (`ActiveEffectSystemData.mts`):
+`EffectChangeSourceSrd35e.condition` already exists as a typed placeholder (`ActiveEffectSystemData.mts`):
 ```ts
 condition?: string | null;
 ```
@@ -475,14 +475,14 @@ This phase adds it to the actual Foundry schema — `ActiveEffectSystemModel.def
 ```ts
 condition: new StringField({ required: false, nullable: true, initial: null }),
 ```
-String-only, no function form — `condition` is persisted to the database as part of the change entry, and a function could never round-trip through it. Live-computed changes with no backing AE document (`ItemDnd35e.getContributedActorChanges()`, `ActorDnd35e.getSelfContributedChanges()`) use the same string-form grammar if they ever need a condition (none currently do — they're filtered unconditionally in TS before the change entry is even built, e.g. Creature's encumbrance changes only get pushed `when tier > 0`). The one system-computed change that DID need a condition (`buildContainmentChanges.mts`'s weightless-bag-of-holding check) now uses the formula string `'!#item.contentsAreWeightless'` instead of a TS predicate.
+String-only, no function form — `condition` is persisted to the database as part of the change entry, and a function could never round-trip through it. Live-computed changes with no backing AE document (`ItemSrd35e.getContributedActorChanges()`, `ActorSrd35e.getSelfContributedChanges()`) use the same string-form grammar if they ever need a condition (none currently do — they're filtered unconditionally in TS before the change entry is even built, e.g. Creature's encumbrance changes only get pushed `when tier > 0`). The one system-computed change that DID need a condition (`buildContainmentChanges.mts`'s weightless-bag-of-holding check) now uses the formula string `'!#item.contentsAreWeightless'` instead of a TS predicate.
 
 ### Apply-Loop Integration
 
 Both gathering loops that build the `changes[]` array before stacking need the same check, right alongside the existing `!change.key` / phase / target filters:
 
-- `ActorDnd35e.applyActiveEffects()` — all three gathering loops (AE-backed changes, `item.getContributedActorChanges()`, `this.getSelfContributedChanges()`)
-- `ItemDnd35e.applyActiveEffects()` — its equivalent gathering loop
+- `ActorSrd35e.applyActiveEffects()` — all three gathering loops (AE-backed changes, `item.getContributedActorChanges()`, `this.getSelfContributedChanges()`)
+- `ItemSrd35e.applyActiveEffects()` — its equivalent gathering loop
 
 ```typescript
 // Alongside the existing continue-filters in each gathering loop:
@@ -504,7 +504,7 @@ Superseded by §7.7b (AE Sheet Revamp) — the condition input is a dedicated **
 - [x] Change with a `condition` formula that resolves `true` applies
 - [x] Change with a `condition` formula that resolves `false` is skipped — target field unaffected, no `Override` recorded for it
 - [x] Invalid `condition` formula → warning generated, change treated as `false` (skipped), no crash
-- [x] Condition on a `group:`-targeted change (§7.7) gates the whole expanded group — `condition` is evaluated in `ActorDnd35e.applyActiveEffects()` at change-collection time, before `expandChangeTargetGroups()` runs; a `false` condition drops the change before it ever reaches expansion, so the entire group is skipped as one unit
+- [x] Condition on a `group:`-targeted change (§7.7) gates the whole expanded group — `condition` is evaluated in `ActorSrd35e.applyActiveEffects()` at change-collection time, before `expandChangeTargetGroups()` runs; a `false` condition drops the change before it ever reaches expansion, so the entire group is skipped as one unit
 
 ## 7.7b AE Sheet Revamp — Changes Tab Redesign
 
@@ -551,7 +551,7 @@ No new component. The Condition column is a plain `FormulaFormGroup` with `expec
 
 - Removed `CONFIG.ActiveEffect.changeTypes.familiar` (registration, the `CHANGE_TYPE.FAMILIAR` constant, its `SystemActiveEffectChangeTypes` type augmentation, and its localization key) — it was an unused placeholder that leaked into the Type dropdown as a nonsensical user-selectable option.
 - `changeTypes.mask` stays registered (Secret AE internals still need it) but is filtered out of the Type dropdown for `variant='default'` rows.
-- `AspectPicker.vue`: a stored key that becomes unresolvable after switching Target (a raw path with no `#` token) previously produced **zero** validation errors — `validateFormula()` only inspects `#context.property` tokens, so an orphaned raw path silently looked valid. Now detected explicitly and surfaced via `has-error` styling + hint text (reusing `dnd35e.Formula.Errors.propertyNotFound`), matching the "leave the raw value in place, flag it as an error" reset behavior (never silently clear or destroy the stored key on a Target switch).
+- `AspectPicker.vue`: a stored key that becomes unresolvable after switching Target (a raw path with no `#` token) previously produced **zero** validation errors — `validateFormula()` only inspects `#context.property` tokens, so an orphaned raw path silently looked valid. Now detected explicitly and surfaced via `has-error` styling + hint text (reusing `srd35e.Formula.Errors.propertyNotFound`), matching the "leave the raw value in place, flag it as an error" reset behavior (never silently clear or destroy the stored key on a Target switch).
 - `custom` (`CONST.ACTIVE_EFFECT_CHANGE_TYPES.CUSTOM`) removed entirely from the system's own `EFFECT_CHANGE_TYPE` constant (`constants.mts`) — Foundry core still enumerates it via `ActiveEffect.CHANGE_TYPES`, so the Type dropdown filters it out by its literal `'custom'` key, same pattern as the `mask` exclusion.
 - Bonus Type dropdown: removed the redundant separate "Untyped" option — the empty/`null` selection already **is** untyped (`stacking.mts` normalizes `undefined`/`null` → `BONUS_TYPE_UNTYPED` at grouping time), so the two options were functionally identical. The empty option is now labeled "Untyped" directly; `BONUS_TYPE_UNTYPED` is filtered out of the separately-listed `bonusTypeOptions`.
 - `EffectsListSection`/`EffectChangeRow`: `#actor.saves.all` (and other Group Change Target keys) now resolve to their registered label ("All Saves") instead of a raw/humanized key string, via a new `getChangeTargetGroupLabel()` export on `changeTargetGroups.mts`.
@@ -644,7 +644,7 @@ Mimics D35E's save roll window (see `migration notes/Save Roll window.png`). The
 ### Actor Method: `rollSave(saveKey, options)`
 
 ```typescript
-// On CreatureDnd35e
+// On CreatureSrd35e
 async rollSave(
   saveKey: SaveKey,                  // 'fort' | 'ref' | 'will'
   options?: {
@@ -738,7 +738,7 @@ The FormulaFamiliar core plumbing shipped ahead of this phase, landing alongside
 
 ### ✅ Complete, routed, or deferred
 
-**Roll Data Structure & Interfaces, `Actor`/`Item` `getRollData()` — CUT.** Decided against: this system does not bridge to Foundry's native `@attr` roll-data syntax at all, not even for the narrow Combat Tracker/macro use case originally scoped here. `getRollData()` is left at its Foundry default (unused) on both `ActorDnd35e` and `ItemDnd35e`. See the wishlist (`docs/migration-plan/post-release/WISHLIST.md`) if native `@attr` support (e.g. a custom Combat Tracker initiative formula) is ever wanted later.
+**Roll Data Structure & Interfaces, `Actor`/`Item` `getRollData()` — CUT.** Decided against: this system does not bridge to Foundry's native `@attr` roll-data syntax at all, not even for the narrow Combat Tracker/macro use case originally scoped here. `getRollData()` is left at its Foundry default (unused) on both `ActorSrd35e` and `ItemSrd35e`. See the wishlist (`docs/migration-plan/post-release/WISHLIST.md`) if native `@attr` support (e.g. a custom Combat Tracker initiative formula) is ever wanted later.
 
 **FormulaFamiliar Context Registration (`#action.*`/`#target.*`)** — owned by Phase 10 (Basic Combat), which scopes these contexts for action formulas (for example, `check.formula`/`damage.formula` use `#target.defense.armorClass`). Not tracked here to avoid duplicate ownership. `#self`/`#item` shipped with the FormulaFamiliar foundation.
 
@@ -813,7 +813,7 @@ The FormulaFamiliar core plumbing shipped ahead of this phase, landing alongside
 **Codebase TODO Notes** — AE pipeline TODOs are tracked in POC 11 Task 11.2. The remaining FormulaData term-display TODO is still recorded beside the code; it is not required to close this phase.
 
 **Preparation Warnings Infrastructure:** ✅ implemented (see `src/documents/document/preparationWarnings.mts`)
-- [x] Add `_preparationWarnings: PreparationWarning[]` field to `ActorDnd35e`, `ItemDnd35e`, `ActiveEffectDnd35e` directly (not via a shared mixin — matches the existing `effectOverrides` precedent), reset each `prepareBaseData()`
+- [x] Add `_preparationWarnings: PreparationWarning[]` field to `ActorSrd35e`, `ItemSrd35e`, `ActiveEffectSrd35e` directly (not via a shared mixin — matches the existing `effectOverrides` precedent), reset each `prepareBaseData()`
 - [x] Define `PreparationWarning` interface: `{ field, message, severity: 'warning' | 'error', sourceUuid, sourcePath }` in `preparationWarnings.mts` — `sourceUuid`/`sourcePath` (ancestor chain of document names, e.g. `["Aragorn", "Longsword +1", "Strength Bonus"]`) are computed at push time by walking `host.parent`, so actor-level rollup of owned-item/AE warnings needs no separate relabeling type
 - [x] Collect warnings during `prepareDerivedData()` without blocking prep — `DocumentSystemModel._evaluateFormulaFields()` passes an `onFailure` callback into `FormulaData.resolveSource()` for every schema-declared `FormulaField`, covering all document types through the single central chokepoint
 - [x] Display warnings in sheet UI: dismissable summary banner (`PreparationWarningsBanner.vue`, its own grid row in `DocumentSheetBody.vue`, pushes the sheet body down rather than overlaying it) + a conditional "Warnings" tab (`PreparationWarningsTab.vue`, full detail list) that only appears while warnings exist and is NOT dismissable (persists until fixed)
@@ -829,7 +829,7 @@ The FormulaFamiliar core plumbing shipped ahead of this phase, landing alongside
 - [x] Implement formula evaluation with type-aware fallback (no try-catch needed at call sites — centralized in `FormulaData._finalizeResolvedValue()`):
   - Unresolved variables / evaluation errors → `onFailure` callback fires a `PreparationWarning`
   - boolean/number fall back to `null` (never a stale/garbled raw value); string falls back to the raw formula text so it's still human-readable
-- [x] Test: Invalid formula doesn't crash sheet — `resolveActiveEffectChange()` returns `null` on failure and both `ActorDnd35e`/`ItemDnd35e`'s apply loops `continue` past it
+- [x] Test: Invalid formula doesn't crash sheet — `resolveActiveEffectChange()` returns `null` on failure and both `ActorSrd35e`/`ItemSrd35e`'s apply loops `continue` past it
 - [x] Test: User sees warning message — surfaced via the summary banner + Warnings tab
 - [x] Test: Field shows fallback value — `null`/raw-formula-text fallback verified in `formula-data-boolean.test.mts` and existing FormulaData test suites
 
@@ -872,14 +872,14 @@ The FormulaFamiliar core plumbing shipped ahead of this phase, landing alongside
 - [x] Created as `src/dice/rollMessages.mts` (co-located with the roll classes rather than `src/helpers/`)
 - [x] `buildSaveCard(roll: D20Roll, modifierList: RollModifier[], opts: { actorName, saveLabel, dc? })` → `Promise<string>` HTML (async: splices in `await roll.render()`'s native Foundry dice-roll block)
 - [x] `buildACCard(...)` — not part of save-roll scope; optional custom-roll AC remains in WISHLIST.
-- [x] Chat card built via `.hbs?raw` + `Handlebars.compile()` (`src/dice/templates/save-roll-card.hbs`), not a `.vue` component — resolved a pattern conflict between this section's original Vue sketch and `alpha/phase-03-action-system.md` §18.11's "no Vue in chat cards" rule; user chose the existing `.hbs?raw` precedent from `TokenRulerDnd35e.mts` as a third option
+- [x] Chat card built via `.hbs?raw` + `Handlebars.compile()` (`src/dice/templates/save-roll-card.hbs`), not a `.vue` component — resolved a pattern conflict between this section's original Vue sketch and `alpha/phase-03-action-system.md` §18.11's "no Vue in chat cards" rule; user chose the existing `.hbs?raw` precedent from `TokenRulerSrd35e.mts` as a third option
 - [x] Card shows: stat name + actor name header, large die face value, large total
 - [x] Breakdown list: one row per `RollModifier` entry (label + signed value); die roll shown via Foundry's own embedded `.dice-roll` block (native collapsible tooltip, `data-action="expandRoll"`) rather than a synthetic die row — verified against real Foundry core source (`roll.mjs`/`roll.hbs`/`chat.mjs`) after comparing against D35E's clickable-breakdown save UI
 - [x] Natural 1 / Natural 20 callout (`.callout.fumble` / `.callout.critical` CSS classes)
 - [x] Pass / Fail indicator: only rendered when `dc` is provided
 - [x] Save-card breakdown, natural-result styling, and DC-result regression coverage is tracked in POC 11 Task 11.37.
 
-*`Creature` actor methods* (real class is `Creature`, not `CreatureDnd35e` as originally sketched — the abstract base shared by Character/NPC):
+*`Creature` actor methods* (real class is `Creature`, not `CreatureSrd35e` as originally sketched — the abstract base shared by Character/NPC):
 - [x] Add `async rollSave(saveKey: SaveKey, options?)` to `Creature` — `SaveKey = 'fort' | 'reflex' | 'will'` (real schema key is `reflex`, not `ref` as originally sketched); returns `Promise<D20Roll | null>` (`null` on dialog cancel — deviates from the spec's `Promise<D20Roll>` sketch since cancellation must be representable)
 - [x] Optional custom-roll AC is in WISHLIST; its purpose is replacing the fixed base 10, not rolling the displayed AC total.
 - [x] `rollSave` follows the dialog → D20Roll → chat-card pipeline (§7.9), using `Roll#toMessage()` (Foundry's sanctioned Roll-to-chat helper) rather than a raw `ChatMessage.create()` call

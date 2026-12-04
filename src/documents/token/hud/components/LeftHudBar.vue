@@ -51,8 +51,8 @@
       v-if="canToggleGmViewMode"
       :class="{ active: gmViewModeIsTrue }"
       :label-key="gmViewModeIsTrue
-        ? 'dnd35e.COMBAT.HUD.GmViewModeTrue'
-        : 'dnd35e.COMBAT.HUD.GmViewModePlay'"
+        ? 'srd35e.COMBAT.HUD.GmViewModeTrue'
+        : 'srd35e.COMBAT.HUD.GmViewModePlay'"
       :icon-class="gmViewModeIsTrue
         ? 'fa-solid fa-eye'
         : 'fa-solid fa-dice-d20'"
@@ -64,7 +64,7 @@
         :data-palette="canEditConcealment ? 'concealment' : undefined"
         :data-action="canEditConcealment ? 'togglePalette' : undefined"
         :aria-disabled="!canEditConcealment"
-        label-key="dnd35e.COMBAT.HUD.Concealment"
+        label-key="srd35e.COMBAT.HUD.Concealment"
         :label="concealmentTooltip"
         :icon-class="concealmentIconClass"
       />

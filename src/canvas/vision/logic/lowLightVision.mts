@@ -23,7 +23,7 @@ interface LowLightObserver {
 
 /**
  * Resolves the light-radius multiplier that should currently apply on the canvas, mirroring
- * D35E's `LLVMixin#getRadius()` (`module/canvas/low-light-vision.js`) simplified for dnd35e's
+ * D35E's `LLVMixin#getRadius()` (`module/canvas/low-light-vision.js`) simplified for srd35e's
  * single-perspective model (no GM "requires selection" world setting):
  *  - if the viewing user has controlled/selected token(s), only those count as observers
  *  - otherwise, fall back to all tokens the user owns

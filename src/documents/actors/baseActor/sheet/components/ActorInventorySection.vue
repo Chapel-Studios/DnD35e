@@ -1,7 +1,7 @@
 <template>
   <SheetSection
     v-if="isInventoryVisible"
-    header="dnd35e.ACTOR.section.inventory"
+    header="srd35e.ACTOR.section.inventory"
     class="inventory-section"
   >
     <template #header-controls>
@@ -10,8 +10,8 @@
         type="button"
         class="field-control-btn"
         :title="paneStore.isOpen.value
-          ? localize('dnd35e.ACTOR.inventory.silhouette.action.close')
-          : localize('dnd35e.ACTOR.inventory.silhouette.action.open')"
+          ? localize('srd35e.ACTOR.inventory.silhouette.action.close')
+          : localize('srd35e.ACTOR.inventory.silhouette.action.open')"
         @click="paneStore.toggle()"
       >
         <i :class="iconClass" />
@@ -24,18 +24,18 @@
         :items="carriedItems"
         :is-carried="true"
         :field-path="CARRIED_INVENTORY_FIELD_PATH"
-        title="dnd35e.ACTOR.inventory.section.carried"
-        empty-label="dnd35e.ACTOR.inventory.emptyCarried"
-        toggle-title="dnd35e.ACTOR.inventory.action.moveToTracked"
+        title="srd35e.ACTOR.inventory.section.carried"
+        empty-label="srd35e.ACTOR.inventory.emptyCarried"
+        toggle-title="srd35e.ACTOR.inventory.action.moveToTracked"
       />
 
       <InventoryListTable
         :items="storedItems"
         :is-carried="false"
         :field-path="TRACKED_INVENTORY_FIELD_PATH"
-        title="dnd35e.ACTOR.inventory.section.tracked"
-        empty-label="dnd35e.ACTOR.inventory.emptyTracked"
-        toggle-title="dnd35e.ACTOR.inventory.action.moveToCarried"
+        title="srd35e.ACTOR.inventory.section.tracked"
+        empty-label="srd35e.ACTOR.inventory.emptyTracked"
+        toggle-title="srd35e.ACTOR.inventory.action.moveToCarried"
       />
       <slot name="bottom" />
     </template>

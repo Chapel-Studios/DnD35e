@@ -1,21 +1,21 @@
 <template>
   <CategorizedListTable
     class="actions-section"
-    title="dnd35e.ACTOR.section.Actions"
+    title="srd35e.ACTOR.section.Actions"
     :column-count="7"
     :rows="rows"
-    empty-label="dnd35e.ACTOR.actions.empty"
+    empty-label="srd35e.ACTOR.actions.empty"
     empty-icon="fas fa-shield-halved"
     :enable-subcategory-collapse="true"
   >
     <template #header>
       <tr>
-        <th class="weapon-name-col">{{ localize('dnd35e.ACTOR.actions.column.weapon') }}</th>
-        <th class="weapon-num-col">{{ localize('dnd35e.ACTOR.actions.column.attack') }}</th>
-        <th class="weapon-num-col">{{ localize('dnd35e.ACTOR.actions.column.damage') }}</th>
-        <th class="weapon-num-col">{{ localize('dnd35e.ACTOR.actions.column.crit') }}</th>
-        <th class="weapon-range-col">{{ localize('dnd35e.ACTOR.actions.column.range') }}</th>
-        <th class="weapon-type-col">{{ localize('dnd35e.ACTOR.actions.column.type') }}</th>
+        <th class="weapon-name-col">{{ localize('srd35e.ACTOR.actions.column.weapon') }}</th>
+        <th class="weapon-num-col">{{ localize('srd35e.ACTOR.actions.column.attack') }}</th>
+        <th class="weapon-num-col">{{ localize('srd35e.ACTOR.actions.column.damage') }}</th>
+        <th class="weapon-num-col">{{ localize('srd35e.ACTOR.actions.column.crit') }}</th>
+        <th class="weapon-range-col">{{ localize('srd35e.ACTOR.actions.column.range') }}</th>
+        <th class="weapon-type-col">{{ localize('srd35e.ACTOR.actions.column.type') }}</th>
         <th class="weapon-actions-col" />
       </tr>
     </template>
@@ -35,7 +35,7 @@
             type="button"
             class="field-control-btn attack-btn"
             :disabled="!isSheetEditable"
-            :title="localize('dnd35e.ACTOR.actions.action.attack')"
+            :title="localize('srd35e.ACTOR.actions.action.attack')"
             @click="onAttack(row.itemId, row.actionId)"
           >
             <i class="fas fa-swords" />
@@ -50,7 +50,7 @@
   import { stripMarkerFlavors } from '@constants/diceMarkerBag.mjs';
   import type { RenderModeStore } from '@documents/document/index.mjs';
   import { DocumentSheetStoreSymbol, RenderModeStoreSymbol } from '@documents/document/index.mjs';
-  import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+  import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
   import type { ActionType } from '@items/baseItem/actions/constants.mjs';
   import { ACTION_TYPES } from '@items/baseItem/actions/constants.mjs';
   import type { WeaponAction } from '@items/baseItem/actions/types.mjs';
@@ -153,22 +153,22 @@
       result.push({
         id: `${weapon.id}.${action._id}`,
         categoryId: action.type,
-        categoryLabel: localize(`dnd35e.WEAPON.ACTIONS.Type.${action.type}`),
+        categoryLabel: localize(`srd35e.WEAPON.ACTIONS.Type.${action.type}`),
         subcategoryId: carryState,
-        subcategoryLabel: localize(`dnd35e.ACTOR.actions.subcategory.${carryState}`),
+        subcategoryLabel: localize(`srd35e.ACTOR.actions.subcategory.${carryState}`),
         sortKey: `${categoryRank(action.type)}-${WEAPON_CARRY_STATE_ORDER[carryState]}-${weapon.name.toLowerCase()}-${action._id}`,
         itemId: weapon.id,
         actionId: action._id,
         weaponName: weapon.name,
         location: containerUuid
-          ? game.i18n.format('dnd35e.ACTOR.actions.stowedIn', { container: container?.name ?? containerUuid })
+          ? game.i18n.format('srd35e.ACTOR.actions.stowedIn', { container: container?.name ?? containerUuid })
           : '',
         attack: action.attackFormula.resolvedValue || '1d20',
         damage: stripMarkerFlavors(action.damageFormula.resolvedValue || ''),
         crit: formatThreatRange(action.critRange),
         range: action instanceof RangedWeaponAttack
           ? `${convertToLocalizedDistance(action.rangeIncrement)} ${distanceDisplayShortLabel.value}`
-          : localize('dnd35e.ACTOR.actions.meleeRange'),
+          : localize('srd35e.ACTOR.actions.meleeRange'),
         damageType: action.damageTypeLabel,
       });
     }
@@ -179,7 +179,7 @@
     if (!isSheetEditable.value) return;
     // Sheet-triggered attacks bypass target selection - unlike the Token HUD, which
     // requires a target since it has no other way to know who's being attacked.
-    const targetToken = (game.user?.targets?.first() ?? undefined) as TokenDnd35e | undefined;
+    const targetToken = (game.user?.targets?.first() ?? undefined) as TokenSrd35e | undefined;
     await useActionFromSheet(itemId, actionId, targetToken);
   };
 </script>

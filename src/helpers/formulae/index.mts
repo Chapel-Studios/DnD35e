@@ -1,8 +1,8 @@
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 
 type Formula = string | null | undefined;
 
-const replaceDataAttribute = <TContext extends ItemDnd35e> (formula: Formula, context: TContext): string => {
+const replaceDataAttribute = <TContext extends ItemSrd35e> (formula: Formula, context: TContext): string => {
   if (!formula) return context.name;
 
   return formula.replace(/@([\w.]+)/g, (_, path) => {

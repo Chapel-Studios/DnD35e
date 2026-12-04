@@ -9,12 +9,12 @@ describe('FormulaFamiliar localization data', () => {
 
   function withLocalizedFamiliarLabels<T>(callback: () => T): T {
     const labels: Record<string, string> = {
-      'dnd35e.CREATURE.FIELDS.abilities.con.familiarLabel': 'Con',
-      'dnd35e.CREATURE.FIELDS.abilities.con.score.familiarLabel': 'Score',
-      'dnd35e.ACTOR.FIELDS.speed.land.familiarLabel': 'Land',
-      'dnd35e.ACTOR.FIELDS.speed.flyManeuverability.familiarLabel': 'Maneuverability',
-      'dnd35e.ACTOR.FIELDS.senses.element.type.familiarLabel': 'Type',
-      'dnd35e.ACTOR.FIELDS.senses.element.distance.familiarLabel': 'Range',
+      'srd35e.CREATURE.FIELDS.abilities.con.familiarLabel': 'Con',
+      'srd35e.CREATURE.FIELDS.abilities.con.score.familiarLabel': 'Score',
+      'srd35e.ACTOR.FIELDS.speed.land.familiarLabel': 'Land',
+      'srd35e.ACTOR.FIELDS.speed.flyManeuverability.familiarLabel': 'Maneuverability',
+      'srd35e.ACTOR.FIELDS.senses.element.type.familiarLabel': 'Type',
+      'srd35e.ACTOR.FIELDS.senses.element.distance.familiarLabel': 'Range',
     };
 
     game.i18n.localize = ((key: string) => labels[key] ?? originalLocalize(key)) as typeof game.i18n.localize;

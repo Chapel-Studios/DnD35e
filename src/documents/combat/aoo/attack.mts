@@ -1,7 +1,7 @@
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
 import { Creature } from '@actors/creature/Creature.mjs';
 import { TOTAL_DEFENSE_CONDITION_ID } from '@constants/conditions.mjs';
-import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { getMeleeReachResult } from '@documents/token/logic/meleeThreat.mjs';
 import { WEAPON_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { IMeleeWeaponAction } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
@@ -10,7 +10,7 @@ import { parseActionChainId } from '@source/dice/chatCards/attackRollCard/action
 
 import type { BonusAttackReceipt } from '../bonusAttackReceipt.mjs';
 import type { BonusRound } from '../bonusRounds.mjs';
-import type { CombatDnd35e } from '../CombatDnd35e.mjs';
+import type { CombatSrd35e } from '../CombatSrd35e.mjs';
 import { getAoOProvocations, isAoOOpportunityAvailable } from './eligibility.mjs';
 import { getOpportunityReachResult, getPosition, getSquareGrid } from './positions.mjs';
 import type { AoOOpportunity } from './provocations.mjs';
@@ -21,7 +21,7 @@ interface AoOAttackSnapshot {
   opportunity: AoOOpportunity;
 }
 
-function getIndexedAoOAction(actor: ActorDnd35e, actionChainId: string): IMeleeWeaponAction | undefined {
+function getIndexedAoOAction(actor: ActorSrd35e, actionChainId: string): IMeleeWeaponAction | undefined {
   const parsed = parseActionChainId(actionChainId);
   if (!(actor instanceof Creature) || actor.system.aooCount <= 0 || actor.statuses.has(TOTAL_DEFENSE_CONDITION_ID)
     || !parsed || parsed.actorUuid !== actor.uuid) return undefined;
@@ -41,7 +41,7 @@ function isSameAoOAttack(first: AoOAttackSnapshot | undefined, second: AoOAttack
       .every(([x, y]) => x.x === y.x && x.y === y.y && x.elevation === y.elevation && x.width === y.width && x.height === y.height);
 }
 
-function hasAoOAttack(combat: CombatDnd35e, combatantId: string, budgetId: string, provocationId?: string): boolean {
+function hasAoOAttack(combat: CombatSrd35e, combatantId: string, budgetId: string, provocationId?: string): boolean {
   const receipts = combat.getFlag(SYSTEM_ID, 'bonusAttackReceipts') as Record<string, BonusAttackReceipt> | undefined;
   return Object.values(receipts ?? {}).some(receipt => receipt.isAoO && receipt.combatantId === combatantId
     && receipt.status !== 'cancelled'
@@ -49,14 +49,14 @@ function hasAoOAttack(combat: CombatDnd35e, combatantId: string, budgetId: strin
 }
 
 function isCurrentAoOTargetInReach(
-  combat: CombatDnd35e,
+  combat: CombatSrd35e,
   combatantId: string,
   actionChainId: string,
   targetTokenUuid: string
 ): boolean {
   const combatant = combat.combatants.get(combatantId);
   const attacker = combatant?.token;
-  const target = foundry.utils.fromUuidSync<TokenDocumentDnd35e>(targetTokenUuid);
+  const target = foundry.utils.fromUuidSync<TokenDocumentSrd35e>(targetTokenUuid);
   const actor = combatant?.actor;
   const action = actor && getIndexedAoOAction(actor, actionChainId);
   if (!attacker || !target || !target.actor || target.uuid === attacker.uuid
@@ -65,8 +65,8 @@ function isCurrentAoOTargetInReach(
 }
 
 function getOpportunityReachResultForCurrentPositions(
-  attacker: TokenDocumentDnd35e,
-  target: TokenDocumentDnd35e,
+  attacker: TokenDocumentSrd35e,
+  target: TokenDocumentSrd35e,
   reach: IMeleeWeaponAction['meleeReach']
 ): boolean {
   const attackerPosition = getPosition(attacker).footprint;
@@ -74,7 +74,7 @@ function getOpportunityReachResultForCurrentPositions(
   return getMeleeReachResult(attackerPosition, targetPosition, reach) === 'inReach';
 }
 
-function getDetectedAoOAttack(combat: CombatDnd35e, round: BonusRound, combatantId: string, actionChainId?: string) {
+function getDetectedAoOAttack(combat: CombatSrd35e, round: BonusRound, combatantId: string, actionChainId?: string) {
   const provocationId = round.aoo?.provocationId;
   if (!provocationId) return undefined;
   const record = getAoOProvocations(combat).find(record => record.id === provocationId);

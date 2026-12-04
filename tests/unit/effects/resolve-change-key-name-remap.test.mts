@@ -1,4 +1,4 @@
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import { EFFECT_CHANGE_TARGET } from '@effects/baseActiveEffect/data/constants.mjs';
 import { resolveActiveEffectChangeKey } from '@effects/baseActiveEffect/logic/resolveChangeKey.mjs';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
  * Unit tests for the `name` → `system.nameFormula.formula` key remap in
  * `resolveActiveEffectChangeKey()`.
  *
- * Both `ItemDnd35e.name` and `ActorDnd35e.name` are live-computed getters (both derived
+ * Both `ItemSrd35e.name` and `ActorSrd35e.name` are live-computed getters (both derived
  * from `system.nameFormula`, the actor one additionally layering the Secret-AE viewer
  * mask — poc.10 Story I) with no writable backing field, so an AE change targeting `name`
  * on EITHER target must be redirected onto the real, writable `system.nameFormula.formula`
@@ -21,14 +21,14 @@ import { describe, expect, it } from 'vitest';
  * `components/EffectChangesList.test.mts`; this suite only verifies the remap applied to
  * whatever literal key resolution produces.
  */
-function mkChange (overrides: Partial<EffectChangeDataDnd35e> = {}): EffectChangeDataDnd35e {
+function mkChange (overrides: Partial<EffectChangeDataSrd35e> = {}): EffectChangeDataSrd35e {
   return {
     key: 'name',
     value: 'Lucky Longsword',
     mode: 2,
     priority: 0,
     ...overrides,
-  } as EffectChangeDataDnd35e;
+  } as EffectChangeDataSrd35e;
 }
 
 describe('resolveActiveEffectChangeKey — name → nameFormula.formula remap', () => {

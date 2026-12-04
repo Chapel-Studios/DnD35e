@@ -2,11 +2,11 @@ import { getPendingBonusOperations, reconcileBonusOperation } from '@documents/c
 import { activateBonusRound, advanceActiveBonusRound, advanceOwnedBonusTurn, createPendingBonusRound, discardPendingBonusRound, editPendingBonusRound, endActiveBonusRound, getActiveBonusRound, getBonusRounds, rewindActiveBonusRound, runBonusRoundTask, saveAndStartBonusRound, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, spendAction, toggleActionAvailability } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-function buildCombatant(id: string, bab: number): CombatantDnd35e {
+function buildCombatant(id: string, bab: number): CombatantSrd35e {
   const flags: Record<string, unknown> = {};
   return {
     id,
@@ -24,10 +24,10 @@ function buildCombatant(id: string, bab: number): CombatantDnd35e {
       }
       node[last] = structuredClone(value);
     },
-  } as unknown as CombatantDnd35e;
+  } as unknown as CombatantSrd35e;
 }
 
-function setup(failSecondWrite = false): CombatDnd35e {
+function setup(failSecondWrite = false): CombatSrd35e {
   let nextId = 0;
   vi.stubGlobal('game', { user: { id: 'gm', isGM: true }, users: { activeGM: { id: 'gm' } } });
   vi.stubGlobal('foundry', { utils: { randomID: () => `round${++nextId}` } });
@@ -53,7 +53,7 @@ function setup(failSecondWrite = false): CombatDnd35e {
       }
       node[last] = structuredClone(value);
     },
-  } as unknown as CombatDnd35e;
+  } as unknown as CombatSrd35e;
   for (const combatant of combatants.values()) Object.assign(combatant, { combat });
   return combat;
 }
@@ -66,14 +66,14 @@ describe('bonus round persistence', () => {
     const id = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }]);
     await activateBonusRound(combat, id);
     const original = getBonusRounds(combat)[0];
-    await combat.setFlag('dnd35e', 'bonusRounds', [{ ...original, status: 'suspended' }]);
+    await combat.setFlag('srd35e', 'bonusRounds', [{ ...original, status: 'suspended' }]);
     expect(() => getActiveBonusRound(combat)).toThrow('suspension stack');
-    await combat.setFlag('dnd35e', 'bonusRounds', [
+    await combat.setFlag('srd35e', 'bonusRounds', [
       { ...original, parentId: 'suspended' },
       { ...original, id: 'suspended', status: 'suspended', parentId: 'suspended' },
     ]);
     expect(() => getActiveBonusRound(combat)).toThrow('suspension stack');
-    await combat.setFlag('dnd35e', 'bonusRounds', [{ ...original, parentId: 'missing' }]);
+    await combat.setFlag('srd35e', 'bonusRounds', [{ ...original, parentId: 'missing' }]);
     expect(() => getActiveBonusRound(combat)).toThrow('suspension stack');
   });
 
@@ -177,12 +177,12 @@ describe('bonus round persistence', () => {
     vi.stubGlobal('game', { user: { id: 'gm', isGM: true }, users: { activeGM: { id: 'gm' } }, i18n: { localize: (key: string) => key } });
     const id = await createPendingBonusRound(combat, [{ combatantId: 'a', grants: ['move'] }]);
     await activateBonusRound(combat, id);
-    await combat.setFlag('dnd35e', 'bonusAttackReceipts.card', { status: 'reserved', budgetId: id });
+    await combat.setFlag('srd35e', 'bonusAttackReceipts.card', { status: 'reserved', budgetId: id });
     await expect(advanceActiveBonusRound(combat, id)).rejects.toThrow('PendingActions');
     const round = getBonusRounds(combat)[0];
     expect(getPendingBonusOperations(combat, round)).toMatchObject([{ id: 'card', status: 'reserved' }]);
     await runBonusRoundTask(combat, () => reconcileBonusOperation(combat, round, 'bonusAttackReceipts', 'card'));
-    expect(combat.getFlag('dnd35e', 'bonusAttackReceipts.card.status')).toBe('cancelled');
+    expect(combat.getFlag('srd35e', 'bonusAttackReceipts.card.status')).toBe('cancelled');
     await advanceActiveBonusRound(combat, id);
     expect(getBonusRounds(combat)[0].currentIndex).toBeNull();
   });

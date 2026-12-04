@@ -5,15 +5,15 @@
  *
  * @module
  */
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 
 import actionWarningCardTemplateSource from './action-warning-card.hbs?raw';
 
 const actionWarningCardTemplate = Handlebars.compile(actionWarningCardTemplateSource, { preventIndent: true });
 
-async function buildActionEconomyWarningCard(combatant: CombatantDnd35e, actor: ActorDnd35e, warningMessage: string): Promise<void> {
+async function buildActionEconomyWarningCard(combatant: CombatantSrd35e, actor: ActorSrd35e, warningMessage: string): Promise<void> {
   await ChatMessage.create({
     content: actionWarningCardTemplate({ combatantName: combatant.name, warningMessage }),
     speaker: ChatMessage.getSpeaker({ actor }),

@@ -82,7 +82,7 @@ const usePhysicalItemStore = <TDocument extends PhysicalItemLike = PhysicalItemL
     possibleContainers: computed(() => {
       const containerOptions: SelectOption<string | null>[] = [{
         value: null,
-        label: game.i18n.localize('dnd35e.COMMON.None'),
+        label: game.i18n.localize('srd35e.COMMON.None'),
       }];
       if (!document.value.actor) {
         const existingUuid = document.value.system.containerUuid;
@@ -134,7 +134,7 @@ const usePhysicalItemStore = <TDocument extends PhysicalItemLike = PhysicalItemL
     damageReductionTypes: computed(() => [...(document.value.system.damageReductionTypes ?? [])]),
     damageReductionTypeOptions: computed<SelectOption<string>[]>(() => {
       const config = game.settings.get(SYSTEM_ID, GAME_RULES_KEYS.DAMAGE_REDUCTION_TYPES) as DamageReductionTypesConfig;
-      const systemDefaults = (CONFIG.dnd35e.gameRules.damageReductionTypes ?? {}) as Record<string, { label: string }>;
+      const systemDefaults = (CONFIG.srd35e.gameRules.damageReductionTypes ?? {}) as Record<string, { label: string }>;
       return Object.entries(config)
         .filter(([, entry]) => entry.enabled)
         .map(([key, entry]) => ({

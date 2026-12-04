@@ -294,7 +294,7 @@ SpellbookData.spellPoints: { max: number, value: number } | null
 - [ ] Test: Manifest power, chat card displayed
 
 **System Registration:**
-- [ ] Register powers in CONFIG.DND35E.psionicDisciplines
+- [ ] Register powers in CONFIG.SRD35E.psionicDisciplines
 - [ ] Add display types to CONFIG
 - [ ] Add augmentation types to CONFIG
 

@@ -27,7 +27,7 @@ class DisplaySettingsConfig extends VueSettingsBase {
   static override DEFAULT_OPTIONS = foundry.utils.mergeObject(
     super.DEFAULT_OPTIONS,
     {
-      id: 'dnd35e-display-config',
+      id: 'srd35e-display-config',
       tag: 'div',
       classes: [SYSTEM_ID, VUE_APP_CLASS, SETTINGS_CONFIG_CLASS],
       position: {
@@ -35,7 +35,7 @@ class DisplaySettingsConfig extends VueSettingsBase {
         height: 'auto',
       },
       window: {
-        title: 'dnd35e.SETTINGS.Display.Title',
+        title: 'srd35e.SETTINGS.Display.Title',
         icon: 'fas fa-display',
         resizable: true,
       },
@@ -50,111 +50,111 @@ class DisplaySettingsConfig extends VueSettingsBase {
   static SECTIONS: SettingsSection[] = [
     {
       key: 'general',
-      label: 'dnd35e.SETTINGS.Display.General',
+      label: 'srd35e.SETTINGS.Display.General',
       fields: [
         {
           key: DISPLAY_KEYS.UNITS,
-          label: 'dnd35e.SETTINGS.Units.Name',
-          hint: 'dnd35e.SETTINGS.Units.Hint',
+          label: 'srd35e.SETTINGS.Units.Name',
+          hint: 'srd35e.SETTINGS.Units.Hint',
           type: 'string',
           choices: [
-            { value: 'imperial', label: 'dnd35e.SETTINGS.Units.Imperial' },
-            { value: 'metric', label: 'dnd35e.SETTINGS.Units.Metric' },
+            { value: 'imperial', label: 'srd35e.SETTINGS.Units.Imperial' },
+            { value: 'metric', label: 'srd35e.SETTINGS.Units.Metric' },
           ],
         },
       ],
     },
     // {
     //   key: 'interface',
-    //   label: 'dnd35e.SETTINGS.Display.Interface',
+    //   label: 'srd35e.SETTINGS.Display.Interface',
     //   fields: [
-    //     { key: DISPLAY_KEYS.CUSTOM_SKIN, label: 'dnd35e.SETTINGS.CustomSkin.Name', hint: 'dnd35e.SETTINGS.CustomSkin.Hint', type: 'boolean' },
-    //     { key: DISPLAY_KEYS.COLORBLIND_COLORS, label: 'dnd35e.SETTINGS.ColorblindColors.Name', hint: 'dnd35e.SETTINGS.ColorblindColors.Hint', type: 'boolean' },
-    //     { key: DISPLAY_KEYS.TRANSPARENT_SIDEBAR, label: 'dnd35e.SETTINGS.TransparentSidebar.Name', hint: 'dnd35e.SETTINGS.TransparentSidebar.Hint', type: 'boolean' },
-    //     { key: DISPLAY_KEYS.HIDE_PLAYERS_LIST, label: 'dnd35e.SETTINGS.HidePlayersList.Name', hint: 'dnd35e.SETTINGS.HidePlayersList.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.CUSTOM_SKIN, label: 'srd35e.SETTINGS.CustomSkin.Name', hint: 'srd35e.SETTINGS.CustomSkin.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.COLORBLIND_COLORS, label: 'srd35e.SETTINGS.ColorblindColors.Name', hint: 'srd35e.SETTINGS.ColorblindColors.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.TRANSPARENT_SIDEBAR, label: 'srd35e.SETTINGS.TransparentSidebar.Name', hint: 'srd35e.SETTINGS.TransparentSidebar.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.HIDE_PLAYERS_LIST, label: 'srd35e.SETTINGS.HidePlayersList.Name', hint: 'srd35e.SETTINGS.HidePlayersList.Hint', type: 'boolean' },
     //   ],
     // },
     // {
     //   key: 'partyHud',
-    //   label: 'dnd35e.SETTINGS.Display.PartyHud',
+    //   label: 'srd35e.SETTINGS.Display.PartyHud',
     //   fields: [
     //     {
     //       key: DISPLAY_KEYS.SHOW_PARTY_HUD,
-    //       label: 'dnd35e.SETTINGS.ShowPartyHud.Name',
-    //       hint: 'dnd35e.SETTINGS.ShowPartyHud.Hint',
+    //       label: 'srd35e.SETTINGS.ShowPartyHud.Name',
+    //       hint: 'srd35e.SETTINGS.ShowPartyHud.Hint',
     //       type: 'string',
     //       choices: [
-    //         { value: 'none', label: 'dnd35e.SETTINGS.ShowPartyHud.None' },
-    //         { value: 'gm', label: 'dnd35e.SETTINGS.ShowPartyHud.GM' },
-    //         { value: 'all', label: 'dnd35e.SETTINGS.ShowPartyHud.All' },
+    //         { value: 'none', label: 'srd35e.SETTINGS.ShowPartyHud.None' },
+    //         { value: 'gm', label: 'srd35e.SETTINGS.ShowPartyHud.GM' },
+    //         { value: 'all', label: 'srd35e.SETTINGS.ShowPartyHud.All' },
     //       ],
     //     },
-    //     { key: DISPLAY_KEYS.SHOW_PARTY_HUD_TOKEN_IMAGE, label: 'dnd35e.SETTINGS.ShowPartyHudTokenImage.Name', hint: 'dnd35e.SETTINGS.ShowPartyHudTokenImage.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.SHOW_PARTY_HUD_TOKEN_IMAGE, label: 'srd35e.SETTINGS.ShowPartyHudTokenImage.Name', hint: 'srd35e.SETTINGS.ShowPartyHudTokenImage.Hint', type: 'boolean' },
     //   ],
     // },
     // {
     //   key: 'chatCards',
-    //   label: 'dnd35e.SETTINGS.Display.ChatCards',
+    //   label: 'srd35e.SETTINGS.Display.ChatCards',
     //   fields: [
-    //     { key: DISPLAY_KEYS.AUTO_COLLAPSE_ITEM_CARDS, label: 'dnd35e.SETTINGS.AutoCollapseItemCards.Name', hint: 'dnd35e.SETTINGS.AutoCollapseItemCards.Hint', type: 'boolean' },
-    //     { key: DISPLAY_KEYS.CLASS_FEATURES_IN_TABS, label: 'dnd35e.SETTINGS.ClassFeaturesInTabs.Name', hint: 'dnd35e.SETTINGS.ClassFeaturesInTabs.Hint', type: 'boolean' },
-    //     { key: DISPLAY_KEYS.HIDE_SPELL_DESCRIPTIONS, label: 'dnd35e.SETTINGS.HideSpellDescriptions.Name', hint: 'dnd35e.SETTINGS.HideSpellDescriptions.Hint', type: 'boolean' },
-    //     { key: DISPLAY_KEYS.HIDE_SPELL_DESCRIPTIONS_IF_HAS_ACTION, label: 'dnd35e.SETTINGS.HideSpellDescIfHasAction.Name', hint: 'dnd35e.SETTINGS.HideSpellDescIfHasAction.Hint', type: 'boolean' },
-    //     { key: DISPLAY_KEYS.SAVE_ATTACK_WINDOW, label: 'dnd35e.SETTINGS.SaveAttackWindow.Name', hint: 'dnd35e.SETTINGS.SaveAttackWindow.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.AUTO_COLLAPSE_ITEM_CARDS, label: 'srd35e.SETTINGS.AutoCollapseItemCards.Name', hint: 'srd35e.SETTINGS.AutoCollapseItemCards.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.CLASS_FEATURES_IN_TABS, label: 'srd35e.SETTINGS.ClassFeaturesInTabs.Name', hint: 'srd35e.SETTINGS.ClassFeaturesInTabs.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.HIDE_SPELL_DESCRIPTIONS, label: 'srd35e.SETTINGS.HideSpellDescriptions.Name', hint: 'srd35e.SETTINGS.HideSpellDescriptions.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.HIDE_SPELL_DESCRIPTIONS_IF_HAS_ACTION, label: 'srd35e.SETTINGS.HideSpellDescIfHasAction.Name', hint: 'srd35e.SETTINGS.HideSpellDescIfHasAction.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.SAVE_ATTACK_WINDOW, label: 'srd35e.SETTINGS.SaveAttackWindow.Name', hint: 'srd35e.SETTINGS.SaveAttackWindow.Hint', type: 'boolean' },
     //   ],
     // },
     // {
     //   key: 'playerPermissions',
-    //   label: 'dnd35e.SETTINGS.Display.PlayerPermissions',
+    //   label: 'srd35e.SETTINGS.Display.PlayerPermissions',
     //   fields: [
-    //     { key: DISPLAY_KEYS.PLAYERS_NO_DAMAGE_DETAILS, label: 'dnd35e.SETTINGS.PlayersNoDamageDetails.Name', hint: 'dnd35e.SETTINGS.PlayersNoDamageDetails.Hint', type: 'boolean' },
-    //     { key: DISPLAY_KEYS.PLAYERS_NO_DC_DETAILS, label: 'dnd35e.SETTINGS.PlayersNoDCDetails.Name', hint: 'dnd35e.SETTINGS.PlayersNoDCDetails.Hint', type: 'boolean' },
-    //     { key: DISPLAY_KEYS.ALLOW_PLAYERS_APPLY_ACTIONS, label: 'dnd35e.SETTINGS.AllowPlayersApplyActions.Name', hint: 'dnd35e.SETTINGS.AllowPlayersApplyActions.Hint', type: 'boolean' },
-    //     { key: DISPLAY_KEYS.PLAYERS_SHOW_CONTEXT_NOTES, label: 'dnd35e.SETTINGS.PlayersShowContextNotes.Name', hint: 'dnd35e.SETTINGS.PlayersShowContextNotes.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.PLAYERS_NO_DAMAGE_DETAILS, label: 'srd35e.SETTINGS.PlayersNoDamageDetails.Name', hint: 'srd35e.SETTINGS.PlayersNoDamageDetails.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.PLAYERS_NO_DC_DETAILS, label: 'srd35e.SETTINGS.PlayersNoDCDetails.Name', hint: 'srd35e.SETTINGS.PlayersNoDCDetails.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.ALLOW_PLAYERS_APPLY_ACTIONS, label: 'srd35e.SETTINGS.AllowPlayersApplyActions.Name', hint: 'srd35e.SETTINGS.AllowPlayersApplyActions.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.PLAYERS_SHOW_CONTEXT_NOTES, label: 'srd35e.SETTINGS.PlayersShowContextNotes.Name', hint: 'srd35e.SETTINGS.PlayersShowContextNotes.Hint', type: 'boolean' },
     //   ],
     // },
     {
       key: 'tokenVision',
-      label: 'dnd35e.SETTINGS.Display.TokenVision',
+      label: 'srd35e.SETTINGS.Display.TokenVision',
       fields: [
         // GLOBAL_DISABLE_TOKEN_LIGHT: gates item/race/class/buff-driven light emission sync
         // onto tokens (D35E parity) - deferred until item light-emission schema exists.
-        // { key: DISPLAY_KEYS.GLOBAL_DISABLE_TOKEN_LIGHT, label: 'dnd35e.SETTINGS.GlobalDisableTokenLight.Name', hint: 'dnd35e.SETTINGS.GlobalDisableTokenLight.Hint', type: 'boolean' },
-        { key: DISPLAY_KEYS.DISABLE_TOKEN_AUTO_SYNC, label: 'dnd35e.SETTINGS.DisableTokenAutoSync.Name', hint: 'dnd35e.SETTINGS.DisableTokenAutoSync.Hint', type: 'boolean' },
+        // { key: DISPLAY_KEYS.GLOBAL_DISABLE_TOKEN_LIGHT, label: 'srd35e.SETTINGS.GlobalDisableTokenLight.Name', hint: 'srd35e.SETTINGS.GlobalDisableTokenLight.Hint', type: 'boolean' },
+        { key: DISPLAY_KEYS.DISABLE_TOKEN_AUTO_SYNC, label: 'srd35e.SETTINGS.DisableTokenAutoSync.Name', hint: 'srd35e.SETTINGS.DisableTokenAutoSync.Hint', type: 'boolean' },
         {
           key: DISPLAY_KEYS.SHARED_VISION_SCOPE,
-          label: 'dnd35e.SETTINGS.SharedVisionScope.Name',
-          hint: 'dnd35e.SETTINGS.SharedVisionScope.Hint',
+          label: 'srd35e.SETTINGS.SharedVisionScope.Name',
+          hint: 'srd35e.SETTINGS.SharedVisionScope.Hint',
           type: 'string',
           choices: [
-            { value: 'none', label: 'dnd35e.SETTINGS.SharedVisionScope.None' },
-            { value: 'owned', label: 'dnd35e.SETTINGS.SharedVisionScope.Owned' },
-            { value: 'partyMembers', label: 'dnd35e.SETTINGS.SharedVisionScope.PartyMembers' },
+            { value: 'none', label: 'srd35e.SETTINGS.SharedVisionScope.None' },
+            { value: 'owned', label: 'srd35e.SETTINGS.SharedVisionScope.Owned' },
+            { value: 'partyMembers', label: 'srd35e.SETTINGS.SharedVisionScope.PartyMembers' },
           ],
         },
         {
           key: DISPLAY_KEYS.SHARED_VISION_MODE,
-          label: 'dnd35e.SETTINGS.SharedVisionMode.Name',
-          hint: 'dnd35e.SETTINGS.SharedVisionMode.Hint',
+          label: 'srd35e.SETTINGS.SharedVisionMode.Name',
+          hint: 'srd35e.SETTINGS.SharedVisionMode.Hint',
           type: 'string',
           choices: [
-            { value: 'passiveWhenUnselected', label: 'dnd35e.SETTINGS.SharedVision.PassiveWhenUnselected' },
-            { value: 'alwaysShared', label: 'dnd35e.SETTINGS.SharedVision.AlwaysShared' },
+            { value: 'passiveWhenUnselected', label: 'srd35e.SETTINGS.SharedVision.PassiveWhenUnselected' },
+            { value: 'alwaysShared', label: 'srd35e.SETTINGS.SharedVision.AlwaysShared' },
           ],
         },
         // HIDE_TOKEN_CONDITIONS / CORE_EFFECTS: gate the condition/buff token status-icon
         // system (D35E parity) - deferred until conditions are wired up to token icons.
-        // { key: DISPLAY_KEYS.HIDE_TOKEN_CONDITIONS, label: 'dnd35e.SETTINGS.HideTokenConditions.Name', hint: 'dnd35e.SETTINGS.HideTokenConditions.Hint', type: 'boolean' },
-        // { key: DISPLAY_KEYS.CORE_EFFECTS, label: 'dnd35e.SETTINGS.CoreEffects.Name', hint: 'dnd35e.SETTINGS.CoreEffects.Hint', type: 'boolean' },
+        // { key: DISPLAY_KEYS.HIDE_TOKEN_CONDITIONS, label: 'srd35e.SETTINGS.HideTokenConditions.Name', hint: 'srd35e.SETTINGS.HideTokenConditions.Hint', type: 'boolean' },
+        // { key: DISPLAY_KEYS.CORE_EFFECTS, label: 'srd35e.SETTINGS.CoreEffects.Name', hint: 'srd35e.SETTINGS.CoreEffects.Hint', type: 'boolean' },
       ],
     },
     // {
     //   key: 'items',
-    //   label: 'dnd35e.SETTINGS.Display.Items',
+    //   label: 'srd35e.SETTINGS.Display.Items',
     //   fields: [
-    //     { key: DISPLAY_KEYS.CHANGE_SCROLL_ICON, label: 'dnd35e.SETTINGS.ChangeScrollIcon.Name', hint: 'dnd35e.SETTINGS.ChangeScrollIcon.Hint', type: 'boolean' },
-    //     { key: DISPLAY_KEYS.BUY_CHAT, label: 'dnd35e.SETTINGS.BuyChat.Name', hint: 'dnd35e.SETTINGS.BuyChat.Hint', type: 'boolean' },
-    //     { key: DISPLAY_KEYS.CLEAR_INVENTORY, label: 'dnd35e.SETTINGS.ClearInventory.Name', hint: 'dnd35e.SETTINGS.ClearInventory.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.CHANGE_SCROLL_ICON, label: 'srd35e.SETTINGS.ChangeScrollIcon.Name', hint: 'srd35e.SETTINGS.ChangeScrollIcon.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.BUY_CHAT, label: 'srd35e.SETTINGS.BuyChat.Name', hint: 'srd35e.SETTINGS.BuyChat.Hint', type: 'boolean' },
+    //     { key: DISPLAY_KEYS.CLEAR_INVENTORY, label: 'srd35e.SETTINGS.ClearInventory.Name', hint: 'srd35e.SETTINGS.ClearInventory.Hint', type: 'boolean' },
     //   ],
     // },
   ];
@@ -209,11 +209,11 @@ class DisplaySettingsConfig extends VueSettingsBase {
         }
       }
 
-      ui.notifications.info(game.i18n.localize('dnd35e.SETTINGS.ChangesSaved'));
+      ui.notifications.info(game.i18n.localize('srd35e.SETTINGS.ChangesSaved'));
       await this.close();
     } catch (error) {
       console.error('Failed to save display settings:', error);
-      ui.notifications.error(game.i18n.localize('dnd35e.SETTINGS.SaveError'));
+      ui.notifications.error(game.i18n.localize('srd35e.SETTINGS.SaveError'));
     }
   }
 }

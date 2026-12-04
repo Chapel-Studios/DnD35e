@@ -84,7 +84,7 @@ Full attack is **NOT a stored action chain**. It is the natural result of the pr
 - [ ] Test: Schema validation
 
 **Natural Attack Item Class:**
-- [ ] Create `src/entities/items/attack/ItemDnd35eAttack.mts` extending ItemDnd35e
+- [ ] Create `src/entities/items/attack/ItemSrd35eAttack.mts` extending ItemSrd35e
 - [ ] Implement `getAttackBonus(actor, context)`: calculate total attack bonus
   - Base: BAB (from Phase 12 class levels)
   - Plus: STR modifier (for melee) or DEX modifier (for ranged)
@@ -126,7 +126,7 @@ Full attack is **NOT a stored action chain**. It is the natural result of the pr
 - [ ] Test: Active gaze works as standard action against one target
 
 **Natural Attack Sheet Component:**
-- [ ] Create `src/vue/components/sheets/AttackSheetDnd35e.vue`
+- [ ] Create `src/vue/components/sheets/AttackSheetSrd35e.vue`
 - [ ] Display attack properties: type, natural attack type, damage, critical, reach
 - [ ] Show attack bonus calculation (BAB + STR + enhancement, etc.)
 - [ ] Show damage bonus calculation breakdown
@@ -376,8 +376,8 @@ Full attack is **NOT a stored action chain**. It is the natural result of the pr
 
 **System Registration:**
 - [ ] Register attack item type in `system.json`
-- [ ] Add to CONFIG.Item.documentClasses: attack → ItemDnd35eAttack
-- [ ] Add attack types to CONFIG.DND35E.attackTypes
+- [ ] Add to CONFIG.Item.documentClasses: attack → ItemSrd35eAttack
+- [ ] Add attack types to CONFIG.SRD35E.attackTypes
 
 **Localization & i18n:**
 - [ ] Add i18n keys: Natural attack types (bite, claw, gore, slam, sting, tentacle)

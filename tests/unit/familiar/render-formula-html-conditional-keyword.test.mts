@@ -74,7 +74,7 @@ describe('renderFormulaHTML — $conditional/when/else keyword highlighting', ()
       const spans = keywordSpans(render(formula, false), '\\$conditional');
       expect(spans).toHaveLength(1);
       expect(spans[0]).toContain('is-error');
-      expect(spans[0]).toContain('dnd35e.Formula.Errors.conditional.missingElse');
+      expect(spans[0]).toContain('srd35e.Formula.Errors.conditional.missingElse');
     });
   });
 
@@ -91,7 +91,7 @@ describe('renderFormulaHTML — $conditional/when/else keyword highlighting', ()
       const spans = keywordSpans(render(formula, false), '\\$conditional');
       expect(spans).toHaveLength(1);
       expect(spans[0]).toContain('is-error');
-      expect(spans[0]).toContain('dnd35e.Formula.Errors.conditional.unbalancedParens');
+      expect(spans[0]).toContain('srd35e.Formula.Errors.conditional.unbalancedParens');
     });
   });
 

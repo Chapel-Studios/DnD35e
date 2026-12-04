@@ -4,7 +4,7 @@ import type { Creature } from '@actors/creature/Creature.mjs';
 import type { LawAxis, MoralAxis } from '@constants/alignment.mjs';
 import { ALIGNMENT_I18N, NEUTRAL } from '@constants/alignment.mjs';
 import type { SaveKey } from '@constants/index.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { addCurrency } from '@fields/currency/logic/mathOperations.mjs';
 import { CurrencyData } from '@fields/index.mjs';
 import type { IAction } from '@items/baseItem/actions/types.mjs';
@@ -77,7 +77,7 @@ const useCreatureStore = <TDocument extends Creature>(
     languages:      computed(() => [...(getViewAwareFieldValue<string[]>('system.bio.languages') ?? [])]),
     availableLanguages: computed<SelectOption<string>[]>(() => {
       const config = game.settings.get(SYSTEM_ID, GAME_RULES_KEYS.AVAILABLE_LANGUAGE_OPTIONS) as Record<string, { label: string; enabled: boolean; isSystem: boolean }>;
-      const systemDefaults = (CONFIG.dnd35e.gameRules.availableLanguageOptions ?? {}) as Record<string, { label: string }>;
+      const systemDefaults = (CONFIG.srd35e.gameRules.availableLanguageOptions ?? {}) as Record<string, { label: string }>;
       return Object.entries(config)
         .filter(([, entry]) => entry.enabled)
         .map(([key, entry]) => ({
@@ -88,7 +88,7 @@ const useCreatureStore = <TDocument extends Creature>(
     }),
     displayLanguages: computed<string[]>(() => {
       const config = game.settings.get(SYSTEM_ID, GAME_RULES_KEYS.AVAILABLE_LANGUAGE_OPTIONS) as Record<string, { label: string; enabled: boolean }>;
-      const systemDefaults = (CONFIG.dnd35e.gameRules.availableLanguageOptions ?? {}) as Record<string, { label: string }>;
+      const systemDefaults = (CONFIG.srd35e.gameRules.availableLanguageOptions ?? {}) as Record<string, { label: string }>;
       const stored = getViewAwareFieldValue<string[]>('system.bio.languages') ?? [];
       return stored.map(id => {
         const entry = config[id];
@@ -130,7 +130,7 @@ const useCreatureStore = <TDocument extends Creature>(
     rollInitiativeFromSheet: async (): Promise<void> => {
       await document.value.rollInitiativeCheck();
     },
-    useActionFromSheet: async (itemId: string, actionId: string, target?: TokenDnd35e): Promise<void> => {
+    useActionFromSheet: async (itemId: string, actionId: string, target?: TokenSrd35e): Promise<void> => {
       if (!renderModeStore.isSheetEditable.value) {
         console.warn('Cannot trigger an action from a read-only sheet');
         return;
@@ -184,7 +184,7 @@ type CreatureActions = {
   adjustHp: (amount: number, adjustmentType: HpAdjustmentType) => Promise<boolean>;
   rollSaveFromSheet: (saveKey: SaveKey) => Promise<void>;
   rollInitiativeFromSheet: () => Promise<void>;
-  useActionFromSheet: (itemId: string, actionId: string, target?: TokenDnd35e) => Promise<void>;
+  useActionFromSheet: (itemId: string, actionId: string, target?: TokenSrd35e) => Promise<void>;
 };
 type CreatureStoreUtils = Record<string, unknown>;
 

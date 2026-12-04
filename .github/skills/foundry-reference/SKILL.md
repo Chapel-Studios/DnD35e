@@ -50,7 +50,7 @@ Macro / SceneNote / … (Other document types)
 
 ```
 Document (Actor, Item, etc.)
-  ├── system [DataModel] ← dnd35e-specific data
+  ├── system [DataModel] ← srd35e-specific data
   └── data [Legacy] ← general fields (name, type, etc.)
 
 DataModel (Item's system field)
@@ -76,7 +76,7 @@ actor.items.getName("Longsword");
 actor.items.filter(i => i.type === 'weapon');
 
 // Query compendium
-const pack = game.packs.get('dnd35e.weapons-core');
+const pack = game.packs.get('srd35e.weapons-core');
 const item = await pack.getDocument(itemId);
 const weapons = await pack.getDocuments({ type: 'weapon' });
 
@@ -131,7 +131,7 @@ Hooks.call('myCustomEvent', {data: 'hello'});
 
 ```typescript
 // Get system-specific data
-const dnd35eData = item.system;  // ItemDataModel instance
+const srd35eData = item.system;  // ItemDataModel instance
 
 // Get all fields
 const schema = ItemDataModel.schema;
@@ -172,7 +172,7 @@ stage pivot and scale are updated but before renderer traversal, so a cached
 
 ### Token Configuration Flags and Preview Selection (Foundry v14)
 
-For a custom token checkbox persisted as `flags.dnd35e.displayEmittedThreat`, register
+For a custom token checkbox persisted as `flags.srd35e.displayEmittedThreat`, register
 both `renderTokenConfig` and `renderPrototypeTokenConfig` and let the native form submit
 save the flag. Use `app.token` to read the token being configured, including prototype
 configuration; do not assume the selected canvas token is the config target.
@@ -247,7 +247,7 @@ await effect.update({ disabled: true });  // Disable
 
 // Disable all effects of type 'enchantment'
 for (const effect of actor.effects) {
-  if (effect.getFlag('dnd35e', 'effectType') === 'enchantment') {
+  if (effect.getFlag('srd35e', 'effectType') === 'enchantment') {
     await effect.update({ disabled: true });
   }
 }
@@ -304,7 +304,7 @@ Compendiums are `.db` files with packed JSON entries:
 
 ```typescript
 // Query packed data
-const pack = game.packs.get('dnd35e.weapons-core');
+const pack = game.packs.get('srd35e.weapons-core');
 const index = await pack.getIndex();  // Lightweight metadata
 
 // Load for edit

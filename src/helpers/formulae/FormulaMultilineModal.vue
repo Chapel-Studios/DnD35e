@@ -83,10 +83,10 @@
     close: [];
   }>();
 
-  const modalLabel = computed(() => props.label || game.i18n.localize('dnd35e.Formula.AdvancedEditorTitle'));
-  const closeLabel = computed(() => game.i18n.localize('dnd35e.Formula.Close'));
-  const doneLabel = computed(() => game.i18n.localize('dnd35e.Formula.Done'));
-  const resolvedPlaceholder = computed(() => props.placeholder ?? game.i18n.localize('dnd35e.Formula.DefaultPlaceholder'));
+  const modalLabel = computed(() => props.label || game.i18n.localize('srd35e.Formula.AdvancedEditorTitle'));
+  const closeLabel = computed(() => game.i18n.localize('srd35e.Formula.Close'));
+  const doneLabel = computed(() => game.i18n.localize('srd35e.Formula.Done'));
+  const resolvedPlaceholder = computed(() => props.placeholder ?? game.i18n.localize('srd35e.Formula.DefaultPlaceholder'));
 
   const contextsRef = computed(() => props.contexts);
   const currentValue = computed(() => props.formula || '');
@@ -130,7 +130,7 @@
     const keys = Object.keys(schema);
     if (keys.length === 0) return '';
     const names = Object.entries(schema).map(([k, ctx]) => ctx.display ?? (k.charAt(0).toUpperCase() + k.slice(1)));
-    const localizedPrefix = game.i18n.localize('dnd35e.Formula.availableContexts');
+    const localizedPrefix = game.i18n.localize('srd35e.Formula.availableContexts');
     return `${localizedPrefix}: [${names.join(', ')}]`;
   });
 

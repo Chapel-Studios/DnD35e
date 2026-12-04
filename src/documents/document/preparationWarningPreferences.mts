@@ -1,11 +1,11 @@
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
-import type { ActiveEffectDnd35e } from '@effects/baseActiveEffect/ActiveEffectDnd35e.mjs';
-import type { ItemDnd35e } from '@items/baseItem/ItemDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
+import type { ActiveEffectSrd35e } from '@effects/baseActiveEffect/ActiveEffectSrd35e.mjs';
+import type { ItemSrd35e } from '@items/baseItem/ItemSrd35e.mjs';
 
-import type { PreparationWarningOverride } from './data/DocumentFlagsDnd35e.mjs';
+import type { PreparationWarningOverride } from './data/DocumentFlagsSrd35e.mjs';
 import type { PreparationWarning } from './preparationWarnings.mjs';
 
-type WarningSource = ActorDnd35e | ItemDnd35e | ActiveEffectDnd35e;
+type WarningSource = ActorSrd35e | ItemSrd35e | ActiveEffectSrd35e;
 
 function resolveWarningSource(warning: PreparationWarning): WarningSource | null {
   if (!warning.sourceUuid) return null;
@@ -33,7 +33,7 @@ function preparationWarningKey(warning: PreparationWarning): string {
 function getPreparationWarningBannerState(warning: PreparationWarning): { banner: boolean; revision: string } {
   const source = resolveWarningSource(warning);
   const preference = source?.getFlag(
-    'dnd35e', `preparationWarningOverrides.${preparationWarningKey(warning)}`
+    'srd35e', `preparationWarningOverrides.${preparationWarningKey(warning)}`
   ) as PreparationWarningOverride | undefined;
   return {
     banner: preference?.banner ?? warning.defaultBanner ?? true,
@@ -42,24 +42,24 @@ function getPreparationWarningBannerState(warning: PreparationWarning): { banner
 }
 
 async function setPreparationWarningBanner(warning: PreparationWarning, banner: boolean | null): Promise<void> {
-  if (!game.user?.isGM) throw new Error(game.i18n.localize('dnd35e.COMMON.PreparationWarningGMOnly'));
+  if (!game.user?.isGM) throw new Error(game.i18n.localize('srd35e.COMMON.PreparationWarningGMOnly'));
   const source = warning.sourceUuid
     ? await foundry.utils.fromUuid<WarningSource>(warning.sourceUuid)
     : null;
 
   if (!source || !('_preparationWarnings' in source)) {
-    throw new Error(game.i18n.localize('dnd35e.COMMON.PreparationWarningSourceMissing'));
+    throw new Error(game.i18n.localize('srd35e.COMMON.PreparationWarningSourceMissing'));
   }
   if (source.pack && game.packs.get(source.pack)?.locked) {
-    throw new Error(game.i18n.localize('dnd35e.COMMON.PreparationWarningSourceLocked'));
+    throw new Error(game.i18n.localize('srd35e.COMMON.PreparationWarningSourceLocked'));
   }
 
   const preference: PreparationWarningOverride = { banner, revision: foundry.utils.randomID() };
   const updated = await source.update({
-    [`flags.dnd35e.preparationWarningOverrides.${preparationWarningKey(warning)}`]: preference,
+    [`flags.srd35e.preparationWarningOverrides.${preparationWarningKey(warning)}`]: preference,
   });
   
-  if (!updated) throw new Error(game.i18n.localize('dnd35e.COMMON.PreparationWarningUpdateFailed'));
+  if (!updated) throw new Error(game.i18n.localize('srd35e.COMMON.PreparationWarningUpdateFailed'));
 }
 
 export { getPreparationWarningBannerState, preparationWarningKey, setPreparationWarningBanner };

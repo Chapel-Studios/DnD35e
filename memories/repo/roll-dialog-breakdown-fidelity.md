@@ -34,7 +34,7 @@ skills — not just the Roll Defense Dialog this was established on (poc.10 Stor
   (live preview) and `evaluateDefense.mts` (final resolution card) — same function, same
   result, zero drift risk. Never add a new offsetting "penalty" row that visually cancels
   out an existing line instead.
-- **`forcedIgnoreReason`** (`EffectChangeDataDnd35e`, honored in `applyStackedChanges.mts`):
+- **`forcedIgnoreReason`** (`EffectChangeDataSrd35e`, honored in `applyStackedChanges.mts`):
   authors a stacking-ignored result directly on a self-contributed change, bypassing
   `resolveActiveEffectChanges()`'s real bonus-type comparison entirely — for a
   condition-gated formula component (Dex denied by Flat-Footed) that should show

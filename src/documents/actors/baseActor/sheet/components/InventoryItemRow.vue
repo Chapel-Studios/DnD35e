@@ -44,7 +44,7 @@
       <button
         type="button"
         class="field-control-btn open-sheet-btn"
-        :title="localize('dnd35e.ACTOR.inventory.action.openItemSheet')"
+        :title="localize('srd35e.ACTOR.inventory.action.openItemSheet')"
         @click="openItemSheet(item)"
       >
         <i class="fas fa-up-right-from-square" />
@@ -64,7 +64,7 @@
         v-else-if="isInventoryEditable"
         type="button"
         class="field-control-btn carry-toggle"
-        :title="localize('dnd35e.CONTAINER.action.removeFromContainer')"
+        :title="localize('srd35e.CONTAINER.action.removeFromContainer')"
         @click="removeFromContainer(item)"
       >
         <i class="fas fa-arrow-up-from-bracket" />
@@ -75,7 +75,7 @@
         v-if="showDestroy"
         type="button"
         class="field-control-btn destroy-item-btn"
-        :title="localize('dnd35e.ACTOR.inventory.action.destroyItem')"
+        :title="localize('srd35e.ACTOR.inventory.action.destroyItem')"
         @click="destroyItem(item)"
       >
         <i class="fas fa-trash" />
@@ -122,7 +122,7 @@
   import type { DocumentSheetStore } from '@documents/document/index.mjs';
   import { DocumentSheetStoreSymbol } from '@documents/document/index.mjs';
   import { removeItemFromContainer, syncContainmentAe } from '@effects/containment/index.mjs';
-  import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+  import type { ItemSrd35e } from '@items/baseItem/index.mjs';
   import type { EQUIPPABLE_ITEMS, EquippableItemType, PHYSICAL_ITEMS } from '@items/itemTypes.mjs';
   import { EQUIPPABLE_ITEM_TYPES } from '@items/itemTypes.mjs';
   import type { Container } from '@items/physical/container/Container.mjs';
@@ -203,8 +203,8 @@
 
   const equipToggleTitle = computed<string>(() =>
     isEquipped.value
-      ? 'dnd35e.ACTOR.inventory.action.unequip'
-      : 'dnd35e.ACTOR.inventory.action.equip'
+      ? 'srd35e.ACTOR.inventory.action.unequip'
+      : 'srd35e.ACTOR.inventory.action.equip'
   );
 
   const showDestroy = computed<boolean>(() => isInventoryEditable.value && !props.item.pack && !!props.item.actor);
@@ -265,15 +265,15 @@
 
   const destroyItem = async (item: PHYSICAL_ITEMS): Promise<void> => {
     const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: 'dnd35e.ACTOR.inventory.confirmDestroyTitle' },
-      content: game.i18n.format('dnd35e.ACTOR.inventory.confirmDestroyContent', { itemName: item.name }),
+      window: { title: 'srd35e.ACTOR.inventory.confirmDestroyTitle' },
+      content: game.i18n.format('srd35e.ACTOR.inventory.confirmDestroyContent', { itemName: item.name }),
     });
     if (!confirmed) return;
 
     await item.delete();
   };
 
-  const openItemSheet = (item: ItemDnd35e): void => {
+  const openItemSheet = (item: ItemSrd35e): void => {
     item.sheet?.render(true);
   };
 </script>

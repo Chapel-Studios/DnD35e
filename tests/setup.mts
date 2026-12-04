@@ -77,7 +77,7 @@ function mergeObject<T extends Record<string, any>> (
 
 // Shared between the bare `ActiveEffect` global (used by e.g. EffectChangesList.vue's
 // `ActiveEffect.CHANGE_TYPES`) and `foundry.documents.ActiveEffect` (used by
-// ActorDnd35e.mts's `foundry.documents.ActiveEffect.CHANGE_PHASES`) — real Foundry exposes
+// ActorSrd35e.mts's `foundry.documents.ActiveEffect.CHANGE_PHASES`) — real Foundry exposes
 // both as the same class, so the stub must too, to keep them consistent.
 class ActiveEffectStub {
   static metadata = {};

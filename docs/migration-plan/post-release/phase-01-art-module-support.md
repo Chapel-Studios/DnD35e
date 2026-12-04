@@ -47,7 +47,7 @@ Art modules typically expose images via:
 }
 ```
 
-This config tells dnd35e: "Whenever you show a weapon, first try to find an image in spell-icons module using this path. If not found, use SRD default."
+This config tells srd35e: "Whenever you show a weapon, first try to find an image in spell-icons module using this path. If not found, use SRD default."
 
 ## 31.3 Implementation
 
@@ -55,7 +55,7 @@ This config tells dnd35e: "Whenever you show a weapon, first try to find an imag
 
 When rendering an item sheet:
 ```typescript
-const artConfig = game.settings.get('dnd35e', 'artModuleConfig');
+const artConfig = game.settings.get('srd35e', 'artModuleConfig');
 const artUrl = lookupArtUrl(item, artConfig) || item.img; // Fallback to SRD
 sheet.img = artUrl;
 ```
@@ -80,7 +80,7 @@ Publish/maintain a curated list of compatible art modules:
 
 For each module, document:
 - What item types it covers
-- How to configure it in dnd35e
+- How to configure it in srd35e
 - Any special setup needed
 
 ---
@@ -314,7 +314,7 @@ For each module, document:
   - Add flag in manifest: `"isArtModule": true`
   - Add flag: `"artModuleType": ["weapons", "spells", "armor"]`
   - Add flag: `"artModulePattern": "weapons/{name}.jpg"`
-  - This lets dnd35e auto-generate config
+  - This lets srd35e auto-generate config
 - [ ] If flags present: auto-populate configurator form
 - [ ] Test: Auto-discovery finds art modules
 
@@ -353,7 +353,7 @@ For each module, document:
 
 **Art Module Compatibility Directory:**
 - [ ] Create `docs/ART_MODULE_COMPATIBILITY.md`
-- [ ] Header: Overview of using art modules with dnd35e
+- [ ] Header: Overview of using art modules with srd35e
 - [ ] Quick start: 3 steps to set up art
 - [ ] **Section per compatible module:**
   - Module name + link

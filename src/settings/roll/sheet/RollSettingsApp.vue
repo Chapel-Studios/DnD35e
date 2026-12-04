@@ -1,6 +1,6 @@
 <template>
   <form class="roll-settings-form" @submit.prevent="onSubmit">
-    <p class="notes">{{ localize('dnd35e.SETTINGS.RollConfig.Instructions') }}</p>
+    <p class="notes">{{ localize('srd35e.SETTINGS.RollConfig.Instructions') }}</p>
 
     <!-- Actor Type Sections -->
     <section v-for="actorType in actorTypes" :key="actorType.key" class="roll-section">
@@ -8,12 +8,12 @@
 
       <div class="roll-grid">
         <div v-for="rollType in rollTypes" :key="rollType.key" class="form-group">
-          <label>{{ localize(rollType.label) }} {{ localize('dnd35e.COMMON.RollMode') }}</label>
+          <label>{{ localize(rollType.label) }} {{ localize('srd35e.COMMON.RollMode') }}</label>
           <select
             :value="context.data.rollConfig[actorType.key][rollType.key]"
             @change="onUpdate(`rollConfig.${actorType.key}.${rollType.key}`, ($event.target as HTMLSelectElement).value)"
           >
-            <option value="">{{ localize('dnd35e.COMMON.Default') }}</option>
+            <option value="">{{ localize('srd35e.COMMON.Default') }}</option>
             <option v-for="mode in rollModes" :key="mode.value" :value="mode.value">
               {{ localize(mode.label) }}
             </option>
@@ -26,11 +26,11 @@
     <footer class="form-footer">
       <button type="button" class="reset-btn" @click="onReset">
         <i class="fas fa-undo" />
-        {{ localize('dnd35e.SETTINGS.Reset') }}
+        {{ localize('srd35e.SETTINGS.Reset') }}
       </button>
       <button type="submit" class="save-btn">
         <i class="fas fa-save" />
-        {{ localize('dnd35e.SETTINGS.Save') }}
+        {{ localize('srd35e.SETTINGS.Save') }}
       </button>
     </footer>
   </form>
@@ -67,18 +67,18 @@
   }>();
 
   const actorTypes: ActorTypeInfo[] = [
-    { key: 'character', label: 'dnd35e.COMMON.ActorTypeCharacter' },
-    { key: 'npc', label: 'dnd35e.COMMON.ActorTypeNPC' },
-    { key: 'trap', label: 'dnd35e.COMMON.ActorTypeTrap' },
+    { key: 'character', label: 'srd35e.COMMON.ActorTypeCharacter' },
+    { key: 'npc', label: 'srd35e.COMMON.ActorTypeNPC' },
+    { key: 'trap', label: 'srd35e.COMMON.ActorTypeTrap' },
   ];
 
   const rollTypes: RollTypeInfo[] = [
-    { key: 'attack', label: 'dnd35e.COMMON.Attack' },
-    { key: 'applyDamage', label: 'dnd35e.COMMON.ApplyDamage' },
-    { key: 'savingThrow', label: 'dnd35e.COMMON.SavingThrow' },
-    { key: 'skill', label: 'dnd35e.COMMON.Skill' },
-    { key: 'grapple', label: 'dnd35e.COMMON.Grapple' },
-    { key: 'hpRoll', label: 'dnd35e.COMMON.HitPoints' },
+    { key: 'attack', label: 'srd35e.COMMON.Attack' },
+    { key: 'applyDamage', label: 'srd35e.COMMON.ApplyDamage' },
+    { key: 'savingThrow', label: 'srd35e.COMMON.SavingThrow' },
+    { key: 'skill', label: 'srd35e.COMMON.Skill' },
+    { key: 'grapple', label: 'srd35e.COMMON.Grapple' },
+    { key: 'hpRoll', label: 'srd35e.COMMON.HitPoints' },
   ];
 
   // Get roll modes from Foundry config

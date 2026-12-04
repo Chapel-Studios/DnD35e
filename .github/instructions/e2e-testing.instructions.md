@@ -3,7 +3,7 @@ description: Use when writing or modifying Playwright E2E specs under tests/e2e/
 applyTo: "tests/e2e/**"
 ---
 
-# Playwright E2E Testing — dnd35e
+# Playwright E2E Testing — srd35e
 
 These tests drive a **real Foundry v14 instance** (started by `playwright.config.ts`'s `webServer`) against the built system. Tests authenticate via `/join`, drive sheets through Foundry's actual rendering pipeline, and assert against both DOM and document state.
 
@@ -56,7 +56,7 @@ test.afterEach(async ({ page }) => {
 - `closeAllSheets` iterates `foundry.applications.instances` — much faster than rebooting Foundry between tests.
 - Don't call `app.close()` on system dialogs — it can trigger reloads. Use Playwright clicks against close buttons instead.
 
-For `ToggleSwitch.vue`, the checkbox is intentionally hidden (`opacity: 0; width: 0; height: 0`) behind the visible `.toggle-switch .slider`. Use a scoped `.toggle-switch .slider.click()` and assert the scoped `.toggle-switch input` with `toBeChecked()`; `locator.check()` can hang on the hidden input, so don't force-click it or compensate by extending timeouts. Combat fixture teardown must also unset `dnd35e.bonusRounds` on its known test Combat before deleting it, because active or suspended bonus sequences prevent encounter deletion.
+For `ToggleSwitch.vue`, the checkbox is intentionally hidden (`opacity: 0; width: 0; height: 0`) behind the visible `.toggle-switch .slider`. Use a scoped `.toggle-switch .slider.click()` and assert the scoped `.toggle-switch input` with `toBeChecked()`; `locator.check()` can hang on the hidden input, so don't force-click it or compensate by extending timeouts. Combat fixture teardown must also unset `srd35e.bonusRounds` on its known test Combat before deleting it, because active or suspended bonus sequences prevent encounter deletion.
 
 ## The Three Recurring Pitfalls
 
@@ -178,7 +178,7 @@ await setSystemSetting(page, 'enforceSingleMaterial', true);
 await setFieldOverride(page, weaponUuid, 'system.hp.value', 'visibility', 'gmOnly');
 ```
 
-Field overrides write to `flags.dnd35e.fieldOverrides.{encodedPath}.{key}` — same flag the in-app override UI uses. `encodeFieldPath` from `fieldPermissions.mts` handles path escaping for keys that contain dots.
+Field overrides write to `flags.srd35e.fieldOverrides.{encodedPath}.{key}` — same flag the in-app override UI uses. `encodeFieldPath` from `fieldPermissions.mts` handles path escaping for keys that contain dots.
 
 ## Pre-Seeding Documents for Sync Tests
 
@@ -198,7 +198,7 @@ await page.evaluate(async (uuid) => {
     name: 'Masterwork Weapon Enhancement',
     type: 'base',
     disabled: true,
-    flags: { dnd35e: { materialSubtype: 'masterwork', systemManaged: true } },
+    flags: { srd35e: { materialSubtype: 'masterwork', systemManaged: true } },
   }]);
 }, itemUuid);
 
@@ -244,6 +244,6 @@ If you see this pattern clustered around a failure, it is the dual-browser test 
 
 ## Related
 - [vue-sheet-patterns.instructions.md](vue-sheet-patterns.instructions.md) — view modes and FormGroup behavior under test
-- [dnd35e-field.instructions.md](dnd35e-field.instructions.md) — field permission cascade asserted by `field-permissions.spec.ts`
+- [srd35e-field.instructions.md](srd35e-field.instructions.md) — field permission cascade asserted by `field-permissions.spec.ts`
 - [formula-familiar.instructions.md](formula-familiar.instructions.md) — FamiliarSchema structure asserted by `formula-familiar-weapon-name.spec.ts`
 - Skill: `/e2e-testing` — step-by-step workflow for adding a new E2E spec

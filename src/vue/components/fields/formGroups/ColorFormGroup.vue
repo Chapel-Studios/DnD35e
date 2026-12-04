@@ -21,7 +21,7 @@
         class="color-display"
         :style="{ backgroundColor: resolvedValue ?? DEFAULT_COLOR }"
       ></div>
-      {{ resolvedValue ?? localize('dnd35e.COMMON.NoColor') }}
+      {{ resolvedValue ?? localize('srd35e.COMMON.NoColor') }}
     </template>
   </FormGroup>
 </template>

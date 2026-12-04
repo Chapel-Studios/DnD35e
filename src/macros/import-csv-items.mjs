@@ -7,7 +7,7 @@
  * Required CSV columns:
  *   name   — document name
  *   type   — document subtype (e.g. "weapon", "armor", "script")
- *   pack   — short pack name (e.g. "materials") or full id ("dnd35e.materials")
+ *   pack   — short pack name (e.g. "materials") or full id ("srd35e.materials")
  *
  * Reserved columns (not written to the document):
  *   pack   — routed to creation context options
@@ -113,12 +113,12 @@ new Dialog({
   content: `
     <p>Required columns: <strong>name</strong>, <strong>type</strong>, <strong>pack</strong>.</p>
     <p style="font-size:0.85em;color:var(--color-text-dark-secondary)">
-      <code>pack</code> accepts short name (<em>materials</em>) or full id (<em>dnd35e.materials</em>).<br>
+      <code>pack</code> accepts short name (<em>materials</em>) or full id (<em>srd35e.materials</em>).<br>
       Top-level fields: <code>name</code>, <code>type</code>, <code>img</code>, <code>folder</code> — everything else → <code>system.*</code>.<br>
       For long descriptions or complex fields (AE changes, journal pages), edit the unpacked JSON after import.
     </p>
     <textarea
-      id="dnd35e-csv"
+      id="srd35e-csv"
       style="width:100%;height:240px;font-family:monospace;font-size:0.82em"
       placeholder="name,type,pack,slug&#10;Broken Weapon,base,materials,broken-weapon"
     ></textarea>
@@ -127,7 +127,7 @@ new Dialog({
     import: {
       icon:     '<i class="fas fa-file-import"></i>',
       label:    'Import',
-      callback: html => importFromCSV(html.find('#dnd35e-csv').val()),
+      callback: html => importFromCSV(html.find('#srd35e-csv').val()),
     },
     cancel: { icon: '<i class="fas fa-times"></i>', label: 'Cancel' },
   },

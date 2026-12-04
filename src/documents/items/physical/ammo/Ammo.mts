@@ -1,5 +1,5 @@
 import type { DatabaseCreateCallbackOptions, DatabaseDeleteCallbackOptions } from '@common/abstract/_types.mjs';
-import type { DocumentUpdateCallbackOptions } from '@documents/document/DocumentDnd35e.mjs';
+import type { DocumentUpdateCallbackOptions } from '@documents/document/DocumentSrd35e.mjs';
 import { pushPreparationWarningToHosts } from '@documents/document/preparationWarnings.mjs';
 import { EFFECT_CHANGE_PHASE, EFFECT_CHANGE_TARGET, EFFECT_CHANGE_TYPE } from '@effects/baseActiveEffect/data/constants.mjs';
 import type { AmmoItemType } from '@items/itemTypes.mjs';

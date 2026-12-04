@@ -1,7 +1,7 @@
 import type {
   ActiveEffectSystemData,
-  ActiveEffectSystemSourceDnd35e,
-  EffectChangeDataDnd35e,
+  ActiveEffectSystemSourceSrd35e,
+  EffectChangeDataSrd35e,
 } from './ActiveEffectSystemData.mjs';
 import { ActiveEffectSystemModel } from './ActiveEffectSystemModel.mjs';
 import type {
@@ -41,11 +41,11 @@ export {
 
 export type {
   ActiveEffectSystemData,
-  ActiveEffectSystemSourceDnd35e,
+  ActiveEffectSystemSourceSrd35e,
   ActiveEffectTarget,
   ActiveEffectTargetLocalizationValues,
   ChangeType,
-  EffectChangeDataDnd35e,
+  EffectChangeDataSrd35e,
   EffectChangePhase,
   EffectChangeTarget,
   EffectChangeType,

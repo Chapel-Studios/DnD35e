@@ -47,17 +47,17 @@ interface TierExpectation {
 
 // The `HasActiveEffectsNotification` popup renders one entry per `Override` recorded
 // on the field - `effect.effectName` is `change.label`, which `_buildEncumberedChanges()`
-// sets to the localized tier label (`dnd35e.CREATURE.FIELDS.encumbrance.tier.<n>`, see
+// sets to the localized tier label (`srd35e.CREATURE.FIELDS.encumbrance.tier.<n>`, see
 // src/lang/en/actors.json), and `effect.value` is the raw pushed change value (the
 // *encumbered* land speed itself, not a delta - `pushChange('system.speed.land', encumberedSpeed)`).
 // Store the stable lang KEY (not the English display text) - localized at runtime via
 // `localizeTierLabel()` so this spec doesn't break when translations change.
 const TIER_LABEL_KEY: Record<number, string> = {
-  1: 'dnd35e.CREATURE.FIELDS.encumbrance.tier.1',
-  2: 'dnd35e.CREATURE.FIELDS.encumbrance.tier.2',
-  3: 'dnd35e.CREATURE.FIELDS.encumbrance.tier.3',
-  4: 'dnd35e.CREATURE.FIELDS.encumbrance.tier.4',
-  5: 'dnd35e.CREATURE.FIELDS.encumbrance.tier.5',
+  1: 'srd35e.CREATURE.FIELDS.encumbrance.tier.1',
+  2: 'srd35e.CREATURE.FIELDS.encumbrance.tier.2',
+  3: 'srd35e.CREATURE.FIELDS.encumbrance.tier.3',
+  4: 'srd35e.CREATURE.FIELDS.encumbrance.tier.4',
+  5: 'srd35e.CREATURE.FIELDS.encumbrance.tier.5',
 };
 
 async function localizeTierLabel (page: any, tier: number): Promise<string> {

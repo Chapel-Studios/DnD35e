@@ -27,7 +27,7 @@ class GameRulesSettingsConfig extends VueSettingsBase {
   static override DEFAULT_OPTIONS = foundry.utils.mergeObject(
     super.DEFAULT_OPTIONS,
     {
-      id: 'dnd35e-game-rules-config',
+      id: 'srd35e-game-rules-config',
       tag: 'div',
       classes: [SYSTEM_ID, VUE_APP_CLASS, SETTINGS_CONFIG_CLASS],
       position: {
@@ -35,7 +35,7 @@ class GameRulesSettingsConfig extends VueSettingsBase {
         height: 'auto',
       },
       window: {
-        title: 'dnd35e.SETTINGS.GameRules.Title',
+        title: 'srd35e.SETTINGS.GameRules.Title',
         icon: 'fas fa-list-check',
         resizable: true,
       },
@@ -50,79 +50,79 @@ class GameRulesSettingsConfig extends VueSettingsBase {
   static SECTIONS: SettingsSection[] = [
     // {
     //   key: 'movement',
-    //   label: 'dnd35e.SETTINGS.GameRules.Movement',
+    //   label: 'srd35e.SETTINGS.GameRules.Movement',
     //   fields: [
     //     {
     //       key: GAME_RULES_KEYS.DIAGONAL_MOVEMENT,
-    //       label: 'dnd35e.SETTINGS.DiagonalMovement.Name',
-    //       hint: 'dnd35e.SETTINGS.DiagonalMovement.Hint',
+    //       label: 'srd35e.SETTINGS.DiagonalMovement.Name',
+    //       hint: 'srd35e.SETTINGS.DiagonalMovement.Hint',
     //       type: 'string',
     //       choices: [
-    //         { value: '555', label: 'dnd35e.SETTINGS.DiagonalMovement.555' },
-    //         { value: '5105', label: 'dnd35e.SETTINGS.DiagonalMovement.5105' },
-    //         { value: 'EUCL', label: 'dnd35e.SETTINGS.DiagonalMovement.EUCL' },
+    //         { value: '555', label: 'srd35e.SETTINGS.DiagonalMovement.555' },
+    //         { value: '5105', label: 'srd35e.SETTINGS.DiagonalMovement.5105' },
+    //         { value: 'EUCL', label: 'srd35e.SETTINGS.DiagonalMovement.EUCL' },
     //       ],
     //     },
     //     {
     //       key: GAME_RULES_KEYS.MEASURE_STYLE,
-    //       label: 'dnd35e.SETTINGS.MeasureStyle.Name',
-    //       hint: 'dnd35e.SETTINGS.MeasureStyle.Hint',
+    //       label: 'srd35e.SETTINGS.MeasureStyle.Name',
+    //       hint: 'srd35e.SETTINGS.MeasureStyle.Hint',
     //       type: 'string',
     //       choices: [
-    //         { value: 'center', label: 'dnd35e.SETTINGS.MeasureStyle.Center' },
-    //         { value: 'gridSpaces', label: 'dnd35e.SETTINGS.MeasureStyle.GridSpaces' },
+    //         { value: 'center', label: 'srd35e.SETTINGS.MeasureStyle.Center' },
+    //         { value: 'gridSpaces', label: 'srd35e.SETTINGS.MeasureStyle.GridSpaces' },
     //       ],
     //     },
     //   ],
     // },
     // {
     //   key: 'experience',
-    //   label: 'dnd35e.SETTINGS.GameRules.Experience',
+    //   label: 'srd35e.SETTINGS.GameRules.Experience',
     //   fields: [
     //     {
     //       key: GAME_RULES_KEYS.EXPERIENCE_RATE,
-    //       label: 'dnd35e.SETTINGS.ExperienceRate.Name',
-    //       hint: 'dnd35e.SETTINGS.ExperienceRate.Hint',
+    //       label: 'srd35e.SETTINGS.ExperienceRate.Name',
+    //       hint: 'srd35e.SETTINGS.ExperienceRate.Hint',
     //       type: 'string',
     //       choices: [
-    //         { value: 'slow', label: 'dnd35e.SETTINGS.ExperienceRate.Slow' },
-    //         { value: 'medium', label: 'dnd35e.SETTINGS.ExperienceRate.Medium' },
-    //         { value: 'fast', label: 'dnd35e.SETTINGS.ExperienceRate.Fast' },
+    //         { value: 'slow', label: 'srd35e.SETTINGS.ExperienceRate.Slow' },
+    //         { value: 'medium', label: 'srd35e.SETTINGS.ExperienceRate.Medium' },
+    //         { value: 'fast', label: 'srd35e.SETTINGS.ExperienceRate.Fast' },
     //       ],
     //     },
-    //     { key: GAME_RULES_KEYS.DISABLE_EXPERIENCE_TRACKING, label: 'dnd35e.SETTINGS.DisableExperienceTracking.Name', hint: 'dnd35e.SETTINGS.DisableExperienceTracking.Hint', type: 'boolean' },
+    //     { key: GAME_RULES_KEYS.DISABLE_EXPERIENCE_TRACKING, label: 'srd35e.SETTINGS.DisableExperienceTracking.Name', hint: 'srd35e.SETTINGS.DisableExperienceTracking.Hint', type: 'boolean' },
     //   ],
     // },
     {
       key: 'optionalRules',
-      label: 'dnd35e.SETTINGS.GameRules.OptionalRules',
+      label: 'srd35e.SETTINGS.GameRules.OptionalRules',
       fields: [
-        // { key: GAME_RULES_KEYS.USE_FRACTIONAL_BASE_BONUSES, label: 'dnd35e.SETTINGS.UseFractionalBaseBonuses.Name', hint: 'dnd35e.SETTINGS.UseFractionalBaseBonuses.Hint', type: 'boolean' },
-        // { key: GAME_RULES_KEYS.ALLOW_BACKGROUND_SKILLS, label: 'dnd35e.SETTINGS.AllowBackgroundSkills.Name', hint: 'dnd35e.SETTINGS.AllowBackgroundSkills.Hint', type: 'boolean' },
-        // { key: GAME_RULES_KEYS.PSIONICS_ARE_DIFFERENT, label: 'dnd35e.SETTINGS.PsionicsAreDifferent.Name', hint: 'dnd35e.SETTINGS.PsionicsAreDifferent.Hint', type: 'boolean' },
+        // { key: GAME_RULES_KEYS.USE_FRACTIONAL_BASE_BONUSES, label: 'srd35e.SETTINGS.UseFractionalBaseBonuses.Name', hint: 'srd35e.SETTINGS.UseFractionalBaseBonuses.Hint', type: 'boolean' },
+        // { key: GAME_RULES_KEYS.ALLOW_BACKGROUND_SKILLS, label: 'srd35e.SETTINGS.AllowBackgroundSkills.Name', hint: 'srd35e.SETTINGS.AllowBackgroundSkills.Hint', type: 'boolean' },
+        // { key: GAME_RULES_KEYS.PSIONICS_ARE_DIFFERENT, label: 'srd35e.SETTINGS.PsionicsAreDifferent.Name', hint: 'srd35e.SETTINGS.PsionicsAreDifferent.Hint', type: 'boolean' },
       ],
     },
     // {
     //   key: 'vision',
-    //   label: 'dnd35e.SETTINGS.GameRules.Vision',
+    //   label: 'srd35e.SETTINGS.GameRules.Vision',
     //   fields: [
     //     {
     //       key: GAME_RULES_KEYS.LOW_LIGHT_VISION_MODE,
-    //       label: 'dnd35e.SETTINGS.LowLightVisionMode.Name',
-    //       hint: 'dnd35e.SETTINGS.LowLightVisionMode.Hint',
+    //       label: 'srd35e.SETTINGS.LowLightVisionMode.Name',
+    //       hint: 'srd35e.SETTINGS.LowLightVisionMode.Hint',
     //       type: 'string',
     //       choices: [
-    //         { value: 'dim', label: 'dnd35e.SETTINGS.LowLightVisionMode.Dim' },
-    //         { value: 'bright', label: 'dnd35e.SETTINGS.LowLightVisionMode.Bright' },
+    //         { value: 'dim', label: 'srd35e.SETTINGS.LowLightVisionMode.Dim' },
+    //         { value: 'bright', label: 'srd35e.SETTINGS.LowLightVisionMode.Bright' },
     //       ],
     //     },
     //   ],
     // },
     // {
     //   key: 'sheets',
-    //   label: 'dnd35e.SETTINGS.GameRules.Sheets',
+    //   label: 'srd35e.SETTINGS.GameRules.Sheets',
     //   fields: [
-    //     { key: GAME_RULES_KEYS.USE_COMBAT_CHARACTER_SHEET, label: 'dnd35e.SETTINGS.UseCombatCharacterSheet.Name', hint: 'dnd35e.SETTINGS.UseCombatCharacterSheet.Hint', type: 'boolean' },
+    //     { key: GAME_RULES_KEYS.USE_COMBAT_CHARACTER_SHEET, label: 'srd35e.SETTINGS.UseCombatCharacterSheet.Name', hint: 'srd35e.SETTINGS.UseCombatCharacterSheet.Hint', type: 'boolean' },
     //   ],
     // },
   ];
@@ -177,11 +177,11 @@ class GameRulesSettingsConfig extends VueSettingsBase {
         }
       }
 
-      ui.notifications.info(game.i18n.localize('dnd35e.SETTINGS.ChangesSaved'));
+      ui.notifications.info(game.i18n.localize('srd35e.SETTINGS.ChangesSaved'));
       await this.close();
     } catch (error) {
       console.error('Failed to save game rules settings:', error);
-      ui.notifications.error(game.i18n.localize('dnd35e.SETTINGS.SaveError'));
+      ui.notifications.error(game.i18n.localize('srd35e.SETTINGS.SaveError'));
     }
   }
 }

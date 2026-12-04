@@ -1,4 +1,4 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import { applyChargedAE } from '@actors/creature/logic/combatConditionAEs.mjs';
 import type { TokenResourceData } from '@client/canvas/placeables/token.mjs';
 import type { TokenMovementOperation } from '@client/documents/_types.mjs';
@@ -10,10 +10,10 @@ import { observeProvokingMovement, reportProvocationError } from '@documents/com
 import { findBonusMovementCombat, requestBonusMovement, settleBonusMovement } from '@documents/combat/bonusRoundMovement.mjs';
 import { getActiveBonusBudgetId, getActiveBonusRound, getBonusRounds, runBonusRoundTask } from '@documents/combat/bonusRoundStore.mjs';
 import { clearChargedThisTurn, getActionEconomy, markChargedThisTurn, refundAction, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import type { MovementSession, MovementSessionCategory } from '@documents/combat/combatant/movementSession.mjs';
 import { getMovementSession, setMovementSession } from '@documents/combat/combatant/movementSession.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { getDisplayName } from '@documents/document/logic/index.mjs';
 import { getDocumentMasks } from '@documents/document/sheet/maskMap.mjs';
 import { getTokenGmViewMode } from '@documents/token/logic/gmViewMode.mjs';
@@ -26,13 +26,13 @@ import {
 } from '@documents/token/logic/movementActionGating.mjs';
 import { getMovementBudget } from '@documents/token/logic/movementBudget.mjs';
 import { isWithinReach } from '@documents/token/logic/reach.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { useSettingsStore } from '@settings/index.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import type { MoveActionCardData, MoveActionCardFlags } from '@source/dice/index.mjs';
 import { buildMoveActionCard, buildMoveActionCardContent, upsertMoveActionCard } from '@source/dice/index.mjs';
 
-import type { SceneDnd35e } from '../SceneDnd35e.mjs';
+import type { SceneSrd35e } from '../SceneSrd35e.mjs';
 
 /** Full-round movement actions: always spend move + standard outright, regardless of distance covered, and never participate in the per-turn cumulative movement session. */
 const FULL_ROUND_MOVEMENT_ACTIONS = new Set<string>([
@@ -41,10 +41,10 @@ const FULL_ROUND_MOVEMENT_ACTIONS = new Set<string>([
   DOUBLE_MOVE_MOVEMENT_ACTION,
 ]);
 
-/** Actions excluded from the ordinary cumulative movement session's cost accounting — full-round moves are tracked atomically instead (see `#reconcileFullRoundMove()`). Drop Prone/Stand Up no longer appear here at all: they're instant Token HUD clicks (see `TokenHudDnd35e#onMovementAction`/`proneToggle.mts`) that never enter the movement/waypoint pipeline. */
+/** Actions excluded from the ordinary cumulative movement session's cost accounting — full-round moves are tracked atomically instead (see `#reconcileFullRoundMove()`). Drop Prone/Stand Up no longer appear here at all: they're instant Token HUD clicks (see `TokenHudSrd35e#onMovementAction`/`proneToggle.mts`) that never enter the movement/waypoint pipeline. */
 const NON_SESSION_MOVEMENT_ACTIONS = new Set<string>(FULL_ROUND_MOVEMENT_ACTIONS);
 
-class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | null> extends TokenDocument<TParent> {
+class TokenDocumentSrd35e<TParent extends SceneSrd35e | null = SceneSrd35e | null> extends TokenDocument<TParent> {
   protected override async _preCreate(
     data: this['_source'],
     options: DatabaseCreateCallbackOptions,
@@ -82,17 +82,17 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     if (!action || action === 'displace') return;
     const combat = game.combat;
     if (!combat?.started || !getActiveBonusRound(combat) || !this.id) return;
-    const combatant = combat.getCombatantsByToken(this.id)[0] as CombatantDnd35e | undefined;
+    const combatant = combat.getCombatantsByToken(this.id)[0] as CombatantSrd35e | undefined;
     if (!combatant || combatant.token?.uuid !== this.uuid) return;
     if (getActiveBonusBudgetId(combat, combatant.id) === null) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
       return false;
     }
     try {
       await requestBonusMovement(combat, combatant.id, movement.id);
     } catch (error) {
-      console.error('dnd35e | Could not authorize bonus movement', error);
-      ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementAuthorizationFailed'));
+      console.error('srd35e | Could not authorize bonus movement', error);
+      ui.notifications.error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.MovementAuthorizationFailed'));
       return false;
     }
   }
@@ -111,7 +111,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * (ActorDelta-overlaid) actor either way, and both can carry their own Secret AE.
    *
    * The actor's "true" name is resolved through `getDisplayName()` against
-   * `system.nameFormula` (same helper `ActorDnd35e#name`/`ItemDnd35e#name` use), not just
+   * `system.nameFormula` (same helper `ActorSrd35e#name`/`ItemSrd35e#name` use), not just
    * the raw `_source.name` — an ordinary AE override redirected onto
    * `system.nameFormula.formula` (`resolveChangeKey.mts`) can make the actor's effective
    * name diverge from its source name, and Foundry copies the actor's *effective* name
@@ -125,8 +125,8 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    *
    * Reads `this._source?.name` rather than `super.name`: schema fields are defined as
    * own-instance properties by `DataModel#_initialize()`, not prototype accessors, so
-   * `super.name` can't see them and always resolves to `undefined` here. `ItemDnd35e#name`
-   * and `ActorDnd35e#name` already avoid `super.name` for the same reason.
+   * `super.name` can't see them and always resolves to `undefined` here. `ItemSrd35e#name`
+   * and `ActorSrd35e#name` already avoid `super.name` for the same reason.
    */
   override get name (): string {
     const storedName = this._source?.name ?? '';
@@ -172,7 +172,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
 
   /**
    * Every remaining custom movement action (Drop Prone/Stand Up excepted — those are instant
-   * Token HUD clicks now, see `TokenHudDnd35e#onMovementAction`/`proneToggle.mts`, and never
+   * Token HUD clicks now, see `TokenHudSrd35e#onMovementAction`/`proneToggle.mts`, and never
    * create a movement operation at all) routes here to spend action economy via
    * `#consumeMovementActionEconomy()`.
    */
@@ -195,14 +195,14 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     if ((operation as { isUndo?: boolean }).isUndo) {
       if (game.user?.id === user.id) {
         void this.#reconcileUndoneMovement(movement, actor, false).catch(error => {
-          console.error('dnd35e | Could not reconcile movement Undo', error);
-          ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
+          console.error('srd35e | Could not reconcile movement Undo', error);
+          ui.notifications.error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
         });
       }
       if (game.user?.isGM && game.users.activeGM?.id === game.user.id) {
         void this.#reconcileUndoneMovement(movement, actor, true).catch(error => {
-          console.error('dnd35e | Could not reconcile bonus movement Undo', error);
-          ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
+          console.error('srd35e | Could not reconcile bonus movement Undo', error);
+          ui.notifications.error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
         });
       }
       return;
@@ -214,16 +214,16 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
         void settleBonusMovement(this, movement.id, user.id, (combat, budgetId) =>
           this.#consumeMovementActionEconomy(movement, actor, combat, budgetId)
         ).catch(error => {
-          console.error('dnd35e | Could not settle bonus movement', error);
-          ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
+          console.error('srd35e | Could not settle bonus movement', error);
+          ui.notifications.error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
         });
       }
       return;
     }
     if (game.user?.id === user.id) {
       void this.#consumeMovementActionEconomy(movement, actor).catch(error => {
-        console.error('dnd35e | Could not account for movement', error);
-        ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
+        console.error('srd35e | Could not account for movement', error);
+        ui.notifications.error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
       });
     }
   }
@@ -249,15 +249,15 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * and upgrades to normal movement when its cumulative distance exceeds 5 feet.
    */
   async #consumeMovementActionEconomy(
-    movement: DeepReadonly<TokenMovementOperation>, actor: ActorDnd35e,
-    recordedCombat?: CombatDnd35e, recordedBudgetId?: string
+    movement: DeepReadonly<TokenMovementOperation>, actor: ActorSrd35e,
+    recordedCombat?: CombatSrd35e, recordedBudgetId?: string
   ): Promise<void> {
     const combat = recordedCombat ?? game.combat;
     if (!combat?.started) return;
 
     const tokenId = this.id;
     if (!tokenId) return;
-    const combatant = combat.getCombatantsByToken(tokenId)[0] as CombatantDnd35e | undefined;
+    const combatant = combat.getCombatantsByToken(tokenId)[0] as CombatantSrd35e | undefined;
     if (!combatant) return;
 
     const movementAction = (movement.passed?.waypoints ?? []).at(-1)?.action;
@@ -265,7 +265,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
 
     const bonusRoundId = recordedBudgetId ?? getActiveBonusBudgetId(combat, combatant.id);
     if (bonusRoundId === null) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
       return;
     }
     if (bonusRoundId !== undefined && recordedBudgetId === undefined) {
@@ -274,7 +274,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
         ? undefined
         : round.participants[round.currentIndex];
       if (!participant?.grants.some(grant => grant === 'move' || grant === 'standard' || grant === 'fullRound')) {
-        ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NoMovementGrant'));
+        ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.NoMovementGrant'));
         return;
       }
       if (!combat.uuid) throw new Error('Cannot track bonus movement without a combat UUID.');
@@ -307,8 +307,8 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * by the session's cumulative-cost bookkeeping.
    */
   async #performFullRoundMove(
-    combatant: CombatantDnd35e,
-    actor: ActorDnd35e,
+    combatant: CombatantSrd35e,
+    actor: ActorSrd35e,
     movementAction: string,
     cost: number,
     budget: number,
@@ -324,16 +324,16 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     }
 
     const messageId = await buildMoveActionCard(combatant, actor, movementAction, { spent, cost, budget, overBudget: false, movementIds: [movementId] }, priorPosition, ...(bonusRoundId === undefined ? [] : [bonusRoundId]));
-    // dnd35e type-fix: `TokenDocument#object` reports the core `Token<this>` type, not the
-    // registered `CONFIG.Token.objectClass` subclass (see CombatDnd35e's matching
+    // srd35e type-fix: `TokenDocument#object` reports the core `Token<this>` type, not the
+    // registered `CONFIG.Token.objectClass` subclass (see CombatSrd35e's matching
     // Combatant cast) — same for `canvas.tokens.placeables`, which is core-typed too.
-    const attackerToken = this.object as unknown as TokenDnd35e | null;
+    const attackerToken = this.object as unknown as TokenSrd35e | null;
     const reach = SIZE_REACH[actor.system.size] ?? 1;
     const reachedTarget = movementAction === CHARGE_MOVEMENT_ACTION && attackerToken
       ? (canvas.tokens?.placeables ?? []).some((target) =>
         target.actor
           && target.document.disposition !== this.disposition
-          && isWithinReach(attackerToken, target as unknown as TokenDnd35e, reach)
+          && isWithinReach(attackerToken, target as unknown as TokenSrd35e, reach)
       )
       : false;
     const session = getMovementSession(combatant, bonusRoundId);
@@ -355,8 +355,8 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * newly required action tiers are spent when walking upgrades to a move or double move.
    */
   async #consumeSessionMovement(
-    combatant: CombatantDnd35e,
-    actor: ActorDnd35e,
+    combatant: CombatantSrd35e,
+    actor: ActorSrd35e,
     movementAction: string,
     stepCost: number,
     priorPosition: { x: number; y: number; elevation: number },
@@ -471,7 +471,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * distance-based) are reconciled independently, since either could have accumulated this
    * turn before the drag that just got undone.
    */
-  async #reconcileUndoneMovement(movement: DeepReadonly<TokenMovementOperation>, actor: ActorDnd35e, bonusOnly: boolean): Promise<void> {
+  async #reconcileUndoneMovement(movement: DeepReadonly<TokenMovementOperation>, actor: ActorSrd35e, bonusOnly: boolean): Promise<void> {
     const tokenId = this.id;
     if (!tokenId) return;
     const remaining = new Set(this.movementHistory.map(waypoint => waypoint.movementId));
@@ -482,7 +482,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     if (game.combat && !combats.includes(game.combat)) combats.push(game.combat);
     for (const combat of combats) {
       if (!combat.started) continue;
-      const combatant = combat.getCombatantsByToken(tokenId)[0] as CombatantDnd35e | undefined;
+      const combatant = combat.getCombatantsByToken(tokenId)[0] as CombatantSrd35e | undefined;
       if (!combatant || (this.uuid && combatant.token?.uuid !== this.uuid)) continue;
       const bonusIds = getBonusRounds(combat)
         .filter(round => round.status !== 'pending' && round.participants.some(participant => participant.combatantId === combatant.id))
@@ -511,8 +511,8 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * cost behind that has nothing to do with the full-round move itself.
    */
   async #reconcileFullRoundMove(
-    combatant: CombatantDnd35e,
-    actor: ActorDnd35e,
+    combatant: CombatantSrd35e,
+    actor: ActorSrd35e,
     removed: ReadonlySet<string>,
     budgetIds: (string | undefined)[],
     bonusRoundId?: string
@@ -539,11 +539,11 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
    * through several of this turn's drags one at a time), the remaining cumulative cost is
    * re-derived from this session's movement IDs in `movementHistory` — already rolled back by Foundry by
    * the time this runs, and expressed in the same scene distance-unit domain as the session's
-   * `cumulativeCost` (see `TokenRulerDnd35e`'s matching use of native waypoint cost). Full-round
+   * `cumulativeCost` (see `TokenRulerSrd35e`'s matching use of native waypoint cost). Full-round
    * waypoints are excluded — they're accounted for separately by `#reconcileFullRoundMove()`
    * and never counted toward the ordinary session's budget.
    */
-  async #reconcileSessionMovement(combatant: CombatantDnd35e, actor: ActorDnd35e, bonusRoundId?: string): Promise<void> {
+  async #reconcileSessionMovement(combatant: CombatantSrd35e, actor: ActorSrd35e, bonusRoundId?: string): Promise<void> {
     const session = getMovementSession(combatant, bonusRoundId);
     if (session.spentTiers.length === 0 && session.cumulativeCost === 0) return; // nothing of ours to reconcile
 
@@ -607,7 +607,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
   }
 
   /** Marks an existing Move Action card `undone` in place — no position snap-back needed here, Foundry's native Undo already repositioned the token. */
-  async #markMoveActionCardUndone(combatant: CombatantDnd35e, messageId: string | null): Promise<void> {
+  async #markMoveActionCardUndone(combatant: CombatantSrd35e, messageId: string | null): Promise<void> {
     const message = messageId ? game.messages?.get(messageId) : undefined;
     if (!message) return;
     const flags = message.getFlag(SYSTEM_ID, 'moveActionCard') as MoveActionCardFlags | undefined;
@@ -616,15 +616,15 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     const updatedFlags: MoveActionCardFlags = { ...flags, undone: true };
     await message.update({
       content: buildMoveActionCardContent(combatant.name, updatedFlags),
-      'flags.dnd35e.moveActionCard': updatedFlags,
+      'flags.srd35e.moveActionCard': updatedFlags,
     });
   }
 }
 
 // Type-only override merged onto the class — base getter resolves through
-// `Actor<this | null>`, which is Foundry's own `Actor`, not `ActorDnd35e`.
-interface TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | null> extends TokenDocument<TParent> {
-  get actor(): ActorDnd35e<this | null> | null;
+// `Actor<this | null>`, which is Foundry's own `Actor`, not `ActorSrd35e`.
+interface TokenDocumentSrd35e<TParent extends SceneSrd35e | null = SceneSrd35e | null> extends TokenDocument<TParent> {
+  get actor(): ActorSrd35e<this | null> | null;
 }
 
-export { TokenDocumentDnd35e };
+export { TokenDocumentSrd35e };

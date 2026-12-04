@@ -1,7 +1,7 @@
 import { WEAPON_EQUIP_SLOTS, type WeaponEquipSlot } from '@constants/equipmentSlots.mjs';
 import {
   requiredBooleanField,
-  useDnd35eField,
+  useSrd35eField,
   withFamiliar,
 } from '@fields/fieldBuilders.mjs';
 import type { FormulaField } from '@helpers/formulae/FormulaField.mjs';
@@ -24,14 +24,14 @@ const {
 class WeaponSystemModel extends EquippableItemSystemModel {
   static override LOCALIZATION_PREFIXES = [
     ...super.LOCALIZATION_PREFIXES,
-    'dnd35e.WEAPON',
+    'srd35e.WEAPON',
   ];
 
   static override defineSchema () {
     const schema = super.defineSchema();
 
     // Force Slots into subset of Weapon slots (mainHand, offHand, etc.)
-    schema.availableEquipmentSlots = useDnd35eField( new ArrayField(
+    schema.availableEquipmentSlots = useSrd35eField( new ArrayField(
       new StringField<WeaponEquipSlot, WeaponEquipSlot, true, false, true>({ required: true }),
       { initial: [...WEAPON_EQUIP_SLOTS], required: true }
     ));
@@ -41,8 +41,8 @@ class WeaponSystemModel extends EquippableItemSystemModel {
       { contextName: 'Owner', resolvePath: 'parent', documentType: 'Actor', fallbackSubtypes: ['character'], aliases: ['Parent'] },
     ];
 
-    schema.isBaseWeaponType = useDnd35eField(requiredBooleanField(false));
-    schema.weaponType = useDnd35eField(
+    schema.isBaseWeaponType = useSrd35eField(requiredBooleanField(false));
+    schema.weaponType = useSrd35eField(
       new StringField({ 
         choices: [
           ...WEAPON_TYPES,
@@ -53,8 +53,8 @@ class WeaponSystemModel extends EquippableItemSystemModel {
       {
         familiar: { aliases: ['type'] },
       });
-    schema.weaponSubtype = useDnd35eField(new StringField({ choices: [...WEAPON_SUBTYPES], initial: 'light', required: true }), { familiar: { aliases: ['subtype'] } });
-    schema.weaponBaseType = useDnd35eField(new StringField({ initial: '', required: true, blank: true }));
+    schema.weaponSubtype = useSrd35eField(new StringField({ choices: [...WEAPON_SUBTYPES], initial: 'light', required: true }), { familiar: { aliases: ['subtype'] } });
+    schema.weaponBaseType = useSrd35eField(new StringField({ initial: '', required: true, blank: true }));
 
     // System-managed weapon-attack actions (§10.3/§10.4) — auto-created/synced by
     // weaponActionSync.mts, live-merged by Weapon.getContributedActorChanges().
@@ -65,7 +65,7 @@ class WeaponSystemModel extends EquippableItemSystemModel {
     // only handles plain `SchemaField` elements); a proper `actions` FieldAspect
     // (`arrayElement.kind: 'embeddedModel'`) is injected instead by
     // `withActionCollectionAspects()` in the item familiar schema registration.
-    schema.actions = withFamiliar(useDnd35eField(new ArrayField(
+    schema.actions = withFamiliar(useSrd35eField(new ArrayField(
       new TypedSchemaField({
         [ACTION_TYPE.MELEE]: MeleeWeaponAttack,
         [ACTION_TYPE.PROJECTILE]: ProjectileAttack,
@@ -93,7 +93,7 @@ class WeaponSystemModel extends EquippableItemSystemModel {
    * `system.actions`' Group Change Target AE changes (`#item.meleeWeaponAttacks.attackDamage`/
    * `attackToHit`, see `changeTargetGroups.mts`) apply in the `'final'` phase — after this
    * system model's own `prepareDerivedData()` already ran. Resolving here (instead of in
-   * `prepareDerivedData()`) means `ItemDnd35e.prepareDerivedData()` can call this *after*
+   * `prepareDerivedData()`) means `ItemSrd35e.prepareDerivedData()` can call this *after*
    * its FINAL/POST active-effect phases, so resolution sees the fully AE-settled formula
    * (see `ActionDataModel.resolveFormulaFields()`).
    */

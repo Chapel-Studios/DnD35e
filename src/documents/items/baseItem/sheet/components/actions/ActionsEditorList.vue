@@ -1,10 +1,10 @@
 <template>
   <div>
     <div class="actions-list-header">
-      <label>{{ localize('dnd35e.WEAPON.ACTIONS.TabLabel') }}</label>
+      <label>{{ localize('srd35e.WEAPON.ACTIONS.TabLabel') }}</label>
       <FieldControls field-path="system.actions" />
     </div>
-    <p v-if="!topLevelActions.length" class="actions-empty">{{ localize('dnd35e.WEAPON.ACTIONS.Empty') }}</p>
+    <p v-if="!topLevelActions.length" class="actions-empty">{{ localize('srd35e.WEAPON.ACTIONS.Empty') }}</p>
     <ul v-else class="action-accordion-list">
       <ActionAccordionRow
         v-for="action in topLevelActions"

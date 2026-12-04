@@ -17,7 +17,7 @@ Phase 28 revealed what settings GMs actually want, which defaults felt off, and 
 ## 29.2 User Guide Structure
 
 ### Getting Started (10-15 pages)
-- System overview "what is dnd35e?"
+- System overview "what is srd35e?"
 - Character creation walkthrough
 - First combat tutorial
 - Common mistakes and how to avoid them
@@ -92,7 +92,7 @@ Phase 28 revealed what settings GMs actually want, which defaults felt off, and 
 - Spells link to material components (linked to equipment)
 - Classes link to class skills and bonus feats
 - Full-text searchable
-- [ ] Audit the POC SRD journal for legacy D35E compendium links and D35E-specific markup; replace links with dnd35e destinations where available, and update or remove references where equivalent content is not yet available.
+- [ ] Audit the POC SRD journal for legacy D35E compendium links and D35E-specific markup; replace links with srd35e destinations where available, and update or remove references where equivalent content is not yet available.
 
 ### Implementation
 - Create from existing SRD compendium data
@@ -199,7 +199,7 @@ Build framework for translation volunteers without implementing all translations
 
 **Getting Started Guide (Quick-Start):**
 - [ ] Create `docs/GETTING_STARTED.md`
-- [ ] Content: "What is dnd35e?"
+- [ ] Content: "What is srd35e?"
   - One-paragraph overview
   - Link to full user guide
   - Expected: 1-2 pages
@@ -233,7 +233,7 @@ Build framework for translation volunteers without implementing all translations
 - [ ] Create `docs/USER_GUIDE.md` (or split into multiple files)
 - [ ] **Section 1: Overview (5 pages)**
   - System philosophy: "D&D 3.5e in Foundry VTT"
-  - Comparison: D35E system vs. dnd35e system
+  - Comparison: D35E system vs. srd35e system
   - Key features: bonus stacking, Action System, material system, etc.
   - Expected phases: mentioned
   - Links to compatibility info
@@ -484,7 +484,7 @@ Build framework for translation volunteers without implementing all translations
 - [ ] Create `src/build/generate-srd-journal.ts`
 - [ ] Purpose: Auto-generate SRD journal entries from compendium data
 - [ ] Process:
-  - Load all dnd35e compendium packs (weapons, feats, spells, classes, races, conditions)
+  - Load all srd35e compendium packs (weapons, feats, spells, classes, races, conditions)
   - For each item type:
     - Extract name, description, data fields
     - Generate journal entry with formatted content

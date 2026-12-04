@@ -1,14 +1,14 @@
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
 import { SYSTEM_CHANGE_TYPE } from '@effects/baseActiveEffect/data/constants.mjs';
 import { EFFECT_CHANGE_TARGET } from '@effects/baseActiveEffect/data/constants.mjs';
-import type { ItemDnd35e } from '@items/baseItem/ItemDnd35e.mjs';
+import type { ItemSrd35e } from '@items/baseItem/ItemSrd35e.mjs';
 
 import type { SecretSystemData } from './data/SecretSystemData.mjs';
 import { PLAYER_EDIT_MASK_PRIORITY } from './data/SecretSystemModel.mjs';
 import type { Secret } from './Secret.mjs';
 import { secretEffectType } from './secretEffectType.mjs';
 
-type PlayerEditMaskHostDocument = ItemDnd35e | ActorDnd35e;
+type PlayerEditMaskHostDocument = ItemSrd35e | ActorSrd35e;
 
 /**
  * Find an existing Player Edit Secret on the host document, or create one.
@@ -21,7 +21,7 @@ async function findOrCreatePlayerEditSecret (host: PlayerEditMaskHostDocument): 
   if (existing) return existing as unknown as Secret;
 
   const created = await host.createEmbeddedDocuments('ActiveEffect', [{
-    name: game.i18n.localize('dnd35e.EFFECT.Secret.PlayerEdit'),
+    name: game.i18n.localize('srd35e.EFFECT.Secret.PlayerEdit'),
     img: 'icons/svg/eye.svg',
     type: secretEffectType,
     origin: host.uuid,

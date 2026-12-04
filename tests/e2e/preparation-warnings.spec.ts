@@ -1,6 +1,6 @@
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
 import type { Creature } from '@actors/creature/Creature.mjs';
-import type { ItemDnd35e } from '@items/baseItem/ItemDnd35e.mjs';
+import type { ItemSrd35e } from '@items/baseItem/ItemSrd35e.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
 import { expect, test } from '@playwright/test';
 
@@ -101,7 +101,7 @@ test('GM demotes a real melee diagnostic, reloads, promotes and resets its banne
     const item = await fromUuid(uuid) as Weapon | null;
     if (!item) throw new Error('Missing fixture weapon');
     const key = encodeURIComponent(warningId).replace(/\./g, '%2E');
-    return item.getFlag('dnd35e', `preparationWarningOverrides.${key}.banner`);
+    return item.getFlag('srd35e', `preparationWarningOverrides.${key}.banner`);
   }, { uuid, warningId: WARNING_ID })).toBe(false);
 
   await page.reload();
@@ -144,7 +144,7 @@ test('GM demotes one dismissed diagnostic without reopening the other, then prom
     const item = await fromUuid(uuid) as Weapon | null;
     if (!item) throw new Error('Missing dismissal fixture');
     const key = encodeURIComponent('action:HmeleeAttack0001:formula:damageFormula');
-    return item.getFlag('dnd35e', `preparationWarningOverrides.${key}.banner`);
+    return item.getFlag('srd35e', `preparationWarningOverrides.${key}.banner`);
   }, uuid)).toBe(false);
   await expect(sheet.locator('.preparation-warnings-banner')).toHaveCount(0);
   await expect(sheet.locator(`[data-warning-id="${WARNING_ID}"]`)).toBeVisible();
@@ -193,13 +193,13 @@ test('GM manages an unlocked compendium diagnostic and its saved preference surv
     const pack = await foundry.documents.collections.CompendiumCollection.createCompendium({
       type: 'Item', id: 'world.warning-preferences', name: 'warning-preferences',
       label: 'E2E Warning Preferences', path: 'packs/warning-preferences',
-      packageName: game.world.id, packageType: 'world', system: 'dnd35e',
+      packageName: game.world.id, packageType: 'world', system: 'srd35e',
     });
     await pack.configure({ locked: false });
     return pack.collection;
   });
   const uuid = await page.evaluate(async ({ worldUuid, collection }) => {
-    const item = await fromUuid<ItemDnd35e<'weapon', ActorDnd35e<null>>>(worldUuid);
+    const item = await fromUuid<ItemSrd35e<'weapon', ActorSrd35e<null>>>(worldUuid);
     const pack = game.packs.get(collection);
     if (!item || !pack) throw new Error('Missing compendium import fixture');
     const imported = await pack.importDocument(item);
@@ -247,8 +247,8 @@ test('GM manages an unlocked compendium diagnostic and its saved preference surv
     const effect = await fromUuid(effectUuid);
     if (!effect) throw new Error('Missing embedded compendium effect');
     return {
-      first: effect.getFlag('dnd35e', `preparationWarningOverrides.${encodeURIComponent('change:first:value:formula')}.banner`),
-      second: effect.getFlag('dnd35e', `preparationWarningOverrides.${encodeURIComponent('change:second:value:formula')}.banner`),
+      first: effect.getFlag('srd35e', `preparationWarningOverrides.${encodeURIComponent('change:first:value:formula')}.banner`),
+      second: effect.getFlag('srd35e', `preparationWarningOverrides.${encodeURIComponent('change:second:value:formula')}.banner`),
     };
   }, effectUuid)).toEqual({ first: false, second: undefined });
   await expect(aggregateSheet.locator('.preparation-warnings-banner')).toBeVisible();

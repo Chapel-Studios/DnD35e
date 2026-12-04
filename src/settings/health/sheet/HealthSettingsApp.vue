@@ -17,12 +17,12 @@
 
     <!-- Hit Dice Tab -->
     <section v-show="activeTab === 'hitDice'" class="tab" data-group="primary" data-tab="hitDice">
-      <p class="notes">{{ localize('dnd35e.SETTINGS.Health.HitDiceInstructions') }}</p>
+      <p class="notes">{{ localize('srd35e.SETTINGS.Health.HitDiceInstructions') }}</p>
 
       <div class="hitdice-config">
         <!-- Header row -->
         <div class="hitdice-row header">
-          <label class="col-label">{{ localize('dnd35e.HitDie') }}</label>
+          <label class="col-label">{{ localize('srd35e.HitDie') }}</label>
           <label v-for="option in hitdieOptions" :key="option" class="col-header">
             {{ option }}
           </label>
@@ -36,8 +36,8 @@
           <div class="col-field">
             <ToggleSwitch
               :checked="hdConfig.auto"
-              :true-label="'dnd35e.SETTINGS.Health.Auto'"
-              :false-label="'dnd35e.SETTINGS.Health.Manual'"
+              :true-label="'srd35e.SETTINGS.Health.Auto'"
+              :false-label="'srd35e.SETTINGS.Health.Manual'"
               @update="onUpdate(`hitdice.${hdType}.auto`, $event)"
             />
           </div>
@@ -67,8 +67,8 @@
 
       <!-- Rounding options -->
       <SelectFormGroup
-        label="dnd35e.SETTINGS.Health.Rounding.Name"
-        hint="dnd35e.SETTINGS.Health.Rounding.Hint"
+        label="srd35e.SETTINGS.Health.Rounding.Name"
+        hint="srd35e.SETTINGS.Health.Rounding.Hint"
         :value="context.data.rounding"
         :options="roundingOptions"
         :on-update="(v: unknown) => onUpdate('rounding', v)"
@@ -77,8 +77,8 @@
 
       <!-- Continuity options -->
       <SelectFormGroup
-        label="dnd35e.SETTINGS.Health.Continuity.Name"
-        hint="dnd35e.SETTINGS.Health.Continuity.Hint"
+        label="srd35e.SETTINGS.Health.Continuity.Name"
+        hint="srd35e.SETTINGS.Health.Continuity.Hint"
         :value="context.data.continuity"
         :options="continuityOptions"
         :on-update="(v: unknown) => onUpdate('continuity', v)"
@@ -88,12 +88,12 @@
 
     <!-- Variants Tab -->
     <section v-show="activeTab === 'variants'" class="tab" data-group="primary" data-tab="variants">
-      <p class="notes">{{ localize('dnd35e.SETTINGS.Health.VariantsInstructions') }}</p>
+      <p class="notes">{{ localize('srd35e.SETTINGS.Health.VariantsInstructions') }}</p>
 
       <!-- Wounds & Vigor for PCs -->
       <CheckBoxFormGroup
-        label="dnd35e.SETTINGS.Health.WoundsAndVigor.PC.Name"
-        hint="dnd35e.SETTINGS.Health.WoundsAndVigor.PC.Hint"
+        label="srd35e.SETTINGS.Health.WoundsAndVigor.PC.Name"
+        hint="srd35e.SETTINGS.Health.WoundsAndVigor.PC.Hint"
         :value="context.data.variants.pc.useWoundsAndVigor"
         :on-update="(v: unknown) => onUpdate('variants.pc.useWoundsAndVigor', v)"
         field-path="variants.pc.useWoundsAndVigor"
@@ -101,8 +101,8 @@
 
       <!-- Wounds & Vigor for NPCs -->
       <CheckBoxFormGroup
-        label="dnd35e.SETTINGS.Health.WoundsAndVigor.NPC.Name"
-        hint="dnd35e.SETTINGS.Health.WoundsAndVigor.NPC.Hint"
+        label="srd35e.SETTINGS.Health.WoundsAndVigor.NPC.Name"
+        hint="srd35e.SETTINGS.Health.WoundsAndVigor.NPC.Hint"
         :value="context.data.variants.npc.useWoundsAndVigor"
         :on-update="(v: unknown) => onUpdate('variants.npc.useWoundsAndVigor', v)"
         field-path="variants.npc.useWoundsAndVigor"
@@ -113,11 +113,11 @@
     <footer class="form-footer">
       <button type="button" class="reset-btn" @click="onReset">
         <i class="fas fa-undo" />
-        {{ localize('dnd35e.SETTINGS.Reset') }}
+        {{ localize('srd35e.SETTINGS.Reset') }}
       </button>
       <button type="submit" class="save-btn">
         <i class="fas fa-save" />
-        {{ localize('dnd35e.SETTINGS.Save') }}
+        {{ localize('srd35e.SETTINGS.Save') }}
       </button>
     </footer>
   </form>
@@ -151,21 +151,21 @@
   const activeTab = ref('hitDice');
 
   const tabs: TabInfo[] = [
-    { id: 'hitDice', label: 'dnd35e.SETTINGS.Health.HitDice', icon: 'fas fa-dice-d6' },
-    { id: 'variants', label: 'dnd35e.SETTINGS.Health.Variants', icon: 'fas fa-flask' },
+    { id: 'hitDice', label: 'srd35e.SETTINGS.Health.HitDice', icon: 'fas fa-dice-d6' },
+    { id: 'variants', label: 'srd35e.SETTINGS.Health.Variants', icon: 'fas fa-flask' },
   ];
 
   const hitdieOptions = ['Compute', 'Rate', 'Maximized'];
 
   const roundingOptions = [
-    { value: 'up', label: 'dnd35e.SETTINGS.Health.Rounding.Up' },
-    { value: 'nearest', label: 'dnd35e.SETTINGS.Health.Rounding.Nearest' },
-    { value: 'down', label: 'dnd35e.SETTINGS.Health.Rounding.Down' },
+    { value: 'up', label: 'srd35e.SETTINGS.Health.Rounding.Up' },
+    { value: 'nearest', label: 'srd35e.SETTINGS.Health.Rounding.Nearest' },
+    { value: 'down', label: 'srd35e.SETTINGS.Health.Rounding.Down' },
   ];
 
   const continuityOptions = [
-    { value: 'continuous', label: 'dnd35e.SETTINGS.Health.Continuity.Continuous' },
-    { value: 'discrete', label: 'dnd35e.SETTINGS.Health.Continuity.Discrete' },
+    { value: 'continuous', label: 'srd35e.SETTINGS.Health.Continuity.Continuous' },
+    { value: 'discrete', label: 'srd35e.SETTINGS.Health.Continuity.Discrete' },
   ];
 
   function localize(key: string): string {

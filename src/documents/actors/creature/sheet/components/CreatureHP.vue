@@ -1,6 +1,6 @@
 <template>
   <FormGroupSection
-    label="dnd35e.CREATURE.FIELDS.hp.label"
+    label="srd35e.CREATURE.FIELDS.hp.label"
     field-path="system.hp"
     :default-visibility="ownerPlusVisibility"
     :default-editability="normalEditability"
@@ -57,14 +57,14 @@
       <button
         type="button"
         class="rest-btn field-control-btn"
-        :title="localize('dnd35e.ACTOR.action.rest')"
+        :title="localize('srd35e.ACTOR.action.rest')"
       >
         <i class="fas fa-campground" />
       </button>
       <button
         type="button"
         class="hp-adjust-btn field-control-btn"
-        :title="localize('dnd35e.CREATURE.FIELDS.hp.adjustment.label')"
+        :title="localize('srd35e.CREATURE.FIELDS.hp.adjustment.label')"
         @click="toggleAdjustmentDrawer"
       >
         <i

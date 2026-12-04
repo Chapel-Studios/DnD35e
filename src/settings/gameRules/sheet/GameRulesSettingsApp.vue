@@ -56,8 +56,8 @@
       <!-- Allow Custom Languages toggle (in optionalRules section) -->
       <div v-if="section.key === 'optionalRules'" class="settings-field">
         <label for="allow-custom-languages">
-          {{ localize('dnd35e.SETTINGS.AllowCustomLanguages.Name') }}
-          <span class="hint">{{ localize('dnd35e.SETTINGS.AllowCustomLanguages.Hint') }}</span>
+          {{ localize('srd35e.SETTINGS.AllowCustomLanguages.Name') }}
+          <span class="hint">{{ localize('srd35e.SETTINGS.AllowCustomLanguages.Hint') }}</span>
         </label>
         <input
           type="checkbox"
@@ -77,7 +77,7 @@
     <footer class="form-footer">
       <button type="submit" class="save-btn">
         <i class="fas fa-save" />
-        {{ localize('dnd35e.SETTINGS.Save') }}
+        {{ localize('srd35e.SETTINGS.Save') }}
       </button>
     </footer>
   </form>

@@ -1,7 +1,7 @@
 <template>
   <FormulaFormGroup
-    :label="'dnd35e.WEAPON.ACTIONS.Fields.damageFormula.label'"
-    :tooltip="'dnd35e.WEAPON.ACTIONS.Fields.damageFormula.hint'"
+    :label="'srd35e.WEAPON.ACTIONS.Fields.damageFormula.label'"
+    :tooltip="'srd35e.WEAPON.ACTIONS.Fields.damageFormula.hint'"
     :value="displayFormula"
     :source-value="damageFormulaSourceText"
     :field-path="getFieldPath('damageFormula.formula')"
@@ -30,7 +30,7 @@
 
   // `$typed()` applied via an AE "add" change resolves before its text is appended to
   // `damageFormula.formula` (see `resolveActiveEffectChangeValue`), so the effective formula
-  // text can carry a marker bag (e.g. `1d6[__dnd35e_marker__...]`). Strip it for display only —
+  // text can carry a marker bag (e.g. `1d6[__srd35e_marker__...]`). Strip it for display only —
   // the roll pipeline reads the unstripped field directly, never this computed value.
   const displayFormula = computed(() => stripMarkerFlavors(damageFormulaData.value.formula ?? ''));
 </script>

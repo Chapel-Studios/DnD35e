@@ -7,7 +7,7 @@ import { PHYSICAL_ITEM_TYPES } from '@items/itemTypes.mjs';
 import type { GeneralEffectSystemData } from './GeneralEffectSystemData.mjs';
 
 /**
- * General active effect system model — the standard effect type for dnd35e.
+ * General active effect system model — the standard effect type for srd35e.
  *
  * Unlike Material (weapon-only) or Secret (always has a live parent), General
  * AEs are meant to target ANY item or actor subtype — including when edited
@@ -16,7 +16,7 @@ import type { GeneralEffectSystemData } from './GeneralEffectSystemData.mjs';
  * hardcoded list, and grows automatically as new item/actor subtypes register.
  */
 class GeneralEffectSystemModel extends ActiveEffectSystemModel {
-  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.EFFECT.General'];
+  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.EFFECT.General'];
   static override targetContexts: TargetContexts = {
     item: [...PHYSICAL_ITEM_TYPES],
     actor: [...ACTOR_TYPES],

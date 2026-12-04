@@ -25,7 +25,7 @@ class RollSettingsConfig extends VueSettingsBase {
   static override DEFAULT_OPTIONS = foundry.utils.mergeObject(
     super.DEFAULT_OPTIONS,
     {
-      id: 'dnd35e-roll-config',
+      id: 'srd35e-roll-config',
       tag: 'div',
       classes: [SYSTEM_ID, VUE_APP_CLASS, SETTINGS_CONFIG_CLASS],
       position: {
@@ -33,7 +33,7 @@ class RollSettingsConfig extends VueSettingsBase {
         height: 'auto',
       },
       window: {
-        title: 'dnd35e.SETTINGS.RollConfig.Title',
+        title: 'srd35e.SETTINGS.RollConfig.Title',
         icon: 'fas fa-dice-d20',
         resizable: true,
       },
@@ -85,11 +85,11 @@ class RollSettingsConfig extends VueSettingsBase {
     try {
       await game.settings.set(SYSTEM_ID, ROLL_KEY, data);
 
-      ui.notifications.info(game.i18n.localize('dnd35e.SETTINGS.ChangesSaved'));
+      ui.notifications.info(game.i18n.localize('srd35e.SETTINGS.ChangesSaved'));
       await this.close();
     } catch (error) {
       console.error('Failed to save roll settings:', error);
-      ui.notifications.error(game.i18n.localize('dnd35e.SETTINGS.SaveError'));
+      ui.notifications.error(game.i18n.localize('srd35e.SETTINGS.SaveError'));
     }
   }
 
@@ -98,10 +98,10 @@ class RollSettingsConfig extends VueSettingsBase {
    */
   async #onReset(): Promise<void> {
     const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: game.i18n.localize('dnd35e.SETTINGS.ResetConfirm.Title') },
-      content: `<p>${game.i18n.localize('dnd35e.SETTINGS.ResetConfirm.Content')}</p>`,
+      window: { title: game.i18n.localize('srd35e.SETTINGS.ResetConfirm.Title') },
+      content: `<p>${game.i18n.localize('srd35e.SETTINGS.ResetConfirm.Content')}</p>`,
       yes: {
-        label: game.i18n.localize('dnd35e.SETTINGS.Reset'),
+        label: game.i18n.localize('srd35e.SETTINGS.Reset'),
         icon: 'fas fa-undo',
       },
       no: {

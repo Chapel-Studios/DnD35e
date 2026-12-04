@@ -1,5 +1,5 @@
-import type { ACTORS_DND35E } from '@actors/actorTypes.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { ACTORS_SRD35E } from '@actors/actorTypes.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import type { RollModifier } from '@source/dice/types.mjs';
 
 import type { RollBreakdownData, RollDialogData, RollDialogResult } from '../RollDialog/types.mjs';
@@ -26,8 +26,8 @@ const COVER_AC_BONUS: Record<CoveredState, number> = {
 type CheckMode = 'normal' | 'touch' | 'noCheck';
 
 interface RollDefenseDialogData extends RollDialogData {
-  attacker: ACTORS_DND35E;
-  attackerToken?: TokenDnd35e | null;
+  attacker: ACTORS_SRD35E;
+  attackerToken?: TokenSrd35e | null;
   combatModifierToggles: DefenseModifierToggle[];
   /** The state which produced the prepared AC, for checkbox reconciliation. */
   defenderDenyDexToAC: boolean;

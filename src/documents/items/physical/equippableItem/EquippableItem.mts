@@ -1,12 +1,12 @@
-import { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { DocumentConstructionContext } from '@common/_types.mjs';
 import type { DatabaseCreateCallbackOptions } from '@common/abstract/_module.mjs';
 import { DOCUMENT_UPDATE_TYPES } from '@constants/documentUpdateTypes.mjs';
 import type { EquipSlot } from '@constants/equipmentSlots.mjs';
-import type { DocumentUpdateMetadata, DocumentUpdateOptions } from '@documents/document/DocumentDnd35e.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/index.mjs';
+import type { DocumentUpdateMetadata, DocumentUpdateOptions } from '@documents/document/DocumentSrd35e.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/index.mjs';
 import { isItemContained, syncContainmentAe } from '@effects/containment/logic/containmentAe.mjs';
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 import type { ItemType } from '@items/index.mjs';
 
 import type { PhysicalItemSourceProps } from '../physicalItem/PhysicalItem.mjs';
@@ -41,8 +41,8 @@ abstract class EquippableItem extends PhysicalItem {
 
   declare system: EquippableItemSystemData;
 
-  protected _buildEquippedChanges(): EffectChangeDataDnd35e[] {
-    const changes: EffectChangeDataDnd35e[] = [];
+  protected _buildEquippedChanges(): EffectChangeDataSrd35e[] {
+    const changes: EffectChangeDataSrd35e[] = [];
     // Weapon actions use their own availability-aware index projection.
     // This remains reserved for other equipped contributions (e.g. armor AC).
     return changes;
@@ -50,11 +50,11 @@ abstract class EquippableItem extends PhysicalItem {
 
   /**
    * Live actor-targeted changes this item contributes on top of its carried-weight
-   * contribution while equipped - see `ItemDnd35e.getContributedActorChanges()`.
+   * contribution while equipped - see `ItemSrd35e.getContributedActorChanges()`.
    * Computed fresh from current equippedSlotIds state every call; nothing is
    * persisted, so there is no AE document to create, toggle, or delete for this.
    */
-  override getContributedActorChanges(phase: string): EffectChangeDataDnd35e[] {
+  override getContributedActorChanges(phase: string): EffectChangeDataSrd35e[] {
     const carriedChanges = super.getContributedActorChanges(phase);
     if (!this.system.equippedSlotIds?.length) return carriedChanges;
     const equippedChanges = this._buildEquippedChanges().filter((change) => change.phase === phase);
@@ -86,7 +86,7 @@ abstract class EquippableItem extends PhysicalItem {
       sourceDocumentId: equipMetadata?.sourceDocumentId
         ?? this.parent?.id,
       sourceMessage: equipMetadata?.sourceMessage
-        ?? `${game.i18n.localize('dnd35e.EQUIPPABLE.EVENTS.itemEquipped.label')}: ${this.name}`,
+        ?? `${game.i18n.localize('srd35e.EQUIPPABLE.EVENTS.itemEquipped.label')}: ${this.name}`,
     };
 
     if (isItemContained(this) && !await syncContainmentAe(this, null)) return false;
@@ -103,7 +103,7 @@ abstract class EquippableItem extends PhysicalItem {
       sourceDocumentId: equipMetadata?.sourceDocumentId
         ?? this.parent?.id,
       sourceMessage: equipMetadata?.sourceMessage
-        ?? `${game.i18n.localize('dnd35e.EQUIPPABLE.EVENTS.itemUnequipped.label')}: ${this.name}`,
+        ?? `${game.i18n.localize('srd35e.EQUIPPABLE.EVENTS.itemUnequipped.label')}: ${this.name}`,
     };
     
     return !!await this.update(updateObj, { updateMetadata });
@@ -122,7 +122,7 @@ abstract class EquippableItem extends PhysicalItem {
   ): Promise<boolean> {
     const superResult = await super._preCreate(updateData, options, user);
     if (superResult === false) return false;
-    if (this.parent instanceof ActorDnd35e && !foundry.utils.hasProperty(updateData, 'system.designedForSize')) {
+    if (this.parent instanceof ActorSrd35e && !foundry.utils.hasProperty(updateData, 'system.designedForSize')) {
       this.updateSource({ 'system.designedForSize': this.parent.system.size });
     }
     return true;
@@ -167,7 +167,7 @@ abstract class EquippableItem extends PhysicalItem {
 
 registerEquippableEvents();
 
-type EquippableItemLike = ItemDnd35e<ItemType> & EquippableItem;
+type EquippableItemLike = ItemSrd35e<ItemType> & EquippableItem;
 
 export {
   EquippableItem,

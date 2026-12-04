@@ -1,6 +1,6 @@
-import type { ACTORS_DND35E } from '@actors/actorTypes.mjs';
+import type { ACTORS_SRD35E } from '@actors/actorTypes.mjs';
 import { getActorToken } from '@documents/token/logic/getActorToken.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 
 /**
  * Whoever/whatever is acting or being targeted in the action chain — a placed `Token`
@@ -9,19 +9,19 @@ import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
  * (`executeAction()`/`continueAction()`) resolves this once via `resolveActionParticipant()`
  * — leaf actions never re-derive it.
  */
-type ActionParticipant = ACTORS_DND35E | TokenDnd35e;
+type ActionParticipant = ACTORS_SRD35E | TokenSrd35e;
 
-function isTokenParticipant(participant: ActionParticipant): participant is TokenDnd35e {
+function isTokenParticipant(participant: ActionParticipant): participant is TokenSrd35e {
   return participant instanceof foundry.canvas.placeables.Token;
 }
 
 /** Unwraps a participant down to its `Actor` — the only shape most game-rule logic needs. */
-function participantActor(participant: ActionParticipant): ACTORS_DND35E {
-  return isTokenParticipant(participant) ? participant.actor as ACTORS_DND35E : participant;
+function participantActor(participant: ActionParticipant): ACTORS_SRD35E {
+  return isTokenParticipant(participant) ? participant.actor as ACTORS_SRD35E : participant;
 }
 
 /** The participant's placed token, if it has one — `null` for an actor-only (no-token) participant. */
-function participantToken(participant: ActionParticipant): TokenDnd35e | null {
+function participantToken(participant: ActionParticipant): TokenSrd35e | null {
   return isTokenParticipant(participant) ? participant : null;
 }
 
@@ -39,11 +39,11 @@ function participantName(participant: ActionParticipant): string {
  * token anywhere. Callers needing position data (reach, etc.) must treat a token-less
  * participant as "assume it's fine" rather than blocking — see `MeleeWeaponAttack._validateMeleeReach()`.
  */
-function resolveActionParticipant(actor: ACTORS_DND35E, explicitToken?: TokenDnd35e | null): ActionParticipant {
+function resolveActionParticipant(actor: ACTORS_SRD35E, explicitToken?: TokenSrd35e | null): ActionParticipant {
   if (explicitToken) return explicitToken;
   const combat = game.combat;
   if (combat?.started) {
-    const combatantToken = combat.combatants.find(c => c.actor?.uuid === actor.uuid)?.token?.object as TokenDnd35e | undefined;
+    const combatantToken = combat.combatants.find(c => c.actor?.uuid === actor.uuid)?.token?.object as TokenSrd35e | undefined;
     if (combatantToken) return combatantToken;
   }
   return getActorToken(actor) ?? actor;

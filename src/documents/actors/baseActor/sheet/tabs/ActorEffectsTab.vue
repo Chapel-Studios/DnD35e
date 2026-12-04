@@ -7,13 +7,13 @@
             type="button"
             class="collapse-toggle"
             :title="conditionsExpanded
-              ? localize('dnd35e.EFFECT.CollapseConditions').value
-              : localize('dnd35e.EFFECT.ExpandConditions').value"
+              ? localize('srd35e.EFFECT.CollapseConditions').value
+              : localize('srd35e.EFFECT.ExpandConditions').value"
             @click="conditionsExpanded = !conditionsExpanded"
           >
             <i class="fas" :class="conditionsExpanded ? 'fa-chevron-down' : 'fa-chevron-right'" />
           </button>
-          {{ localize('dnd35e.EFFECT.Category.Condition') }}
+          {{ localize('srd35e.EFFECT.Category.Condition') }}
         </h2>
         <FieldControls :field-path="CONDITIONS_FIELD_PATH" />
       </div>
@@ -36,7 +36,7 @@
       </div>
     </section>
 
-    <EffectsListSection :rows="rows" empty-label="dnd35e.EFFECT.NoneOnActor" :additional-creatable-types="[secretEffectType]" />
+    <EffectsListSection :rows="rows" empty-label="srd35e.EFFECT.NoneOnActor" :additional-creatable-types="[secretEffectType]" />
   </div>
 </template>
 
@@ -118,7 +118,7 @@
     const systemRows: EffectRowData[] = selfContributedEffects.value.map((row) => ({
       id: `system-self-contributed-${row.label}`,
       categoryId: 'system',
-      categoryLabel: localize('dnd35e.EFFECT.Category.System').value,
+      categoryLabel: localize('srd35e.EFFECT.Category.System').value,
       sortKey: row.label.toLowerCase(),
       kind: 'system',
       label: row.label,

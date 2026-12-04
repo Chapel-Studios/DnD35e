@@ -39,7 +39,7 @@ const {
  * @todo Community hardening: PascalCasing is inappropriate for some languages.
  *   Japanese has no concept of letter casing (passthrough — no spaces to strip either).
  *   German capitalizes only nouns. Arabic, Hebrew, Thai, and CJK scripts have no uppercase.
- *   Planned fix: `CONFIG.dnd35e.localization[locale].normalizeIdentifier(label)` hook.
+ *   Planned fix: `CONFIG.srd35e.localization[locale].normalizeIdentifier(label)` hook.
  *   System ships with the EN implementation (current behavior). Mods / locale packs
  *   can override per locale. Changing the function for a locale is a storage-breaking
  *   migration for any formula that used localized identifiers in that locale.

@@ -104,7 +104,7 @@ const foundryProcess = spawn(
   [
     foundryMainJs,
     `--dataPath=${foundryE2EDataDir}`,
-    '--world=dnd35e-e2e',
+    '--world=srd35e-e2e',
     `--port=${foundryE2EPort}`,
     '--noupdate',
   ],

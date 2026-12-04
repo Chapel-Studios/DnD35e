@@ -2,7 +2,7 @@ import type { TokenRulerWaypoint } from '@client/_module.mjs';
 import type { DeepReadonly } from '@common/_shared-types.mjs';
 import { getActiveBonusBudgetId, getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
 import { getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { getMovementSession } from '@documents/combat/combatant/movementSession.mjs';
 import { useSettingsStore } from '@settings/index.mjs';
 
@@ -10,7 +10,7 @@ import { CHARGE_MOVEMENT_ACTION, DOUBLE_MOVE_MOVEMENT_ACTION, WALK_MOVEMENT_ACTI
 import type { SessionAwareBudget } from './logic/movementBudget.mjs';
 import { getMovementBudget, getScopedMovementCost, getSessionAwareBudget } from './logic/movementBudget.mjs';
 import waypointLabelTemplateSource from './templates/waypoint-label.hbs?raw';
-import type { TokenDnd35e } from './TokenDnd35e.mjs';
+import type { TokenSrd35e } from './TokenSrd35e.mjs';
 
 /** Color applied to waypoints/segments once cumulative movement cost exceeds the actor's budget. */
 const OVER_BUDGET_COLOR = 0xff0000;
@@ -21,7 +21,7 @@ const OVER_BUDGET_COLOR = 0xff0000;
  * when `id in Handlebars.partials`, so pre-registering the compiled template under
  * this id (below) makes Foundry skip its usual server-fetch-and-compile path entirely.
  */
-const WAYPOINT_LABEL_TEMPLATE_ID = 'dnd35e.canvas.token.waypoint-label';
+const WAYPOINT_LABEL_TEMPLATE_ID = 'srd35e.canvas.token.waypoint-label';
 
 Handlebars.registerPartial(WAYPOINT_LABEL_TEMPLATE_ID, Handlebars.compile(waypointLabelTemplateSource, { preventIndent: true }));
 
@@ -35,9 +35,9 @@ Handlebars.registerPartial(WAYPOINT_LABEL_TEMPLATE_ID, Handlebars.compile(waypoi
  * every drag made this turn (see `getSessionAwareBudget`'s docs), so a drag continuing
  * after an earlier one this turn shows the running total (e.g. "35 / 60") and escalates
  * to a full-round Double Move's 2x budget once that total exceeds a single move action's
- * budget, matching `TokenDocumentDnd35e#consumeSessionMovement`'s own escalation.
+ * budget, matching `TokenDocumentSrd35e#consumeSessionMovement`'s own escalation.
  */
-class TokenRulerDnd35e extends foundry.canvas.placeables.tokens.TokenRuler {
+class TokenRulerSrd35e extends foundry.canvas.placeables.tokens.TokenRuler {
   static override WAYPOINT_LABEL_TEMPLATE = WAYPOINT_LABEL_TEMPLATE_ID;
 
   protected override _getWaypointLabelContext(
@@ -91,7 +91,7 @@ class TokenRulerDnd35e extends foundry.canvas.placeables.tokens.TokenRuler {
 
     const tokenId = this.token.document.id;
     const combatant = tokenId
-      ? (game.combat?.getCombatantsByToken(tokenId)[0] as CombatantDnd35e | undefined)
+      ? (game.combat?.getCombatantsByToken(tokenId)[0] as CombatantSrd35e | undefined)
       : undefined;
     const budgetId = combatant && game.combat?.started ? getActiveBonusBudgetId(game.combat, combatant.id) : undefined;
     if (budgetId === null) return getSessionAwareBudget(0, waypoint.action, waypoint.measurement.cost, false);
@@ -139,9 +139,9 @@ class TokenRulerDnd35e extends foundry.canvas.placeables.tokens.TokenRuler {
 }
 
 // Type-only override merged onto the class — base getter resolves through the untyped
-// Foundry `Token`, not `TokenDnd35e`.
-interface TokenRulerDnd35e {
-  get token(): TokenDnd35e;
+// Foundry `Token`, not `TokenSrd35e`.
+interface TokenRulerSrd35e {
+  get token(): TokenSrd35e;
 }
 
-export { TokenRulerDnd35e };
+export { TokenRulerSrd35e };

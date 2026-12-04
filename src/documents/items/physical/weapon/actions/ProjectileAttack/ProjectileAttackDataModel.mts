@@ -78,7 +78,7 @@ class ProjectileAttack extends RangedWeaponAttack {
     
       modifiers.push({
         id: 'strRating',
-        label: game.i18n.localize('dnd35e.WEAPON.ACTIONS.strRatingPenalty'),
+        label: game.i18n.localize('srd35e.WEAPON.ACTIONS.strRatingPenalty'),
         value: -2,
       });
     

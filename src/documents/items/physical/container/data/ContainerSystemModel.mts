@@ -3,7 +3,7 @@ import {
   derivedNumberField,
   requiredBooleanField,
   requiredTypedStringField,
-  useDnd35eField,
+  useSrd35eField,
 } from '@fields/fieldBuilders.mjs';
 import { CurrencyData } from '@fields/index.mjs';
 import type { FormulaField } from '@helpers/formulae/FormulaField.mjs';
@@ -29,7 +29,7 @@ const {
  * contained items push onto this bag during _onUpdate.
  */
 class ContainerSystemModel extends PhysicalItemSystemModel {
-  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.CONTAINER'];
+  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.CONTAINER'];
 
   static override defineSchema (): Record<string, any> {
     const schema = super.defineSchema();
@@ -39,22 +39,22 @@ class ContainerSystemModel extends PhysicalItemSystemModel {
       { contextName: 'Owner', resolvePath: 'parent', documentType: 'Actor', fallbackSubtypes: ['character'], aliases: ['Parent'] },
     ];
 
-    schema.containerType = useDnd35eField(requiredTypedStringField(CONTAINER_TYPES, CONTAINER_TYPE.BAG));
-    schema.maxContentWeight = useDnd35eField(new NumberField({ required: true, nullable: true, initial: null, min: 0 }));
-    schema.contentsAreWeightless = useDnd35eField(requiredBooleanField(false));
-    schema.containedCurrency = useDnd35eField(new CurrencyField());
-    schema.allowsCurrency = useDnd35eField(requiredBooleanField(true));
-    schema.allowedItemTypes = useDnd35eField(new SetField(new StringField({ choices: [...PHYSICAL_ITEM_TYPES] }), { required: true, nullable: true, initial: null }));
-    schema.allowedItemSubtypes = useDnd35eField(new SchemaField({
-      [weaponItemType]: useDnd35eField(new SetField(new StringField(), { required: true, nullable: true, initial: null })),
-      [ammoItemType]: useDnd35eField(new SetField(new StringField(), { required: true, nullable: true, initial: null })),
-      [containerItemType]: useDnd35eField(new SetField(new StringField({ choices: [...CONTAINER_TYPES] }), { required: true, nullable: true, initial: null })),
+    schema.containerType = useSrd35eField(requiredTypedStringField(CONTAINER_TYPES, CONTAINER_TYPE.BAG));
+    schema.maxContentWeight = useSrd35eField(new NumberField({ required: true, nullable: true, initial: null, min: 0 }));
+    schema.contentsAreWeightless = useSrd35eField(requiredBooleanField(false));
+    schema.containedCurrency = useSrd35eField(new CurrencyField());
+    schema.allowsCurrency = useSrd35eField(requiredBooleanField(true));
+    schema.allowedItemTypes = useSrd35eField(new SetField(new StringField({ choices: [...PHYSICAL_ITEM_TYPES] }), { required: true, nullable: true, initial: null }));
+    schema.allowedItemSubtypes = useSrd35eField(new SchemaField({
+      [weaponItemType]: useSrd35eField(new SetField(new StringField(), { required: true, nullable: true, initial: null })),
+      [ammoItemType]: useSrd35eField(new SetField(new StringField(), { required: true, nullable: true, initial: null })),
+      [containerItemType]: useSrd35eField(new SetField(new StringField({ choices: [...CONTAINER_TYPES] }), { required: true, nullable: true, initial: null })),
     }));
 
     // Derived (persisted: false) — recomputed each cycle from contained items.
     schema.contentsWeight = derivedNumberField(0);
     schema.contentsCount = derivedNumberField(0);
-    schema.contentsValue = useDnd35eField(new CurrencyField({ persisted: false }));
+    schema.contentsValue = useSrd35eField(new CurrencyField({ persisted: false }));
     return schema;
   }
 

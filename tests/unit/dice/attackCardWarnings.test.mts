@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
 import { changeResolutionClaim, resolutionSnapshot } from '@documents/combat/attackResolutionLock.mjs';
 import { requestBonusAttackReservation } from '@documents/combat/bonusRoundAttack.mjs';
 import { requestGm } from '@helpers/gmRequests.mjs';
@@ -57,8 +57,8 @@ function retargetFixture(inCombat: boolean) {
   Object.assign(message, {
     id: 'card',
     update: vi.fn(async (data: Record<string, unknown>) => {
-      if ('flags.dnd35e.attackCard.targets' in data) flags.targets = data['flags.dnd35e.attackCard.targets'] as AttackCardFlags['targets'];
-      if ('flags.dnd35e.attackCard.resolutionClaim' in data) flags.resolutionClaim = data['flags.dnd35e.attackCard.resolutionClaim'] as AttackCardFlags['resolutionClaim'];
+      if ('flags.srd35e.attackCard.targets' in data) flags.targets = data['flags.srd35e.attackCard.targets'] as AttackCardFlags['targets'];
+      if ('flags.srd35e.attackCard.resolutionClaim' in data) flags.resolutionClaim = data['flags.srd35e.attackCard.resolutionClaim'] as AttackCardFlags['resolutionClaim'];
     }),
   });
   const users = new Map([[gm.id, gm], [owner.id, owner], [outsider.id, outsider]]);
@@ -83,8 +83,8 @@ afterEach(() => {
 
 describe('attack card warnings', () => {
   it.each([
-    { natural: 20, range: 19, expected: 'dnd35e.ROLL.NaturalTwenty', confirmed: 25 },
-    { natural: 19, range: 19, expected: 'dnd35e.ROLL.ATTACK_CARD.CriticalThreat', confirmed: 25 },
+    { natural: 20, range: 19, expected: 'srd35e.ROLL.NaturalTwenty', confirmed: 25 },
+    { natural: 19, range: 19, expected: 'srd35e.ROLL.ATTACK_CARD.CriticalThreat', confirmed: 25 },
     { natural: 19, range: 20, expected: null, confirmed: null },
     { natural: 1, range: 19, expected: null, confirmed: null },
   ])('labels natural $natural with threat range $range', ({ natural, range, expected, confirmed }) => {
@@ -96,7 +96,7 @@ describe('attack card warnings', () => {
     html.innerHTML = buildAttackCardContent(roll, flags, '');
     expect(html.querySelector('.callout.critical')?.textContent ?? null).toBe(expected);
     expect(html.querySelector('.callout.critical-confirm')?.textContent ?? null)
-      .toBe(confirmed === null ? null : `dnd35e.ROLL.ATTACK_CARD.ConfirmCritical: ${confirmed}`);
+      .toBe(confirmed === null ? null : `srd35e.ROLL.ATTACK_CARD.ConfirmCritical: ${confirmed}`);
     expect(!!html.querySelector('.callout.fumble')).toBe(natural === 1);
   });
 
@@ -118,7 +118,7 @@ describe('attack card warnings', () => {
     const create = vi.fn().mockResolvedValue(message);
     vi.stubGlobal('ChatMessage', { getSpeaker: () => ({}), create });
     vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, randomID: () => 'reservedId' } });
-    await expect(buildAttackCard({} as ActorDnd35e, roll, [], flags, mode)).resolves.toBe(message);
+    await expect(buildAttackCard({} as ActorSrd35e, roll, [], flags, mode)).resolves.toBe(message);
     expect(requestBonusAttackReservation).toHaveBeenCalledWith('reservedId', flags);
     expect(toMessage).toHaveBeenCalledWith(expect.anything(), { messageMode: mode, create: false });
     expect(create).toHaveBeenCalledWith({ ...prepared, _id: 'reservedId' }, { keepId: true });
@@ -136,7 +136,7 @@ describe('attack card warnings', () => {
     expect(message.update).not.toHaveBeenCalled();
     await appendAttackCardWarnings(message, ['Out of range', 'No action remaining']);
     expect(message.update).toHaveBeenCalledWith(expect.objectContaining({
-      'flags.dnd35e.attackCard.warnings': ['Out of range', 'No action remaining'],
+      'flags.srd35e.attackCard.warnings': ['Out of range', 'No action remaining'],
     }));
     const update = vi.mocked(message.update).mock.calls[0][0];
     expect(update?.content).toContain('No action remaining');
@@ -150,7 +150,7 @@ describe('attack card warnings', () => {
     { isGM: true, selfDefense: false, isOwner: false, warnings: ['Out of range'], visible: true },
   ])('Apply visibility for GM=$isGM, self-defense=$selfDefense, ownership=$isOwner and warnings=$warnings', ({ isGM, selfDefense, isOwner, warnings, visible }) => {
     const { message, flags, roll } = fixture(warnings);
-    const actor = Object.assign(Object.create(null) as ActorDnd35e, { isOwner, name: 'Actor' });
+    const actor = Object.assign(Object.create(null) as ActorSrd35e, { isOwner, name: 'Actor' });
     vi.stubGlobal('game', { ...game, user: { isGM }, settings: { get: () => selfDefense } });
     vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: () => actor } });
     const html = document.createElement('div');

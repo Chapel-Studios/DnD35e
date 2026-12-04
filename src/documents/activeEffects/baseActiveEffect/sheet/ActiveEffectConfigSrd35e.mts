@@ -1,14 +1,14 @@
 import { VueActiveEffectConfig } from '@vueApps/VueActiveEffectConfig.mjs';
 
-import type { EffectChangeDataDnd35e } from '../data/ActiveEffectSystemData.mjs';
+import type { EffectChangeDataSrd35e } from '../data/ActiveEffectSystemData.mjs';
 
 
-abstract class ActiveEffectConfigDnd35e extends VueActiveEffectConfig {
+abstract class ActiveEffectConfigSrd35e extends VueActiveEffectConfig {
 
   override async close(
     options?: foundry.applications.ApplicationClosingOptions
   ): Promise<foundry.applications.api.ApplicationV2> {
-    const changes: EffectChangeDataDnd35e[] = this.document.system?.changes ?? [];
+    const changes: EffectChangeDataSrd35e[] = this.document.system?.changes ?? [];
     const emptyIndices: number[] = [];
     const incompleteIndices: number[] = [];
 
@@ -30,8 +30,8 @@ abstract class ActiveEffectConfigDnd35e extends VueActiveEffectConfig {
     if (incompleteIndices.length > 0) {
       const confirmed = await foundry.applications.api.DialogV2.confirm({
         window: { title: game.i18n.localize('EFFECT.TABS.changes') },
-        content: `<p>${game.i18n.localize('dnd35e.EFFECT.IncompleteChangesWarning')}</p>`,
-        yes: { label: game.i18n.localize('dnd35e.COMMON.Discard') },
+        content: `<p>${game.i18n.localize('srd35e.EFFECT.IncompleteChangesWarning')}</p>`,
+        yes: { label: game.i18n.localize('srd35e.COMMON.Discard') },
         no: { label: game.i18n.localize('Cancel') },
       });
 
@@ -52,5 +52,5 @@ abstract class ActiveEffectConfigDnd35e extends VueActiveEffectConfig {
 }
 
 export {
-  ActiveEffectConfigDnd35e,
+  ActiveEffectConfigSrd35e,
 };

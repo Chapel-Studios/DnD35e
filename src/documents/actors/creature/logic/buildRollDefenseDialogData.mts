@@ -37,8 +37,8 @@ function buildRollDefenseDialogData(
   const attackerActor = participantActor(attacker);
   const resolvedAttackerToken = participantToken(attacker) ?? undefined;
 
-  const acLabel = game.i18n.localize('dnd35e.CREATURE.FIELDS.defense.armorClass.label');
-  const touchAcLabel = game.i18n.localize('dnd35e.CREATURE.FIELDS.defense.touchAC.label');
+  const acLabel = game.i18n.localize('srd35e.CREATURE.FIELDS.defense.armorClass.label');
+  const touchAcLabel = game.i18n.localize('srd35e.CREATURE.FIELDS.defense.touchAC.label');
   const defenseRollByMode = {
     normal: {
       label: acLabel,
@@ -59,7 +59,7 @@ function buildRollDefenseDialogData(
   };
 
   return {
-    title: game.i18n.localize('dnd35e.COMBAT.RollDefenseTitle'),
+    title: game.i18n.localize('srd35e.COMBAT.RollDefenseTitle'),
     rollMode: game.settings.get('core', 'messageMode') as RollMode,
     actor: targetActor,
     attacker: markRaw(attackerActor),

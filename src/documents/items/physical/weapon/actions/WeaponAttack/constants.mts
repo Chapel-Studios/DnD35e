@@ -17,8 +17,8 @@ const WEAPON_PROPERTY = {
 };
 
 const WEAPON_PROPERTY_LOCALIZED: Record<WeaponProperty, string> = {
-  [WEAPON_PROPERTY_NON_LETHAL]: 'dnd35e.WEAPON.Property.nonLethal',
-  [WEAPON_PROPERTY_NON_LETHAL_NO_PENALTY]: 'dnd35e.WEAPON.Property.nonLethalNoPenalty',
+  [WEAPON_PROPERTY_NON_LETHAL]: 'srd35e.WEAPON.Property.nonLethal',
+  [WEAPON_PROPERTY_NON_LETHAL_NO_PENALTY]: 'srd35e.WEAPON.Property.nonLethalNoPenalty',
 };
 
 type AllWeaponProperties = WeaponProperty

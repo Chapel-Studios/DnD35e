@@ -3,7 +3,7 @@
  * compile-packs.mjs
  *
  * Manually (re)compiles every pack in `packs/_source/<name>/` into the dev Foundry data
- * dir's `systems/dnd35e/packs/<name>/` LevelDB store. Always does a full rebuild —
+ * dir's `systems/srd35e/packs/<name>/` LevelDB store. Always does a full rebuild —
  * this is the deliberate "I want fresh packs" action, distinct from `dev:watch`
  * (which never touches packs) and `build:dev` (which only builds packs missing from
  * the output dir). Foundry must be closed first or compilation will fail on locked
@@ -41,7 +41,7 @@ if (!foundrySystemDir) {
   process.exit(1);
 }
 
-const outRoot = path.join(foundrySystemDir, 'dnd35e');
+const outRoot = path.join(foundrySystemDir, 'srd35e');
 const manifestPath = path.join(root, 'system.json');
 const sourceRoot = path.join(root, 'packs', '_source');
 

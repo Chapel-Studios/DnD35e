@@ -27,13 +27,13 @@ type WeaponSubcategory = (typeof WEAPON_SUBCATEGORY)[keyof typeof WEAPON_SUBCATE
 
 
 const SUBCATEGORY_LABELS = {
-  [UNARMED_WEAPON_SUBCATEGORY]: 'dnd35e.ACTOR.inventory.subcategory.unarmed',
-  [MAIN_OR_OFF_WEAPON_SUBCATEGORY]: 'dnd35e.ACTOR.inventory.subcategory.mainOrOff',
-  [TWO_HANDED_WEAPON_SUBCATEGORY]: 'dnd35e.ACTOR.inventory.subcategory.twoHanded',
-  [MAIN_ONLY_WEAPON_SUBCATEGORY]: 'dnd35e.ACTOR.inventory.subcategory.mainOnly',
-  [OFF_ONLY_WEAPON_SUBCATEGORY]: 'dnd35e.ACTOR.inventory.subcategory.offOnly',
-  [RANGED_WEAPON_SUBCATEGORY]: 'dnd35e.ACTOR.inventory.subcategory.ranged',
-  [OTHER_WEAPON_SUBCATEGORY]: 'dnd35e.ACTOR.inventory.subcategory.other',
+  [UNARMED_WEAPON_SUBCATEGORY]: 'srd35e.ACTOR.inventory.subcategory.unarmed',
+  [MAIN_OR_OFF_WEAPON_SUBCATEGORY]: 'srd35e.ACTOR.inventory.subcategory.mainOrOff',
+  [TWO_HANDED_WEAPON_SUBCATEGORY]: 'srd35e.ACTOR.inventory.subcategory.twoHanded',
+  [MAIN_ONLY_WEAPON_SUBCATEGORY]: 'srd35e.ACTOR.inventory.subcategory.mainOnly',
+  [OFF_ONLY_WEAPON_SUBCATEGORY]: 'srd35e.ACTOR.inventory.subcategory.offOnly',
+  [RANGED_WEAPON_SUBCATEGORY]: 'srd35e.ACTOR.inventory.subcategory.ranged',
+  [OTHER_WEAPON_SUBCATEGORY]: 'srd35e.ACTOR.inventory.subcategory.other',
 } as const;
 
 const SUBCATEGORY_ORDER = {

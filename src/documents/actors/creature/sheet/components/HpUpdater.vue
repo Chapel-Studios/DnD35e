@@ -1,6 +1,6 @@
 <template>
   <div v-if="visibleOptions.length" class="hp-updater" :class="{ open: isOpen, compact: props.compact, 'read-only': isReadOnly }">
-    <label v-if="!props.compact">{{ localize('dnd35e.CREATURE.FIELDS.hp.adjustment.type.label') }}</label>
+    <label v-if="!props.compact">{{ localize('srd35e.CREATURE.FIELDS.hp.adjustment.type.label') }}</label>
     <MultiOptionToggle
       class="hp-updater-type"
       :icon-only="props.compact"
@@ -9,7 +9,7 @@
       :disabled="controlsDisabled"
       @update="onAdjustmentTypeChange"
     />
-    <label v-if="!props.compact">{{ localize('dnd35e.CREATURE.FIELDS.hp.adjustment.amount.label') }}</label>
+    <label v-if="!props.compact">{{ localize('srd35e.CREATURE.FIELDS.hp.adjustment.amount.label') }}</label>
     <input
       v-model.number="adjustmentAmount"
       class="hp-updater-amount"
@@ -25,11 +25,11 @@
       :data-amount="props.compact ? adjustmentAmount : undefined"
       :data-adjustment-type="props.compact ? adjustmentType : undefined"
       :disabled="isReadOnly"
-      :title="localize('dnd35e.CREATURE.FIELDS.hp.adjustment.apply.tooltip')"
+      :title="localize('srd35e.CREATURE.FIELDS.hp.adjustment.apply.tooltip')"
       @click="applyAdjustment"
     >
       <i class="fas fa-check" />
-      <span v-if="!props.compact">{{ localize('dnd35e.CREATURE.FIELDS.hp.adjustment.apply.label') }}</span>
+      <span v-if="!props.compact">{{ localize('srd35e.CREATURE.FIELDS.hp.adjustment.apply.label') }}</span>
     </button>
   </div>
 </template>
@@ -62,7 +62,7 @@
   });
 
   // Document sheet usage only — compact (Token HUD) usage has no store and applies via the
-  // `data-action="adjustHp"` dataset attributes above (see TokenHudDnd35e#onAdjustHp).
+  // `data-action="adjustHp"` dataset attributes above (see TokenHudSrd35e#onAdjustHp).
   const store = inject(DocumentSheetStoreSymbol, undefined) as CreatureDocumentStore | undefined;
 
   const controlsDisabled = computed(() => !props.editable

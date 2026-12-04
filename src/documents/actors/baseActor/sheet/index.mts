@@ -1,4 +1,4 @@
-export { ActorSheetDnd35e } from './ActorSheetDnd35e.mjs';
+export { ActorSheetSrd35e } from './ActorSheetSrd35e.mjs';
 export type {
   ActorActions,
   ActorDocumentStore,

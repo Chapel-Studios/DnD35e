@@ -39,7 +39,7 @@
   const localize = (key: string): string => game.i18n.localize(key);
 
   const defaultActorContext = buildMergedFamiliarContext('Actor', ['character']);
-  const contexts = computed(() => props.contexts ?? (defaultActorContext ? { self: { ...defaultActorContext, display: localize('dnd35e.Formula.Context.Self') } } : {}));
+  const contexts = computed(() => props.contexts ?? (defaultActorContext ? { self: { ...defaultActorContext, display: localize('srd35e.Formula.Context.Self') } } : {}));
 
   const overlayRef = ref<InstanceType<typeof FamiliarOverlayInput>>();
   const getInputElement = (): HTMLInputElement | undefined => overlayRef.value?.getInputElement();
@@ -54,7 +54,7 @@
     const keys = Object.keys(contexts.value);
     if (!keys.length) return '';
     const names = Object.entries(contexts.value).map(([key, ctx]) => ctx.display ?? (key.charAt(0).toUpperCase() + key.slice(1)));
-    const localizedPrefix = game.i18n.localize('dnd35e.Formula.availableContexts');
+    const localizedPrefix = game.i18n.localize('srd35e.Formula.availableContexts');
     return `${localizedPrefix}: [${names.join(', ')}]`;
   });
 
@@ -90,7 +90,7 @@
     name: props.id,
     modelValue: localValue.value,
     disabled: props.disabled,
-    placeholder: props.placeholder ?? localize('dnd35e.SETTINGS.DeathThreshold.Formula.Placeholder'),
+    placeholder: props.placeholder ?? localize('srd35e.SETTINGS.DeathThreshold.Formula.Placeholder'),
     inputClass: 'formula-input',
     highlightClass: 'highlight-layer',
     inputWrapperClass: 'formula-input-wrapper',

@@ -73,7 +73,7 @@ ConsumableSystemModel extends PhysicalItemSystemModel
 - [ ] Test: Splash radius hits adjacent creatures
 
 **Consumable Item Class:**
-- [ ] Create `src/entities/items/consumable/ItemDnd35eConsumable.mts` extending ItemDnd35e
+- [ ] Create `src/entities/items/consumable/ItemSrd35eConsumable.mts` extending ItemSrd35e
 - [ ] Implement `use(actor)`: async method to use/consume the item
   - Parameter: actor (creature using the item, typically player character)
   - Decrement charges or uses
@@ -99,7 +99,7 @@ ConsumableSystemModel extends PhysicalItemSystemModel
 - [ ] Test: Last use, item deleted if autoDestroy true
 
 **Consumable Sheet Component (Vue):**
-- [ ] Create `src/vue/components/sheets/ConsumableSheetDnd35e.vue` extending item sheet
+- [ ] Create `src/vue/components/sheets/ConsumableSheetSrd35e.vue` extending item sheet
 - [ ] Implement tabs: Details, Effects, Description
 - [ ] **Details tab**: type, charges/uses (show value/max), price
 - [ ] If consumable has spell attached: show spell name + link
@@ -354,9 +354,9 @@ ConsumableSystemModel extends PhysicalItemSystemModel
 
 **System Registration:**
 - [ ] Register consumable item type in `system.json`
-- [ ] Add to CONFIG.Item.documentClasses: consumable → ItemDnd35eConsumable
-- [ ] Add consumable types to CONFIG.DND35E.consumableTypes
-- [ ] Add activation types to CONFIG.DND35E.activationTypes (for consumables)
+- [ ] Add to CONFIG.Item.documentClasses: consumable → ItemSrd35eConsumable
+- [ ] Add consumable types to CONFIG.SRD35E.consumableTypes
+- [ ] Add activation types to CONFIG.SRD35E.activationTypes (for consumables)
 
 **Localization & i18n:**
 - [ ] Add i18n keys: Consumable types (potion, scroll, wand, dorje, poison, etc.)

@@ -1,6 +1,6 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import {
   canSelectChargeMovementAction,
   canSelectCrawlMovementAction,
@@ -21,25 +21,25 @@ import {
 } from '@documents/token/logic/movementActionGating.mjs';
 import { afterEach, describe, expect, it } from 'vitest';
 
-const actorWithSpeed = (speed: Partial<Record<string, number>>): ActorDnd35e =>
-  ({ system: { speed } }) as unknown as ActorDnd35e;
+const actorWithSpeed = (speed: Partial<Record<string, number>>): ActorSrd35e =>
+  ({ system: { speed } }) as unknown as ActorSrd35e;
 
-const actorWithProne = (prone: boolean): ActorDnd35e =>
-  ({ id: 'actor1', statuses: prone ? new Set([PRONE_CONDITION_ID]) : new Set() }) as unknown as ActorDnd35e;
+const actorWithProne = (prone: boolean): ActorSrd35e =>
+  ({ id: 'actor1', statuses: prone ? new Set([PRONE_CONDITION_ID]) : new Set() }) as unknown as ActorSrd35e;
 
-/** Fake CombatantDnd35e exposing only what movementActionGating.mts's affordability
+/** Fake CombatantSrd35e exposing only what movementActionGating.mts's affordability
  * predicates read: the plain `actionEconomy` shape (bypassing the real getter, since no
  * real Combatant is instantiated) and `getFlag` for `getMovementSession()`. */
 const buildFakeCombatant = (
   actions: { move: boolean; standard: boolean },
   movementSessionCategory: 'step' | 'normal' | null = null
-): CombatantDnd35e => ({
+): CombatantSrd35e => ({
   actionEconomy: { actions: { standard: actions.standard, move: actions.move, aoo: 0 } },
   getFlag: (_scope: string, key: string) => (key === 'movementSession' ? { category: movementSessionCategory } : undefined),
-} as unknown as CombatantDnd35e);
+} as unknown as CombatantSrd35e);
 
 /** Stubs `game.combat` for the affordability/`isInActiveCombat` predicates that read it. Cleared in `afterEach` — per `tests/setup.mts`'s "only stub what tests actually call" philosophy, `game.combat` is not part of the global setup. */
-const stubCombat = (started: boolean, combatant?: CombatantDnd35e): void => {
+const stubCombat = (started: boolean, combatant?: CombatantSrd35e): void => {
   (globalThis as any).game.combat = {
     started,
     getFlag: () => undefined,

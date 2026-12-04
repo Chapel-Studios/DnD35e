@@ -1,8 +1,8 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import { getMovementBudget, getScopedMovementCost, getSessionAwareBudget, isOverBudget } from '@documents/token/logic/movementBudget.mjs';
 import { describe, expect, it } from 'vitest';
 
-const actorWithLandSpeed = (land: number): ActorDnd35e => ({ system: { speed: { land } } }) as unknown as ActorDnd35e;
+const actorWithLandSpeed = (land: number): ActorSrd35e => ({ system: { speed: { land } } }) as unknown as ActorSrd35e;
 
 describe('getScopedMovementCost', () => {
   it('excludes only other budgets on the path through the current waypoint', () => {
@@ -40,7 +40,7 @@ describe('getMovementBudget', () => {
   it('resolves fly/swim/burrow/climb/crawl to their matching speed fields', () => {
     const actor = {
       system: { speed: { land: 6, fly: 10, swim: 4, burrow: 2, climb: 3 } },
-    } as unknown as ActorDnd35e;
+    } as unknown as ActorSrd35e;
     expect(getMovementBudget(actor, 'walk')).toBe(6);
     expect(getMovementBudget(actor, 'fly')).toBe(10);
     expect(getMovementBudget(actor, 'swim')).toBe(4);

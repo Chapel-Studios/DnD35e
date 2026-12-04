@@ -1,4 +1,4 @@
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import type { WeaponAttackModifierToggle } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
 
@@ -8,7 +8,7 @@ import { createWeaponCombatModifiers } from '../WeaponAttack/combatModifiers.mjs
 // dialog's generic situational-modifier sum).
 const createRangedCombatModifiers = (
   attacker: ActionParticipant,
-  targetToken: TokenDnd35e | undefined,
+  targetToken: TokenSrd35e | undefined,
   weaponNonLethalDefault: boolean,
   nonLethalNoPenalty: boolean = false,
   weapon?: Weapon

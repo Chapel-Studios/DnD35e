@@ -5,7 +5,7 @@ import { WEAPON_TYPES } from '@items/physical/weapon/data/constants.mjs';
 import { DEFAULT_DAMAGE_REDUCTION_TYPES } from '@settings/gameRules/constants.mjs';
 
 const SIZES_CONFIG = Object.fromEntries(
-  SIZES.map(size => [size, { label: `dnd35e.SIZE.${size}` }])
+  SIZES.map(size => [size, { label: `srd35e.SIZE.${size}` }])
 );
 
 /**
@@ -27,12 +27,12 @@ const DEFAULT_AVAILABLE_LANGUAGES_CONFIG = Object.fromEntries(
 );
 
 const WEAPON_TYPES_CONFIG = Object.fromEntries(
-  Array.from(WEAPON_TYPES).map(type => [type, { label: `dnd35e.WEAPON.Type.${type}` }])
+  Array.from(WEAPON_TYPES).map(type => [type, { label: `srd35e.WEAPON.Type.${type}` }])
 );
 
 /**
- * dnd35e system configuration object.
- * Attached to CONFIG.dnd35e during system initialization.
+ * srd35e system configuration object.
+ * Attached to CONFIG.srd35e during system initialization.
  * Contains custom document classes and system-level settings.
  */
 const SystemConfig = {

@@ -5,8 +5,8 @@
  *
  * @module
  */
-import type { ACTORS_DND35E } from '@actors/actorTypes.mjs';
-import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { ACTORS_SRD35E } from '@actors/actorTypes.mjs';
+import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 
 /**
  * GMs always see the real name. Otherwise this mirrors Foundry's own token-nameplate
@@ -21,7 +21,7 @@ import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDo
  * since a linked actor with multiple placed tokens has no single "the" token instance to
  * read a display mode from; falls back to the old actor-only resolution when omitted.
  */
-function canUserSeeActorName(actor: ACTORS_DND35E | null | undefined, user: User, token?: TokenDocumentDnd35e | null): boolean {
+function canUserSeeActorName(actor: ACTORS_SRD35E | null | undefined, user: User, token?: TokenDocumentSrd35e | null): boolean {
   if (!actor) return false;
   if (user.isGM) return true;
 

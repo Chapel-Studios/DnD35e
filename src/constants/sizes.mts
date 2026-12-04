@@ -5,7 +5,7 @@ type Size = (typeof SIZES)[number];
 
 const SIZE_SELECT_OPTIONS: SelectOption<Size>[] = SIZES.map(size => ({
   value: size,
-  label: `dnd35e.SIZE.${size}`,
+  label: `srd35e.SIZE.${size}`,
 }));
 
 const SIZE_MODIFIERS: Record<Size, number> = {

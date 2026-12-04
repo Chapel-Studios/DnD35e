@@ -51,7 +51,7 @@ interface SharedVisionSourceContext {
  * Resolves whether a token should count as an active vision source for the current user.
  * Extends Foundry's own stock `Token#_isVisionSource()` rule - controlled token(s) always win;
  * otherwise, an observed token with sight only contributes while nothing else is controlled -
- * with dnd35e's shared-vision scope (`none`/`owned`/`partyMembers`) and an `alwaysShared` mode
+ * with srd35e's shared-vision scope (`none`/`owned`/`partyMembers`) and an `alwaysShared` mode
  * that keeps the pool additive even while something's selected.
  */
 const resolveSharedVisionSource = (ctx: SharedVisionSourceContext): boolean => {

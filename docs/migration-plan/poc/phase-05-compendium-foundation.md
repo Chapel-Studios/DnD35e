@@ -103,12 +103,12 @@ Lives at the repo root and is the tracked source for the generated, git-ignored 
 
 #### `scripts/build-system-json.mjs`
 - Reads `local.config.json` (git-ignored, **not** `.env.local`/dotenv) for the per-developer `foundrySystemDir` path
-- Normalizes `foundrySystemDir`: strips trailing `/dnd35e` if developer included it
+- Normalizes `foundrySystemDir`: strips trailing `/srd35e` if developer included it
 - Reads version from `version.yaml` (the canonical version source — see `scripts/update-version-yaml.mjs`), **not** `package.json`
 - Substitutes `{{VERSION}}`, expands pack entries, filters `_dev: true` entries unless passed `--dev`, and validates pack-folder references
 - Validates the result parses as JSON before writing
 - Writes to repo-root `system.json`
-- Copies to `<foundrySystemDir>/dnd35e/system.json` when configured (creates the directory if missing)
+- Copies to `<foundrySystemDir>/srd35e/system.json` when configured (creates the directory if missing)
 - **CI mode**: when `local.config.json` is absent, warns and generates in-repo only (no copy)
 
 #### `local.config.json.example`
@@ -121,7 +121,7 @@ Committed reference template. Single field:
 }
 ```
 
-Note the path points at the **`systems` parent directory**, not the `dnd35e` subfolder.
+Note the path points at the **`systems` parent directory**, not the `srd35e` subfolder.
 
 #### `.gitignore`
 Both `local.config.json` and generated `system.json` are git-ignored. The template is tracked; build scripts generate `system.json` for local Foundry and distribution builds.
@@ -143,11 +143,11 @@ When `packs` are added in Phase 5, each entry stores only the unique fields:
 - `label` — i18n key for the user-facing title in the Compendium sidebar
 - `type` — document class (`Item`, `ActiveEffect`, `Macro`, `JournalEntry`, etc.)
 - `path` (optional in template) — if the pack lives somewhere other than the default `packs/{name}`, declare it explicitly.
-- `flags.dnd35e.indexFields` (optional) — extra index fields beyond Foundry's defaults; see [§5.6](#56-build--validation-setup)
+- `flags.srd35e.indexFields` (optional) — extra index fields beyond Foundry's defaults; see [§5.6](#56-build--validation-setup)
 
 The build script will fill in defaults during expansion:
 - `path` → `packs/{name}` if absent
-- `system` → `dnd35e`
+- `system` → `srd35e`
 
 ### 5.4.3 What This Phase Adds
 
@@ -155,7 +155,7 @@ The build script will fill in defaults during expansion:
 
 - [x] **Add a `packs` array to `system.json.template`** for the production packs and development-only packs
 - [x] **Per-pack `_dev: true` flag**: `macros-dev` and `dev-effects` carry `"_dev": true`; the build script strips them unless `--dev` is passed, and drops the `_dev` key from kept entries
-- [x] **Extend `build-system-json.mjs` to expand pack entries**: fills in `path: packs/{name}` (when absent) and `system: 'dnd35e'`
+- [x] **Extend `build-system-json.mjs` to expand pack entries**: fills in `path: packs/{name}` (when absent) and `system: 'srd35e'`
 - [x] **Validate `packFolders[].packs` references**: dev-stripped names are silently filtered; references to packs that don't exist fail the build (implemented; behavior currently exercised only when a `packFolders[]` is declared)
 - [x] **Add dev-mode awareness to `build-system-json.mjs`**: `--dev` CLI flag honors per-pack `_dev: true` stripping
 - [x] **Update `package.json` scripts**: `build:system-json:dev` runs the script with `--dev`; `dev:watch` and new `build:dev` use it
@@ -414,7 +414,7 @@ packs/_source/weapons/
 
 This means: **the directory layout on disk is cosmetic for compilation, but semantic for extraction and human authoring**. Round-tripping (extract → edit → compile → extract) is lossless because the CLI's extract step is the source of truth for the layout.
 
-#### What the dnd35e pipeline does
+#### What the srd35e pipeline does
 
 1. **Authoring loop**: GM creates folders + documents in the dev world via Foundry UI → `npm run unpack -- --pack <pack>` runs `extractPack({ folders: true, omitVolatile: true })` → source tree gets rewritten, preserving any in-pack folder hierarchy → commit the diff.
 2. **Compile loop**: `npm run build` invokes the Vite plugin → plugin calls `compilePack(src, dest, { recursive: true })` → every `*.json` (including `_Folder.json`) gets packed by `_key` → Foundry sees the folder hierarchy at world load.
@@ -507,10 +507,10 @@ We add one custom index field for materials pack. In the template, add flags to 
 // system.json.template excerpt
 {
   "name": "materials",
-  "label": "DND35E.CompendiumMaterials",
+  "label": "SRD35E.CompendiumMaterials",
   "type": "ActiveEffect",
   "flags": {
-    "dnd35e": {
+    "srd35e": {
       "indexFields": ["system.materialSubtype"]
     }
   }
@@ -522,12 +522,12 @@ During build expansion, the `path` and `system` fields are automatically added. 
 ```jsonc
 {
   "name": "materials",
-  "label": "DND35E.CompendiumMaterials",
+  "label": "SRD35E.CompendiumMaterials",
   "path": "packs/materials",
   "type": "ActiveEffect",
-  "system": "dnd35e",
+  "system": "srd35e",
   "flags": {
-    "dnd35e": {
+    "srd35e": {
       "indexFields": ["system.materialSubtype"]
     }
   }
@@ -701,7 +701,7 @@ export async function fromCompendiumUuid<T extends foundry.abstract.Document>(
 
 // Convenience for common types
 export async function getCompendiumWeapon(uuid: string) {
-  return fromCompendiumUuid<Dnd35eItem>(uuid);
+  return fromCompendiumUuid<Srd35eItem>(uuid);
 }
 
 // Batch resolution (for grant systems)
@@ -821,7 +821,7 @@ The following existing follow-ups are tracked elsewhere:
 - **Resale getters**: Already listed in [WISHLIST.md](../post-release/WISHLIST.md); no POC 11 task is added.
 - **Material Details tab localization**: Existing code TODO and POC 11 Task 11.29 cover the current-UI localization pass.
 
-> **Moved out:** The "Random-Price Art Objects" GM use case (`priceFormula` → `_preCreate` formula resolution → `system.price`) was formerly section 4.11 of this phase. It has been relocated to [post-release/phase-09-random-treasure.md](../post-release/phase-09-random-treasure.md), which is its natural thematic home. The `_preCreate` formula resolution mechanism it relies on is already established in Phase 1 (`Dnd35eDocumentMixin`) — Phase 5 does not need to demonstrate it.
+> **Moved out:** The "Random-Price Art Objects" GM use case (`priceFormula` → `_preCreate` formula resolution → `system.price`) was formerly section 4.11 of this phase. It has been relocated to [post-release/phase-09-random-treasure.md](../post-release/phase-09-random-treasure.md), which is its natural thematic home. The `_preCreate` formula resolution mechanism it relies on is already established in Phase 1 (`Srd35eDocumentMixin`) — Phase 5 does not need to demonstrate it.
 
 ---
 
@@ -927,7 +927,7 @@ Each journal entry follows Foundry's journal structure with:
 
 ### SRD Reference Journal (from D35E)
 
-A user-translated SRD journal export exists at `fvtt-JournalEntry-3.5-srd-working-c3lf0RUqQVJ8Pm20.json` (exported from D35E 2.4.3). This multi-page journal covers: Table of Contents, The Core Mechanic, Races, Character Descriptions, Base Classes, Multiclass Characters, Prestige Classes, NPC Classes, Skills, Feats, and Magic Items. During Phase 5, import this into a `d35e-srd-reference` journal compendium as the system's built-in SRD reference. Pages will need schema updates (D35E → dnd35e field names) and any D35E-specific markup cleaned up.
+A user-translated SRD journal export exists at `fvtt-JournalEntry-3.5-srd-working-c3lf0RUqQVJ8Pm20.json` (exported from D35E 2.4.3). This multi-page journal covers: Table of Contents, The Core Mechanic, Races, Character Descriptions, Base Classes, Multiclass Characters, Prestige Classes, NPC Classes, Skills, Feats, and Magic Items. During Phase 5, import this into a `d35e-srd-reference` journal compendium as the system's built-in SRD reference. Pages will need schema updates (D35E → srd35e field names) and any D35E-specific markup cleaned up.
 
 ### Deferred to release.2 (Documentation & SRD)
 
@@ -1051,14 +1051,14 @@ task_1c:
   routing: Lead dev
   depends_on: [1a]
   blocking: [1d]
-  verify: "system.json.template carries the prod packs[] entries with explicit path values matching the canonical layout (§5.3); packFolders[] declares sidebar grouping (e.g. Gear, Magic, Documentation — §5.4.5); build:system-json --dev appends macros-dev + d35e-docs-workflows-dev; without --dev they are excluded; per-pack expansion fills path: packs/{name} (when absent) and system: 'dnd35e'; build fails when packFolders references an unknown pack; existing local.config.json copy-out and CI mode still work; version still sourced from version.yaml"
+  verify: "system.json.template carries the prod packs[] entries with explicit path values matching the canonical layout (§5.3); packFolders[] declares sidebar grouping (e.g. Gear, Magic, Documentation — §5.4.5); build:system-json --dev appends macros-dev + d35e-docs-workflows-dev; without --dev they are excluded; per-pack expansion fills path: packs/{name} (when absent) and system: 'srd35e'; build fails when packFolders references an unknown pack; existing local.config.json copy-out and CI mode still work; version still sourced from version.yaml"
 
 task_1d:
   name: "Wire package.json scripts to pass dev mode (extend dev:watch, add a build:dev if needed) + vite.config.ts plugin registration"
   routing: Lead dev
   depends_on: [1b, 1c]
   blocking: [1f, 1g, 4b, 3a]
-  verify: "npm run build (prod) excludes dev packs; dev:watch (or build:dev) passes --dev to build:system-json AND --mode development to vite; pack-compile plugin runs as part of vite build; output lands in <foundrySystemDir>/dnd35e/ when local.config.json is set, dist/ otherwise"
+  verify: "npm run build (prod) excludes dev packs; dev:watch (or build:dev) passes --dev to build:system-json AND --mode development to vite; pack-compile plugin runs as part of vite build; output lands in <foundrySystemDir>/srd35e/ when local.config.json is set, dist/ otherwise"
 
 task_1e: # ✅ Complete
   name: "AJV validation script (npm run validate:packs)"

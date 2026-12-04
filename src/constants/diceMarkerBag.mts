@@ -16,12 +16,12 @@
  * marker outright. A shared bag fixes this: each escape hatch upserts only its own key via
  * `withMarkerField()`, so nesting either order converges on the same combined bag.
  *
- * Encoding: `__dnd35e_marker__key1=value1;key2=value2__`. Keys/values are restricted to
+ * Encoding: `__srd35e_marker__key1=value1;key2=value2__`. Keys/values are restricted to
  * `isSafeMarkerToken()`'s character set — this system's own marker vocabulary (crit override
  * tokens, `DAMAGE_TYPES` localization keys) never contains `;`/`=`/whitespace, so a value
  * outside that set is rejected rather than silently mis-parsed, instead of being escaped. A
  * value MAY itself be a comma-joined list (e.g.
- * `type=dnd35e.DAMAGE_TYPES.Fire,dnd35e.DAMAGE_TYPES.Cold`) for a dimension where multiple
+ * `type=srd35e.DAMAGE_TYPES.Fire,srd35e.DAMAGE_TYPES.Cold`) for a dimension where multiple
  * values can coexist on one component — see `withMarkerFieldAppend()`.
  *
  * Used by `d20Formula.mts`'s `mergeDiceGroupMarker()`/`combineDiceGroupMarker()` (the
@@ -33,7 +33,7 @@
  *
  * @module
  */
-const MARKER_BAG_PREFIX = '__dnd35e_marker__';
+const MARKER_BAG_PREFIX = '__srd35e_marker__';
 const MARKER_BAG_SUFFIX = '__';
 // `,` is allowed so a single value can carry a joined list (see `withMarkerFieldAppend()`) —
 // this system's own marker vocabulary (crit override tokens, `DamageType` constants) never
@@ -114,7 +114,7 @@ function withMarkerFieldAppend(existingFlavor: string | undefined, key: string, 
  * attribution pipeline (`d20Formula.mts`'s `attributeDamageDiceGroups()`/
  * `flavorDamageDiceBySource()`, which read and replace these markers deliberately) — those
  * contexts would otherwise show the literal internal marker text (e.g.
- * `1d6[__dnd35e_marker__type=dnd35e.DAMAGE_TYPES.Fire__]`) to the player.
+ * `1d6[__srd35e_marker__type=srd35e.DAMAGE_TYPES.Fire__]`) to the player.
  */
 function stripMarkerFlavors(formula: string): string {
   return formula.replace(/\[([^\]]*)\]/g, (whole, inner: string) => (parseMarkerBag(inner) ? '' : whole));

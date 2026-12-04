@@ -32,7 +32,7 @@
         @click="revealAllSecrets"
       >
         <i class="fas fa-eye" />
-        {{ localize('dnd35e.EFFECT.Secret.RevealAll').value }}
+        {{ localize('srd35e.EFFECT.Secret.RevealAll').value }}
       </button>
     </template>
   </ItemEffects>

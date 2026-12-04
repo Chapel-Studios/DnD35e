@@ -4,7 +4,7 @@
 
 > **Milestone**: Alpha  
 > **Dependencies**: poc.2 (Active Effect on Item — stacking engine, phase system, GeneralSystemModel), poc.6 (Actor Foundation — Buff AEs live on actors). Soft sibling: alpha.8 (Conditions) — both use the "AE subtype with its own SystemModel + actor placement" pattern.  
-> **Goal**: Introduce the **Buff Active Effect subtype** with the minimum surface needed for Paladin alpha spells (Bless, Protection from Evil, Divine Favor). Buff AEs are *AE subtype documents*, not item documents — `Buff` is **not** a D&D 3.5e item type in dnd35e. A spell's cast action creates a Buff AE **directly on the target actor**; the buff carries `bonusType`-tagged changes that flow through the Phase 2 stacking engine; the buff can be toggled on/off; it ticks down with combat rounds and expires.
+> **Goal**: Introduce the **Buff Active Effect subtype** with the minimum surface needed for Paladin alpha spells (Bless, Protection from Evil, Divine Favor). Buff AEs are *AE subtype documents*, not item documents — `Buff` is **not** a D&D 3.5e item type in srd35e. A spell's cast action creates a Buff AE **directly on the target actor**; the buff carries `bonusType`-tagged changes that flow through the Phase 2 stacking engine; the buff can be toggled on/off; it ticks down with combat rounds and expires.
 
 ---
 
@@ -26,7 +26,7 @@ This phase delivers **only the minimum surface those three spells consume**. Eve
 
 - New AE subtype `buff` registered alongside `general`, `material`, `secret`.
 - `BuffSystemModel` schema with the minimum fields below.
-- `Dnd35eBuffActiveEffect` class extending `Dnd35eActiveEffect`.
+- `Srd35eBuffActiveEffect` class extending `Srd35eActiveEffect`.
 - Non-transferring: created directly on the bearer (target actor), not on an item.
 - Activation/deactivation toggle. Deactivated Buff AE suppresses all its changes but is not deleted.
 - Round-based duration with combat-tracker tick-down and expiry behavior.
@@ -53,9 +53,9 @@ This phase delivers **only the minimum surface those three spells consume**. Eve
 
 ```ts
 // src/entities/activeEffects/buff/BuffSystemModel.mts
-import { Dnd35eActiveEffectSystemModel } from '...';
+import { Srd35eActiveEffectSystemModel } from '...';
 
-export class BuffSystemModel extends Dnd35eActiveEffectSystemModel {
+export class BuffSystemModel extends Srd35eActiveEffectSystemModel {
   static defineSchema() {
     const fields = foundry.data.fields;
     return {
@@ -96,11 +96,11 @@ export class BuffSystemModel extends Dnd35eActiveEffectSystemModel {
 }
 ```
 
-> `bonusType` is **per-change**, already on the base `Dnd35eEffectChangeData` from poc.2 — Buff AE inherits this from the parent AE schema's `changes[]` array. No new field needed at the buff level.
+> `bonusType` is **per-change**, already on the base `Srd35eEffectChangeData` from poc.2 — Buff AE inherits this from the parent AE schema's `changes[]` array. No new field needed at the buff level.
 
 ### Flag convention
 
-- `flags.dnd35e.isSpellEffect: true` on Buff AEs created by spell cast actions.  
+- `flags.srd35e.isSpellEffect: true` on Buff AEs created by spell cast actions.
   Already referenced by alpha.11 §16.4 — preserves the spell→buff provenance for Dispel Magic logic in beta.
 
 ---
@@ -112,7 +112,7 @@ export class BuffSystemModel extends Dnd35eActiveEffectSystemModel {
 Owned by alpha.11 (Spells). When a Paladin casts Bless:
 
 1. Cast action selects target token(s).
-2. Action builds an AE document body: `type: 'buff'`, `name: 'Bless'`, `system.duration.rounds: 10 * casterLevel`, `system.active: true`, `changes: [...]` (morale +1 attack, morale +1 saves vs fear), `flags.dnd35e.isSpellEffect: true`.
+2. Action builds an AE document body: `type: 'buff'`, `name: 'Bless'`, `system.duration.rounds: 10 * casterLevel`, `system.active: true`, `changes: [...]` (morale +1 attack, morale +1 saves vs fear), `flags.srd35e.isSpellEffect: true`.
 3. `Actor.createEmbeddedDocuments('ActiveEffect', [aeData])` on the target — non-transferring (no item parent).
 
 Alpha.9 provides the *target* (the AE subtype + schema) for this flow. It does **not** implement the cast action itself.
@@ -141,15 +141,15 @@ D&D 3.5e duration wording maps to three distinct turn-boundary checks, not just 
 
 | `expiryTrigger` | SRD wording it matches | Evaluated where | Alpha.9 status |
 |---|---|---|---|
-| `actorTurnStart` (default) | "1 round/level", "until the start of your next turn" | `CombatDnd35e#_onStartTurn()`, bearer only (existing alpha.7 stub) | ✅ wired |
-| `actorTurnEnd` | "until the end of this turn" | `CombatDnd35e#_onEndTurn()`, bearer only — **not yet overridden** in dnd35e; core's `Combat#_onEndTurn()` hook point already exists (see `types/foundry/client/documents/combat.d.mts`) | ❌ beta.3 |
-| `creationInitiativeStart` | "1 round" measured from the moment of casting, independent of whose turn it is next — the effect lapses when initiative order returns to the same count it was created at, not at the bearer's own turn | `CombatDnd35e#_onStartTurn()`, evaluated for **every** combatant that turn (not just the bearer) against `creationRound`/`creationInitiative` | ❌ beta.3 |
+| `actorTurnStart` (default) | "1 round/level", "until the start of your next turn" | `CombatSrd35e#_onStartTurn()`, bearer only (existing alpha.7 stub) | ✅ wired |
+| `actorTurnEnd` | "until the end of this turn" | `CombatSrd35e#_onEndTurn()`, bearer only — **not yet overridden** in srd35e; core's `Combat#_onEndTurn()` hook point already exists (see `types/foundry/client/documents/combat.d.mts`) | ❌ beta.3 |
+| `creationInitiativeStart` | "1 round" measured from the moment of casting, independent of whose turn it is next — the effect lapses when initiative order returns to the same count it was created at, not at the bearer's own turn | `CombatSrd35e#_onStartTurn()`, evaluated for **every** combatant that turn (not just the bearer) against `creationRound`/`creationInitiative` | ❌ beta.3 |
 
-> **Legacy D35E precedent (verified against real source, `Data/systems/D35E/module/`)**: D35E implements the `creationInitiativeStart` case by inserting a literal synthetic "ghost" `Combatant` into the tracker (`flags.D35E.buffId`, `combat.js` `addBuffsToCombat()`) at `anchorInitiative ± 0.01` — `+0.01` for a normal tick, `-0.01` when `system.timeline.tickOnEnd` is set (their `actorTurnEnd`-equivalent). The anchor is whoever was the *active combatant when the buff was created* (usually the caster, not the bearer) — not the bearer's own turn. The ghost row is **visible** in D35E's tracker (shows the buff's name/icon as its own turn); reaching it silently runs `Actor#progressBuff()` then auto-advances (`combat.js` `_processCurrentCombatant()`/`nextTurn()`). This is a proven approach but has real UX cost (phantom tracker rows) — dnd35e's `CombatDnd35e` uses real `_onStartTurn`/`_onEndTurn`/`_onStartRound`/`_onEndRound` overrides, not synthetic combatants, so beta.3 should evaluate a `creationRound`/`creationInitiative` comparison inside the real per-combatant turn hooks instead of replicating the ghost-combatant trick — open design question to settle when beta.3 is scoped in detail.
+> **Legacy D35E precedent (verified against real source, `Data/systems/D35E/module/`)**: D35E implements the `creationInitiativeStart` case by inserting a literal synthetic "ghost" `Combatant` into the tracker (`flags.D35E.buffId`, `combat.js` `addBuffsToCombat()`) at `anchorInitiative ± 0.01` — `+0.01` for a normal tick, `-0.01` when `system.timeline.tickOnEnd` is set (their `actorTurnEnd`-equivalent). The anchor is whoever was the *active combatant when the buff was created* (usually the caster, not the bearer) — not the bearer's own turn. The ghost row is **visible** in D35E's tracker (shows the buff's name/icon as its own turn); reaching it silently runs `Actor#progressBuff()` then auto-advances (`combat.js` `_processCurrentCombatant()`/`nextTurn()`). This is a proven approach but has real UX cost (phantom tracker rows) — srd35e's `CombatSrd35e` uses real `_onStartTurn`/`_onEndTurn`/`_onStartRound`/`_onEndRound` overrides, not synthetic combatants, so beta.3 should evaluate a `creationRound`/`creationInitiative` comparison inside the real per-combatant turn hooks instead of replicating the ghost-combatant trick — open design question to settle when beta.3 is scoped in detail.
 
 An on-expiry **and per-round-while-active action** hook is explicitly out of scope for both alpha.9 and beta.3 — see §9.4c below.
 
-> poc.10 Story E's short-duration combat conditions (Charged/Defensive Fighting/Total Defense) are **not** part of this system — they only ever need the `actorTurnStart` case ("until your next turn"), which Foundry's own native `ActiveEffect.duration` + `ActiveEffectRegistry` already provides for free (see `conditions.mts`/`ActiveEffectDnd35e.mts#_onUpdate`). This `expiryTrigger` design is for the general Buff AE system only.
+> poc.10 Story E's short-duration combat conditions (Charged/Defensive Fighting/Total Defense) are **not** part of this system — they only ever need the `actorTurnStart` case ("until your next turn"), which Foundry's own native `ActiveEffect.duration` + `ActiveEffectRegistry` already provides for free (see `conditions.mts`/`ActiveEffectSrd35e.mts#_onUpdate`). This `expiryTrigger` design is for the general Buff AE system only.
 
 ### 9.4c Recurring / On-Expiry Action Hook (deferred design)
 
@@ -157,7 +157,7 @@ alpha.9/beta.3's duration system (§9.4b) only ever *deletes or deactivates* a b
 
 **Confirmed legacy precedent** (verified against real source, `Data/systems/D35E/module/actor/entity.js` `applyOnRoundBuffActions()`): D35E buffs carry `system.perRoundActions[]`, an array of `{ action: string }` mini-DSL strings (e.g. `"Regenerate 5 on self;"`, `"SelfDamage -2 on self;"`, `@roundDelta` substitution) executed every round the buff is active. These are **not** silently auto-applied — they're posted as a chat card with one clickable button per action (`action: 'customAction'`) that the GM/player clicks to confirm, matching the same click-to-apply pattern the rest of D35E's roll/damage flow uses.
 
-dnd35e should NOT copy D35E's raw string-macro DSL verbatim — the system already has richer typed action definitions (`@items/baseItem/actions`) that a "run this on my turn while active" reference could point to instead of a bespoke string language. This needs its own design pass once the general Buff AE system (beta.3) exists: likely a `perRoundActions`-equivalent field referencing real `IAction` entries, evaluated at the same expiry-trigger checkpoints as `expiryTrigger` (§9.4b), and surfaced via a confirm-to-apply chat card rather than silent auto-application (consistent with the rest of this codebase's damage/roll conventions).
+srd35e should NOT copy D35E's raw string-macro DSL verbatim — the system already has richer typed action definitions (`@items/baseItem/actions`) that a "run this on my turn while active" reference could point to instead of a bespoke string language. This needs its own design pass once the general Buff AE system (beta.3) exists: likely a `perRoundActions`-equivalent field referencing real `IAction` entries, evaluated at the same expiry-trigger checkpoints as `expiryTrigger` (§9.4b), and surfaced via a confirm-to-apply chat card rather than silent auto-application (consistent with the rest of this codebase's damage/roll conventions).
 
 ---
 
@@ -194,7 +194,7 @@ The buff AE Core must prove four behaviors before alpha.9 closes:
 - ❌ Dedicated "Buffs" sheet section.
 - ❌ D35E `buff` item → Buff AE data migration.
 - ❌ Buff stacking-by-source rules (multiple Bless from different casters) — alpha.9 lets all buff changes flow through the standard stacking engine, with `bonusType` doing the work.
-- ❌ Dispel Magic interaction beyond setting `flags.dnd35e.isSpellEffect: true` as provenance.
+- ❌ Dispel Magic interaction beyond setting `flags.srd35e.isSpellEffect: true` as provenance.
 - ❌ `actorTurnEnd` / `creationInitiativeStart` expiry-trigger evaluation (§9.4b) — schema field ships, only `actorTurnStart` is wired.
 - ❌ On-expiry/recurring action execution hook (§9.4c).
 
@@ -206,7 +206,7 @@ These all land in **beta.3** (Buff AE Expansion & Conditions Full).
 
 ### Create
 
-- `src/entities/activeEffects/buff/Buff.mts` — `Dnd35eBuffActiveEffect` class.
+- `src/entities/activeEffects/buff/Buff.mts` — `Srd35eBuffActiveEffect` class.
 - `src/entities/activeEffects/buff/BuffSystemModel.mts` — schema.
 - `src/entities/activeEffects/buff/BuffSystemData.mts` — runtime types.
 - `src/entities/activeEffects/buff/BuffStore.mts` — Pinia store (mirrors `material/`).
@@ -215,13 +215,13 @@ These all land in **beta.3** (Buff AE Expansion & Conditions Full).
 - `tests/unit/buff-ae-core.test.mts` — schema + lifecycle tests.
 - `tests/e2e/buff-stacking.spec.ts` — alpha exit-criterion stacking proof against real Foundry.
 
-> The `poc/refactor-naming-conventions` refactor already parks the legacy `src/entities/items/Dnd35eBuff/Dnd35eBuff.mts` placeholder at `src/entities/activeEffects/buff/` as obsolete reference. Alpha.9 replaces the placeholder content but inherits the location.
+> The `poc/refactor-naming-conventions` refactor already parks the legacy `src/entities/items/Srd35eBuff/Srd35eBuff.mts` placeholder at `src/entities/activeEffects/buff/` as obsolete reference. Alpha.9 replaces the placeholder content but inherits the location.
 
 ### Modify
 
 - `src/entities/activeEffects/registration.mts` — register `'buff'` subtype.
 - `system.json.template` — add `'buff'` to `documentTypes.ActiveEffect.types`.
-- `src/lang/<locale>/dnd35e.json` — add buff label keys.
+- `src/lang/<locale>/srd35e.json` — add buff label keys.
 - `src/entities/activeEffects/types.mts` — add Buff AE to the discriminated union.
 
 ### Cross-phase touches
@@ -237,7 +237,7 @@ These all land in **beta.3** (Buff AE Expansion & Conditions Full).
 
 - [ ] Create `src/entities/activeEffects/buff/` slice (`Buff.mts`, `BuffSystemModel.mts`, `BuffSystemData.mts`, `BuffStore.mts`, `index.mts`).
 - [ ] Define `BuffSystemModel` schema with `active`, `duration.{rounds, elapsed, deleteOnExpiry}`, `description`.
-- [ ] Implement `Dnd35eBuffActiveEffect` class extending the base AE.
+- [ ] Implement `Srd35eBuffActiveEffect` class extending the base AE.
 - [ ] Register `'buff'` subtype in `src/entities/activeEffects/registration.mts` and `system.json.template`.
 - [ ] Add Buff label / description i18n keys.
 - [ ] Implement `system.active` ↔ Foundry `disabled` sync (deactivation suppresses changes without deletion).

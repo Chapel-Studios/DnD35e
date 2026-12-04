@@ -4,9 +4,9 @@
  *
  * @module
  */
-import type { ACTORS_DND35E } from '@actors/actorTypes.mjs';
+import type { ACTORS_SRD35E } from '@actors/actorTypes.mjs';
 
-import type { TokenDnd35e } from '../TokenDnd35e.mjs';
+import type { TokenSrd35e } from '../TokenSrd35e.mjs';
 
 /**
  * `actor.token` (Foundry's own "which TokenDocument does this synthetic Actor belong to"
@@ -16,10 +16,10 @@ import type { TokenDnd35e } from '../TokenDnd35e.mjs';
  * have no such per-token identity, so an id-based placeables search is the best available
  * fallback (and matches this codebase's prior behavior for that case).
  */
-function getActorToken(actor: ACTORS_DND35E): TokenDnd35e | undefined {
-  const ownToken = actor.token?.object as TokenDnd35e | undefined;
+function getActorToken(actor: ACTORS_SRD35E): TokenSrd35e | undefined {
+  const ownToken = actor.token?.object as TokenSrd35e | undefined;
   if (ownToken) return ownToken;
-  return canvas.tokens?.placeables.find(t => t.actor?.id === actor.id) as TokenDnd35e | undefined;
+  return canvas.tokens?.placeables.find(t => t.actor?.id === actor.id) as TokenSrd35e | undefined;
 }
 
 export { getActorToken };

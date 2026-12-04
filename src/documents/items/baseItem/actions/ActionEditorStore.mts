@@ -181,7 +181,7 @@ const useActionEditorStore = <T extends ActionDataModel>({
     familiarContexts,
     actionType: computed(() => action.value.type),
     localizedActionTypeLabel: computed(() => {
-      return localize(`dnd35e.WEAPON.ACTIONS.Type.${action.value.type}`);
+      return localize(`srd35e.WEAPON.ACTIONS.Type.${action.value.type}`);
     }),
     isSystemCreated: computed(() => action.value.isSystemCreated),
     isActionEditorOpen: computed(() => displaySettings.isActionEditorOpen.value),

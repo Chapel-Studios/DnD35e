@@ -98,10 +98,10 @@ The engine walks the action chain, resolving each step:
 
 ```typescript
 interface ActionExecutionContext {
-  actor: Dnd35eActor;
-  item: Dnd35eItem;
-  target: Dnd35eActor | null;
-  targetItem: Dnd35eItem | null;       // for item-on-creature targeting (Magic Weapon, etc.)
+  actor: Srd35eActor;
+  item: Srd35eItem;
+  target: Srd35eActor | null;
+  targetItem: Srd35eItem | null;       // for item-on-creature targeting (Magic Weapon, etc.)
   roll: Roll;
   isCritical: boolean;
   appliedModifiers: Modifier[];
@@ -215,7 +215,7 @@ class IterativeAttackGenerator {
 }
 
 interface IterativeAttack {
-  weapon: Dnd35eItem;
+  weapon: Srd35eItem;
   bonus: number;            // computed attack bonus for this iterative
   isPrimary: boolean;       // false for off-hand or natural secondary
   isNatural: boolean;
@@ -341,7 +341,7 @@ Each card shows:
 - Expandable detail sections for complex rolls
 ### Dual-Stack Rendering (Masked Items)
 
-When a weapon or item has **unidentified effects** (e.g., a hidden +2 enhancement the player doesn't know about), the chat card stores **two stacking histories** in `flags.dnd35e.stackingHistory`:
+When a weapon or item has **unidentified effects** (e.g., a hidden +2 enhancement the player doesn't know about), the chat card stores **two stacking histories** in `flags.srd35e.stackingHistory`:
 
 - **`real`**: All bonuses including hidden ones — used for the actual die roll.
 - **`masked`**: Only bonuses the player knows about — stacking resolved independently among visible bonuses only.

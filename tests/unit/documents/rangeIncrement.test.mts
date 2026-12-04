@@ -1,5 +1,5 @@
 import { getRangeIncrement } from '@documents/token/logic/rangeIncrement.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@settings/index.mjs', () => ({
@@ -7,7 +7,7 @@ vi.mock('@settings/index.mjs', () => ({
 }));
 
 const token = (bounds: [number, number, number, number], center = { x: 0, y: 0 }) =>
-  Object.assign(Object.create(null) as TokenDnd35e, { bounds, center });
+  Object.assign(Object.create(null) as TokenSrd35e, { bounds, center });
 
 afterEach(() => vi.unstubAllGlobals());
 

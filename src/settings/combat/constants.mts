@@ -36,6 +36,6 @@ export const THREAT_DISPLAY_MODE = {
 } as const;
 
 export const THREAT_DISPLAY_CHOICES = {
-  [THREAT_DISPLAY_MODE.COMBAT_ONLY]: 'dnd35e.SETTINGS.ThreatenedDisplayMode.CombatOnly',
-  [THREAT_DISPLAY_MODE.ON_SELECTION]: 'dnd35e.SETTINGS.ThreatenedDisplayMode.OnSelection',
+  [THREAT_DISPLAY_MODE.COMBAT_ONLY]: 'srd35e.SETTINGS.ThreatenedDisplayMode.CombatOnly',
+  [THREAT_DISPLAY_MODE.ON_SELECTION]: 'srd35e.SETTINGS.ThreatenedDisplayMode.OnSelection',
 } as const;

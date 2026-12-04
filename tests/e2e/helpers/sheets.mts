@@ -33,7 +33,7 @@ export async function openDocumentSheet (page: Page, uuid: string): Promise<stri
  * Read the displayed document name from a rendered sheet body.
  *
  * Targets `.item-name` from `DocumentName.vue` (CoreMixin) — this surface
- * is shared by every dnd35e document sheet and is Vue-reactive, unlike
+ * is shared by every srd35e document sheet and is Vue-reactive, unlike
  * `.window-title` which only updates on full sheet render.
  */
 export async function readSheetName (page: Page, sheetSelector: string): Promise<string> {

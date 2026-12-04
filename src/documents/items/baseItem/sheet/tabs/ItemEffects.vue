@@ -7,7 +7,7 @@
   >
     <EffectsListSection
       :rows="rows"
-      empty-label="dnd35e.EFFECT.None"
+      empty-label="srd35e.EFFECT.None"
       :additional-creatable-types="additionalCreatableTypes"
     />
   </section>

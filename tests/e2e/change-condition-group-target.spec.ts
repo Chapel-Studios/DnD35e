@@ -8,7 +8,7 @@ import { closeAllSheets } from './helpers/sheets.mjs';
  * End-to-end: a `condition` formula gates an entire `#actor.saves.all`-targeted
  * change (poc §7.7) as a single unit.
  *
- * `ActorDnd35e.applyActiveEffects()` evaluates `change.condition` BEFORE
+ * `ActorSrd35e.applyActiveEffects()` evaluates `change.condition` BEFORE
  * `expandChangeTargetGroups()` expands the group key into its flattened
  * fields (`system.saves.fort` / `.reflex` / `.will`) — so when the condition
  * is false, none of the three saves get the bonus; when true, all three do

@@ -3,7 +3,7 @@
   `buildResolutionCardContent()` in resolutionCard.mts via the same precompiled Handlebars
   pattern as attack-roll-card.hbs — never served over HTTP or copied to `dist/`.
 --}}
-<div class="dnd35e chat-card resolution-card {{#if hit}}is-hit{{else}}is-miss{{/if}} {{#if criticalHit}}is-critical{{/if}} {{#if undone}}is-undone{{/if}}">
+<div class="srd35e chat-card resolution-card {{#if hit}}is-hit{{else}}is-miss{{/if}} {{#if criticalHit}}is-critical{{/if}} {{#if undone}}is-undone{{/if}}">
   <header class="card-header">
     <div class="actor-info attacker">
       <span class="actor-header-title">{{ attackerHeaderLabel }}</span>

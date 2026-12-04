@@ -1,10 +1,10 @@
 import type EmbeddedCollection from '@common/abstract/embedded-collection.mjs';
 
 import type { SpecificRegionBehavior } from '../regionBehaviour/types.mjs';
-import { SceneDnd35e } from '../SceneDnd35e.mjs';
+import { SceneSrd35e } from '../SceneSrd35e.mjs';
 // import type EmbeddedCollection from "@common/abstract/embedded-collection.d.mts";
 
-class RegionDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | null> extends RegionDocument<TParent> {
+class RegionDocumentSrd35e<TParent extends SceneSrd35e | null = SceneSrd35e | null> extends RegionDocument<TParent> {
   declare readonly object: foundry.canvas.placeables.Region<this>;
   declare readonly behaviors: EmbeddedCollection<SpecificRegionBehavior<this>>;
 
@@ -66,4 +66,4 @@ class RegionDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nu
   }
 }
 
-export { RegionDocumentDnd35e };
+export { RegionDocumentSrd35e };

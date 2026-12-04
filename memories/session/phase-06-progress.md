@@ -8,7 +8,7 @@
 
 ## Current State
 
-- Story 3 is marked complete in [docs/migration-plan/poc/phase-06-actor-foundation.md](c:\Repos\dnd35e\docs\migration-plan\poc\phase-06-actor-foundation.md)
+- Story 3 is marked complete in [docs/migration-plan/poc/phase-06-actor-foundation.md](c:\Repos\srd35e\docs\migration-plan\poc\phase-06-actor-foundation.md)
 - PR opened: https://github.com/Chapel-Studios/DnD35e/pull/76
 - Branch: `feat/poc.6.3_attributes_tab`
 
@@ -19,5 +19,5 @@
 ## Deferred Items
 
 - `wellKnownEvents` static registry + typed payload interfaces (AdjustHpPayload, etc.) — still deferred
-- `isOfType()` method on ActorDnd35e — still deferred
+- `isOfType()` method on ActorSrd35e — still deferred
 - All data model / derived data pipeline items for Story 4+

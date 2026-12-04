@@ -104,7 +104,7 @@ At the end of each session, review how effectively the user leveraged the projec
 #### What to Analyze
 - **Missed agent opportunities**: Did the user manually do work that an agent could have handled? (e.g., hand-planning tasks instead of using `@planning`, manually auditing docs instead of `@kb-curator`)
 - **Missed skill opportunities**: Did the user search for information that a skill provides directly? (e.g., grepping for phase info instead of `/phase-reference`, looking up Foundry API by hand instead of `/foundry-reference`)
-- **Underused instruction files**: Did the user ask questions or make mistakes that an instruction file already covers? (e.g., wrong field permission values when `dnd35e-field.instructions.md` documents the override cascade)
+- **Underused instruction files**: Did the user ask questions or make mistakes that an instruction file already covers? (e.g., wrong field permission values when `srd35e-field.instructions.md` documents the override cascade)
 - **Workflow shortcuts**: Could the user have combined agents/skills for a faster workflow? (e.g., `@planning` → `/implementation-guide` pipeline for new features)
 
 #### Available AI Tooling Inventory
@@ -122,8 +122,8 @@ Reference this when analyzing missed opportunities:
 | Skill | `/foundry-reference` | Foundry VTT API lookup |
 | Skill | `/system-comparison` | Compare 5e/PF2e/3.5e mechanics |
 | Skill | `/implementation-guide` | Step-by-step feature implementation |
-| Auto | `dnd35e-field` | Field permissions, override cascade, view-aware getters (loads by relevance) |
-| Auto | `dnd35e-patterns` | Architecture, composition chains (loads by relevance) |
+| Auto | `srd35e-field` | Field permissions, override cascade, view-aware getters (loads by relevance) |
+| Auto | `srd35e-patterns` | Architecture, composition chains (loads by relevance) |
 | Auto | `vue-sheet-patterns` | Sheet UI patterns (auto-loads on `.vue` files) |
 | Auto | `form-groups` | FormGroup component patterns (loads by relevance) |
 | Auto | `formula-familiar` | FormulaFamiliar autocomplete (loads by relevance) |
@@ -142,7 +142,7 @@ Reference this when analyzing missed opportunities:
 >
 > 2. **Use `/foundry-reference` for API questions** — You searched the Foundry docs site for `ActiveEffect` hooks. The `/foundry-reference` skill can answer those directly: `/foundry-reference How do ActiveEffect hooks work in v14?`
 >
-> 3. **Instruction files had the answer** — The field permission cascade you got wrong is documented in `dnd35e-field.instructions.md`. These load automatically when Copilot detects relevance, but you can also ask about them directly.
+> 3. **Instruction files had the answer** — The field permission cascade you got wrong is documented in `srd35e-field.instructions.md`. These load automatically when Copilot detects relevance, but you can also ask about them directly.
 
 ### 6. Gap Analysis
 
@@ -151,7 +151,7 @@ Identify **missing documentation** that would help future work:
 - **Emerging patterns**: Did code reveal a new architecture pattern not yet documented?
 - **Workflow gaps**: Did you struggle with a process that should have a documented workflow?
 - **API patterns**: Did Foundry API usage reveal undocumented patterns?
-- **System quirks**: Did you discover unintuitive behavior specific to dnd35e?
+- **System quirks**: Did you discover unintuitive behavior specific to srd35e?
 - **Build system**: Do changes to build system need KB updates?
 
 ### 7. Curation Workflows
@@ -322,7 +322,7 @@ Reviews session for missed agent/skill/instruction opportunities and suggests ex
 **Specific Instruction File** (quick check):
 ```
 @kb-curator Check if our vue-sheet-patterns instruction is complete
-@kb-curator Is dnd35e-field.instructions.md covering all use cases?
+@kb-curator Is srd35e-field.instructions.md covering all use cases?
 ```
 
 **Pattern Detection** (discovery):

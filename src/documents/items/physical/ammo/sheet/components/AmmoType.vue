@@ -27,7 +27,7 @@
     fieldPath: 'system.ammoType',
     readOnly: !isBaseEditable.value,
     options: [
-      { label: 'dnd35e.COMMON.None', value: '' },
+      { label: 'srd35e.COMMON.None', value: '' },
       ...[...names.value].map(name => ({ label: name, value: name } as SelectOption<string>)),
     ],
   }));
@@ -35,7 +35,7 @@
 
 <template>
   <FormGroupSection
-    label="dnd35e.AMMO.FIELDS.ammoType.label"
+    label="srd35e.AMMO.FIELDS.ammoType.label"
     field-path="system.isBaseAmmoType"
     class="ammo-type"
   >

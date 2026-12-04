@@ -18,10 +18,10 @@ const WEAPON_TYPE = {
 };
 type WeaponType = SetElement<typeof WEAPON_TYPES>;
 const WEAPON_TYPE_LOCALIZED: Record<WeaponType, string> = {
-  'simple': 'dnd35e.WEAPON.Type.simple',
-  'martial': 'dnd35e.WEAPON.Type.martial',
-  'exotic': 'dnd35e.WEAPON.Type.exotic',
-  'misc': 'dnd35e.WEAPON.Type.misc',
+  'simple': 'srd35e.WEAPON.Type.simple',
+  'martial': 'srd35e.WEAPON.Type.martial',
+  'exotic': 'srd35e.WEAPON.Type.exotic',
+  'misc': 'srd35e.WEAPON.Type.misc',
 } as const;
 const weaponTypeSelectOptions = Object.entries(WEAPON_TYPE_LOCALIZED)
   .map(([value, label]) => ({ value, label } as SelectOption<WeaponType>));
@@ -54,12 +54,12 @@ const WEAPON_SUBTYPE = {
 };
 type WeaponSubtype = SetElement<typeof WEAPON_SUBTYPES>;
 const WEAPON_SUBTYPE_LOCALIZED: Record<WeaponSubtype, string> = {
-  'unarmed': 'dnd35e.WEAPON.Subtype.unarmed',
-  'light': 'dnd35e.WEAPON.Subtype.light',
-  'oneHanded': 'dnd35e.WEAPON.Subtype.oneHanded',
-  'twoHanded': 'dnd35e.WEAPON.Subtype.twoHanded',
-  'ranged': 'dnd35e.WEAPON.Subtype.ranged',
-  'twoHandedRanged': 'dnd35e.WEAPON.Subtype.twoHandedRanged',
+  'unarmed': 'srd35e.WEAPON.Subtype.unarmed',
+  'light': 'srd35e.WEAPON.Subtype.light',
+  'oneHanded': 'srd35e.WEAPON.Subtype.oneHanded',
+  'twoHanded': 'srd35e.WEAPON.Subtype.twoHanded',
+  'ranged': 'srd35e.WEAPON.Subtype.ranged',
+  'twoHandedRanged': 'srd35e.WEAPON.Subtype.twoHandedRanged',
 } as const;
 const weaponSubtypeSelectOptions = Object.entries(WEAPON_SUBTYPE_LOCALIZED)
   .map(([value, label]) => ({ value, label } as SelectOption<WeaponSubtype>));

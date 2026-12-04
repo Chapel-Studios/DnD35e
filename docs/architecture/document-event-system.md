@@ -1,6 +1,6 @@
 # Document Event System
 
-> Relevant code: `src/helpers/documentEvents/`, `src/documents/document/DocumentDnd35e.mts`, `src/documents/actors/creature/events/`
+> Relevant code: `src/helpers/documentEvents/`, `src/documents/document/DocumentSrd35e.mts`, `src/documents/actors/creature/events/`
 
 This document describes the per-document lifecycle event system: how events are detected, queued, and emitted, and how the system should grow to support damage pipelines and AE-driven behaviours.
 
@@ -147,7 +147,7 @@ A simpler variant: when a creature takes damage, it automatically gains a condit
      bearer.createEmbeddedDocuments('ActiveEffect', [{
        name: '+2 vs attacker',
        changes: [{ key: 'system.attack', value: 2, ... }],
-       flags: { dnd35e: { targetActorId: 'abc' } },
+       flags: { srd35e: { targetActorId: 'abc' } },
        duration: { ... },
      }]);
 4. At attack time: attack system checks if roll target === flags.targetActorId → applies +2
@@ -199,7 +199,7 @@ Not visible yet (checkers registered once per instance). Breaks as soon as AEs d
 
 ### 4.6 Debug scaffolding
 
-`debugger` statements in `DocumentDnd35e._preUpdate`/`_preCreate` and `console.log` subscriptions in `Creature` constructor. Remove before alpha.
+`debugger` statements in `DocumentSrd35e._preUpdate`/`_preCreate` and `console.log` subscriptions in `Creature` constructor. Remove before alpha.
 
 ### 4.7 `adjustmentAmount` naming mismatch
 
@@ -218,7 +218,7 @@ The knight ability and similar features (Uncanny Dodge, reactive feats) are natu
 {
   key: 'onTakeDamage',           // event name to subscribe to
   type: EFFECT_CHANGE_TYPE.LISTENER,
-  value: 'retaliationBonus',     // key into CONFIG.dnd35e.eventListeners
+  value: 'retaliationBonus',     // key into CONFIG.srd35e.eventListeners
   phase: 'action',               // not applied during data-prep
 }
 ```
@@ -229,8 +229,8 @@ The knight intercept handler needs to call `bearer.createEmbeddedDocuments(...)`
 
 ```typescript
 type AEListenerHandler<TPayload> = (context: {
-  bearer: DocumentDnd35e<any>;   // the document the AE is applied to
-  ae: ActiveEffectDnd35e;        // the AE instance (for reading parameters)
+  bearer: DocumentSrd35e<any>;   // the document the AE is applied to
+  ae: ActiveEffectSrd35e;        // the AE instance (for reading parameters)
   payload: TPayload;             // the event payload
 }) => void | Promise<void>;
 ```
@@ -238,7 +238,7 @@ type AEListenerHandler<TPayload> = (context: {
 During `applyActiveEffects()`, the system wraps the registered function with this context before subscribing:
 
 ```typescript
-const fn = CONFIG.dnd35e.eventListeners[change.value];
+const fn = CONFIG.srd35e.eventListeners[change.value];
 const registration = bearer.events.on(
   change.key,
   (payload) => fn({ bearer, ae, payload })
@@ -252,7 +252,7 @@ During AE removal (`_onDelete`): call `bearer.events.cancel(storedToken)`.
 
 1. **Registry vs. inline.** CONFIG-key strings (`'retaliationBonus'`) are safe for world scripts and module namespacing. But inline handler functions defined in AE system data would allow more composability. The registry approach is the right starting point.
 2. **AE parameters.** For "intercept 50%" or "only trigger on fire damage", where does the number live? Options: `change.value` (already a string, could be a formula), AE `system.*` fields, or a dedicated `params` SchemaField on the AE system. The `ae` reference in context gives access to all of these.
-3. **Token storage.** The unsubscribe token must survive until AE deletion. Options: `ae.flags.dnd35e.listenerTokens = { [eventName]: token }`, a WeakMap keyed by AE instance, or the emitter itself keyed by AE id.
+3. **Token storage.** The unsubscribe token must survive until AE deletion. Options: `ae.flags.srd35e.listenerTokens = { [eventName]: token }`, a WeakMap keyed by AE instance, or the emitter itself keyed by AE id.
 4. **`prepareData` re-application.** Foundry calls `prepareData` on every update, re-running `applyActiveEffects`. Listener-type changes must cancel the previous token before re-subscribing, or the emitter must deduplicate by AE id.
 5. **`sourceActorId` reliability.** For the retaliation case the payload MUST carry `sourceActorId`. This only works if `updateHP` was called with metadata. Direct `actor.update()` calls will have `undefined`. The system should degrade gracefully (no AE granted) rather than error.
 

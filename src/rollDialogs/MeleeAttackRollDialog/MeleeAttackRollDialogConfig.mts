@@ -20,7 +20,7 @@ class MeleeAttackRollDialogConfig extends useWeaponAttackRollDialogConfig() {
     {
       // `{id}` substituted with a per-instance uniqueId — lets any number of these dialogs
       // (and save/ranged/other roll dialogs) stay open simultaneously. See RollDialogConfigBase.
-      id: 'dnd35e-melee-attack-roll-dialog-{id}',
+      id: 'srd35e-melee-attack-roll-dialog-{id}',
       classes: [
         ...super.DEFAULT_OPTIONS.classes,
         MELEE_ATTACK_ROLL_DIALOG_CLASS,

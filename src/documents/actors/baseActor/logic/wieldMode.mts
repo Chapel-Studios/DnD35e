@@ -3,7 +3,7 @@ import { BOTH_HANDS_EQUIP_SLOT, MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT,type W
 import { weaponItemType } from '@items/itemTypes.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
 
-import type { ActorDnd35e } from '../index.mjs';
+import type { ActorSrd35e } from '../index.mjs';
 
 /**
  * Detects `item`'s current wield mode/hand on `actor` (poc.10 §10.3) — not a schema
@@ -18,7 +18,7 @@ import type { ActorDnd35e } from '../index.mjs';
  * - `main` — everything else (main-hand slot only, or off-hand slot with nothing
  *   else wielded in the main hand)
  */
-function detectWieldedHand (actor: ActorDnd35e, item: Weapon): WieldedHand {
+function detectWieldedHand (actor: ActorSrd35e, item: Weapon): WieldedHand {
   const slots = item.system.equippedSlotIds;
   const inMainHand = slots.includes(MAIN_HAND_EQUIP_SLOT);
   const inOffHand = slots.includes(OFF_HAND_EQUIP_SLOT);
@@ -60,7 +60,7 @@ function getWeaponAttackActionAbilityModTerm (hand: WieldedHand, ability: Abilit
  * off-hand holds a different item (flagged). Returns `null` when legal, else a localization
  * key describing the mismatch for the attack card.
  */
-function getWieldModeMismatchReason (actor: ActorDnd35e, item: Weapon, hand: WieldedHand): string | null {
+function getWieldModeMismatchReason (actor: ActorSrd35e, item: Weapon, hand: WieldedHand): string | null {
   const slots = item.system.equippedSlotIds;
   const inMainHand = slots.includes(MAIN_HAND_EQUIP_SLOT);
   const inOffHand = slots.includes(OFF_HAND_EQUIP_SLOT);
@@ -73,12 +73,12 @@ function getWieldModeMismatchReason (actor: ActorDnd35e, item: Weapon, hand: Wie
 
   switch (hand) {
     case MAIN_HAND_EQUIP_SLOT:
-      return inMainHand ? null : 'dnd35e.COMBAT.WieldMode.MismatchNotInMainHand';
+      return inMainHand ? null : 'srd35e.COMBAT.WieldMode.MismatchNotInMainHand';
     case OFF_HAND_EQUIP_SLOT:
-      return inOffHand ? null : 'dnd35e.COMBAT.WieldMode.MismatchNotInOffHand';
+      return inOffHand ? null : 'srd35e.COMBAT.WieldMode.MismatchNotInOffHand';
     case BOTH_HANDS_EQUIP_SLOT:
-      if (!inMainHand) return 'dnd35e.COMBAT.WieldMode.MismatchNotInMainHand';
-      return offHandOccupant ? 'dnd35e.COMBAT.WieldMode.MismatchOffHandOccupied' : null;
+      if (!inMainHand) return 'srd35e.COMBAT.WieldMode.MismatchNotInMainHand';
+      return offHandOccupant ? 'srd35e.COMBAT.WieldMode.MismatchOffHandOccupied' : null;
     default:
       return null;
   }

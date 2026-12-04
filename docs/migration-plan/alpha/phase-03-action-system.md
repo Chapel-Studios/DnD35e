@@ -341,7 +341,7 @@ class TurnActionBudget {
   getAvailableActivations(): ActivationType[];
 
   /** Returns which specific actions from the actor's pool are available */
-  getAvailableActions(actor: ActorDnd35e): ActionAvailability[];
+  getAvailableActions(actor: ActorSrd35e): ActionAvailability[];
 
   /** Record that an action was taken, transition state */
   spend(activation: ActivationType, actionRecord?: AttackRecord): void;
@@ -358,7 +358,7 @@ class TurnActionBudget {
 
 interface ActionAvailability {
   action: ActionDataModel;
-  source: ItemDnd35e | ActorDnd35e;
+  source: ItemSrd35e | ActorSrd35e;
   available: boolean;
   reason?: string;                    // Why unavailable: "Move action already spent"
   dimmed: boolean;                    // Visual state in HUD
@@ -620,7 +620,7 @@ These would be provided as **default action sets** that items auto-populate from
 
 ### Weapon Property flags (remaining from `WEAPON_PROPERTIES`)
 
-poc.10 (`docs/migration-plan/poc/phase-10-basic-combat.md` §10.4) adds `WeaponSystemModel.properties` (a `SetField`) and wires up 5 of the 18 `dnd35e.WEAPON.Property.*` flags it actually needs (`finesse`, `reach`, `thrown`, `nonLethal`, `nonLethalNoPenalty`). The remaining 13 — `blocking`, `brace`, `double`, `disarm`, `fragile`, `grapple`, `improvised`, `incorporeal`, `monk`, `performance`, `returning`, `sunder`, `trip` — belong here instead: most gate one of the maneuvers above (Disarm/Sunder/Trip/Grapple already listed in the table; `double`/`brace`/`blocking` affect maneuver eligibility and full-attack mechanics for double weapons), are purely descriptive (`improvised`, `monk`, `fragile`, `performance`), or are their own small mechanic (`incorporeal` — weapon can damage incorporeal creatures despite their 50% miss chance; `returning` — a thrown weapon returns to the thrower's hand at the end of the turn with no action spent, distinct from the *enhancement-granted* Returning special ability already covered in beta.8's Special Weapon Abilities, which is the magic version of the same effect applied to a weapon that doesn't have it innately). Extend `WEAPON_PROPERTIES` (`src/constants/weapons/weaponProperties.mts`) with the remaining 13 constants and the `SetField`'s `choices` when this phase wires their actual rules effects.
+poc.10 (`docs/migration-plan/poc/phase-10-basic-combat.md` §10.4) adds `WeaponSystemModel.properties` (a `SetField`) and wires up 5 of the 18 `srd35e.WEAPON.Property.*` flags it actually needs (`finesse`, `reach`, `thrown`, `nonLethal`, `nonLethalNoPenalty`). The remaining 13 — `blocking`, `brace`, `double`, `disarm`, `fragile`, `grapple`, `improvised`, `incorporeal`, `monk`, `performance`, `returning`, `sunder`, `trip` — belong here instead: most gate one of the maneuvers above (Disarm/Sunder/Trip/Grapple already listed in the table; `double`/`brace`/`blocking` affect maneuver eligibility and full-attack mechanics for double weapons), are purely descriptive (`improvised`, `monk`, `fragile`, `performance`), or are their own small mechanic (`incorporeal` — weapon can damage incorporeal creatures despite their 50% miss chance; `returning` — a thrown weapon returns to the thrower's hand at the end of the turn with no action spent, distinct from the *enhancement-granted* Returning special ability already covered in beta.8's Special Weapon Abilities, which is the magic version of the same effect applied to a weapon that doesn't have it innately). Extend `WEAPON_PROPERTIES` (`src/constants/weapons/weaponProperties.mts`) with the remaining 13 constants and the `SetField`'s `choices` when this phase wires their actual rules effects.
 
 - [ ] Reflect light weapons' automatic finesse eligibility in the attack property UI: auto-check and disable the finesse option as appropriate; verify the UI and attack behavior stay consistent.
 - [ ] Move weapon lifecycle event definitions into the usual event files when their action-system emission points are implemented.
@@ -629,7 +629,7 @@ poc.10 (`docs/migration-plan/poc/phase-10-basic-combat.md` §10.4) adds `WeaponS
 
 ## 18.8 Execution Engine
 
-The execution engine resolves action formulas using the same `Dnd35eDocumentMixin` pipeline that powers material name formulas and weapon property derivation (see PR-weapon-base §5). This means action formulas benefit from the existing `_buildFormulaContexts()` infrastructure — the engine doesn't need its own formula resolver.
+The execution engine resolves action formulas using the same `Srd35eDocumentMixin` pipeline that powers material name formulas and weapon property derivation (see PR-weapon-base §5). This means action formulas benefit from the existing `_buildFormulaContexts()` infrastructure — the engine doesn't need its own formula resolver.
 
 - [ ] Integrate target min/max enforcement with combat settings; verify missing and excess targets in both warning and enforcement modes. The current placeholder in `ActionDataModel._canExecute()` leaves enforcement disabled.
 
@@ -646,7 +646,7 @@ class ActionExecutionEngine {
    * Handles chain resolution, breakpoints, and chat output.
    */
   async execute(
-    source: ItemDnd35e | ActorDnd35e,
+    source: ItemSrd35e | ActorSrd35e,
     actionId: string,
     targets: Token[],
     options?: ExecutionOptions
@@ -685,11 +685,11 @@ interface ExecutionOptions {
 }
 
 interface ActionContext {
-  actor: ActorDnd35e;
-  item?: ItemDnd35e;
+  actor: ActorSrd35e;
+  item?: ItemSrd35e;
   targets: Token[];
   currentTarget?: Token;              // For per-attack targeting
-  targetItem?: ItemDnd35e;            // For item-on-creature targeting (Magic Weapon, etc.)
+  targetItem?: ItemSrd35e;            // For item-on-creature targeting (Magic Weapon, etc.)
   rollData: Record<string, any>;      // Assembled @ variables
   turnBudget: TurnActionBudget;       // Current turn state
   previousResults: StepResult[];      // Results from earlier chain steps
@@ -872,21 +872,21 @@ Chat messages are static HTML persisted in `message.content`, not reactive compo
 // src/chat/cards/AttackCard.mts
 export function renderAttackCard(data: AttackCardData): string {
   // Returns static HTML string with data-action buttons
-  return `<div class="dnd35e chat-card attack-card" data-actor-id="${data.actorId}">...</div>`;
+  return `<div class="srd35e chat-card attack-card" data-actor-id="${data.actorId}">...</div>`;
 }
 ```
 
 **Flow**:
 1. Action executes → builds `AttackCardData` from result + stacking history
 2. `renderAttackCard(data)` produces HTML string
-3. `ChatMessage.create({ content: html, flags: { dnd35e: data } })`
+3. `ChatMessage.create({ content: html, flags: { srd35e: data } })`
 4. On re-render: `ChatMessage.renderHTML()` reads flags, calls `renderAttackCard()` again
 5. Button clicks: `renderChatMessageHTML` hook registers `data-action` listeners
 
 **Key patterns**:
 - **Render functions, not templates**: TypeScript functions returning HTML strings — type-safe, testable
 - **`data-action` buttons**: Delegated action pattern (same as PF2E) — `<button data-action="apply-damage">`
-- **Flags for structured data**: `message.flags.dnd35e` stores attack results, targets, stacking history
+- **Flags for structured data**: `message.flags.srd35e` stores attack results, targets, stacking history
 - **Re-render from flags**: Override `ChatMessage.renderHTML()` to rebuild from flags on state change (e.g., "damage applied")
 - **Enrichment**: Use `TextEditor.enrichHTML()` for inline rolls within card content
 
@@ -911,7 +911,7 @@ When the wielded weapon (or any bonus source) has **unidentified effects**, the 
 
 **Superseding disclosure constraint (planning only)**: [poc.10 Story J](../poc/phase-10-basic-combat.md#story-j--secret-aware-melee-resolution-typed-damage--resistance-disclosure) requires private secret-dependent totals/details and a separately safe public presentation, with damage resistance as the first example and GM-controlled reveal. Do not implement the older shared-message proposal below by storing both real and masked histories in public flags: a render-time GM check does not protect that payload. The private-record/public-summary design and exact display remain open; true effective values still determine mechanics.
 
-Earlier proposal, retained for context pending Story J's design: both histories would be stored in `flags.dnd35e.stackingHistory` on the chat message (`{ real: ChangeHistory[], masked: ChangeHistory[] }`), and the render function would check `game.user.isGM`:
+Earlier proposal, retained for context pending Story J's design: both histories would be stored in `flags.srd35e.stackingHistory` on the chat message (`{ real: ChangeHistory[], masked: ChangeHistory[] }`), and the render function would check `game.user.isGM`:
 
 - **Player**: Sees `masked` history. Their breakdown may not add up to the die total — this is correct. The character doesn't know why the sword performs better than expected.
 - **GM**: Sees `real` history with `[hidden]` markers on bonuses from unidentified sources, plus the suppression chain (e.g., "Magic Weapon +1 suppressed by hidden +2 enhancement").
@@ -1059,7 +1059,7 @@ AoO uses the same `ActionDataModel` with `activation: 'aoo'`. The weapon's attac
 |--------|------|-------------|
 | Create | `src/actions/ActionDataModel.mts` | Action nested DataModel with defineSchema() and formulaContexts declarations |
 | Create | `src/actions/ActionChainLinkModel.mts` | Chain link DataModel |
-| Create | `src/actions/ActionExecutionEngine.mts` | Execution engine with chain resolution, uses Dnd35eDocumentMixin formula pipeline |
+| Create | `src/actions/ActionExecutionEngine.mts` | Execution engine with chain resolution, uses Srd35eDocumentMixin formula pipeline |
 | Create | `src/actions/TurnActionBudget.mts` | State machine for action economy tracking |
 | Create | `src/actions/IterativeAttackGenerator.mts` | Compute available attacks from BAB + equipment + feats |
 | Create | `src/actions/ActionTypes.mts` | Type definitions, enums, interfaces |

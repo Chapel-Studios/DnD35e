@@ -73,7 +73,7 @@ async function setupMaskedFighter (page: Page): Promise<MaskedFighter> {
  * Reads the token document's viewer-aware name + native canvas HP bar (`getBarAttribute`) —
  * the same call returns true values for a GM session and masked values for a non-GM
  * session, by construction. The Token HUD's compact widget has its own, separately
- * mask-aware computation (`TokenHudDnd35e._prepareContext()`), but it's covered by
+ * mask-aware computation (`TokenHudSrd35e._prepareContext()`), but it's covered by
  * `token-hud-permissions.test.mts` instead: that widget is an HP-adjustment control with no
  * actual current-value display in its default (non-`useDefaultHpBar`) configuration, so
  * there's no E2E-observable surface to assert on, and a direct out-of-lifecycle
@@ -268,14 +268,14 @@ test.describe('Secret AE masking propagates to tokens, HUD, Roll Initiative dial
     await page.locator('#token-hud [data-action="toggleGmViewMode"]').click();
     await expect.poll(async () => page.evaluate((id) => {
       const doc = (globalThis as any).canvas.tokens.get(id)?.document;
-      return doc?.getFlag('dnd35e', 'gmViewMode') ?? null;
+      return doc?.getFlag('srd35e', 'gmViewMode') ?? null;
     }, tokenId)).toBe('play');
 
     const previewView = await readTokenMaskedSurfaces(page, tokenId);
     expect(previewView.name).toBe(MASKED_NAME);
     expect(previewView.bar).toMatchObject({ value: MASKED_HP.current, max: MASKED_HP.max });
 
-    // Proves the actual production path — CombatDnd35e.rollInitiative() threading
+    // Proves the actual production path — CombatSrd35e.rollInitiative() threading
     // combatant.token through to rollInitiativeCheck({ token }) — also honors this
     // token's Play preview toggle. Actor#token (`this.token`) is always null for a
     // LINKED Character (every actor in this system defaults to a linked prototype
@@ -309,7 +309,7 @@ test.describe('Secret AE masking propagates to tokens, HUD, Roll Initiative dial
     await page.locator('#token-hud [data-action="toggleGmViewMode"]').click();
     await expect.poll(async () => page.evaluate((id) => {
       const doc = (globalThis as any).canvas.tokens.get(id)?.document;
-      return doc?.getFlag('dnd35e', 'gmViewMode') ?? null;
+      return doc?.getFlag('srd35e', 'gmViewMode') ?? null;
     }, tokenId)).toBe('true');
 
     const revertedView = await readTokenMaskedSurfaces(page, tokenId);

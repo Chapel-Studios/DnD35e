@@ -2,7 +2,7 @@
   <WeaponAttackActionEditor :propertyOptions="meleeWeaponPropertySelectOptions">
     <template #append>
       <NumberFormGroup
-        :label="'dnd35e.WEAPON.ACTIONS.Fields.reachLength.label'"
+        :label="'srd35e.WEAPON.ACTIONS.Fields.reachLength.label'"
         :value="reachLength"
         :min="0"
         :field-path="getFieldPath('reachLength')"

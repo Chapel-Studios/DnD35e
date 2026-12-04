@@ -2,8 +2,8 @@ import { reserveBonusItemAction, settleBonusItemAction } from '@documents/combat
 import { reserveBonusMovement, settleBonusMovement } from '@documents/combat/bonusRoundMovement.mjs';
 import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { buildItemActionSpentCard } from '@source/dice/index.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -22,7 +22,7 @@ function setup() {
   const actor = { uuid: 'Actor.owner', system: { bab: 0 } };
   const token = { uuid: 'Scene.one.Token.one', testUserPermission: (user: { id: string }) => user.id === 'owner' };
   const item = { uuid: 'Actor.owner.Item.armor', documentName: 'Item', type: 'armor', name: 'Armor', actor, system: { equippedSlotIds: [] as string[] } };
-  const combatant = { id: 'one', name: 'Fighter', actor, token } as unknown as CombatantDnd35e;
+  const combatant = { id: 'one', name: 'Fighter', actor, token } as unknown as CombatantSrd35e;
   const round = { id: 'sequence', status: 'active', currentIndex: 0, currentRound: 0, revision: 1,
     roundIds: ['budget'], participants: [{ combatantId: 'one', grants: ['move'] }] };
   const combat = {
@@ -75,7 +75,7 @@ describe('bonus action reservations', () => {
 
   it('settles a reserved movement once and rejects a different initiating user', async () => {
     const { token, combatant } = setup();
-    const tokenDocument = token as unknown as TokenDocumentDnd35e;
+    const tokenDocument = token as unknown as TokenDocumentSrd35e;
     await initializeBonusRoundBudget(combatant, 'budget', ['move'], 0);
     await reserveBonusMovement({ combatId: 'combat', combatantId: 'one', roundId: 'sequence', revision: 1, movementId: 'move1' }, 'owner');
     const settle = vi.fn(async () => {});

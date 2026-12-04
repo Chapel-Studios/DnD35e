@@ -8,7 +8,7 @@ vi.mock('@documents/document/index.mjs', () => ({
 
 import { DocumentSheetStoreSymbol, RenderModeStoreSymbol } from '@documents/document/index.mjs';
 import { CONDITION_CATEGORY_ID } from '@effects/baseActiveEffect/logic/index.mjs';
-import type { ActiveEffectDnd35e } from '@effects/index.mjs';
+import type { ActiveEffectSrd35e } from '@effects/index.mjs';
 import type { EffectRowData } from '@vc/effects/EffectsListSection.vue';
 import EffectsListSection from '@vc/effects/EffectsListSection.vue';
 import { mount } from '@vue/test-utils';
@@ -24,14 +24,14 @@ import { computed, ref } from 'vue';
  * control's edit-mode gating.
  */
 
-const mkEffect = (overrides: Partial<ActiveEffectDnd35e> = {}): ActiveEffectDnd35e => ({
+const mkEffect = (overrides: Partial<ActiveEffectSrd35e> = {}): ActiveEffectSrd35e => ({
   id: 'effect-1',
   name: 'Test Effect',
   img: 'icons/svg/aura.svg',
   disabled: false,
   system: { isHidden: false },
   ...overrides,
-} as unknown as ActiveEffectDnd35e);
+} as unknown as ActiveEffectSrd35e);
 
 const mkOwnedRow = (overrides: Partial<EffectRowData> = {}): EffectRowData => ({
   id: 'effect-1',
@@ -67,7 +67,7 @@ const mountSection = (
   props: Record<string, unknown>,
   { store = mkStore(), renderModeStore = mkRenderModeStore() } = {}
 ) => mount(EffectsListSection, {
-  props: { rows: [], emptyLabel: 'dnd35e.EFFECT.None', ...props },
+  props: { rows: [], emptyLabel: 'srd35e.EFFECT.None', ...props },
   global: {
     provide: {
       [DocumentSheetStoreSymbol as symbol]: store,
@@ -151,7 +151,7 @@ describe('EffectsListSection', () => {
 
   it('renders the header-actions slot content', () => {
     const wrapper = mount(EffectsListSection, {
-      props: { rows: [], emptyLabel: 'dnd35e.EFFECT.None' },
+      props: { rows: [], emptyLabel: 'srd35e.EFFECT.None' },
       slots: { 'header-actions': '<button class="reveal-secrets-btn">Reveal</button>' },
       global: {
         provide: {
@@ -165,6 +165,6 @@ describe('EffectsListSection', () => {
 
   it('shows the empty label when there are no rows', () => {
     const wrapper = mountSection({ rows: [] });
-    expect(wrapper.text()).toContain('dnd35e.EFFECT.None');
+    expect(wrapper.text()).toContain('srd35e.EFFECT.None');
   });
 });

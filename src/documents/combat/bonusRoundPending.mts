@@ -1,7 +1,7 @@
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
 import type { BonusRound } from './bonusRounds.mjs';
-import type { CombatDnd35e } from './CombatDnd35e.mjs';
+import type { CombatSrd35e } from './CombatSrd35e.mjs';
 
 const RECEIPT_FLAGS = ['bonusAttackReceipts', 'bonusItemReceipts', 'bonusMovementReceipts'] as const;
 type ReceiptFlag = (typeof RECEIPT_FLAGS)[number];
@@ -12,7 +12,7 @@ interface PendingBonusOperation {
   status: string;
 }
 
-function getPendingBonusOperations(combat: CombatDnd35e, round: BonusRound): PendingBonusOperation[] {
+function getPendingBonusOperations(combat: CombatSrd35e, round: BonusRound): PendingBonusOperation[] {
   if (round.currentRound === null) return [];
   const budgetId = round.roundIds[round.currentRound];
   return RECEIPT_FLAGS.flatMap(flag => {
@@ -30,13 +30,13 @@ function getPendingBonusOperations(combat: CombatDnd35e, round: BonusRound): Pen
   });
 }
 
-function requireNoPendingBonusOperations(combat: CombatDnd35e, round: BonusRound): void {
+function requireNoPendingBonusOperations(combat: CombatSrd35e, round: BonusRound): void {
   if (getPendingBonusOperations(combat, round).length) {
-    throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.PendingActions'));
+    throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.PendingActions'));
   }
 }
 
-async function reconcileBonusOperation(combat: CombatDnd35e, round: BonusRound, flag: string, id: string): Promise<void> {
+async function reconcileBonusOperation(combat: CombatSrd35e, round: BonusRound, flag: string, id: string): Promise<void> {
   const pending = getPendingBonusOperations(combat, round).find(operation => operation.flag === flag && operation.id === id);
   if (!pending) throw new Error('The bonus operation is no longer pending.');
   const status = pending.flag === 'bonusAttackReceipts' ? 'cancelled' : 'settled';

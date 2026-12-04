@@ -48,7 +48,7 @@ describe('parseNumericChangeValue', () => {
 
   it('returns NaN for non-string non-number inputs (objects, MASK payloads)', () => {
     // MASK changes can carry arbitrary objects as values. parseNumericChangeValue
-    // is what gates them out of numeric stacking — callers (ItemDnd35e) filter on
+    // is what gates them out of numeric stacking — callers (ItemSrd35e) filter on
     // !isNaN(value) before passing to the engine.
     expect(parseNumericChangeValue({ foo: 'bar' })).toBeNaN();
     expect(parseNumericChangeValue([1, 2, 3])).toBeNaN();
@@ -229,7 +229,7 @@ describe('resolveActiveEffectChanges — dual-stack (excludeEffectIds)', () => {
 });
 
 describe('resolveActiveEffectChanges — MASK changes upstream filter', () => {
-  // MASK-mode AE changes are filtered out by ItemDnd35e.applyActiveEffects() BEFORE
+  // MASK-mode AE changes are filtered out by ItemSrd35e.applyActiveEffects() BEFORE
   // they reach the stacking engine. The engine sees pre-parsed StackingChange values
   // only — MASK payloads (objects, strings) are gated by parseNumericChangeValue
   // returning NaN, then dropped by the !isNaN filter at the call site.

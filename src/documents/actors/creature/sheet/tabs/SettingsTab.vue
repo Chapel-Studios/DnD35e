@@ -1,7 +1,7 @@
 <template>
   <div class="actor-tab settings-tab">
     <section class="settings-section">
-      <h3 class="settings-section-label">{{ localize('dnd35e.CREATURE.FIELDS.settings.label') }}</h3>
+      <h3 class="settings-section-label">{{ localize('srd35e.CREATURE.FIELDS.settings.label') }}</h3>
       <ToggleSwitchFormGroup
         field-path="system.settings.isPartyMember"
       />
@@ -9,24 +9,24 @@
         :value="selectedDeathThresholdMode"
         :options="deathThresholdModeOptions"
         :on-update="onDeathThresholdModeUpdate"
-        field-path="flags.dnd35e.useDeathThresholdOverride"
-        label="dnd35e.SETTINGS.DeathThreshold.ModeLabel"
-        hint="dnd35e.SETTINGS.DeathThreshold.ModeHint"
+        field-path="flags.srd35e.useDeathThresholdOverride"
+        label="srd35e.SETTINGS.DeathThreshold.ModeLabel"
+        hint="srd35e.SETTINGS.DeathThreshold.ModeHint"
         hide-field-controls
       />
       <FormulaFormGroup
         v-if="selectedDeathThresholdMode === 'custom'"
         :value="deathThresholdOverrideFormula"
         :on-update="onDeathThresholdFormulaUpdate"
-        field-path="flags.dnd35e.deathThresholdOverrideFormula"
-        label="dnd35e.SETTINGS.DeathThreshold.Formula.Name"
-        hint="dnd35e.SETTINGS.DeathThreshold.Formula.Hint"
+        field-path="flags.srd35e.deathThresholdOverrideFormula"
+        label="srd35e.SETTINGS.DeathThreshold.Formula.Name"
+        hint="srd35e.SETTINGS.DeathThreshold.Formula.Hint"
         hide-field-controls
       />
       <ToggleSwitchFormGroup
-        field-path="flags.dnd35e.disableTokenSync"
-        label="dnd35e.SETTINGS.TokenSync.DisableLabel"
-        hint="dnd35e.SETTINGS.TokenSync.DisableHint"
+        field-path="flags.srd35e.disableTokenSync"
+        label="srd35e.SETTINGS.TokenSync.DisableLabel"
+        hint="srd35e.SETTINGS.TokenSync.DisableHint"
         hide-field-controls
       />
     </section>
@@ -34,14 +34,14 @@
       v-if="isGM"
       class="settings-section"
     >
-      <h3 class="settings-section-label">{{ localize('dnd35e.SETTINGS.ActorSharedVision.SectionLabel') }}</h3>
-      <p class="settings-section-hint">{{ localize('dnd35e.SETTINGS.ActorSharedVision.SectionHint') }}</p>
+      <h3 class="settings-section-label">{{ localize('srd35e.SETTINGS.ActorSharedVision.SectionLabel') }}</h3>
+      <p class="settings-section-hint">{{ localize('srd35e.SETTINGS.ActorSharedVision.SectionHint') }}</p>
       <SelectFormGroup
         :value="sharedVisionScope"
         :options="sharedVisionScopeOptions"
         :on-update="onSharedVisionScopeUpdate"
-        field-path="flags.dnd35e.sharedVisionScope"
-        label="dnd35e.SETTINGS.ActorSharedVision.Label"
+        field-path="flags.srd35e.sharedVisionScope"
+        label="srd35e.SETTINGS.ActorSharedVision.Label"
         hide-field-controls
       />
     </section>
@@ -49,7 +49,7 @@
 </template>
 
 <script lang="ts" setup>
-  import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+  import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
   import type { ActorSharedVisionScope } from '@canvas/vision/logic/sharedVisionScope.mjs';
   import { broadcastVisionRefresh } from '@canvas/vision/sharedVisionPool.mjs';
   import type { DocumentSheetStore, RenderModeStore } from '@documents/document/index.mjs';
@@ -67,7 +67,7 @@
   import { SelectFormGroup, ToggleSwitchFormGroup } from '@vc/fields/index.mjs';
   import { computed, inject } from 'vue';
 
-  const store = inject(DocumentSheetStoreSymbol) as DocumentSheetStore<ActorDnd35e>;
+  const store = inject(DocumentSheetStoreSymbol) as DocumentSheetStore<ActorSrd35e>;
   const { document } = store._storeUtils;
   const { isGM } = inject(RenderModeStoreSymbol) as RenderModeStore;
 
@@ -89,12 +89,12 @@
     return [
       {
         value: 'default',
-        label: `${localize('dnd35e.SETTINGS.DeathThreshold.Mode.Default')} (${currentDefaultThreshold.value})`,
+        label: `${localize('srd35e.SETTINGS.DeathThreshold.Mode.Default')} (${currentDefaultThreshold.value})`,
         className: 'is-default-option',
       },
       {
         value: 'custom',
-        label: 'dnd35e.SETTINGS.DeathThreshold.Mode.Custom',
+        label: 'srd35e.SETTINGS.DeathThreshold.Mode.Custom',
       },
     ];
   });
@@ -127,14 +127,14 @@
   }
 
   const sharedVisionScope = computed<ActorSharedVisionScope>(() => {
-    return (foundry.utils.getProperty(document.value, 'flags.dnd35e.sharedVisionScope') as ActorSharedVisionScope | undefined) ?? 'default';
+    return (foundry.utils.getProperty(document.value, 'flags.srd35e.sharedVisionScope') as ActorSharedVisionScope | undefined) ?? 'default';
   });
 
   const sharedVisionScopeOptions: SelectOption<ActorSharedVisionScope>[] = [
-    { value: 'default', label: 'dnd35e.SETTINGS.ActorSharedVision.Default' },
-    { value: 'none', label: 'dnd35e.SETTINGS.SharedVisionScope.None' },
-    { value: 'owned', label: 'dnd35e.SETTINGS.SharedVisionScope.Owned' },
-    { value: 'partyMembers', label: 'dnd35e.SETTINGS.SharedVisionScope.PartyMembers' },
+    { value: 'default', label: 'srd35e.SETTINGS.ActorSharedVision.Default' },
+    { value: 'none', label: 'srd35e.SETTINGS.SharedVisionScope.None' },
+    { value: 'owned', label: 'srd35e.SETTINGS.SharedVisionScope.Owned' },
+    { value: 'partyMembers', label: 'srd35e.SETTINGS.SharedVisionScope.PartyMembers' },
   ];
 
   async function onSharedVisionScopeUpdate(value: string | null): Promise<boolean> {

@@ -19,7 +19,7 @@ class SavingThrowRollDialogConfig extends useRollDialogConfigBase<SavingThrowRol
     {
       // `{id}` substituted with a per-instance uniqueId — lets any number of these dialogs
       // (and attack/other roll dialogs) stay open simultaneously. See RollDialogConfigBase.
-      id: 'dnd35e-saving-throw-roll-dialog-{id}',
+      id: 'srd35e-saving-throw-roll-dialog-{id}',
       classes: [
         ...super.DEFAULT_OPTIONS.classes,
         SAVING_THROW_ROLL_DIALOG_CLASS,

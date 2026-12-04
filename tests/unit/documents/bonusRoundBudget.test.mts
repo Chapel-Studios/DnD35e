@@ -15,11 +15,11 @@ import {
   spendAttackAction,
   spendHandBab,
 } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { getMovementSession, setMovementSession } from '@documents/combat/combatant/movementSession.mjs';
 import { describe, expect, it } from 'vitest';
 
-function buildCombatant(): CombatantDnd35e {
+function buildCombatant(): CombatantSrd35e {
   const flags: Record<string, unknown> = {};
   const combatFlags: Record<string, unknown> = {};
   function get(path: string, root: Record<string, unknown> = flags): unknown {
@@ -55,7 +55,7 @@ function buildCombatant(): CombatantDnd35e {
       node[last] = structuredClone(value);
     },
     unsetFlag: async (_scope: string, key: string) => { delete flags[key]; },
-  } as unknown as CombatantDnd35e;
+  } as unknown as CombatantSrd35e;
 }
 
 const actor = { system: { bab: 6, aooCount: 2 } } as Creature;
@@ -138,7 +138,7 @@ describe('bonus-round budgets', () => {
     await initializeBonusRoundBudget(combatant, 'round', ['aoo'], actor.system.bab);
     await expect(initializeBonusRoundBudget(combatant, 'round', ['move'], actor.system.bab)).rejects.toThrow('already exists');
     expect(() => canUseAction(combatant, ['aoo'], 'round')).toThrow('shared AoO pool');
-    await combatant.combat!.setFlag('dnd35e', 'bonusRoundBudgets.combatant.invalid', { aooAvailable: true });
+    await combatant.combat!.setFlag('srd35e', 'bonusRoundBudgets.combatant.invalid', { aooAvailable: true });
     expect(() => getActionEconomy(combatant, 'invalid')).toThrow('Invalid bonus-round budget');
   });
 
@@ -146,7 +146,7 @@ describe('bonus-round budgets', () => {
     const combatant = buildCombatant();
     await initializeBonusRoundBudget(combatant, 'round', ['move'], 3);
     await spendAction(combatant, ['move'], 'round');
-    await combatant.setFlag('dnd35e', 'bonusRoundBudgets.combatant.round', {
+    await combatant.setFlag('srd35e', 'bonusRoundBudgets.combatant.round', {
       economy: { actions: { move: 99 } },
     });
     expect(getActionEconomy(combatant, 'round').actions.move).toBe(0);

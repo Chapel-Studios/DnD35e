@@ -26,7 +26,7 @@
         "phase": "final",
         "target": "item",
         "isSystem": false,
-        "bonusType": "dnd35e.BONUS_TYPES.Enhancement",
+        "bonusType": "srd35e.BONUS_TYPES.Enhancement",
         "condition": null
       },
       {
@@ -38,7 +38,7 @@
         "phase": "final",
         "target": "item",
         "isSystem": false,
-        "bonusType": "dnd35e.BONUS_TYPES.Enhancement",
+        "bonusType": "srd35e.BONUS_TYPES.Enhancement",
         "condition": null
       },
       {
@@ -74,7 +74,7 @@
   "flags": {},
   "_stats": {
     "coreVersion": "14.359",
-    "systemId": "dnd35e",
+    "systemId": "srd35e",
     "systemVersion": "14.0.0-dev.1",
     "createdTime": 1791787209300,
     "modifiedTime": 1791787209300,

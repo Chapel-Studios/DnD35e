@@ -29,7 +29,7 @@ const WEAPON_ACTION_TYPE = {
 
 const WeaponActionTypeSelectOptions: SelectOption<ActionType>[] = WEAPON_ACTION_TYPES.map(type => ({
   value: type,
-  label: `dnd35e.WEAPON.ACTIONS.Type.${type}`,
+  label: `srd35e.WEAPON.ACTIONS.Type.${type}`,
 }));
 
 const ACTION_TYPES = [
@@ -45,7 +45,7 @@ const ACTION_TYPE = {
 
 const ActionTypeSelectOptions: SelectOption<ActionType>[] = ACTION_TYPES.map(type => ({
   value: type,
-  label: `dnd35e.WEAPON.ACTIONS.Type.${type}`,
+  label: `srd35e.WEAPON.ACTIONS.Type.${type}`,
 }));
 
 
@@ -75,11 +75,11 @@ const ACTION_TRIGGER = {
 
 
 const ActionTriggerSelectOptions: SelectOption<ActionTrigger>[] = [
-  { value: ACTION_TRIGGER.SUCCESS, label: 'dnd35e.WEAPON.ACTIONS.Trigger.onSuccess' },
-  { value: ACTION_TRIGGER.FAILURE, label: 'dnd35e.WEAPON.ACTIONS.Trigger.onFailure' },
-  { value: ACTION_TRIGGER.CRIT, label: 'dnd35e.WEAPON.ACTIONS.Trigger.onCrit' },
-  { value: ACTION_TRIGGER.FUMBLE, label: 'dnd35e.WEAPON.ACTIONS.Trigger.onFumble' },
-  { value: ACTION_TRIGGER.ALWAYS, label: 'dnd35e.WEAPON.ACTIONS.Trigger.always' },
+  { value: ACTION_TRIGGER.SUCCESS, label: 'srd35e.WEAPON.ACTIONS.Trigger.onSuccess' },
+  { value: ACTION_TRIGGER.FAILURE, label: 'srd35e.WEAPON.ACTIONS.Trigger.onFailure' },
+  { value: ACTION_TRIGGER.CRIT, label: 'srd35e.WEAPON.ACTIONS.Trigger.onCrit' },
+  { value: ACTION_TRIGGER.FUMBLE, label: 'srd35e.WEAPON.ACTIONS.Trigger.onFumble' },
+  { value: ACTION_TRIGGER.ALWAYS, label: 'srd35e.WEAPON.ACTIONS.Trigger.always' },
 ];
 
 export type {

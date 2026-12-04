@@ -111,7 +111,7 @@ interface GrantScheduleEntry {
 ```
 
 **Grant types:**
-- **Auto-grant**: `{ at: 1, type: "grant", uuid: "compendium.dnd35e.racial-traits.darkvision" }` — instantiates compendium item.
+- **Auto-grant**: `{ at: 1, type: "grant", uuid: "compendium.srd35e.racial-traits.darkvision" }` — instantiates compendium item.
 - **Choice from list**: `{ at: 1, type: "choice", from: [uuid1, uuid2, uuid3] }` — player picks from specific options.
 - **Choice from filter**: `{ at: 1, type: "choice", filter: { type: "feat" } }` — filtered compendium browser (e.g., Human bonus feat).
 
@@ -221,7 +221,7 @@ Still-unresolved open questions carried forward unchanged from the original Stor
 - [ ] Test: executeScheduleForLevel with `at: [1, 2, 4]` triggers at levels 1, 2, and 4
 
 **Race Item Class:**
-- [ ] Create `src/entities/items/race/ItemDnd35eRace.mts` extending ItemDnd35e
+- [ ] Create `src/entities/items/race/ItemSrd35eRace.mts` extending ItemSrd35e
 - [ ] Override `prepareDerivedData()` to generate racial bonuses (size, speed, ability adjustments)
 - [ ] Implement `buildChanges()` method (Material pattern):
   - Generate AE change for each ability adjustment: `{ key: 'system.abilities.[ability].base', mode: ADD, value: adjustment, bonusType: 'racial'  }`
@@ -256,7 +256,7 @@ Still-unresolved open questions carried forward unchanged from the original Stor
 - [ ] Test: Actor with natural armor 2 → AC increases by 2 (normal and flat-footed, not touch)
 
 **Race Sheet (Vue Component):**
-- [ ] Create `src/vue/components/sheets/RaceSheetDnd35e.vue` extending base item sheet
+- [ ] Create `src/vue/components/sheets/RaceSheetSrd35e.vue` extending base item sheet
 - [ ] Implement tabs: Details, Abilities & Speed, Senses, Languages, Traits, Description
 - [ ] **Details tab**: Show creature type dropdown (auto-fills progression defaults), creature subtypes, size dropdown, favoredClass, source
 - [ ] **Progression tab** (only shown if progression is not null): HD size, BAB rate dropdown, save rate dropdowns, skill points per level, class skills, progression grant schedule
@@ -275,7 +275,7 @@ Still-unresolved open questions carried forward unchanged from the original Stor
 - [ ] Test: Can add/remove granted features
 
 **Actor Integration - Single Race Enforcement:**
-- [ ] Modify ActorDnd35e item management to enforce: max 1 race item per actor
+- [ ] Modify ActorSrd35e item management to enforce: max 1 race item per actor
 - [ ] On item add: check if item type === 'race' and actor already has a race → show warning dialog: "Actor already has a race. Replace [old race] with [new race]?"
 - [ ] If yes: delete old race, add new race
 - [ ] If no: cancel addition
@@ -285,7 +285,7 @@ Still-unresolved open questions carried forward unchanged from the original Stor
 - [ ] Test: Cannot have 2 races
 
 **Race Add to Actor Pipeline:**
-- [ ] Modify ActorDnd35e to react to race item addition
+- [ ] Modify ActorSrd35e to react to race item addition
 - [ ] When race item added: execute all grant schedule entries with `at: 1` (or no level requirement) via `executeScheduleForLevel()`
 - [ ] If race has progression, register it as available in level-up system (no auto-leveling)
 - [ ] Apply race AE changes: size, speed, ability adjustments (already generated via buildChanges)
@@ -303,7 +303,7 @@ Still-unresolved open questions carried forward unchanged from the original Stor
 - [ ] Test: Remove race → granted features deleted, derived stats recalculated
 
 **Race Item Sheet Component Integration:**
-- [ ] Embed RaceSheetDnd35e in item sheet registration
+- [ ] Embed RaceSheetSrd35e in item sheet registration
 - [ ] Register with CONFIG.Item.documentClasses
 - [ ] Import race sheet into registry
 - [ ] Add race icon (placeholder image)
@@ -346,7 +346,7 @@ A GM creates a Balor NPC. The Balor has a racial trait "Death Throes" — when i
 
 1. **Racial trait item**: "Death Throes" is a feat/trait item granted to the Balor by its race's `grantSchedule` at level 1:
    ```json
-   { "at": 1, "type": "grant", "uuid": "compendium.dnd35e.racial-traits.balor-death-throes" }
+   { "at": 1, "type": "grant", "uuid": "compendium.srd35e.racial-traits.balor-death-throes" }
    ```
 
 2. **Event subscription**: In its `_onCreate()` (via the `instantiate` document event), the Death Throes item subscribes to its owning actor's `death` event:
@@ -364,7 +364,7 @@ A GM creates a Balor NPC. The Balor has a racial trait "Death Throes" — when i
    });
    ```
 
-3. **Death trigger**: When the Balor's HP drops to 0, `ActorDnd35e` emits the `death` event (see Phase 6, §5.9). All subscribers fire — the Death Throes handler creates the template and chat card.
+3. **Death trigger**: When the Balor's HP drops to 0, `ActorSrd35e` emits the `death` event (see Phase 6, §5.9). All subscribers fire — the Death Throes handler creates the template and chat card.
 
 4. **No special-casing**: The actor knows nothing about death throes. It just emits `death`. The trait knows nothing about how death is detected. It just listens for the event.
 
@@ -411,7 +411,7 @@ For authored content (compendium traits), the event subscription is code in the 
 
 ### Checklist
 
-- [ ] Verify `death` event emission is wired in `ActorDnd35e` (Phase 6 prerequisite)
+- [ ] Verify `death` event emission is wired in `ActorSrd35e` (Phase 6 prerequisite)
 - [ ] Create a `TraitEventSubscription` pattern or mixin for trait items that need event listeners:
   - Subscribe in `_onCreate()` (if parent actor exists) or `prepareDerivedData()` (for session-start re-subscription)
   - Unsubscribe in `_onDelete()`
@@ -435,18 +435,18 @@ For authored content (compendium traits), the event subscription is code in the 
 
 **System Registration & Config:**
 - [ ] Register race item type in `system.json`
-- [ ] Add to CONFIG.Item.documentClasses: race → ItemDnd35eRace
-- [ ] Add to CONFIG.DND35E.itemTypes: race with display name, icon
-- [ ] Create compendium pack stub: `dnd35e.races` (populated in Phase 26)
-- [ ] Add i18n keys: dnd35e.itemTypes.race, dnd35e.sizes.*
+- [ ] Add to CONFIG.Item.documentClasses: race → ItemSrd35eRace
+- [ ] Add to CONFIG.SRD35E.itemTypes: race with display name, icon
+- [ ] Create compendium pack stub: `srd35e.races` (populated in Phase 26)
+- [ ] Add i18n keys: srd35e.itemTypes.race, srd35e.sizes.*
 - [ ] Update en.json
 - [ ] Test: system.json loads without error
 - [ ] Test: race type available in item creation
 
 **Localization & i18n:**
-- [ ] Add i18n keys: dnd35e.races.* for standard races (Human, Halfling, Dwarf, Elf, Half-Elf, Half-Orc, Gnome)
-- [ ] Add i18n keys: dnd35e.senses.* (darkvision, lowLight, blindsight, tremorsense)
-- [ ] Add i18n keys: dnd35e.languages.* (Common, Orc, Elvish, etc.)
+- [ ] Add i18n keys: srd35e.races.* for standard races (Human, Halfling, Dwarf, Elf, Half-Elf, Half-Orc, Gnome)
+- [ ] Add i18n keys: srd35e.senses.* (darkvision, lowLight, blindsight, tremorsense)
+- [ ] Add i18n keys: srd35e.languages.* (Common, Orc, Elvish, etc.)
 - [ ] Add i18n keys: raceSheet.* for sheet labels
 - [ ] Update en.json with all keys
 

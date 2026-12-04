@@ -1,6 +1,6 @@
-import type { ACTORS_DND35E } from '@actors/actorTypes.mjs';
+import type { ACTORS_SRD35E } from '@actors/actorTypes.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import type { RollModifier, WeaponDamageRollModifier } from '@source/dice/types.mjs';
 
 import type { RollBreakdownData, RollDialogContext, RollDialogData, RollDialogResult } from '../RollDialog/types.mjs';
@@ -31,8 +31,8 @@ interface WeaponDamageRollBreakdownData extends WeaponRollBreakdownData {
 }
 
 interface WeaponAttackRollDialogData extends RollDialogData {
-  target: ACTORS_DND35E[] | null;
-  targetToken?: TokenDnd35e | null;
+  target: ACTORS_SRD35E[] | null;
+  targetToken?: TokenSrd35e | null;
   attackRoll: WeaponRollBreakdownData;
   damageRoll: WeaponDamageRollBreakdownData;
   combatModifierToggles: WeaponAttackModifierToggle[];

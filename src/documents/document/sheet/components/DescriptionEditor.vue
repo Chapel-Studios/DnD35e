@@ -2,7 +2,7 @@
   <RichTextEditorFormGroup 
     field-path="system.description" 
     class="description-editor"
-    placeholder="dnd35e.ACTOR.FIELDS.description.placeholder"
+    placeholder="srd35e.ACTOR.FIELDS.description.placeholder"
   />
 </template>
 

@@ -172,7 +172,7 @@ test('GM confirms a melee modifier list and later resolves its unchanged damage 
   const snapshot = await page.evaluate(async () => {
     const g = globalThis as any;
     const result = await g.modifierPipelineResult;
-    const flags = result.attackMessage.getFlag('dnd35e', 'attackCard');
+    const flags = result.attackMessage.getFlag('srd35e', 'attackCard');
     const DamageRoll = g.CONFIG.Dice.rolls.find((RollClass: any) => RollClass.name === 'DamageRoll');
     const critical = await new DamageRoll(flags.resolvedDamageFormula).evaluateCritical(2, flags.damageExemptDiceIndices);
     return {
@@ -215,10 +215,10 @@ test('GM confirms a melee modifier list and later resolves its unchanged damage 
   await defense.locator('.form-group.full .multi-option-toggle button').nth(2).click();
   await defense.locator('.roll-btn').press('Enter');
   await expect.poll(async () => page.evaluate(() => (globalThis as any).game.messages.contents
-    .filter((message: any) => message.getFlag('dnd35e', 'resolutionCard')).length)).toBe(1);
+    .filter((message: any) => message.getFlag('srd35e', 'resolutionCard')).length)).toBe(1);
   const resolution = await page.evaluate(() => {
-    const message = (globalThis as any).game.messages.contents.find((message: any) => message.getFlag('dnd35e', 'resolutionCard'));
-    return { flags: message.getFlag('dnd35e', 'resolutionCard'), dice: message.rolls[0].dice.map((die: any) => die.faces) };
+    const message = (globalThis as any).game.messages.contents.find((message: any) => message.getFlag('srd35e', 'resolutionCard'));
+    return { flags: message.getFlag('srd35e', 'resolutionCard'), dice: message.rolls[0].dice.map((die: any) => die.faces) };
   });
   expect(resolution.flags.damageModifierList).toEqual(snapshot.flags.damageModifiers);
   expect(resolution.dice).toEqual([8, 6, 6, 4]);

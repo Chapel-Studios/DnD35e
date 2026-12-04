@@ -4,7 +4,7 @@
       <i class="fa-solid action-toggle-icon" :class="isActionEditorOpen ? 'fa-chevron-down' : 'fa-chevron-right'" />
       <span class="action-type-badge">{{ localizedActionTypeLabel }}</span>
       <span class="action-name">{{ displayName }}</span>
-      <i v-if="isSystemCreated" class="fa-solid fa-wand-magic-sparkles action-auto-badge" :title="localize('dnd35e.WEAPON.ACTIONS.AutoBadge')" />
+      <i v-if="isSystemCreated" class="fa-solid fa-wand-magic-sparkles action-auto-badge" :title="localize('srd35e.WEAPON.ACTIONS.AutoBadge')" />
 
       <div class="action-field-controls" @click.stop.prevent>
         <FieldControls :field-path="actionFieldPath" />
@@ -15,8 +15,8 @@
 
     <div v-if="isActionEditorOpen" class="action-editor-body">
       <FormulaFormGroup
-        :label="'dnd35e.WEAPON.ACTIONS.Fields.name.label'"
-        :tooltip="'dnd35e.WEAPON.ACTIONS.Fields.name.hint'"
+        :label="'srd35e.WEAPON.ACTIONS.Fields.name.label'"
+        :tooltip="'srd35e.WEAPON.ACTIONS.Fields.name.hint'"
         :value="nameFormulaData.formula"
         :source-value="nameFormulaSourceText"
         :field-path="getFieldPath('name.formula')"
@@ -28,22 +28,22 @@
       <slot name="prepend" />
 
       <SelectFormGroup
-        :label="'dnd35e.WEAPON.ACTIONS.Fields.activationCost.label'"
+        :label="'srd35e.WEAPON.ACTIONS.Fields.activationCost.label'"
         :value="activationCost"
         :options="activationCostOptions"
         :field-path="getFieldPath('activationCost')"
         :on-update="(v) => updateActionField('activationCost', v)"
       />
       <CheckBoxFormGroup
-        :label="'dnd35e.WEAPON.ACTIONS.Fields.provokes.label'"
-        :tooltip="'dnd35e.WEAPON.ACTIONS.Fields.provokes.hint'"
+        :label="'srd35e.WEAPON.ACTIONS.Fields.provokes.label'"
+        :tooltip="'srd35e.WEAPON.ACTIONS.Fields.provokes.hint'"
         :value="provokes"
         :field-path="getFieldPath('provokes')"
         :on-update="(v) => updateActionField('provokes', v)"
       />
       <NumberFormGroup
-        :label="'dnd35e.WEAPON.ACTIONS.Fields.maxTargets.label'"
-        :tooltip="'dnd35e.WEAPON.ACTIONS.Fields.maxTargets.hint'"
+        :label="'srd35e.WEAPON.ACTIONS.Fields.maxTargets.label'"
+        :tooltip="'srd35e.WEAPON.ACTIONS.Fields.maxTargets.hint'"
         :value="maxTargets"
         :min="1"
         :field-path="getFieldPath('maxTargets')"
@@ -107,7 +107,7 @@
 
   const activationCostOptions: SelectOption<ActionEconomyType>[] = ACTION_ECONOMY_TYPES.map((value) => ({
     value,
-    label: `dnd35e.WEAPON.ACTIONS.ActivationCost.${value}`,
+    label: `srd35e.WEAPON.ACTIONS.ActivationCost.${value}`,
   }));
 </script>
 

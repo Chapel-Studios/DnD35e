@@ -16,7 +16,7 @@ vi.mock('@documents/document/sheet/stores/RenderModeStore.mjs', () => ({
 }));
 
 import { DocumentSheetStoreSymbol, RenderModeStoreSymbol } from '@documents/document/index.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import EffectChangesList from '@effects/baseActiveEffect/sheet/components/EffectChangesList.vue';
 import type { FamiliarContext, FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { mount } from '@vue/test-utils';
@@ -141,7 +141,7 @@ const conditionSelfContext: FamiliarContext = {
   },
 };
 
-const mkFullStore = (changes: Partial<EffectChangeDataDnd35e>[]) => {
+const mkFullStore = (changes: Partial<EffectChangeDataSrd35e>[]) => {
   const base = createMockDocumentStore() as {
     documentGetters: Record<string, unknown>;
     documentActions: Record<string, unknown>;
@@ -165,7 +165,7 @@ const mkFullStore = (changes: Partial<EffectChangeDataDnd35e>[]) => {
   };
 };
 
-const mountEffectChangesListReal = (changes: Partial<EffectChangeDataDnd35e>[]) => {
+const mountEffectChangesListReal = (changes: Partial<EffectChangeDataSrd35e>[]) => {
   return mount(EffectChangesList, {
     props: { variant: 'default', showChangeFieldControls: false },
     global: {
@@ -235,8 +235,8 @@ describe('EffectChangesList — Value column rejects/flags a formula that doesn\
 
     const rowContext = wrapper.find('.row-context');
     expect(rowContext.exists()).toBe(true);
-    expect(rowContext.text()).toContain('dnd35e.EFFECT.Headers.Value');
-    expect(rowContext.text()).toContain('dnd35e.Formula.Errors.notANumber');
+    expect(rowContext.text()).toContain('srd35e.EFFECT.Headers.Value');
+    expect(rowContext.text()).toContain('srd35e.Formula.Errors.notANumber');
   });
 
   it('does not flag a Value formula that resolves to a valid number for a number-typed aspect', async () => {
@@ -261,7 +261,7 @@ describe('EffectChangesList — Value column rejects/flags a formula that doesn\
  * conditional key stores canonical `#context.property` formula text rather than a
  * literal accessPath, so the target must be derived from each branch's `#context.`
  * prefix instead of falling through to the ITEM default (which would silently strip
- * an actor-targeted change out of `ActorDnd35e.applyActiveEffects()`).
+ * an actor-targeted change out of `ActorSrd35e.applyActiveEffects()`).
  */
 describe('EffectChangesList — resolveTargetForKey() with a $conditional(...) key', () => {
   const conditionalActorContext: FamiliarContext = {

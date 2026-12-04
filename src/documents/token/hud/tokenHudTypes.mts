@@ -3,7 +3,7 @@ import type { LeftHudBarProps } from './components/LeftHudBar.vue';
 import type { RightHudBarProps } from './components/RightHudBar.vue';
 
 /**
- * Flat, plain-data render-context shapes for `TokenHudDnd35e`'s Vue-owned HUD. Deliberately
+ * Flat, plain-data render-context shapes for `TokenHudSrd35e`'s Vue-owned HUD. Deliberately
  * excludes Foundry Document instances and any function-bearing CONFIG objects — everything
  * here is safe to wrap in Vue's `reactive()` (same rationale as combatTrackerTypes.mts).
  *

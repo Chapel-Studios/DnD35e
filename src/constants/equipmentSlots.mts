@@ -53,8 +53,8 @@ type EquipSlot = (typeof EQUIP_SLOTS)[number];
 // so this option is redundant for multiselect. If equippedSlotIds becomes a single-select
 // nullable field, replace this with value: null and widen the schema type accordingly.
 const EQUIP_SLOT_SELECT_OPTIONS: SelectOption<EquipSlot | 'none'>[] = [
-  { value: 'none', label: 'dnd35e.COMMON.None' },
-  ...EQUIP_SLOTS.map(slot => ({ value: slot, label: `dnd35e.EQUIPPABLE.EquipSlot.${slot}` })),
+  { value: 'none', label: 'srd35e.COMMON.None' },
+  ...EQUIP_SLOTS.map(slot => ({ value: slot, label: `srd35e.EQUIPPABLE.EquipSlot.${slot}` })),
 ];
 
 export {

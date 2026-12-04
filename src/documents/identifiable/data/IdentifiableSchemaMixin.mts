@@ -7,7 +7,7 @@ type SystemModelCtor = AbstractConstructorOf<DocumentSystemModel<any>> & {
 
 const IdentifiableSchemaMixin = <TBase extends SystemModelCtor>(base: TBase) => {
   abstract class IdentifiableSystemModel extends base {
-    static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.IDENTIFIABLE'];
+    static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.IDENTIFIABLE'];
   }
   return IdentifiableSystemModel;
 };

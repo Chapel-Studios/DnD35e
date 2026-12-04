@@ -28,7 +28,7 @@ describe('GM requests', () => {
     const { activateGmRequests, requestGm } = await import('@helpers/gmRequests.mjs');
     activateGmRequests();
     const request = requestGm('test', { value: 1 });
-    expect(emit).toHaveBeenCalledWith('system.dnd35e', {
+    expect(emit).toHaveBeenCalledWith('system.srd35e', {
       eventType: 'gmRequest', id: 'request1', type: 'test', payload: { value: 1 },
     }, { recipients: ['gm'] });
     listener({ eventType: 'gmResponse', id: 'request1', ok: false }, 'attacker');
@@ -63,7 +63,7 @@ describe('GM requests', () => {
     listener(message, 'player');
     await vi.waitFor(() => expect(emit).toHaveBeenCalled());
     expect(handler).toHaveBeenCalledWith({ senderId: 'spoofed' }, 'player');
-    expect(emit).toHaveBeenCalledWith('system.dnd35e', { eventType: 'gmResponse', id: 'r', ok: true }, { recipients: ['player'] });
+    expect(emit).toHaveBeenCalledWith('system.srd35e', { eventType: 'gmResponse', id: 'r', ok: true }, { recipients: ['player'] });
   });
 
   it('deduplicates in-flight and completed deliveries per authenticated sender', async () => {

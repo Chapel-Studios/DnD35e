@@ -1,5 +1,5 @@
 /**
- * Flat, plain-data render-context shapes for `CombatTrackerDnd35e`'s Vue-owned tracker.
+ * Flat, plain-data render-context shapes for `CombatTrackerSrd35e`'s Vue-owned tracker.
  * Deliberately excludes Foundry Document instances — everything here is safe to wrap in
  * Vue's `reactive()` (Documents use private class fields that break when proxied).
  *

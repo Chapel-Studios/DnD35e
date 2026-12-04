@@ -38,5 +38,5 @@
   const isInfinite = computed(() => quantity.value === -1);
 
   const toggleInfinite = () => updater(isInfinite.value ? 0 : -1);
-  const isInfiniteTitle = game.i18n.localize('dnd35e.PHYSICAL_ITEM.FIELDS.quantity.IsInfinite');
+  const isInfiniteTitle = game.i18n.localize('srd35e.PHYSICAL_ITEM.FIELDS.quantity.IsInfinite');
 </script>

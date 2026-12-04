@@ -18,7 +18,7 @@
 
 ## 8.2 Combat Document
 
-- `CombatDnd35e` extending `Combat`
+- `CombatSrd35e` extending `Combat`
 - Set `CONFIG.time.roundTime = 6` (6 seconds per combat round)
 - Track round count for duration effects
 - Override `_sortCombatants()` for DEX-based tiebreaking: equal initiative → higher DEX mod wins. Still equal → simultaneous (display order by combatant ID).
@@ -26,7 +26,7 @@
 
 ## 8.3 Combatant Document
 
-- `CombatantDnd35e` extending `Combatant`
+- `CombatantSrd35e` extending `Combatant`
 - Track: flat-footed until acted
 - Override `_getInitiativeFormula()` for per-creature initiative variations
 - **Owns** its `TurnActionBudget` via `Combatant.system` — the state machine that tracks what actions are available
@@ -176,8 +176,8 @@ Per Phase 8 (§18.13), the combat tracker respects these settings:
 
 | Action | Path |
 |--------|------|
-| Create | `src/combat/CombatDnd35e.mts` — combat document with budget management |
-| Create | `src/combat/CombatantDnd35e.mts` — combatant with TurnActionBudget |
+| Create | `src/combat/CombatSrd35e.mts` — combat document with budget management |
+| Create | `src/combat/CombatantSrd35e.mts` — combatant with TurnActionBudget |
 | Create | `src/combat/TurnActionBudget.mts` — state machine implementation |
 | Create | `src/vue/components/combat/TurnBudgetDisplay.vue` — action economy display |
 | Modify | Registration — register combat/combatant document classes |
@@ -206,8 +206,8 @@ Per Phase 8 (§18.13), the combat tracker respects these settings:
 - [ ] Test: Recalculate init on actor update (e.g., DEX score changes)
 
 **Combat Document Class:**
-- [ ] Create `src/combat/CombatDnd35e.mts` extending Foundry's Combat document
-- [ ] Register `CONFIG.Combat.documentClass = CombatDnd35e` in `init` hook
+- [ ] Create `src/combat/CombatSrd35e.mts` extending Foundry's Combat document
+- [ ] Register `CONFIG.Combat.documentClass = CombatSrd35e` in `init` hook
 - [ ] Override `_sortCombatants()` for DEX-based tiebreaking (equal init → higher DEX mod wins)
 - [ ] Override `_onUpdate()` to sync with Foundry's combat round/turn changes
 - [ ] Override `nextTurn()`: advance to next combatant, reset their `system.turnBudget` to fresh defaults
@@ -222,8 +222,8 @@ Per Phase 8 (§18.13), the combat tracker respects these settings:
 - [ ] Test: Server restart mid-combat → `system.turnBudget` state fully restored from LevelDB
 
 **Combatant Document Class:**
-- [ ] Create `src/combat/CombatantDnd35e.mts` extending Foundry's Combatant document
-- [ ] Register `CONFIG.Combatant.documentClass = CombatantDnd35e` in `init` hook
+- [ ] Create `src/combat/CombatantSrd35e.mts` extending Foundry's Combatant document
+- [ ] Register `CONFIG.Combatant.documentClass = CombatantSrd35e` in `init` hook
 - [ ] Define `CombatantSystemModel` extending `TypeDataModel` with `turnBudget` SchemaField (state, standardUsed, moveUsed, swiftUsed, fiveFootStepUsed, movementUsed, movementBudget, aoosRemaining, flatFooted)
 - [ ] Register `CombatantSystemModel` so Foundry populates `Combatant.system` from it (persisted to LevelDB)
 - [ ] Override `_getInitiativeFormula()`: return `"1d20 + @attributes.init.total"` (or per-creature variant)
@@ -292,7 +292,7 @@ Per Phase 8 (§18.13), the combat tracker respects these settings:
 - [ ] Test: Next combatant → their turn starts, their `system.turnBudget` resets
 
 **Action Economy Enforcement:**
-- [ ] Fetch enforcement setting: `CONFIG.DND35E.actionEconomyEnforcement`
+- [ ] Fetch enforcement setting: `CONFIG.SRD35E.actionEconomyEnforcement`
 - [ ] Implement "warn" mode: validate action legality, show warning in chat if illegal, allow anyway
 - [ ] Implement "enforce" mode: block illegal actions entirely with error message + reason
 - [ ] Implement "off" mode: no validation, all actions allowed
@@ -346,16 +346,16 @@ Per Phase 8 (§18.13), the combat tracker respects these settings:
 - [ ] Test: AC calculation accounts for flat-footed (DEX not applied)
 
 **Document Registration:**
-- [ ] Verify `CONFIG.Combat.documentClass = CombatDnd35e` registered in init hook (done above)
-- [ ] Verify `CONFIG.Combatant.documentClass = CombatantDnd35e` registered in init hook (done above)
+- [ ] Verify `CONFIG.Combat.documentClass = CombatSrd35e` registered in init hook (done above)
+- [ ] Verify `CONFIG.Combatant.documentClass = CombatantSrd35e` registered in init hook (done above)
 - [ ] Verify `CONFIG.Combat.initiative.formula` set correctly
 - [ ] Verify `CONFIG.Combat.initiative.decimals` set correctly
 - [ ] Verify `CONFIG.time.roundTime = 6` set correctly
-- [ ] Register CombatantDnd35e in CONFIG.Combatant.documentClass
-- [ ] Ensure ACL created combats use Dnd35e subclasses
+- [ ] Register CombatantSrd35e in CONFIG.Combatant.documentClass
+- [ ] Ensure ACL created combats use Srd35e subclasses
 - [ ] Verify existing combats migrate (defer schema migration, stub for Phase 27)
-- [ ] Test: Create new combat → CombatDnd35e instance
-- [ ] Test: New combatant → CombatantDnd35e instance
+- [ ] Test: Create new combat → CombatSrd35e instance
+- [ ] Test: New combatant → CombatantSrd35e instance
 
 **Localization & i18n:**
 - [ ] Add i18n keys: turn states (Fresh, AttackTaken, FullAttack, etc.)

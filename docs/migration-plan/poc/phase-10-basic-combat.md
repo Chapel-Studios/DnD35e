@@ -11,7 +11,7 @@
 ## Table of Contents
 
 1. [Overview & Scope](#overview--scope)
-2. [CombatantDnd35e & Action Economy](#combatantdnd35e--action-economy)
+2. [CombatantSrd35e & Action Economy](#combatantsrd35e--action-economy)
 3. [Initiative & Combat Tracker](#initiative--combat-tracker)
 4. [ActionDataModel — First Cut](#actiondatamodel--first-cut)
 5. [Default Weapon Actions](#default-weapon-actions)
@@ -43,18 +43,18 @@ Phase 10 is the proof that a full manual combat exchange works end-to-end. It si
 - The `Creature.rollSave()` → `D20RollDialogConfig` → `D20Roll` → `buildSaveCard()` roll+chat-card pipeline (`src/dice/rollMessages.mts`), which initiative and attack rolls both mirror
 
 ### What Phase 9 already provides
-- `TokenDocumentDnd35e` real class with `_preCreate()` size defaults
+- `TokenDocumentSrd35e` real class with `_preCreate()` size defaults
 - `SIZE_TOKEN_DIMENSIONS` constant
 - 5-mode movement speed fields on the actor sheet (`walk`, `fly`, `swim`, `burrow`, `climb`)
-- `_getAnimationMovementSpeed()` override on `TokenDnd35e`
-- Full Foundry v13+ Movement Action system already implemented: `movementBudget.mts` (`getMovementBudget()`/`isOverBudget()`), `movementActionGating.mts` (custom `run`/`dropProne`/`standUp` actions + gating functions), `TokenDocumentDnd35e._onUpdateMovement()` (fires after a completed drag), `TokenRulerDnd35e` (live budget visualization)
+- `_getAnimationMovementSpeed()` override on `TokenSrd35e`
+- Full Foundry v13+ Movement Action system already implemented: `movementBudget.mts` (`getMovementBudget()`/`isOverBudget()`), `movementActionGating.mts` (custom `run`/`dropProne`/`standUp` actions + gating functions), `TokenDocumentSrd35e._onUpdateMovement()` (fires after a completed drag), `TokenRulerSrd35e` (live budget visualization)
 - Flat-footed condition fully implemented: `FLAT_FOOTED_CONDITION_ID` in `src/constants/conditions.mts`, `denyDexToAC()` AE change, `CreatureAC.vue` toggle UI — only the combat-start auto-apply hook is missing
 - `aooCount` derived field already on `CreatureSystemModel`/`CreatureSystemData` (aliased `attacksOfOpportunity`), displayed via `AooPerRound.vue`, plus a `THREATENED_SHOW_SQUARES` GM setting already registered
 - Equip-slot infrastructure already exists: `MAIN_HAND_EQUIP_SLOT`/`OFF_HAND_EQUIP_SLOT` (`@constants/equipmentSlots.mjs`), `equippedSlotIds`/`isEquipped`/`isCarried` on `EquippableItemSystemData`/`PhysicalItemSystemData`, weapon `weaponSubtype` (including `LIGHT_WEAPON`) and the `weaponDamage` group (`damageRoll`, `damageType`, `critRange`, `critMultiplier`, `rangeIncrement`, `attackFormula`, `damageFormula`) plus `attackNotes`/`damageNotes` on `WeaponSystemModel` (`src/documents/items/physical/weapon/data/WeaponSystemModel.mts`) — audited against the legacy D35E weapon sheet's Details tab (§10.4 below)
 
 ### What Phase 10 adds
 - `DamageRoll` custom roll class (sibling of `D20Roll`; was pushed back from Phase 7 — not implemented yet)
-- `CombatantDnd35e` with per-round action economy tracked in `flags.dnd35e.actionEconomy` (Combatant has no `system`/TypeDataModel support in this Foundry version — verified against the bundled v14 type defs)
+- `CombatantSrd35e` with per-round action economy tracked in `flags.srd35e.actionEconomy` (Combatant has no `system`/TypeDataModel support in this Foundry version — verified against the bundled v14 type defs)
 - Custom `rollInitiative()` mirroring `rollSave()`'s dialog → roll → chat-card pipeline (no `CONFIG.Combat.initiative.formula`, since there's no roll-data bridge to feed it)
 - Combat tracker rows show action pips (standard/move/AoO) sourced from combatant flags; pips reset on turn start
 - `ActionDataModel` first cut: attack actions (melee, ranged/thrown) with `check`/`damage`/`chain`/`requiresEquipped`/`provokes`/`canBeUsedAsAoO`/`maxTargets` — no stored `hand`/`defaultSlotId` fields; both are derived live at execution time (§10.3)
@@ -64,7 +64,7 @@ Phase 10 is the proof that a full manual combat exchange works end-to-end. It si
 - Movement-provokes integration folded into the *existing* `_onUpdateMovement()` — no new Token hooks
 - Three new movement actions: `fiveFootStep`, `withdraw`, and `charge` (§10.6) — `charge` is provoking like `walk`/`run`, combat-only, straight-line-only (same drag-waypoint restriction as `run`), normally spends the full turn (move + standard), and mandates a single melee attack, auto-checking the Attack Roll Dialog's Charge toggle on that attack. The restricted-turn `partialCharge` exception is specified in §10.6 and remains pending. Charge is a movement action, not a combat maneuver — implementing it fully here is an early proof-of-concept for the movement+attack linkage alpha.3's actual combat maneuvers will need
 - `UseActionContext`, `preUseAction` / `postUseAction` / `dealDamage` domain events
-- `useAction()` execution engine on `ActorDnd35e`, supporting manual full attack (repeated attacks spending a per-hand BAB pool) and two-weapon fighting (per-hand BAB, SRD off-hand penalty using existing `weaponSubtype`)
+- `useAction()` execution engine on `ActorSrd35e`, supporting manual full attack (repeated attacks spending a per-hand BAB pool) and two-weapon fighting (per-hand BAB, SRD off-hand penalty using existing `weaponSubtype`)
 - D20Roll vs target AC → hit/miss attack card; a **chained** Resolution card is posted once the target's row is applied. The defender's Roll Defense Dialog finalizes hit/miss and rolls damage on a hit; the card separately offers Apply Damage and delta-based Undo (see §10.8).
 - `buildAttackCard()` chat card, mirroring `buildSaveCard()`'s precompiled-Handlebars pattern
 - Story J: typed damage components via a new `$typed(damageType, formula)` formula function — a weapon/AE can express multiple typed damage components (e.g. a flaming longsword's slashing base + fire bonus), displayed consistently across the weapon sheet, attack action editor, and damage roll. No DR/resistance mechanic attached yet — that lands in alpha alongside the Black Dragon's build (see Story J below for the rescope).
@@ -86,11 +86,11 @@ Phase 10 is the proof that a full manual combat exchange works end-to-end. It si
 
 ---
 
-## §10.1 CombatantDnd35e & Action Economy
+## §10.1 CombatantSrd35e & Action Economy
 
 ### Why flags, not a system model
 
-Verified against the bundled Foundry v14 type defs (`types/foundry/common/documents/combatant.d.mts`): `CombatantSchema` has only `actorId`/`tokenId`/`sceneId`/`name`/`img`/`initiative`/`hidden`/`defeated`/`flags` — no `type`, no `system` `TypeDataField`. Combatant cannot host a `TypeDataModel` in this Foundry version. Per-round action economy lives in `flags.dnd35e.actionEconomy`, read/written through a plain-function module — matching the convention already established by `movementBudget.mts`/`movementActionGating.mts` (exported functions operating on a passed-in document), not a stateful wrapper class.
+Verified against the bundled Foundry v14 type defs (`types/foundry/common/documents/combatant.d.mts`): `CombatantSchema` has only `actorId`/`tokenId`/`sceneId`/`name`/`img`/`initiative`/`hidden`/`defeated`/`flags` — no `type`, no `system` `TypeDataField`. Combatant cannot host a `TypeDataModel` in this Foundry version. Per-round action economy lives in `flags.srd35e.actionEconomy`, read/written through a plain-function module — matching the convention already established by `movementBudget.mts`/`movementActionGating.mts` (exported functions operating on a passed-in document), not a stateful wrapper class.
 
 ### Action economy shape
 
@@ -102,30 +102,30 @@ interface CombatantActionEconomy {
   used: { standard: boolean; move: boolean; standardAttackUsed: boolean; movedAfterAttack: boolean; chargedThisTurn: boolean };
 }
 
-function getActionEconomy(combatant: CombatantDnd35e): CombatantActionEconomy { /* reads flags.dnd35e.actionEconomy, applies defaults */ }
-async function resetActionEconomy(combatant: CombatantDnd35e, actor: ActorDnd35e): Promise<void> {
+function getActionEconomy(combatant: CombatantSrd35e): CombatantActionEconomy { /* reads flags.srd35e.actionEconomy, applies defaults */ }
+async function resetActionEconomy(combatant: CombatantSrd35e, actor: ActorSrd35e): Promise<void> {
   // Refill both hands to actor.system.attributes.bab.total, aoo to actor.system.aooCount,
   // reset actions.standard/move to true, clear all `used` flags
 }
-async function spendStandardAction(combatant: CombatantDnd35e): Promise<void> { /* actions.standard = false, used.standard = true */ }
-async function spendMoveAction(combatant: CombatantDnd35e): Promise<void> { /* actions.move = false, used.move = true */ }
-async function spendHandBab(combatant: CombatantDnd35e, hand: 'main' | 'off' | 'both', amount: number): Promise<void> { /* hand === 'both': subtract amount from both bab.main and bab.off (each floored at 0); else bab[hand] -= amount, floor 0 */ }
-async function spendAoO(combatant: CombatantDnd35e): Promise<void> { /* actions.aoo -= 1, floor 0 */ }
-async function markMovedAfterAttack(combatant: CombatantDnd35e): Promise<void> { /* used.movedAfterAttack = true */ }
+async function spendStandardAction(combatant: CombatantSrd35e): Promise<void> { /* actions.standard = false, used.standard = true */ }
+async function spendMoveAction(combatant: CombatantSrd35e): Promise<void> { /* actions.move = false, used.move = true */ }
+async function spendHandBab(combatant: CombatantSrd35e, hand: 'main' | 'off' | 'both', amount: number): Promise<void> { /* hand === 'both': subtract amount from both bab.main and bab.off (each floored at 0); else bab[hand] -= amount, floor 0 */ }
+async function spendAoO(combatant: CombatantSrd35e): Promise<void> { /* actions.aoo -= 1, floor 0 */ }
+async function markMovedAfterAttack(combatant: CombatantSrd35e): Promise<void> { /* used.movedAfterAttack = true */ }
 // Set by `_onUpdateMovement()` (§10.6) once a `charge` movement action completes. Read directly by
 // `executeAction()` to auto-check the Charge toggle; consumed by `useAction()` right after that
 // attack resolves (calls `markMovedAfterAttack()` to enforce SRD's "only a single melee attack" charge
 // restriction) — never cleared independently, since `resetActionEconomy()` wipes all `used` flags at
 // the combatant's next turn anyway.
-async function markChargedThisTurn(combatant: CombatantDnd35e): Promise<void> { /* used.chargedThisTurn = true */ }
+async function markChargedThisTurn(combatant: CombatantSrd35e): Promise<void> { /* used.chargedThisTurn = true */ }
 // Inverse of spendMoveAction/spendStandardAction — powers the Move Action card's Undo button (§10.6). Does not
 // touch `used.movedAfterAttack`; refunding a move doesn't retroactively un-provoke or re-enable spent attacks.
-async function refundMoveAction(combatant: CombatantDnd35e): Promise<void> { /* actions.move = true, used.move = false */ }
-async function refundStandardAction(combatant: CombatantDnd35e): Promise<void> { /* actions.standard = true, used.standard = false */ }
+async function refundMoveAction(combatant: CombatantSrd35e): Promise<void> { /* actions.move = true, used.move = false */ }
+async function refundStandardAction(combatant: CombatantSrd35e): Promise<void> { /* actions.standard = true, used.standard = false */ }
 // Inverse of spendHandBab — powers the Resolution card's Undo button (§10.7): undoing a hit refunds the
 // attacker's standard action *and* the BAB spent from the acting hand(s) in the same click as the damage reversal.
-async function refundHandBab(combatant: CombatantDnd35e, hand: 'main' | 'off' | 'both', amount: number): Promise<void> { /* hand === 'both': refund amount to both bab.main and bab.off; else bab[hand] += amount — capped at actor.system.attributes.bab.total */ }
-function canUseHandAttack(combatant: CombatantDnd35e, hand: 'main' | 'off' | 'both'): boolean {
+async function refundHandBab(combatant: CombatantSrd35e, hand: 'main' | 'off' | 'both', amount: number): Promise<void> { /* hand === 'both': refund amount to both bab.main and bab.off; else bab[hand] += amount — capped at actor.system.attributes.bab.total */ }
+function canUseHandAttack(combatant: CombatantSrd35e, hand: 'main' | 'off' | 'both'): boolean {
   const econ = getActionEconomy(combatant);
   if (econ.used.movedAfterAttack) return false;
   if (econ.actions.standard) return true;
@@ -136,11 +136,11 @@ function canUseHandAttack(combatant: CombatantDnd35e, hand: 'main' | 'off' | 'bo
 }
 ```
 
-### CombatantDnd35e class
+### CombatantSrd35e class
 
 ```typescript
-// src/documents/combat/combatant/CombatantDnd35e.mts
-class CombatantDnd35e extends foundry.documents.BaseCombatant {
+// src/documents/combat/combatant/CombatantSrd35e.mts
+class CombatantSrd35e extends foundry.documents.BaseCombatant {
   /** Convenience accessor — delegates to combatantActionEconomy.mts, does not own the state. */
   get actionEconomy(): CombatantActionEconomy {
     return getActionEconomy(this);
@@ -148,32 +148,32 @@ class CombatantDnd35e extends foundry.documents.BaseCombatant {
 }
 ```
 
-Register: `CONFIG.Combatant.documentClass = CombatantDnd35e`
+Register: `CONFIG.Combatant.documentClass = CombatantSrd35e`
 
-### CombatDnd35e — `_onStartRound()`/`_onStartTurn()` overrides, not `_onUpdate()`
+### CombatSrd35e — `_onStartRound()`/`_onStartTurn()` overrides, not `_onUpdate()`
 
 Foundry v14's actual client-side `Combat` class (`client/documents/combat.mjs`, verified against the bundled game install — **not** `types/foundry/client/documents/combat.d.mts`, which is stale here: it declares `_onEndTurn(combatant)`/`_onEndRound()`/`_onStartRound()`/`_onStartTurn(combatant)` with **no `context` parameter at all**, even though the sibling `_clearMovementHistoryOnStartTurn(combatant, context)` two members later in the same file *does* type it — the runtime source unambiguously calls all four with a `context: CombatRoundEventContext | CombatTurnEventContext` argument) already ships dedicated, granular lifecycle hooks for exactly this need: `_onEnter`/`_onExit` (combatant added/removed from the encounter), and — driven by an internal `_manageTurnEvents()` → `#triggerTurnEvents()` interval-walk that runs once the triggering Combat update completes — `_onEndTurn(combatant, context)`, `_onEndRound(context)`, `_onStartRound(context)`, `_onStartTurn(combatant, context)`, invoked in that exact order for **every round/turn boundary actually crossed**, even when a single `.update()` jumps several rounds/turns at once (a GM manually reordering combatants, or skipping several defeated combatants in one step). All four already execute GM-gated internally (`if (game.user.isActiveGM)`, inside `#triggerTurnEvents()`'s caller) — no manual `userId`/`game.user.isActiveGM` check needed in the override. This is strictly more precise than a global `Hooks.on('updateCombat', ...)` or a blunt `_onUpdate()` diff of round/turn fields, and it's also more *correct*: an `_onUpdate()` diff only ever sees the update's final round/turn values, so it silently skips every intermediate boundary crossed during a multi-step jump — `_onStartRound`/`_onStartTurn` fire once per boundary regardless.
 
 ```typescript
-// src/documents/combat/CombatDnd35e.mts
-class CombatDnd35e extends foundry.documents.Combat {
+// src/documents/combat/CombatSrd35e.mts
+class CombatSrd35e extends foundry.documents.Combat {
   protected override async _onStartRound(context: CombatRoundEventContext): Promise<void> {
     await super._onStartRound(context);
     if (context.round !== 1) return; // only combat's actual first round applies Flat-Footed (Story A)
     for (const combatant of this.combatants) {
-      void (combatant.actor as ActorDnd35e | undefined)?.toggleStatusEffect(FLAT_FOOTED_CONDITION_ID, { active: true });
+      void (combatant.actor as ActorSrd35e | undefined)?.toggleStatusEffect(FLAT_FOOTED_CONDITION_ID, { active: true });
     }
   }
 
   protected override async _onStartTurn(combatant: Combatant, context: CombatTurnEventContext): Promise<void> {
     await super._onStartTurn(combatant, context);
-    const actor = combatant.actor as ActorDnd35e | undefined;
-    if (actor) await resetActionEconomy(combatant as CombatantDnd35e, actor);
+    const actor = combatant.actor as ActorSrd35e | undefined;
+    if (actor) await resetActionEconomy(combatant as CombatantSrd35e, actor);
   }
 }
 ```
 
-Register: `CONFIG.Combat.documentClass = CombatDnd35e`. Since the repo's bundled `.d.mts` doesn't declare the `context` parameter on `_onStartRound`/`_onStartTurn`, implementing this needs a small local type augmentation first (patch `types/foundry/client/documents/combat.d.mts` or add an ambient override) — a Story A prep note, not a separate story.
+Register: `CONFIG.Combat.documentClass = CombatSrd35e`. Since the repo's bundled `.d.mts` doesn't declare the `context` parameter on `_onStartRound`/`_onStartTurn`, implementing this needs a small local type augmentation first (patch `types/foundry/client/documents/combat.d.mts` or add an ambient override) — a Story A prep note, not a separate story.
 
 ### Action consumption
 
@@ -204,7 +204,7 @@ There is no `getRollData()`/`@attr` bridge in this codebase (a deliberate, perma
 
 ```typescript
 // Creature.mts (outline; the combat tracker passes combatant.token)
-async rollInitiativeCheck(options: { token?: TokenDocumentDnd35e | null } = {}): Promise<void> {
+async rollInitiativeCheck(options: { token?: TokenDocumentSrd35e | null } = {}): Promise<void> {
   const token = options.token ?? this.token;
   const combatant = game.combat?.combatants.find(candidate => token
     ? candidate.token?.uuid === token.uuid
@@ -228,7 +228,7 @@ The default `CombatTracker` template is extended to show action state for each c
 - **M** (boot icon) — move action remaining; greyed when `actionEconomy.actions.move === false`
 - **AoO count** — numeric badge showing `actionEconomy.actions.aoo`
 
-Implementation (confirmed — Spike 2, §10.14): Subclass `CombatTracker` cleanly, no DOM-injection fallback needed. `CombatTracker` is a real `HandlebarsApplicationMixin`/ApplicationV2 class (verified against the bundled v14.365 client source) with dedicated per-row and per-part extension points: override `_prepareTurnContext(combat, combatant, index)` (call `super._prepareTurnContext()`, then merge `getActionEconomy(combatant)`'s pip/AoO data onto the returned `turn` object) and override `static PARTS` to point `tracker.template` at a system-owned copy of `templates/sidebar/tabs/combat/tracker.hbs` (core's actual per-row markup, confirmed against the bundled template) with pip markup added, reading the merged `turn.actionEconomy`. Register: `CONFIG.ui.combat = CombatTrackerDnd35e` (`CONFIG.ui.combat: ConstructorOf<CombatTracker>` is a real, documented registration point).
+Implementation (confirmed — Spike 2, §10.14): Subclass `CombatTracker` cleanly, no DOM-injection fallback needed. `CombatTracker` is a real `HandlebarsApplicationMixin`/ApplicationV2 class (verified against the bundled v14.365 client source) with dedicated per-row and per-part extension points: override `_prepareTurnContext(combat, combatant, index)` (call `super._prepareTurnContext()`, then merge `getActionEconomy(combatant)`'s pip/AoO data onto the returned `turn` object) and override `static PARTS` to point `tracker.template` at a system-owned copy of `templates/sidebar/tabs/combat/tracker.hbs` (core's actual per-row markup, confirmed against the bundled template) with pip markup added, reading the merged `turn.actionEconomy`. Register: `CONFIG.ui.combat = CombatTrackerSrd35e` (`CONFIG.ui.combat: ConstructorOf<CombatTracker>` is a real, documented registration point).
 
 > The "provokes" caution badge (§10.10) is a **separate** UI element on the movement-action HUD selector, not the combat tracker — don't conflate the two.
 
@@ -275,7 +275,7 @@ class ActionDataModel extends foundry.abstract.DataModel {
       // Attack check (used when type === 'attack')
       check: new foundry.data.fields.SchemaField({
         formula: new FormulaField({
-          label: 'DND35E.ACTION.checkFormula',
+          label: 'SRD35E.ACTION.checkFormula',
           // Default: "1d20 + #self.attributes.bab.total + #self.abilities.str.mod"
         }),
         against: new foundry.data.fields.StringField({
@@ -287,11 +287,11 @@ class ActionDataModel extends foundry.abstract.DataModel {
       // Damage roll (triggered on hit via chain)
       damage: new foundry.data.fields.SchemaField({
         formula: new FormulaField({
-          label: 'DND35E.ACTION.damageFormula',
+          label: 'SRD35E.ACTION.damageFormula',
           // Default filled from weapon's damage die + #self.abilities.str.mod
         }),
         type: new foundry.data.fields.StringField({
-          label: 'DND35E.ACTION.damageType',
+          label: 'SRD35E.ACTION.damageType',
         }),
         critRange: new foundry.data.fields.NumberField({ initial: 20, integer: true }),
         critMultiplier: new foundry.data.fields.NumberField({ initial: 2, integer: true }),
@@ -347,7 +347,7 @@ Also not a schema field — like the TWF penalty above, a weapon's STR damage co
 | Off-Hand | Half, rounded down: `$floor(#self.abilities.str.mod / 2)` | Weapon's `equippedSlotIds` occupies only the off-hand slot **and** a different weapon currently occupies the main-hand slot (a genuine two-weapon-fighting pair) |
 | Two-Handed | 1.5×, rounded down: `$floor(#self.abilities.str.mod * 1.5)` | Weapon's `equippedSlotIds` occupies **both** the main-hand and off-hand slots simultaneously |
 
-`detectWieldMode(actor, item)` (`src/documents/actors/baseActor/ActorDnd35e.mts`, called from `ActionDataModel#executeAction()`) computes this fresh from the weapon's **current** `equippedSlotIds` at attack time. This same detection also decides which per-hand BAB pool(s) the attack draws from (§10.1) — there is no separately-stored `hand` field on the action at all: Primary Hand and Off-Hand each map straight to that slot's own pool (`main`/`off`), and Two-Handed (occupying both slots) spends from **both** pools simultaneously via `spendHandBab(combatant, 'both', amount)`, which already supports a `'both'` hand value.
+`detectWieldMode(actor, item)` (`src/documents/actors/baseActor/ActorSrd35e.mts`, called from `ActionDataModel#executeAction()`) computes this fresh from the weapon's **current** `equippedSlotIds` at attack time. This same detection also decides which per-hand BAB pool(s) the attack draws from (§10.1) — there is no separately-stored `hand` field on the action at all: Primary Hand and Off-Hand each map straight to that slot's own pool (`main`/`off`), and Two-Handed (occupying both slots) spends from **both** pools simultaneously via `spendHandBab(combatant, 'both', amount)`, which already supports a `'both'` hand value.
 
 **`$floor`/`$ceiling`/`$round`/`$absolute` — new FormulaFamiliar aliases, evaluated locally whenever possible; `$`-stripped Math-proxy syntax kept only as a fallback.** Foundry's `Roll` grammar does accept arbitrary `name(args)` function-call syntax generically — `parser.mjs`'s `_onFunctionTerm()` records whatever function name was matched, with no allowlist — and resolves the callee at evaluation time via `FunctionTerm.function` (`client/dice/terms/function.mjs`): `CONFIG.Dice.functions[this.fn] ?? Math[this.fn]`. So bare `floor(x)`/`ceil(x)`/`round(x)`/`abs(x)` genuinely work today, confirmed against the bundled v14.365 client source (not the possibly-stale `.d.mts`). But this exact class was previously named `MathTerm` and later renamed to `FunctionTerm` — `Roll.fromData()` still remaps a serialized `class: "MathTerm"` to `"FunctionTerm"` for backwards compatibility — real precedent for Foundry reshuffling this mechanism release to release. Leaning on it as the *only* evaluation path is a bet on API stability this system doesn't need to make.
 
@@ -377,7 +377,7 @@ Default actions are **not** computed fresh every prep cycle and never baked into
 - Thrown action creation/deletion is not active in the current implementation; its independent sync behavior belongs to the thrown follow-up.
 - This sync runs from the same lifecycle point `syncMasterworkAeState()` does today (an item update hook reacting to the relevant field's change), not from `prepareDerivedData()` — it performs real array-mutating updates, which prep-time derivation must never do.
 
-**No Actor-Proxy-style dispatch needed.** `ActorProxyDnd35e`'s `Proxy`/`construct` trap exists because `Actor`/`Item` are full `foundry.abstract.Document` subclasses registered via `CONFIG.dnd35e.actor.documentClasses` — Foundry's core constructor has no built-in way to pick a system-specific subclass per `type`, hence the manual trick. `ActionDataModel` subtypes are not separate embedded Documents (no independent collection, no `system.json` type registration) — they're entries in a `TypedSchemaField`, which **already** dispatches to the correct `DataModel` subclass per entry based on its own `type` key, natively, the same way Foundry core's own `Region.shapes: ArrayField<TypedSchemaField<typeof BaseShapeData.TYPES>>` gives every shape entry (`rectangle`/`circle`/`polygon`/`ellipse`) its own subclass with type-specific behavior. The current registration is `TypedSchemaField({ melee_weapon_attack: MeleeWeaponAttack, projectile_attack: ProjectileAttack })`; neither the abstract ranged parent nor an unimplemented thrown leaf is registered. (`custom: CustomWeaponAction` is deferred to alpha.3 — see Scope boundaries above.)
+**No Actor-Proxy-style dispatch needed.** `ActorProxySrd35e`'s `Proxy`/`construct` trap exists because `Actor`/`Item` are full `foundry.abstract.Document` subclasses registered via `CONFIG.srd35e.actor.documentClasses` — Foundry's core constructor has no built-in way to pick a system-specific subclass per `type`, hence the manual trick. `ActionDataModel` subtypes are not separate embedded Documents (no independent collection, no `system.json` type registration) — they're entries in a `TypedSchemaField`, which **already** dispatches to the correct `DataModel` subclass per entry based on its own `type` key, natively, the same way Foundry core's own `Region.shapes: ArrayField<TypedSchemaField<typeof BaseShapeData.TYPES>>` gives every shape entry (`rectangle`/`circle`/`polygon`/`ellipse`) its own subclass with type-specific behavior. The current registration is `TypedSchemaField({ melee_weapon_attack: MeleeWeaponAttack, projectile_attack: ProjectileAttack })`; neither the abstract ranged parent nor an unimplemented thrown leaf is registered. (`custom: CustomWeaponAction` is deferred to alpha.3 — see Scope boundaries above.)
 
 **Scope for poc.10.** Only `Weapon` gets a native `actions` collection with `*WeaponAttack` subtypes. The general "any item/actor can grant actions" architecture (already sketched, unimplemented, in `PropertyMap-Physical.md`'s `ConsumableSystemModel.actionSnapshot`) arrives later via the Enhancements system, which will deliver actions through AE contributions rather than giving every item type its own native `actions` collection — a different mechanism, out of scope here. `*WeaponAttack` subtypes remain weapon-exclusive by design.
 
@@ -425,7 +425,7 @@ actions: new foundry.data.fields.ArrayField(
     ranged: RangedWeaponAttack,
     thrown: ThrownWeaponAttack,
   }),
-  { label: 'DND35E.ITEM.actions' }
+  { label: 'SRD35E.ITEM.actions' }
 ),
 ```
 
@@ -451,7 +451,7 @@ Concretely: the actor's prep step first does a **structural collection pass** �
 
 ```typescript
 // Weapon.mts — src/documents/items/physical/weapon/Weapon.mts
-override getContributedActorChanges(phase: string): EffectChangeDataDnd35e[] {
+override getContributedActorChanges(phase: string): EffectChangeDataSrd35e[] {
   const changes = super.getContributedActorChanges(phase);
   if (phase !== FINAL_EFFECT_CHANGE_PHASE) return changes;
 
@@ -463,7 +463,7 @@ override getContributedActorChanges(phase: string): EffectChangeDataDnd35e[] {
     ? scaleDamageDie(damageRoll || '1d4', this.system.designedForSize)
     : (damageRoll || '1d4');
 
-  const actionChanges: EffectChangeDataDnd35e[] = [];
+  const actionChanges: EffectChangeDataSrd35e[] = [];
   // Only system-created, still-unedited entries get the live merge — a user-edited entry
   // has already detached itself (systemCreated flipped to false) and is read verbatim below.
   for (const action of this.system.actions.filter((a) => a.systemCreated)) {
@@ -529,7 +529,7 @@ Any system-created entry that's already detached via a user edit is **not** loop
 
 ### Weapon Property flags (`system.properties`)
 
-The legacy weapon sheet's "Weapon Properties" checkboxes (`dnd35e.WEAPON.Property.*` localization keys already exist in `src/lang/en/weapons.json`) have no schema field on `WeaponSystemModel` itself. The current action-level properties cover the mechanics implemented so far. Story P will plan weapon-based `trip`; the other listed properties (`blocking`, `brace`, `double`, `disarm`, `fragile`, `grapple`, `improvised`, `monk`, `performance`, `sunder`) remain future work, including alpha.3 combat maneuvers where applicable.
+The legacy weapon sheet's "Weapon Properties" checkboxes (`srd35e.WEAPON.Property.*` localization keys already exist in `src/lang/en/weapons.json`) have no schema field on `WeaponSystemModel` itself. The current action-level properties cover the mechanics implemented so far. Story P will plan weapon-based `trip`; the other listed properties (`blocking`, `brace`, `double`, `disarm`, `fragile`, `grapple`, `improvised`, `monk`, `performance`, `sunder`) remain future work, including alpha.3 combat maneuvers where applicable.
 
 ```typescript
 // src/constants/weapons/weaponProperties.mts
@@ -543,7 +543,7 @@ const WEAPON_PROPERTY_THROWN = 'thrown' as const;
 const WEAPON_PROPERTY_NON_LETHAL = 'nonLethal' as const;
 const WEAPON_PROPERTY_NON_LETHAL_NO_PENALTY = 'nonLethalNoPenalty' as const;
 
-// alpha.3 extends this array with the remaining 11 `dnd35e.WEAPON.Property.*` keys once
+// alpha.3 extends this array with the remaining 11 `srd35e.WEAPON.Property.*` keys once
 // combat maneuvers need them — the SetField below just widens its `choices` at that point.
 const WEAPON_PROPERTIES = [
   WEAPON_PROPERTY_FINESSE,
@@ -556,7 +556,7 @@ const WEAPON_PROPERTIES = [
 type WeaponProperty = (typeof WEAPON_PROPERTIES)[number];
 ```
 
-`WeaponSystemModel` gets `properties: new foundry.data.fields.SetField(new foundry.data.fields.StringField({ choices: WEAPON_PROPERTIES }))`, exposed on the weapon sheet as a plain checkbox list (label per property from `dnd35e.WEAPON.Property.<key>`). `item.system.properties` is a JS `Set<WeaponProperty>`, so `.has(WEAPON_PROPERTY_FINESSE)` etc. is how every mechanic below reads it.
+`WeaponSystemModel` gets `properties: new foundry.data.fields.SetField(new foundry.data.fields.StringField({ choices: WEAPON_PROPERTIES }))`, exposed on the weapon sheet as a plain checkbox list (label per property from `srd35e.WEAPON.Property.<key>`). `item.system.properties` is a JS `Set<WeaponProperty>`, so `.has(WEAPON_PROPERTY_FINESSE)` etc. is how every mechanic below reads it.
 
 **`finesse`** — read live every time `getContributedActorChanges()` builds the default melee action's `check.formula` ability term (`#self.abilities.dex.mod` instead of `#self.abilities.str.mod` when the property is set), the same way `damageType`/`critRange` are read live from `weaponDamage` above. Damage still uses STR (finesse only changes the attack-roll ability, never damage) and there's still no Feat-gating (Weapon Finesse doesn't exist as a real prerequisite check until a Feat item type exists) — same simplification already accepted for TWF feat refinements above. Because the default action is rebuilt fresh every prep cycle rather than seeded once, toggling `finesse` (or `damageType`, or anything else in `weaponDamage`) takes effect on the very next attack — no stale-formula gap to work around.
 
@@ -566,7 +566,7 @@ type WeaponProperty = (typeof WEAPON_PROPERTIES)[number];
 
 **`nonLethal` / `nonLethalNoPenalty`** — per SRD nonlethal-damage rules: a weapon that normally deals nonlethal damage (a sap, etc.) can be used for lethal damage instead, and a normally-lethal weapon can be used to deal nonlethal damage instead, but switching either direction costs a −4 attack penalty unless the weapon is specifically exempt. `nonLethal` marks the weapon's *natural* damage type as nonlethal (pre-checks the Attack Roll Dialog's Non-lethal toggle — see §10.7's Attack Type table); `nonLethalNoPenalty` waives the −4 switch penalty for this weapon regardless of which direction the toggle ends up in. The dialog's Non-lethal toggle itself is unchanged (still a manual, user-overridable checkbox) — only its pre-checked default and the penalty math behind it become weapon-aware, computed in `executeAction()` the same way the two-weapon-fighting penalty already is (see below).
 
-> **Deliberate deviation from D35E**: D35E's actual implementation (`module/item/extensions/use.js`) only penalizes switching *into* nonlethal (`nonLethal && nonLethal !== itemNonLethal`) — a naturally-nonlethal weapon (sap) dealing lethal damage costs nothing in D35E, which is a one-directional simplification of the RAW rule. dnd35e goes full RAW here: the penalty is symmetric (`isNonLethal !== weaponNonLethalDefault`), still waived by `nonLethalNoPenalty`. Don't "fix" this to match D35E — the asymmetry there is the bug, not a spec to replicate.
+> **Deliberate deviation from D35E**: D35E's actual implementation (`module/item/extensions/use.js`) only penalizes switching *into* nonlethal (`nonLethal && nonLethal !== itemNonLethal`) — a naturally-nonlethal weapon (sap) dealing lethal damage costs nothing in D35E, which is a one-directional simplification of the RAW rule. srd35e goes full RAW here: the penalty is symmetric (`isNonLethal !== weaponNonLethalDefault`), still waived by `nonLethalNoPenalty`. Don't "fix" this to match D35E — the asymmetry there is the bug, not a spec to replicate.
 
 **`thrown`** — checking this box auto-creates a `ThrownWeaponAttack` entry (§10.3's sync mechanism), independent of `weaponSubtype`; unchecking it deletes that entry if still `systemCreated`. It also gates whether the wield-mode STR term (`getWieldModeStrTerm()`) is appended to the thrown action's damage formula in `executeAction()`. Per SRD, STR-to-damage only applies to weapons thrown by hand (daggers, javelins, handaxes), not true ranged weapons (bows, crossbows) — composite-bow STR ratings are a separate, unmodeled mechanic. Concretely: melee actions always get the STR term; a `ThrownWeaponAttack` always gets it (that's what makes it "thrown" rather than "ranged"); a `RangedWeaponAttack` never does.
 
@@ -604,7 +604,7 @@ A small `formatThreatRange(critRange: number): string` helper implements this ta
 // Weapon.mts — new, alongside the existing getContributedActorChanges() override (§10.4)
 protected override async _preCreate(data: object, options: object, user: User): Promise<void> {
   await super._preCreate(data, options, user);
-  if (this.parent instanceof ActorDnd35e && !foundry.utils.hasProperty(data, 'system.designedForSize')) {
+  if (this.parent instanceof ActorSrd35e && !foundry.utils.hasProperty(data, 'system.designedForSize')) {
     this.updateSource({ 'system.designedForSize': this.parent.system.size });
   }
 }
@@ -647,7 +647,7 @@ On other grid types, melee attacks retain the existing center-to-center `isWithi
 
 ## §10.6 Movement Integration & Provoking Actions
 
-No new Token hooks. This folds into the **existing** `TokenDocumentDnd35e._onUpdateMovement()` (already shipped in poc.9) and the **existing** `getMovementBudget()`/`isOverBudget()` machinery (`movementBudget.mts`) — there is no distance math left to reinvent.
+No new Token hooks. This folds into the **existing** `TokenDocumentSrd35e._onUpdateMovement()` (already shipped in poc.9) and the **existing** `getMovementBudget()`/`isOverBudget()` machinery (`movementBudget.mts`) — there is no distance math left to reinvent.
 
 ### Action-economy consumption
 
@@ -655,14 +655,14 @@ No new Token hooks. This folds into the **existing** `TokenDocumentDnd35e._onUpd
 
 **Full-attack interaction:** a legal step can occur before or after a full attack. Promoting the second weapon attack reassigns a step's reserved move action to the full attack, rather than charging twice. Movement after a full attack is limited to a single 5-foot step; Charge/Withdraw/Double Move do not permit an additional step. Native movement Undo recomputes step classification, and neither native nor card Undo refunds a move action owned by the full attack.
 
-The following original sketch illustrates the movement-hook integration; the cumulative session logic above is implemented in `TokenDocumentDnd35e`.
+The following original sketch illustrates the movement-hook integration; the cumulative session logic above is implemented in `TokenDocumentSrd35e`.
 
 ```typescript
-// TokenDocumentDnd35e._onUpdateMovement() — appended alongside the existing Prone-toggle logic
+// TokenDocumentSrd35e._onUpdateMovement() — appended alongside the existing Prone-toggle logic
 const combat = game.combat;
 if (combat?.started) {
-  const combatant = combat.getCombatantByToken(this.id) as CombatantDnd35e | undefined;
-  const actor = this.actor as ActorDnd35e | null;
+  const combatant = combat.getCombatantByToken(this.id) as CombatantSrd35e | undefined;
+  const actor = this.actor as ActorSrd35e | null;
   if (combatant && actor) {
     const budget = getMovementBudget(actor, movementAction);
     const cost = /* sum of movement.passed.waypoints costs, in feet */;
@@ -676,7 +676,7 @@ if (combat?.started) {
       // token — no warning/blocking otherwise (§10.6's "Charge" subsection); a charge that comes up
       // short just behaves like an ordinary (costly) move.
       const reachedTarget = canvas.tokens?.placeables.some(t =>
-        t.actor && t.document.disposition !== this.disposition && isWithinReach(this.object as TokenDnd35e, t, SIZE_REACH[actor.system.details.size as Size] ?? 1),
+        t.actor && t.document.disposition !== this.disposition && isWithinReach(this.object as TokenSrd35e, t, SIZE_REACH[actor.system.details.size as Size] ?? 1),
       );
       if (reachedTarget) await markChargedThisTurn(combatant);
     } else if (cost > 0 && cost <= budget) {
@@ -698,7 +698,7 @@ if (combat?.started) {
 Every action-economy consumption from movement now posts a small chat card instead of silently updating flags — the GM/player gets a visible, permanent log entry, and a way to back out of it:
 
 - `buildMoveActionCard()` (sibling of `buildAttackCard()`/`buildResolutionCard()`, `src/dice/rollMessages.mts`) posts a compact message: combatant name, movement action used, feet moved, and which action(s) were consumed (Move, or Move + Standard)
-- Stores `message.flags.dnd35e.moveActionCard = { combatantId, spent: ('move' | 'standard')[], cost, budget, overBudget: boolean, priorPosition: { x, y, elevation } | null, undone: false }` — `priorPosition` is read straight off `movement.passed.waypoints[0]` (the first waypoint of the passed path is always the pre-move origin, already available in this hook — no new pre-update hook needed) and stored only when something was actually spent (`null` in the `overBudget` branch, where the token never actually committed the move)
+- Stores `message.flags.srd35e.moveActionCard = { combatantId, spent: ('move' | 'standard')[], cost, budget, overBudget: boolean, priorPosition: { x, y, elevation } | null, undone: false }` — `priorPosition` is read straight off `movement.passed.waypoints[0]` (the first waypoint of the passed path is always the pre-move origin, already available in this hook — no new pre-update hook needed) and stored only when something was actually spent (`null` in the `overBudget` branch, where the token never actually committed the move)
 - When `overBudget` is true (moved further than two move actions' worth), the card renders a warning banner ("Moved further than allowed for a single action") **in addition to** the existing `ui.notifications.warn` toast — the toast is easy to miss mid-session; the chat card is a permanent log entry. Nothing is consumed in this branch, so there's nothing to refund and no Undo button
 - An **Undo** button (`data-action="undo-move-action"`), visible/enabled only for the GM or the combatant's owner, appears whenever a prior position is stored. Session cards retain that position even for a free step after a full attack; they refund only the current movement session's own `spentTiers`, not a reservation reassigned to the full attack.
 - On click: calls `refundMoveAction(combatant)` and/or `refundStandardAction(combatant)` for each entry in `spent`, **and** — since the token physically moved — updates the token document back to `priorPosition` (teleporting it back to where it stood before the move committed), then sets `undone: true` and re-renders the card ("Undone — action(s) refunded, token returned to its prior position")
@@ -724,7 +724,7 @@ All three new gating functions are `combat?.started`-only, matching the existing
 
 Charge (a movement action, not a combat maneuver — SRD lists it under "Special Attacks" alongside the maneuvers, but mechanically it's just movement plus a mandatory melee attack, not an opposed check) is pulled forward in full this phase (not just its attack-roll half, which already existed — see §10.7's Charge toggle) as an early proof-of-concept for the movement+attack linkage alpha.3's combat maneuvers will build on: the movement half and the attack half are wired together end-to-end.
 
-- **Straight-line only**, enforced exactly like `run`: `TokenDnd35e#_addDragWaypoint` refuses to add intermediate waypoints while `charge` is the active movement action — no new geometry/obstruction validation is added. A player who wants to charge around a corner simply can't drag that path; nothing more sophisticated (line-of-sight, terrain checks) is attempted this phase.
+- **Straight-line only**, enforced exactly like `run`: `TokenSrd35e#_addDragWaypoint` refuses to add intermediate waypoints while `charge` is the active movement action — no new geometry/obstruction validation is added. A player who wants to charge around a corner simply can't drag that path; nothing more sophisticated (line-of-sight, terrain checks) is attempted this phase.
 - **Ordinary charge is a full-round action**: unlike `walk`/`run`'s budget-tiered spend (move-only vs. move+standard depending on distance), a completed ordinary `charge` waypoint spends move **and** standard unconditionally, regardless of distance (§10.6's action-economy code sample above). The restricted-turn exception below requires separate handling.
 - **No reach/legality validation**: SRD requires a charge to end within reach of the target with a clear path, but poc.10 doesn't enforce or block an "illegal" charge — the move always completes once dragged. Whether it reaches a target only affects the one thing described next.
 - **Auto-links to the next attack, doesn't block anything**: once the completed charge waypoint places the token within melee reach (`isWithinReach()`, §10.5) of at least one hostile token, `markChargedThisTurn(combatant)` sets `used.chargedThisTurn` (§10.1). This is read once by `executeAction()` (§10.7) to pre-check the Charge toggle on that combatant's very next attack this turn — still fully user-overridable, same as every other auto-detected toggle. A charge that doesn't end in reach of anyone simply doesn't set the flag; nothing warns or blocks (mirrors the "trust the player" philosophy already used for straight-line dragging).
@@ -769,13 +769,13 @@ Event payloads:
 |-------|---------|-------------|----------------|
 | `preUseAction` | `UseActionContext & { cancel: () => void }` | Before action executes | Silence, exhaustion, curse gates |
 | `postUseAction` | `UseActionContext & { result: ActionResult }` | After action completes | Resource tracking, backlash effects |
-| `dealDamage` | `{ amount: number; damageType: string; target: ActorDnd35e; context?: UseActionContext }` | Damage is applied to the target's HP as part of posting the Resolution card (**not** when the damage is rolled) | Cleave trigger, life-drain |
-| `undoDealDamage` | `{ amount: number; damageType: string; target: ActorDnd35e; context?: UseActionContext }` | The Resolution card's Undo button is clicked, reversing a prior `dealDamage` | Subscribers to `dealDamage` (e.g. a future life-drain effect) reverse their own reaction too |
+| `dealDamage` | `{ amount: number; damageType: string; target: ActorSrd35e; context?: UseActionContext }` | Damage is applied to the target's HP as part of posting the Resolution card (**not** when the damage is rolled) | Cleave trigger, life-drain |
+| `undoDealDamage` | `{ amount: number; damageType: string; target: ActorSrd35e; context?: UseActionContext }` | The Resolution card's Undo button is clicked, reversing a prior `dealDamage` | Subscribers to `dealDamage` (e.g. a future life-drain effect) reverse their own reaction too |
 
 ```typescript
 interface UseActionContext {
-  actor: ActorDnd35e;
-  item: ItemDnd35e;
+  actor: ActorSrd35e;
+  item: ItemSrd35e;
   action: ActionDataModel;
   itemId: string;
   actionId: string;
@@ -813,7 +813,7 @@ await this.events.emit('preUseAction', { ...context, cancel: () => { cancelled.v
 if (cancelled.value) return { hit: false, criticalHit: false, cancelled: true };
 ```
 
-### useAction() on ActorDnd35e — manual full attack + TWF
+### useAction() on ActorSrd35e — manual full attack + TWF
 
 **Current runtime ownership:** `WeaponAttackDataModel._postExecute()` performs spending after a successful, non-free attack; cancelled dialogs do not spend anything. The first attack, with either hand, spends one standard action at that hand's top BAB. A second attack (the other weapon or an iterative) must promote the sequence to a full attack by spending the remaining move action, or claiming the move action provisionally reserved by a legal 5-foot step. Normal movement or a move action spent elsewhere prevents promotion. Subsequent iterative attacks consume only the selected hand's BAB pool.
 
@@ -840,10 +840,10 @@ async useAction(itemId: string, actionId: string, targetId?: string, options?: {
 
   // Validate action economy (during active combat only) — bypassed entirely when options.free
   const combat = game.combat;
-  const combatant = combat?.getCombatantByActor(this.id) as CombatantDnd35e | undefined;
+  const combatant = combat?.getCombatantByActor(this.id) as CombatantSrd35e | undefined;
   if (combat?.started && combatant && !options?.free) {
     if (!canUseHandAttack(combatant, hand)) {
-      ui.notifications.warn(game.i18n.localize('DND35E.COMBAT.noActionAvailable'));
+      ui.notifications.warn(game.i18n.localize('SRD35E.COMBAT.noActionAvailable'));
       return null;
     }
   }
@@ -863,7 +863,7 @@ async useAction(itemId: string, actionId: string, targetId?: string, options?: {
     await spendStandardAction(combatant);
     await spendHandBab(combatant, hand, babSpent);
     await result.attackMessage?.update({
-      'flags.dnd35e.attackCard.actionEconomySpent': { standardActionSpent: true, hand, babSpent },
+      'flags.srd35e.attackCard.actionEconomySpent': { standardActionSpent: true, hand, babSpent },
     });
     // SRD: a charge permits only this one melee attack. Reuses the existing "moved after attack" gate
     // rather than a second bespoke flag — canUseHandAttack() already treats it as a hard stop.
@@ -971,14 +971,14 @@ async executeAction(context: UseActionContext, targetIds: string[] = []): Promis
   // a warning rather than silently attacking only the first N — the caller (HUD/sheet trigger, or a
   // GM's Change Target(s) click) should never have offered more than the action allows in the first place.
   if (targetIds.length > this.maxTargets) {
-    ui.notifications.warn(game.i18n.format('DND35E.COMBAT.tooManyTargets', { max: this.maxTargets }));
+    ui.notifications.warn(game.i18n.format('SRD35E.COMBAT.tooManyTargets', { max: this.maxTargets }));
     targetIds = targetIds.slice(0, this.maxTargets);
   }
-  const targets = targetIds.map(id => game.actors?.get(id)).filter((a): a is ActorDnd35e => !!a);
+  const targets = targetIds.map(id => game.actors?.get(id)).filter((a): a is ActorSrd35e => !!a);
   const attackerToken = canvas.tokens?.placeables.find(t => t.actor?.id === actor.id) ?? null;
   // Only needed to read the Charge auto-detection flag (§10.1/§10.6) and, later, to enforce the
   // post-charge single-attack restriction back in useAction() — undefined outside active combat.
-  const combatant = game.combat?.getCombatantByActor(actor.id) as CombatantDnd35e | undefined;
+  const combatant = game.combat?.getCombatantByActor(actor.id) as CombatantSrd35e | undefined;
 
 
   // Reach validation against every target (melee only — ranged/thrown reach handling is §10.9).
@@ -996,11 +996,11 @@ async executeAction(context: UseActionContext, targetIds: string[] = []): Promis
       const targetToken = canvas.tokens?.placeables.find(t => t.actor?.id === target.id) ?? null;
       if (!targetToken) continue;
       if (hasDeadZone && isWithinReach(attackerToken, targetToken, baseReach)) {
-        ui.notifications.warn(game.i18n.format('DND35E.COMBAT.targetTooCloseForReach', { target: target.name }));
+        ui.notifications.warn(game.i18n.format('SRD35E.COMBAT.targetTooCloseForReach', { target: target.name }));
         return { hit: false, criticalHit: false, cancelled: false };
       }
       if (!isWithinReach(attackerToken, targetToken, reach)) {
-        ui.notifications.warn(game.i18n.format('DND35E.COMBAT.targetOutOfReach', { target: target.name }));
+        ui.notifications.warn(game.i18n.format('SRD35E.COMBAT.targetOutOfReach', { target: target.name }));
         return { hit: false, criticalHit: false, cancelled: false };
       }
     }
@@ -1017,23 +1017,23 @@ async executeAction(context: UseActionContext, targetIds: string[] = []): Promis
   // here, not a stand-in simplification for a broader multi-target case that doesn't exist yet.
   const primaryTargetToken = targets[0] ? (canvas.tokens?.placeables.find(t => t.actor?.id === targets[0].id) ?? null) : null;
   const combatModifiers: CombatModifierToggle[] = [
-    { id: 'flanking', group: 'combatStatus', label: game.i18n.localize('DND35E.COMBAT.MODIFIER.flanking'), tooltip: game.i18n.localize('DND35E.COMBAT.MODIFIER.flanking.tooltip'), value: 2, checked: isFlanking(attackerToken, primaryTargetToken), autoDetected: true },
-    { id: 'prone', group: 'combatStatus', label: game.i18n.localize('DND35E.COMBAT.MODIFIER.prone'), tooltip: game.i18n.localize('DND35E.COMBAT.MODIFIER.prone.tooltip'), value: -4, checked: actor.statuses.has(PRONE_CONDITION_ID) && !action.range, autoDetected: true },
-    { id: 'squeezing', group: 'combatStatus', label: game.i18n.localize('DND35E.COMBAT.MODIFIER.squeezing'), tooltip: game.i18n.localize('DND35E.COMBAT.MODIFIER.squeezing.tooltip'), value: -4, checked: actor.statuses.has(SQUEEZING_CONDITION_ID), autoDetected: true },
-    { id: 'highGround', group: 'combatStatus', label: game.i18n.localize('DND35E.COMBAT.MODIFIER.highGround'), tooltip: game.i18n.localize('DND35E.COMBAT.MODIFIER.highGround.tooltip'), value: 1, checked: isOnHigherGround(attackerToken, primaryTargetToken), autoDetected: true },
+    { id: 'flanking', group: 'combatStatus', label: game.i18n.localize('SRD35E.COMBAT.MODIFIER.flanking'), tooltip: game.i18n.localize('SRD35E.COMBAT.MODIFIER.flanking.tooltip'), value: 2, checked: isFlanking(attackerToken, primaryTargetToken), autoDetected: true },
+    { id: 'prone', group: 'combatStatus', label: game.i18n.localize('SRD35E.COMBAT.MODIFIER.prone'), tooltip: game.i18n.localize('SRD35E.COMBAT.MODIFIER.prone.tooltip'), value: -4, checked: actor.statuses.has(PRONE_CONDITION_ID) && !action.range, autoDetected: true },
+    { id: 'squeezing', group: 'combatStatus', label: game.i18n.localize('SRD35E.COMBAT.MODIFIER.squeezing'), tooltip: game.i18n.localize('SRD35E.COMBAT.MODIFIER.squeezing.tooltip'), value: -4, checked: actor.statuses.has(SQUEEZING_CONDITION_ID), autoDetected: true },
+    { id: 'highGround', group: 'combatStatus', label: game.i18n.localize('SRD35E.COMBAT.MODIFIER.highGround'), tooltip: game.i18n.localize('SRD35E.COMBAT.MODIFIER.highGround.tooltip'), value: 1, checked: isOnHigherGround(attackerToken, primaryTargetToken), autoDetected: true },
     // value: 0 here on purpose — inverted from the other toggles: the −4 applies only while this
     // stays *unchecked* (see §10.7's Proficient row), so it's kept out of this flat sum and applied
     // next to twfPenalty/nonLethalPenalty below instead, once the dialog's final checked state is known.
-    { id: 'proficient', group: 'combatStatus', label: game.i18n.localize('DND35E.COMBAT.MODIFIER.proficient'), tooltip: game.i18n.localize('DND35E.COMBAT.MODIFIER.proficient.tooltip'), value: 0, checked: false, autoDetected: false },
-    { id: 'charge', group: 'attackType', label: game.i18n.localize('DND35E.COMBAT.MODIFIER.charge'), tooltip: game.i18n.localize('DND35E.COMBAT.MODIFIER.charge.tooltip'), value: 2, checked: combatant ? getActionEconomy(combatant).used.chargedThisTurn : false, autoDetected: true },
-    { id: 'defensiveFighting', group: 'attackType', label: game.i18n.localize('DND35E.COMBAT.MODIFIER.defensiveFighting'), tooltip: game.i18n.localize('DND35E.COMBAT.MODIFIER.defensiveFighting.tooltip'), value: -4, checked: false, autoDetected: false },
+    { id: 'proficient', group: 'combatStatus', label: game.i18n.localize('SRD35E.COMBAT.MODIFIER.proficient'), tooltip: game.i18n.localize('SRD35E.COMBAT.MODIFIER.proficient.tooltip'), value: 0, checked: false, autoDetected: false },
+    { id: 'charge', group: 'attackType', label: game.i18n.localize('SRD35E.COMBAT.MODIFIER.charge'), tooltip: game.i18n.localize('SRD35E.COMBAT.MODIFIER.charge.tooltip'), value: 2, checked: combatant ? getActionEconomy(combatant).used.chargedThisTurn : false, autoDetected: true },
+    { id: 'defensiveFighting', group: 'attackType', label: game.i18n.localize('SRD35E.COMBAT.MODIFIER.defensiveFighting'), tooltip: game.i18n.localize('SRD35E.COMBAT.MODIFIER.defensiveFighting.tooltip'), value: -4, checked: false, autoDetected: false },
     // value: 0 here on purpose — the real −4 switch penalty is conditional (only when the final
     // checked state differs from `weaponNonLethalDefault`, waived by nonLethalNoPenalty) and is
     // computed after the dialog closes, alongside twfPenalty, rather than folded into this flat sum.
-    { id: 'nonLethal', group: 'attackType', label: game.i18n.localize('DND35E.COMBAT.MODIFIER.nonLethal'), tooltip: game.i18n.localize('DND35E.COMBAT.MODIFIER.nonLethal.tooltip'), value: 0, checked: weaponNonLethalDefault, autoDetected: true },
+    { id: 'nonLethal', group: 'attackType', label: game.i18n.localize('SRD35E.COMBAT.MODIFIER.nonLethal'), tooltip: game.i18n.localize('SRD35E.COMBAT.MODIFIER.nonLethal.tooltip'), value: 0, checked: weaponNonLethalDefault, autoDetected: true },
   ];
   const dialogResult = await D20RollDialogConfig.roll({
-    title: game.i18n.format('DND35E.COMBAT.attackRollTitle', { weapon: item.name }),
+    title: game.i18n.format('SRD35E.COMBAT.attackRollTitle', { weapon: item.name }),
     baseLabel: this.name,
     baseTotal: 0, // preview only — the real formula (incl. #self/#item tokens) resolves below
     situationalModifier: 0,
@@ -1111,7 +1111,7 @@ Chat message flags are plain serialized JSON — there's no live object referenc
 // src/dice/actionChainSteps.mts (new)
 const ACTION_CHAIN_ID_SEPARATOR = '.Action.'; // never collides with a real Foundry UUID segment (Actor/Item/Scene/Token/etc.)
 
-function buildActionChainId(actor: ActorDnd35e, action: ActionDataModel): string {
+function buildActionChainId(actor: ActorSrd35e, action: ActionDataModel): string {
   return `${actor.uuid}${ACTION_CHAIN_ID_SEPARATOR}${action.id}`;
 }
 
@@ -1119,12 +1119,12 @@ function buildActionChainId(actor: ActorDnd35e, action: ActionDataModel): string
 // Resolves back to the concrete action instance rather than a step registry, then hands off to it
 // entirely — this function's own body never changes when a future action type's continue() differs.
 async function advanceActionChain(message: ChatMessage, targetId: string): Promise<void> {
-  const attackCard = message.flags.dnd35e.attackCard;
+  const attackCard = message.flags.srd35e.attackCard;
   const row = attackCard.targets.find(t => t.targetId === targetId);
   if (!row || row.resolved) return; // already resolved — one-shot per target
 
   const [actorUuid, actionId] = attackCard.actionUuid.split(ACTION_CHAIN_ID_SEPARATOR);
-  const actor = (await fromUuid(actorUuid)) as ActorDnd35e | null;
+  const actor = (await fromUuid(actorUuid)) as ActorSrd35e | null;
   // Same derived collection useAction() already searches (§10.7) — every system-created and custom
   // action across all of the actor's items, flattened by getContributedActorChanges() (§10.4).
   const action = actor?.system.attacks.actions?.find((a: ActionDataModel) => a.id === actionId);
@@ -1144,7 +1144,7 @@ async function advanceActionChain(message: ChatMessage, targetId: string): Promi
 async continue(stepId: string, message: ChatMessage, targetId: string): Promise<void> {
   if (stepId !== 'damage') return; // no other sentinel exists yet (alpha.3 upgrades this to real cross-action hops)
 
-  const attackCard = message.flags.dnd35e.attackCard;
+  const attackCard = message.flags.srd35e.attackCard;
   const row = attackCard.targets.find(t => t.targetId === targetId)!;
 
   const actor = game.actors?.get(attackCard.actorId);
@@ -1166,7 +1166,7 @@ async continue(stepId: string, message: ChatMessage, targetId: string): Promise<
 
   row.resolved = true;
   row.hit = hit;
-  await message.update({ 'flags.dnd35e.attackCard': attackCard }); // re-render the attack card row (Apply → "Hit"/"Miss")
+  await message.update({ 'flags.srd35e.attackCard': attackCard }); // re-render the attack card row (Apply → "Hit"/"Miss")
 
   // buildResolutionCard() applies the damage as part of posting — no separate GM click, no editable total
   await buildResolutionCard(actor, target, attackCard, dialogResult, { hit, criticalHit, effectiveAc }, damageRoll);
@@ -1242,10 +1242,10 @@ Both are the same shape: a short self-targeted AE, applied from the Attack Roll 
 
 ```typescript
 // src/documents/actors/creature/logic/combatConditionAEs.mts (new — shared by Charged/Defensive Fighting/Total Defense)
-async function applyChargedAE(actor: ActorDnd35e): Promise<void> {
+async function applyChargedAE(actor: ActorSrd35e): Promise<void> {
   await createShortDurationAE(actor, { statusId: CHARGED_CONDITION_ID, changes: [{ key: 'system.defense.armorClass.total', value: -2, mode: ADD }] });
 }
-async function applyDefensiveFightingAE(actor: ActorDnd35e): Promise<void> {
+async function applyDefensiveFightingAE(actor: ActorSrd35e): Promise<void> {
   await createShortDurationAE(actor, { statusId: DEFENSIVE_FIGHTING_CONDITION_ID, changes: [{ key: 'system.defense.armorClass.total', value: 2, mode: ADD }] });
 }
 ```
@@ -1254,7 +1254,7 @@ async function applyDefensiveFightingAE(actor: ActorDnd35e): Promise<void> {
 
 ### AE duration review
 
-Total Defense, Defensive Fighting, and Charged all need the same "until the start of your next turn" lifetime — see **Spike 3** in §10.14, **resolved: native mechanism, no custom expiry hook needed**. `createShortDurationAE()` creates the AE with `duration: { value: 1, units: 'turns' }` while combat is active; Foundry v14 core's `duration.expiry` schema default (`initial: d => typeof d?.duration?.value === 'number' ? 'turnStart' : null`) auto-selects `'turnStart'`, and core's own `ActiveEffect#isExpiryEvent('turnStart', ...)` matches specifically against `this.start.combatant` (auto-stamped on creation) — it only fires when it becomes *that* combatant's own turn, not any turn-advance. `Combat#startCombatantTurn()` already calls `ActiveEffect.registry.refresh('turnStart', ...)` on every turn change, so no hook into `CombatDnd35e._onStartTurn()` is required for expiry itself. Broader AE-duration consistency work across all effect types is out of scope here.
+Total Defense, Defensive Fighting, and Charged all need the same "until the start of your next turn" lifetime — see **Spike 3** in §10.14, **resolved: native mechanism, no custom expiry hook needed**. `createShortDurationAE()` creates the AE with `duration: { value: 1, units: 'turns' }` while combat is active; Foundry v14 core's `duration.expiry` schema default (`initial: d => typeof d?.duration?.value === 'number' ? 'turnStart' : null`) auto-selects `'turnStart'`, and core's own `ActiveEffect#isExpiryEvent('turnStart', ...)` matches specifically against `this.start.combatant` (auto-stamped on creation) — it only fires when it becomes *that* combatant's own turn, not any turn-advance. `Combat#startCombatantTurn()` already calls `ActiveEffect.registry.refresh('turnStart', ...)` on every turn change, so no hook into `CombatSrd35e._onStartTurn()` is required for expiry itself. Broader AE-duration consistency work across all effect types is out of scope here.
 
 ### Concealment auto-detection
 
@@ -1292,7 +1292,7 @@ export async function buildAttackCard(
   context: UseActionContext,
   attackRoll: D20Roll,
   result: ActionResult,
-  targets: ActorDnd35e[],
+  targets: ActorSrd35e[],
   pending: { resolvedDamageFormula: string | null; damageBonusTerm: string; critMultiplier: number; isCriticalThreat: boolean }
 ): Promise<ChatMessage> {
   const template = await getTemplate('attack-roll-card'); // precompiled .hbs?raw + Handlebars.compile({ preventIndent: true })
@@ -1309,7 +1309,7 @@ export async function buildAttackCard(
     content: finalContent,
     speaker: ChatMessage.getSpeaker({ actor: context.actor }),
     flags: {
-      dnd35e: {
+      srd35e: {
         attackCard: {
           actorId: context.actor.id,
           itemId: context.itemId,
@@ -1354,8 +1354,8 @@ The following code sketch describes the original design and is superseded by the
 ```typescript
 // src/dice/rollMessages.mts — sibling of buildAttackCard()
 export async function buildResolutionCard(
-  actor: ActorDnd35e,
-  target: ActorDnd35e,
+  actor: ActorSrd35e,
+  target: ActorSrd35e,
   attackCard: AttackCardFlags,
   dialogResult: RollDefenseDialogResult,
   outcome: { hit: boolean; criticalHit: boolean; effectiveAc: number },
@@ -1383,7 +1383,7 @@ export async function buildResolutionCard(
     content,
     speaker: ChatMessage.getSpeaker({ actor: target }),
     flags: {
-      dnd35e: {
+      srd35e: {
         resolutionCard: {
           actorId: actor.id,
           targetId: target.id,
@@ -1463,7 +1463,7 @@ New `Ammo` physical item type (extends `PhysicalItem` directly, not `EquippableI
 
 ### Ammo eligibility & the item-contribution route
 
-`Ammo` items contribute themselves into a new derived array, `system.attacks.ammoOptions`, on the carrying actor — via the same no-backing-document "item contribution" route `PhysicalItem`/`EquippableItem` already use for carried-weight/equipped-status contributions (`ItemDnd35e.getContributedActorChanges()`; conceptually the same "item announces something about itself to its holder" shape as `Container`'s containment-AE pattern, just without a persisted AE document). `Ammo.getContributedActorChanges()` pushes a `system.attacks.ammoOptions` entry (`{ itemUuid, name, ammoType, quantity }`) for itself whenever it's eligible:
+`Ammo` items contribute themselves into a new derived array, `system.attacks.ammoOptions`, on the carrying actor — via the same no-backing-document "item contribution" route `PhysicalItem`/`EquippableItem` already use for carried-weight/equipped-status contributions (`ItemSrd35e.getContributedActorChanges()`; conceptually the same "item announces something about itself to its holder" shape as `Container`'s containment-AE pattern, just without a persisted AE document). `Ammo.getContributedActorChanges()` pushes a `system.attacks.ammoOptions` entry (`{ itemUuid, name, ammoType, quantity }`) for itself whenever it's eligible:
 
 - **Eligible (consumer still pending)**: unbroken ammo with nonzero quantity and `isCarried === true`, either loose (`containerUuid === null`) or in an unbroken, carried quiver with nonzero quantity on the same actor. An unresolved container produces a preparation warning and is not treated as loose.
 - **Not eligible**: carried but nested inside a non-quiver container (a locked chest, an unrestricted backpack) — not quick-access enough to draw from mid-combat. Must be moved out (or into a Quiver) first.
@@ -1485,9 +1485,9 @@ New `Ammo` physical item type (extends `PhysicalItem` directly, not `EquippableI
 
 SRD allows a portion of expended ammunition to be recovered after a fight: ammunition that hits its target is destroyed and unrecoverable, while ammunition that misses lands somewhere retrievable — even odds (50%) of actually being found and reusable, checked per shot. poc.10 tracks this per-combatant, per-ammo-stack, resolved by a GM-triggered chat card rather than an automatic reset — a fight rarely leaves time to search the battlefield mid-combat.
 
-**Tracking a miss**: `ActionDataModel#continue()` (§10.7), right after `evaluateDefense()` resolves `hit`, checks the attack card's stored `ammo` reference (set above, at the same point consumption already decremented the item's quantity). Tracking only ever applies to party members — `system.settings.isPartyMember === true` on the attacker's actor; an NPC's expended arrows aren't worth bookkeeping and never generate a recovery entry. For an eligible attacker, when `!hit || ammo.alwaysRecoverable`, it calls `recordRetrievableAmmo(combatant, ammo.itemUuid, ammo.name, ammo.alwaysRecoverable)` on the attacker's combatant. A hit's ordinary ammo is gone — nothing is recorded — but `alwaysRecoverable` ammo is recorded regardless of the hit/miss verdict. `combatantAmmoTracking.mts` (new, sibling to `combatantActionEconomy.mts`) stores the running tally as combatant flags — `flags.dnd35e.retrievableAmmo: Record<string, { name: string; count: number; alwaysRecoverable: boolean }>`, keyed by the `Ammo` item's UUID — surviving turn/round resets (unlike `actionEconomy`, this only clears when explicitly resolved by the recovery flow below).
+**Tracking a miss**: `ActionDataModel#continue()` (§10.7), right after `evaluateDefense()` resolves `hit`, checks the attack card's stored `ammo` reference (set above, at the same point consumption already decremented the item's quantity). Tracking only ever applies to party members — `system.settings.isPartyMember === true` on the attacker's actor; an NPC's expended arrows aren't worth bookkeeping and never generate a recovery entry. For an eligible attacker, when `!hit || ammo.alwaysRecoverable`, it calls `recordRetrievableAmmo(combatant, ammo.itemUuid, ammo.name, ammo.alwaysRecoverable)` on the attacker's combatant. A hit's ordinary ammo is gone — nothing is recorded — but `alwaysRecoverable` ammo is recorded regardless of the hit/miss verdict. `combatantAmmoTracking.mts` (new, sibling to `combatantActionEconomy.mts`) stores the running tally as combatant flags — `flags.srd35e.retrievableAmmo: Record<string, { name: string; count: number; alwaysRecoverable: boolean }>`, keyed by the `Ammo` item's UUID — surviving turn/round resets (unlike `actionEconomy`, this only clears when explicitly resolved by the recovery flow below).
 
-**Triggering it**: rather than a Combat Tracker button the GM has to remember to click before the encounter disappears, recovery is surfaced entirely through chat, the same way every other GM-facing action in this phase is (Attack/Resolution/Move Action cards) — no Combat Tracker UI, no Spike 2 dependency. A `preDeleteCombat` hook (Foundry's standard pre-delete hook, fires whenever a Combat document is about to be deleted — whether via the tracker's End Combat control or a GM deleting it directly) checks every combatant for a non-empty `retrievableAmmo` tally — populated only for party members, per the tracking gate above — and, if any exist, posts an **Ammo Recovery** prompt card *before* the Combat (and its Combatants, and their flags) actually disappears. The card snapshots everything it needs directly into its own message flags (`flags.dnd35e.ammoRecoveryCard = { entries: [{ combatantName, itemUuid, name, count, alwaysRecoverable }], resolved: false }`) — once posted, it no longer depends on the Combat or Combatant documents existing at all, so the GM can click it whenever they get around to it, long after the encounter is gone.
+**Triggering it**: rather than a Combat Tracker button the GM has to remember to click before the encounter disappears, recovery is surfaced entirely through chat, the same way every other GM-facing action in this phase is (Attack/Resolution/Move Action cards) — no Combat Tracker UI, no Spike 2 dependency. A `preDeleteCombat` hook (Foundry's standard pre-delete hook, fires whenever a Combat document is about to be deleted — whether via the tracker's End Combat control or a GM deleting it directly) checks every combatant for a non-empty `retrievableAmmo` tally — populated only for party members, per the tracking gate above — and, if any exist, posts an **Ammo Recovery** prompt card *before* the Combat (and its Combatants, and their flags) actually disappears. The card snapshots everything it needs directly into its own message flags (`flags.srd35e.ammoRecoveryCard = { entries: [{ combatantName, itemUuid, name, count, alwaysRecoverable }], resolved: false }`) — once posted, it no longer depends on the Combat or Combatant documents existing at all, so the GM can click it whenever they get around to it, long after the encounter is gone.
 
 `buildAmmoRecoveryCard(combat)` (`src/dice/rollMessages.mts`, sibling to `buildResolutionCard()`) builds that snapshot from the combat's combatants and posts the card with a **Recover Ammo** button (`data-action="recover-ammo"`, GM-only). Clicking it resolves the same message in place (mirroring the Attack card's per-row Pending → Hit/Miss update, not a second separate message): for each snapshotted entry, an `alwaysRecoverable` entry skips the roll entirely and recovers its full `count` outright; every other entry rolls `${count}d100` — one die per outstanding arrow, exactly the "50% chance per individual arrow" rule — counting results `<= 50` as recovered. Either way the recovered count is applied immediately (the `Ammo` item's `system.quantity` incremented via `fromUuid(itemUuid)`, still resolvable after the Combat is gone since `Ammo` items live on the actor, not the combat), and the card re-renders showing "N of M recovered" per entry (always `M` of `M` for `alwaysRecoverable` rows) plus `resolved: true`. An **Undo** button (`data-action="undo-ammo-recovery"`, GM-only) then appears in place of Recover Ammo, since this mutates persistent item quantities the same way the Resolution and Move Action cards do (§10.7's "Undo scope across combat chat cards" — now three, not two, Undo-eligible card types): reverses every applied quantity increment and sets a terminal `undone` flag, in one click.
 
@@ -1515,7 +1515,7 @@ AoO response eligibility is separate from provoking: `ActionDataModel.canBeUsedA
 
 Movement completes before reactions. Record provoking positions in path order, with each threatening combatant assigned to its **first** qualifying position for that movement. Resolve different positions in path order and combatants at the same position in initiative order. A later action that provokes creates its own bonus round. Attacks against a moved target use its recorded position for the opportunity; simply validating against its eventual position is insufficient.
 
-**Detection implementation (cycle three; approved)**: `combat/aoo/detection.mts` observes the existing token movement lifecycle and committed standing chat cards. The active GM serializes writes to `flags.dnd35e.aooProvocations` through Story O's per-combat queue. Records retain token identities, movement IDs, bonus-budget identity, historical footprints/positions and path/initiative ordering. An automatic 5-foot step retains a protected record: extending it into ordinary movement promotes the original opportunities rather than checking only the extension. Native movement Undo removes the affected segments and restores protection when only the protected prefix remains. Large tokens check vacated footprint squares; Withdraw excludes its starting footprint. Detection reads eligible melee reach only from `creature.system.actions`, never by searching Items; weapon-specific reach metadata stays off generic `IAction`. Visualization settings do not disable mechanical detection.
+**Detection implementation (cycle three; approved)**: `combat/aoo/detection.mts` observes the existing token movement lifecycle and committed standing chat cards. The active GM serializes writes to `flags.srd35e.aooProvocations` through Story O's per-combat queue. Records retain token identities, movement IDs, bonus-budget identity, historical footprints/positions and path/initiative ordering. An automatic 5-foot step retains a protected record: extending it into ordinary movement promotes the original opportunities rather than checking only the extension. Native movement Undo removes the affected segments and restores protection when only the protected prefix remains. Large tokens check vacated footprint squares; Withdraw excludes its starting footprint. Detection reads eligible melee reach only from `creature.system.actions`, never by searching Items; weapon-specific reach metadata stays off generic `IAction`. Visualization settings do not disable mechanical detection.
 
 `requestRangedProvocation(messageId)` is the explicit Story F integration point after attack commitment. Its GM-side consumer validates the attack message, source token, ownership and currently indexed projectile action, then records a stationary opportunity idempotently. Story F's producer remains deferred to Story F. Cycle three only recorded opportunities; cycle four adds public cards and pending bonus rounds below. Historical-position attack execution remains a later Story G cycle.
 
@@ -1567,9 +1567,9 @@ The existing world-level `THREATENED_SHOW_SQUARES` setting gates the display. A 
 
 **Confirmed timing scope**: Timing applies to full-square highlights only. The occupied-space badge remains available on selection outside combat.
 
-**Approved overlay implementation**: `threatHighlights.mts` resolves carried weapons' contributed, valid, top-level melee actions, requiring equipment unless the action explicitly opts out. Ordinary action/BAB exhaustion does not remove geometric threat. `threatenedSquares.mts` renders the combined result through `canvas.interface.grid`'s named `dnd35e-threat` layer, filters source tokens through viewer-specific visibility, and checks active combatants by token for GM-only red availability. Coalesced hooks refresh selection, token/vision, document, combatant and world-setting changes; release clears the overlay and canvas teardown destroys its layer.
+**Approved overlay implementation**: `threatHighlights.mts` resolves carried weapons' contributed, valid, top-level melee actions, requiring equipment unless the action explicitly opts out. Ordinary action/BAB exhaustion does not remove geometric threat. `threatenedSquares.mts` renders the combined result through `canvas.interface.grid`'s named `srd35e-threat` layer, filters source tokens through viewer-specific visibility, and checks active combatants by token for GM-only red availability. Coalesced hooks refresh selection, token/vision, document, combatant and world-setting changes; release clears the overlay and canvas teardown destroys its layer.
 
-**Approved display controls**: Combat Settings > Automation contains the world-level timing choice, defaulting to **Only in combat**. Combat-only shading requires a started encounter for the viewed scene (or a scene-independent encounter); badges remain available outside combat. Token and prototype-token Identity settings contain the default-on **Display Emitted Threat** checkbox beside disposition. Native form submission saves `flags.dnd35e.displayEmittedThreat`; prototype changes affect newly placed tokens without rewriting existing tokens. The flag filters visualization sources only and does not remove incoming warnings on that token or alter its weapon/action data.
+**Approved display controls**: Combat Settings > Automation contains the world-level timing choice, defaulting to **Only in combat**. Combat-only shading requires a started encounter for the viewed scene (or a scene-independent encounter); badges remain available outside combat. Token and prototype-token Identity settings contain the default-on **Display Emitted Threat** checkbox beside disposition. Native form submission saves `flags.srd35e.displayEmittedThreat`; prototype changes affect newly placed tokens without rewriting existing tokens. The flag filters visualization sources only and does not remove incoming warnings on that token or alter its weapon/action data.
 
 **Occupied-space indicator**: Selected tokens whose current footprint intersects an opposing threat also show a crossed-swords badge just above their artwork. Players see orange and the generic localized tooltip "Your current space is threatened." GMs see red only when an available opposing source actually reaches that token. Availability requires both a positive effective `aooCount` and remaining uses in the stored combatant pool, and is suppressed by Total Defense. Applying Flat-Footed after pool refill therefore suppresses GM availability without spending or refilling the pool; removing it restores availability only if uses remain. These restrictions do not remove orange threat geometry or change player warnings. GM tooltips and accessible labels explicitly distinguish available/unavailable AoOs and refresh when availability changes, including an already-open tooltip; players never receive availability text. The user chose tooltip/accessible-label differentiation without an additional visual marker. Each token is checked against its own opponents, not the combined highlight union, so mixed selections cannot warn about their own allied threats. Badges keep a readable screen size through pan/zoom and follow the overlay's visibility, world-setting and cleanup rules. Square highlights remain beneath token artwork.
 
@@ -1613,10 +1613,10 @@ Unlike the HUD row, the sheet button shows for **every carried weapon action reg
 
 ### Character sheet: repurpose the Combat tab into an Actions tab
 
-The Character sheet's existing `combatTab` (`CombatTab.vue`, id `combat`, label `dnd35e.ACTOR.tab.Combat`) is presently a stub: `AttackBonusSection.vue` shows hardcoded placeholder `+0`/`10` values for BAB, Melee/Ranged Attack, CMB, and CMD, and `WeaponsSection.vue` renders a static "No weapons equipped" table with a disabled add button — none of it is wired to real data.
+The Character sheet's existing `combatTab` (`CombatTab.vue`, id `combat`, label `srd35e.ACTOR.tab.Combat`) is presently a stub: `AttackBonusSection.vue` shows hardcoded placeholder `+0`/`10` values for BAB, Melee/Ranged Attack, CMB, and CMD, and `WeaponsSection.vue` renders a static "No weapons equipped" table with a disabled add button — none of it is wired to real data.
 
 This tab is repurposed into the Actions tab:
-- Rename/relabel: `id: 'actions'`, `label`/`tooltip: 'dnd35e.ACTOR.tab.Actions'` (or similar), icon updated if `fa-shield-halved` no longer fits
+- Rename/relabel: `id: 'actions'`, `label`/`tooltip: 'srd35e.ACTOR.tab.Actions'` (or similar), icon updated if `fa-shield-halved` no longer fits
 - **Delete `AttackBonusSection.vue` entirely.** BAB/Melee/Ranged Attack were always a stub duplicate of what `CombatAttributes.vue` (Attributes tab, `system.bab.total`) already displays properly. CMB/CMD are a Pathfinder-only concept — 3.5e's SRD has no unified maneuver-bonus/defense stat; each combat maneuver (grapple, trip, bull rush, disarm) resolves as its own opposed roll built from BAB + Str/Dex mod + size modifiers, so there's no static value to host anywhere yet. When alpha.3 adds combat maneuvers, each maneuver check gets its own formula/roll at that point (likely surfaced on the Actions tab alongside weapon attacks, since a maneuver is itself a kind of action) — not a revived `AttackBonusSection.vue`.
 - Build out `WeaponsSection.vue` for real: one row per carried weapon action (name, resolved attack/damage/crit/range/type from `ActionDataModel`), with the sheet attack-trigger button from this section wired to `actor.useAction()`
 
@@ -1626,7 +1626,7 @@ This tab is repurposed into the Actions tab:
 async function onAttack(itemId: string): Promise<void> {
   const targetToken = game.user?.targets?.first() ?? null;
   if (!targetToken && game.combat?.started) {
-    ui.notifications.warn(game.i18n.localize('DND35E.COMBAT.selectTargetFirst'));
+    ui.notifications.warn(game.i18n.localize('SRD35E.COMBAT.selectTargetFirst'));
     return;
   }
   const defaultAction = store.actor.items.get(itemId)?.system.actions?.[0];
@@ -1665,15 +1665,15 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 ### New files
 | File | Description |
 |------|-------------|
-| `src/documents/combat/combatant/CombatantDnd35e.mts` | Custom Combatant class (no system model) |
+| `src/documents/combat/combatant/CombatantSrd35e.mts` | Custom Combatant class (no system model) |
 | `src/documents/combat/combatant/combatantActionEconomy.mts` | Flags-based action economy module (§10.1), incl. `refundMoveAction()`/`refundStandardAction()`/`refundHandBab()` undo primitives and `markChargedThisTurn()` (§10.6, §10.7) |
 | `src/documents/combat/combatant/combatantAmmoTracking.mts` | Flags-based `retrievableAmmo` tally module (§10.9): `recordRetrievableAmmo()`, `getRetrievableAmmo()`, `clearRetrievableAmmo()` |
 | `src/documents/items/physical/weapon/data/ActionDataModel.mts` | `ActionDataModel` base + `MeleeWeaponAttack`/`RangedWeaponAttack`/`ThrownWeaponAttack` subtypes + `ActionChainLinkModel`, dispatched via `TypedSchemaField` (co-located with `Weapon`; weapon-only per §10.3); base class implements the public `executeAction()` interface method (§10.7) shared by all three subtypes this phase |
 | `src/documents/items/physical/weapon/logic/weaponActionSync.mts` | Auto-create/auto-delete sync for `MeleeWeaponAttack`/`RangedWeaponAttack`/`ThrownWeaponAttack` on `weaponSubtype`/`properties` changes — sibling pattern to `masterworkAe.mts`'s `syncMasterworkAeState()` (§10.3) |
 | `src/constants/weapons/weaponProperties.mts` | `WEAPON_PROPERTY_*` constants (`finesse`, `reach`, `threatensAdjacent`, `thrown`, `nonLethal`, `nonLethalNoPenalty`) + `WEAPON_PROPERTIES` choices array (§10.3) — alpha.3 extends this with the remaining 11 |
 | `src/documents/items/physical/ammo/` | New `Ammo` item type (model, data, sheet); `getContributedActorChanges()` pushes `system.attacks.ammoOptions` entries
-| `src/documents/combat/CombatDnd35e.mts` | Custom Combat class; `_onStartTurn()` override resets action economy on turn advance, `_onStartRound()` override auto-applies Flat-Footed on combat's first round (§10.1) |
-| `src/documents/combat/CombatTrackerDnd35e.mts` | Custom `CombatTracker` (or template/hook injection, per Spike 2's verdict): action pips (§10.2) |
+| `src/documents/combat/CombatSrd35e.mts` | Custom Combat class; `_onStartTurn()` override resets action economy on turn advance, `_onStartRound()` override auto-applies Flat-Footed on combat's first round (§10.1) |
+| `src/documents/combat/CombatTrackerSrd35e.mts` | Custom `CombatTracker` (or template/hook injection, per Spike 2's verdict): action pips (§10.2) |
 | `src/dice/templates/ammo-recovery-card.hbs` | Ammo Recovery chat card template (§10.9): unresolved (Recover Ammo button) and resolved (per-entry expended/recovered rows + Undo button) states of the same message |
 | `src/canvas/token/hud/` | Token HUD bottom row: Weapon Attacks (expandable list of weapon actions + Throw) and Combat Maneuvers (single Total Defense entry this phase; alpha.3 adds real maneuvers) controls |
 | `src/canvas/token/logic/threatenedSquares.mts` | Threatened-square (orange/red) + flanking-square (green) highlight computation, incl. `isFlanking()` geometry helper |
@@ -1689,12 +1689,12 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 | File | Change |
 |------|--------|
 | `src/constants/sizes.mts` | Add `SIZE_REACH` constant |
-| `src/canvas/token/logic/movementActionGating.mts` | Add `fiveFootStep`/`withdraw`/`charge` actions + `provokes` flag on all movement actions; `charge` gated by new `canSelectChargeMovementAction()` (combat-only) and straight-line-restricted the same way as `run` (`TokenDnd35e#_addDragWaypoint` refuses intermediate waypoints, §10.6) |
+| `src/canvas/token/logic/movementActionGating.mts` | Add `fiveFootStep`/`withdraw`/`charge` actions + `provokes` flag on all movement actions; `charge` gated by new `canSelectChargeMovementAction()` (combat-only) and straight-line-restricted the same way as `run` (`TokenSrd35e#_addDragWaypoint` refuses intermediate waypoints, §10.6) |
 | `src/canvas/token/logic/movementBudget.mts` | Extend `ACTION_TO_SPEED_KEY`/`ACTION_SPEED_MULTIPLIER` with `charge: 'land'` / `charge: 2` (and `withdraw`'s matching entries, if not already present) — both double land speed, identical shape to `run`'s existing 4x entry (§10.6) |
-| `src/documents/scene/tokenDocument/TokenDocumentDnd35e.mts` | Extend `_onUpdateMovement()` for action-economy consumption + AoO movement trigger |
+| `src/documents/scene/tokenDocument/TokenDocumentSrd35e.mts` | Extend `_onUpdateMovement()` for action-economy consumption + AoO movement trigger |
 | `src/dice/rollMessages.mts` | Add `buildAttackCard()` (multi-target, §10.8), `buildResolutionCard()` (auto-applies damage on a hit), `buildInitiativeCard()`, `buildMoveActionCard()`, `buildAmmoRecoveryCard()` (§10.9, posted from a `preDeleteCombat` hook), `advanceActionChain()` (§10.7) + the `renderChatMessageHTML` click handlers for `apply-attack`, `retarget`, `undo-resolution`, `undo-move-action`, `recover-ammo`, `undo-ammo-recovery` |
 | `src/documents/actors/creature/Creature.mts` | Add `rollInitiative()` |
-| `src/documents/actors/baseActor/ActorDnd35e.mts` | Add `useAction()` (calls the acting action's own `executeAction()` — never attack-specific logic directly) + `detectWieldMode()` + `getWieldModeStrTerm()` + `wieldModeToBabHand()` |
+| `src/documents/actors/baseActor/ActorSrd35e.mts` | Add `useAction()` (calls the acting action's own `executeAction()` — never attack-specific logic directly) + `detectWieldMode()` + `getWieldModeStrTerm()` + `wieldModeToBabHand()` |
 | `src/documents/items/physical/weapon/data/WeaponSystemModel.mts` | Add `actions`: `ArrayField(TypedSchemaField({melee, ranged, thrown, custom}))` holding all system-created and custom actions (§10.3), add `properties` `SetField` (§10.3); change `weaponDamage.critRange` from `StringField` to `NumberField` (integer, min 2, max 20, initial 20); add `weaponDamage.autoScaleDamage` `BooleanField` (initial `true`) (§10.4 "Threat range becomes a number" / "Weapon damage scaling by size") |
 | `src/documents/items/physical/weapon/data/constants.mts` | Add `twoHandedRanged` to `WEAPON_SUBTYPES`/`WEAPON_SUBTYPE`/`WEAPON_SUBTYPE_LOCALIZED` — distinguishes weapons requiring both hands at range (longbow, heavy crossbow) from one-handed ranged weapons; drives the Melee⇄Ranged action auto-swap (§10.3) |
 | `src/documents/items/physical/weapon/Weapon.mts` | Add `getContributedActorChanges()` override that live-merges weapon-shared fields (attack/damage formula, crit range, etc.) onto its own system-created `system.actions` entries via targeted per-action change keys (§10.4 — the entries themselves are seeded/synced separately by `weaponActionSync.mts`, not built inline here); add `_preCreate()` to default `designedForSize` to the parent actor's `system.size` when embedded directly on an Actor (§10.4) |
@@ -1718,8 +1718,8 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 | `src/dice/D20Roll.mts` | Change `isCriticalThreat` from a no-arg getter (hardcoded natural-20) to `isCriticalThreat(threshold: number = 20): boolean` (§10.4); update the one existing call site in `rollMessages.mts`'s save card (uses the default) |
 | `src/settings/combat/constants.mts` / `registration.mts` | Add `PLAYER_SELF_DEFENSE` setting key, default `true` during development with a `// TODO: flip to false before release` comment on the registration |
 | `src/documents/document/preparationWarnings.mts` | Preserve technical `warning`/`error`; add stable diagnostic identity and default banner prominence, with source-owned GM preferences handled by `preparationWarningPreferences.mts` (§10.14 Story H) |
-| `system.json.template` / `registration.mts` | Register `CombatDnd35e` (`CONFIG.Combat.documentClass`), `CombatantDnd35e`, `Ammo` item type |
-| `src/main.mts` (or init) | Register `CombatDnd35e`, `CombatantDnd35e`, event types, tracker |
+| `system.json.template` / `registration.mts` | Register `CombatSrd35e` (`CONFIG.Combat.documentClass`), `CombatantSrd35e`, `Ammo` item type |
+| `src/main.mts` (or init) | Register `CombatSrd35e`, `CombatantSrd35e`, event types, tracker |
 
 ---
 
@@ -1786,8 +1786,8 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 **Rationale**:
 - `start.combatant` is stamped automatically for any Actor-owned effect created while combat is active (`ActiveEffect#_preCreate` calls `static getEffectStart()`, which reads `combat.combatant.id`) — no extra plumbing to tie the AE to "its" combatant.
 - `ActiveEffect#isExpiryEvent('turnStart', context)` resolves `effectCombatant` from `start.combatant` and checks `!!combat?.started && (combat.combatant === effectCombatant)` — this is genuinely combatant-specific, confirming the original open question (does native duration map onto a *single combatant's* next turn, not just any turn-advance) resolves **yes**.
-- `Combat#startCombatantTurn()` (core) already calls `_onStartTurn(combatant, context)` then `ActiveEffect.registry.refresh('turnStart', {...context, combat: this})` on every turn advance — the registry refresh is automatic, not something `CombatDnd35e._onStartTurn()` needs to trigger itself.
-- On match, `CONFIG.ActiveEffect.expiryAction` (core default: `'update'`) sets `duration.expired = true`, which core's own `isSuppressed` getter (`!!(this.system.isSuppressed ?? this.duration.expired)`) already treats as inactive. A `'delete'` mode also exists if dnd35e prefers expired short-duration conditions to be removed outright rather than linger flagged-but-present — **this is a separate design choice for Story E**, not resolved here, since `expiryAction` is a single global `CONFIG` value affecting every AE in the system, not just these three condition types. Also worth checking then: dnd35e's own `isSuppressed` override (noted in `docs/architecture/property-maps/PropertyMap-ActiveEffectSystem.md`) calls through to `super.isSuppressed` so expired-flag suppression still applies.
+- `Combat#startCombatantTurn()` (core) already calls `_onStartTurn(combatant, context)` then `ActiveEffect.registry.refresh('turnStart', {...context, combat: this})` on every turn advance — the registry refresh is automatic, not something `CombatSrd35e._onStartTurn()` needs to trigger itself.
+- On match, `CONFIG.ActiveEffect.expiryAction` (core default: `'update'`) sets `duration.expired = true`, which core's own `isSuppressed` getter (`!!(this.system.isSuppressed ?? this.duration.expired)`) already treats as inactive. A `'delete'` mode also exists if srd35e prefers expired short-duration conditions to be removed outright rather than linger flagged-but-present — **this is a separate design choice for Story E**, not resolved here, since `expiryAction` is a single global `CONFIG` value affecting every AE in the system, not just these three condition types. Also worth checking then: srd35e's own `isSuppressed` override (noted in `docs/architecture/property-maps/PropertyMap-ActiveEffectSystem.md`) calls through to `super.isSuppressed` so expired-flag suppression still applies.
 
 **Verify**: ✅ Recorded verdict with rationale exists above and in §10.7. Story E builds `createShortDurationAE()` around `duration: { value: 1, units: 'turns' }` with no custom expiry hook, and separately decides `expiryAction: 'update'` vs `'delete'` for these condition AEs.
 
@@ -1796,18 +1796,18 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 ### Story A — Combat tracker infrastructure, initiative, flat-footed
 **User**: GM / Player  
 **Delivers**: "Start combat → all combatants silently flat-footed (the condition's own status icon is the only indicator — no chat notice), ordered by a rolled initiative (dialog + chat card, situational bonus entered as a formula) triggered from the tracker's own built-in roll-initiative controls"  
-**Routing**: Lead dev (`CombatantDnd35e`, `CombatDnd35e`, `rollInitiative()`) + Jr dev (flat-footed hook, Squeezing condition)  
-**Depends on**: none — deliberately descoped from the tracker action-pip display so this story doesn't block on Story B. `CombatantDnd35e` ships without its `actionEconomy` convenience accessor for now (added in Story B once `combatantActionEconomy.mts` exists); `CombatDnd35e` ships with only `_onStartRound()` (Story B adds `_onStartTurn()` to the same file later — no conflict, just an additive method).
+**Routing**: Lead dev (`CombatantSrd35e`, `CombatSrd35e`, `rollInitiative()`) + Jr dev (flat-footed hook, Squeezing condition)
+**Depends on**: none — deliberately descoped from the tracker action-pip display so this story doesn't block on Story B. `CombatantSrd35e` ships without its `actionEconomy` convenience accessor for now (added in Story B once `combatantActionEconomy.mts` exists); `CombatSrd35e` ships with only `_onStartRound()` (Story B adds `_onStartTurn()` to the same file later — no conflict, just an additive method).
 
 - [x] Flatten `system.init` schema from `{ total: number }` to a plain derived number field (drop `.total`); update `CombatAttributes.vue`'s field-path accordingly
-- [x] Create `CombatantDnd35e` (no system model, no `actionEconomy` accessor yet — see §10.1)
-- [x] Register `CONFIG.Combatant.documentClass = CombatantDnd35e`
-- [x] Create `CombatDnd35e` with `_onStartRound()` override (§10.1): auto-apply the existing flat-footed condition (`FLAT_FOOTED_CONDITION_ID`) to all combatants when combat's first round starts, silently (no chat card — the condition's own token status icon is sufficient)
-- [x] Register `CONFIG.Combat.documentClass = CombatDnd35e`
+- [x] Create `CombatantSrd35e` (no system model, no `actionEconomy` accessor yet — see §10.1)
+- [x] Register `CONFIG.Combatant.documentClass = CombatantSrd35e`
+- [x] Create `CombatSrd35e` with `_onStartRound()` override (§10.1): auto-apply the existing flat-footed condition (`FLAT_FOOTED_CONDITION_ID`) to all combatants when combat's first round starts, silently (no chat card — the condition's own token status icon is sufficient)
+- [x] Register `CONFIG.Combat.documentClass = CombatSrd35e`
 - [x] Upgrade `D20RollDialogConfig`/`D20RollDialogApp.vue`'s situational-modifier input to a formula field (Self-context-only FormulaFamiliar, via `FamiliarOverlayInput` + `FormulaData.resolveSource()`) — this is retroactive and also upgrades the existing `rollSave()` dialog
-- [x] Implement `Creature.rollInitiative()` mirroring `rollSave()`'s dialog → `D20Roll` → chat-card pipeline; set via `combatant.update({ initiative })` — shipped as `rollInitiativeCheck()` (collision-avoidance naming, same convention as `allApplicableEffectsDnd35e`)
+- [x] Implement `Creature.rollInitiative()` mirroring `rollSave()`'s dialog → `D20Roll` → chat-card pipeline; set via `combatant.update({ initiative })` — shipped as `rollInitiativeCheck()` (collision-avoidance naming, same convention as `allApplicableEffectsSrd35e`)
 - [x] Add `buildInitiativeCard()` to `src/dice/rollMessages.mts`
-- [x] Override `CombatDnd35e.rollInitiative(ids, options)` so the tracker's existing built-in per-row/roll-all dice-icon controls call `Creature.rollInitiative()` per combatant instead of the default formula-based roll
+- [x] Override `CombatSrd35e.rollInitiative(ids, options)` so the tracker's existing built-in per-row/roll-all dice-icon controls call `Creature.rollInitiative()` per combatant instead of the default formula-based roll
 - [x] Add `SQUEEZING_CONDITION_ID` to `conditions.mts` (icon-only, `changes: []`, same convention as Shaken/Sickened/etc.) — Token-HUD-toggleable like every other icon-only condition; no movement/AC gating needed, it's read only by the Attack Roll Dialog's auto-detection (§10.7)
 
 **Deferred within this story**: ~~a character-sheet trigger for rolling initiative — location TBD, to be decided once the rest of this story is in hand.~~ Not deferred — shipped as the rollable `Initiative.vue` field on the character sheet, wired to `rollInitiativeFromSheet`/`rollInitiativeCheck()`.
@@ -1824,14 +1824,14 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 **Routing**: Lead dev (flags module, movement integration, new movement actions, tracker pip rendering)
 
 - [x] Create `combatantActionEconomy.mts` (flags-based, plain functions — see §10.1 shape), incl. `refundMoveAction()`/`refundStandardAction()`/`refundHandBab()` undo primitives and `markChargedThisTurn()`
-- [x] Add the `actionEconomy` convenience accessor to `CombatantDnd35e` (Story A), delegating to `combatantActionEconomy.mts`
+- [x] Add the `actionEconomy` convenience accessor to `CombatantSrd35e` (Story A), delegating to `combatantActionEconomy.mts`
 - [x] Extend combat tracker rendering (per Spike 2's confirmed subclass approach): standard/move pips (icons, greyed when spent) + numeric AoO badge per row, sourced from `combatant.actionEconomy`
-- [x] `CombatDnd35e._onStartTurn()` reset (§10.1): `resetActionEconomy()` — refill `bab.main`/`bab.off` from `actor.system.attributes.bab.total`, `actions.aoo` from `actor.system.aooCount`, reset `actions.standard`/`move` to true, clear `used` flags
+- [x] `CombatSrd35e._onStartTurn()` reset (§10.1): `resetActionEconomy()` — refill `bab.main`/`bab.off` from `actor.system.attributes.bab.total`, `actions.aoo` from `actor.system.aooCount`, reset `actions.standard`/`move` to true, clear `used` flags
 - [x] Add `SIZE_REACH` constant to `src/constants/sizes.mts`
-- [x] Extend `TokenDocumentDnd35e._onUpdateMovement()`: spend move/standard action via `getMovementBudget()`/`isOverBudget()` (existing poc.9 machinery), no new hooks; add the `charge` branch (always spends move + standard, calls `markChargedThisTurn()` when the completed move ends within `isWithinReach()` of a hostile token, §10.6)
+- [x] Extend `TokenDocumentSrd35e._onUpdateMovement()`: spend move/standard action via `getMovementBudget()`/`isOverBudget()` (existing poc.9 machinery), no new hooks; add the `charge` branch (always spends move + standard, calls `markChargedThisTurn()` when the completed move ends within `isWithinReach()` of a hostile token, §10.6)
 - [x] Add `fiveFootStep`, `withdraw`, and `charge` custom movement actions to `movementActionGating.mts`, with `canSelectFiveFootStepMovementAction()`/`canSelectWithdrawMovementAction()`/`canSelectChargeMovementAction()` gating (combat-only); extend `movementBudget.mts`'s `ACTION_TO_SPEED_KEY`/`ACTION_SPEED_MULTIPLIER` so `charge` (and `withdraw`) double land speed
 - [x] Add `provokes: boolean` to every movement action config (`walk`/`run`/`charge`/`standUp` → `true`; `dropProne`/`fiveFootStep`/`withdraw` → `false`)
-- [x] Enforce `charge`'s straight-line-only constraint via `TokenDnd35e#_addDragWaypoint` refusing intermediate waypoints while `charge` is the active movement action (same technique as `run`, §10.6)
+- [x] Enforce `charge`'s straight-line-only constraint via `TokenSrd35e#_addDragWaypoint` refusing intermediate waypoints while `charge` is the active movement action (same technique as `run`, §10.6)
 - [x] Build `buildMoveActionCard()` + `move-action-card.hbs` template; post it from `_onUpdateMovement()` whenever a move/standard action is actually spent, or a warning-flagged card when `cost > budget * 2` (§10.6)
 - [x] Wire the `data-action="undo-move-action"` click handler (GM/owner-gated): refunds the spent action(s) via `refundMoveAction()`/`refundStandardAction()`, teleports the token back to the stored `priorPosition`, sets `undone: true`, re-renders the card
 - [x] Add the movement-action HUD caution badge for `provokes: true` actions (§10.10/Story G reads it too) — implemented as a `renderTokenHUD` DOM injection alongside the existing affordability decoration (`decorateMovementActionProvokes()` in `movementActionHudDecoration.mts`), gated on `game.combat?.started`
@@ -1858,7 +1858,7 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 - [x] Implement `getTwoWeaponFightingPenalty()`: -6/-10 baseline, -4/-8 on both hands when the **off-hand's** currently-equipped weapon has `weaponSubtype === LIGHT_WEAPON` (not the attacking hand's weapon)
 - [x] Add `$floor`/`$ceiling`/`$round`/`$absolute` (plus `$scaleDamage`, see below) to `FormulaResolver.functionGrammar.mts` (§10.3) — new `FunctionName` entries, single-arg; resolve the inner argument and compute the result locally (`Math.floor`/`Math.ceil`/`Math.round`/`Math.abs`) whenever it's already a plain number, falling back to re-emitting `$`-stripped Math-proxy syntax (`$ceiling` → `ceil`, `$absolute` → `abs`) only when real dice-term syntax remains for Foundry's native Roll grammar to evaluate later
 - [x] Create weapon-property constants and action-level `properties` `SetField`s, split across shared and per-subtype modules rather than a single flat array on `WeaponSystemModel`. **Story F update**: melee modules live under `MeleeAttack/`; `RangedAttack/` owns shared ranged properties, not a `thrown` flag selecting projectile vs. thrown behavior. Projectile-specific editor completion remains pending
-- [x] Implement `detectWieldMode(actor, item)`, `getWieldModeStrTerm(wieldMode)`, and `wieldModeToBabHand(wieldMode)` (`ActorDnd35e.mts`, §10.3) — the contributed default action's `damageFormula` never bakes in a flat `#self.abilities.str.mod`, and the same wield-mode detection now also decides which BAB pool(s) an attack draws from (no stored `hand` field)
+- [x] Implement `detectWieldMode(actor, item)`, `getWieldModeStrTerm(wieldMode)`, and `wieldModeToBabHand(wieldMode)` (`ActorSrd35e.mts`, §10.3) — the contributed default action's `damageFormula` never bakes in a flat `#self.abilities.str.mod`, and the same wield-mode detection now also decides which BAB pool(s) an attack draws from (no stored `hand` field)
 - [x] Build the Actions tab on the weapon sheet (`WeaponActionsTab.vue` + shared `ActionsEditorList.vue`/`ActionAccordionRow.vue`): an editable list of the system-managed actions, plus "add to chain" sub-action authoring (a superset of this phase's own no-custom-actions scope — the chain-authoring UI is generic and already usable, custom **top-level** action authoring stays alpha.3)
 - [x] Implement the `itemEquipped`/`itemUnequipped` listener on `equipped.mts` that spends a move action via `spendAction()` when equipping/unequipping mid-combat (gated on `game.combat?.started`) — a separate, always-on mechanic, never triggered by using a `requiresEquipped: false` action. (The Hand-select dialog field itself is Story D scope — the Attack Roll Dialog doesn't exist until then; still listed there)
 - [x] Change `weaponDamage.critRange`/`WeaponAttackDataModel.critRange` from `StringField` to `NumberField` (integer, min 2, max 20, initial 20); add `formatThreatRange()` display helper (`threatRange.mts`, §10.4 "Threat range becomes a number"); change `D20Roll.isCriticalThreat` from a no-arg getter to `isCriticalThreat(threshold: number = 20)`
@@ -1877,23 +1877,23 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 **Routing**: Lead dev (execution engine, dialog, events) + Jr dev (HUD row, Actions tab rehome, chat card template)  
 **Depends on**: Story B (action economy), Story C (ActionDataModel)
 
-- [x] Build new bottom-row Token HUD control with two entries, **Weapon Attacks** and **Combat Maneuvers**, each expanding a list on click (same interaction pattern as the existing Movement Action control, not a shared button); Weapon Attacks eligibility per entry `item.system.isCarried && (item.system.isEquipped || action.requiresEquipped === false)`, enabled state `canUseHandAttack(combatant, wieldModeToBabHand(detectWieldMode(actor, item)))`; Combat Maneuvers renders a single Total Defense entry this phase (wired by Story E) — alpha.3 adds real maneuvers to the same list, no new HUD control needed then. **Deviation**: shipped as a full Vue takeover of core's `TokenHUD` (`TokenHudDnd35e.mts`, `TokenHudApp.vue`, mirroring the `CombatTrackerDnd35e` precedent) rather than a Handlebars-subclass decoration, per explicit direction to keep the whole system Vue-first — every native control (elevation, bars, visibility, lock, sort, config, status effects, movement actions, levels, target, combat) is faithfully reproduced with the same classes/`data-action` attributes so `BasePlaceableHUD`'s/`TokenHUD`'s native click handling and `movementActionHudDecoration.mts`'s `renderTokenHUD` hook keep working unmodified. The Combat Maneuvers entry is a UI shell only this story — clicking it shows a "not yet implemented" notice until Story E wires the real Total Defense mechanic (spend standard action + apply the AE).
+- [x] Build new bottom-row Token HUD control with two entries, **Weapon Attacks** and **Combat Maneuvers**, each expanding a list on click (same interaction pattern as the existing Movement Action control, not a shared button); Weapon Attacks eligibility per entry `item.system.isCarried && (item.system.isEquipped || action.requiresEquipped === false)`, enabled state `canUseHandAttack(combatant, wieldModeToBabHand(detectWieldMode(actor, item)))`; Combat Maneuvers renders a single Total Defense entry this phase (wired by Story E) — alpha.3 adds real maneuvers to the same list, no new HUD control needed then. **Deviation**: shipped as a full Vue takeover of core's `TokenHUD` (`TokenHudSrd35e.mts`, `TokenHudApp.vue`, mirroring the `CombatTrackerSrd35e` precedent) rather than a Handlebars-subclass decoration, per explicit direction to keep the whole system Vue-first — every native control (elevation, bars, visibility, lock, sort, config, status effects, movement actions, levels, target, combat) is faithfully reproduced with the same classes/`data-action` attributes so `BasePlaceableHUD`'s/`TokenHUD`'s native click handling and `movementActionHudDecoration.mts`'s `renderTokenHUD` hook keep working unmodified. The Combat Maneuvers entry is a UI shell only this story — clicking it shows a "not yet implemented" notice until Story E wires the real Total Defense mechanic (spend standard action + apply the AE).
 - [x] Repurpose `CombatTab.vue`/`combatTab` into the Actions tab (id/label/tooltip rename); delete `AttackBonusSection.vue` entirely (CMB/CMD isn't a 3.5e concept — see §10.11)
 - [x] Build out `WeaponsSection.vue` for real: one row per carried weapon action with resolved attack/damage/crit/range/type, plus the carried-gated attack button (works regardless of equip state, unlike the HUD)
 - [x] Create `DamageRoll` (`src/dice/DamageRoll.mts`, sibling of `D20Roll`; pushed back from Phase 7)
 - [x] Register `preUseAction`, `postUseAction`, `dealDamage`, `undoDealDamage` in `wellKnownEvents`
 - [x] Define `UseActionContext` (incl. `hand`, `free`) and `ActionResult` — deferred to D.3 alongside `executeAction()`/`useAction()`, whose concrete needs determine the exact shape. **Deviation**: split per-action-kind instead of one flat shape — base `ActionResult` (`cancelled`/`reason`/`warnings`) plus `WeaponAttackActionResult extends ActionResult` (`attackTotal`/`nonLethal`/`attackMessage`); `ActionDataModel` is generic over its own result type (`TResult extends ActionResult`) so future action kinds declare their own result shape instead of piling fields onto one shared type.
-- [x] Implement `actor.useAction()`: `preUseAction` cancellation, `canUseHandAttack()` gate (bypassed when `free: true`), spends standard action + 5 BAB from the acting hand; after a charge's mandatory attack resolves, calls `markMovedAfterAttack()` when `used.chargedThisTurn` is set (§10.1/§10.6, SRD's "single melee attack" restriction) rather than adding a second gating flag. **Deviation**: shipped as `Creature.useAction()` (not on the actor base) — wiring the HUD/sheet triggers to it is left to this story's still-open HUD/Actions-tab items above. **Follow-up fix**: `useAction()` takes `targetTokens?: TokenDnd35e[]` (not ids or resolved Actors) so an unlinked token's target always resolves to its own synthetic Actor — `game.actors.get(id)` always returned the shared prototype Actor, which broke targeting when multiple unlinked copies of the same Actor were on the scene.
+- [x] Implement `actor.useAction()`: `preUseAction` cancellation, `canUseHandAttack()` gate (bypassed when `free: true`), spends standard action + 5 BAB from the acting hand; after a charge's mandatory attack resolves, calls `markMovedAfterAttack()` when `used.chargedThisTurn` is set (§10.1/§10.6, SRD's "single melee attack" restriction) rather than adding a second gating flag. **Deviation**: shipped as `Creature.useAction()` (not on the actor base) — wiring the HUD/sheet triggers to it is left to this story's still-open HUD/Actions-tab items above. **Follow-up fix**: `useAction()` takes `targetTokens?: TokenSrd35e[]` (not ids or resolved Actors) so an unlinked token's target always resolves to its own synthetic Actor — `game.actors.get(id)` always returned the shared prototype Actor, which broke targeting when multiple unlinked copies of the same Actor were on the scene.
 - [x] Extend `D20RollDialogData`/`Result` with the optional `combatModifiers` checklist, split into Attack Type (Charge/Defensive Fighting/Non-lethal) and Combat Status (Flanking/High Ground/Squeezing/Prone/Proficient) sections, each toggle rendering a help-icon tooltip explaining its effect, plus a separate `damageBonus` formula field — D.2, complete. **Scope note**: Flanking shipped as a manual-only toggle in Story D (`autoDetected: false`); geometry auto-detection is now Story R.
 - [x] Wire `isOnHigherGround()`/`actor.statuses.has('prone')`/`actor.statuses.has('squeezing')`/the combatant's `used.chargedThisTurn` flag auto-detection into `executeAction()`'s dialog call (D.3); Non-lethal's `checked` default comes from `item.system.properties.has(WEAPON_PROPERTY_NON_LETHAL)` (§10.3). Flanking is manual-only per the scope note above — no auto-detection wired for it in Story D. Shipped as `createCombatModifiers()` (`WeaponAttack/combatModifiers.mts`).
 - [x] Reserve an Ammo select field slot in the dialog, shown only when the acting action has a non-null `range.ammoType` — populated by Story F
 - [x] Add a Wield Mode `MultiOptionToggle` field (Primary Hand / Off-Hand / Two-Handed, §10.3) to the Attack Roll Dialog, pre-selected by `detectWieldMode(actor, item)` from the weapon's current `equippedSlotIds` but always user-overridable
-- [x] Implement `ActionDataModel#executeAction()` (`ActionDataModel.mts`, Story C's file) — the public interface method `useAction()` calls on the action itself: accepts `targetIds: string[]`, truncated to `this.maxTargets` (§10.3 — always 1 for poc.10's weapon actions) with a warning if the caller offered more; open the Attack Roll Dialog (auto-detected + manual combat modifiers, roll mode), resolve `check`/`damage` formulas via `FormulaData.resolve()` (never `getRollData()`), reach check per target (melee only, doubled when the weapon has the `reach` property but excluding the attacker's own un-doubled reach unless `threatensAdjacent` is also set — spiked chain and homebrew equivalents opt out of the reach-weapon adjacent-foe dead zone, §10.3), TWF penalty applied to the resolved formula, D20Roll for the attack total — **no hit/miss decision and no damage roll here**; snapshot the resolved (unrolled) damage formula + damage bonus term + crit multiplier per target. **Deviation**: `Creature.useAction()` passes a single `targetId?: string` (not an array), so the truncation warning is currently unreachable dead code — revisit once/if multi-target selection is wired. **Follow-up fix**: reach/flanking/high-ground checks (`createCombatModifiers()`) take the target's own `TokenDnd35e` object threaded straight through from `Creature.useAction()` → `PrepareActionContext()` → `UseWeaponAttackContext.targetToken`, rather than re-deriving "the" token from a resolved target Actor — Actor → Token is ambiguous whenever multiple unlinked tokens share one prototype Actor, while Token → Actor is always lossless, so the Token is what gets threaded.
+- [x] Implement `ActionDataModel#executeAction()` (`ActionDataModel.mts`, Story C's file) — the public interface method `useAction()` calls on the action itself: accepts `targetIds: string[]`, truncated to `this.maxTargets` (§10.3 — always 1 for poc.10's weapon actions) with a warning if the caller offered more; open the Attack Roll Dialog (auto-detected + manual combat modifiers, roll mode), resolve `check`/`damage` formulas via `FormulaData.resolve()` (never `getRollData()`), reach check per target (melee only, doubled when the weapon has the `reach` property but excluding the attacker's own un-doubled reach unless `threatensAdjacent` is also set — spiked chain and homebrew equivalents opt out of the reach-weapon adjacent-foe dead zone, §10.3), TWF penalty applied to the resolved formula, D20Roll for the attack total — **no hit/miss decision and no damage roll here**; snapshot the resolved (unrolled) damage formula + damage bonus term + crit multiplier per target. **Deviation**: `Creature.useAction()` passes a single `targetId?: string` (not an array), so the truncation warning is currently unreachable dead code — revisit once/if multi-target selection is wired. **Follow-up fix**: reach/flanking/high-ground checks (`createCombatModifiers()`) take the target's own `TokenSrd35e` object threaded straight through from `Creature.useAction()` → `PrepareActionContext()` → `UseWeaponAttackContext.targetToken`, rather than re-deriving "the" token from a resolved target Actor — Actor → Token is ambiguous whenever multiple unlinked tokens share one prototype Actor, while Token → Actor is always lossless, so the Token is what gets threaded.
 - [x] Apply the Charge/Defensive Fighting self-AE (`applyChargedAE()`/`applyDefensiveFightingAE()`, Story E) immediately once the dialog confirms those toggles were checked
 - [x] Compute the non-lethal switch penalty (§10.3): −4 only when the dialog's final Non-lethal checked state differs from `item.system.properties.has(WEAPON_PROPERTY_NON_LETHAL)`, waived when `item.system.properties.has(WEAPON_PROPERTY_NON_LETHAL_NO_PENALTY)`; applied alongside `twfPenalty`, not folded into the toggle's own value
 - [x] Implement `getWieldModeStrTerm(wieldMode)` and append it to the resolved damage formula (full STR / `$floor(str/2)` / `$floor(str*1.5)` per the dialog's Wield Mode selection, §10.3) — for the ranged/thrown default action, only appended when `item.system.properties.has(WEAPON_PROPERTY_THROWN)` (true ranged weapons don't add STR to damage)
 - [x] Thread the Non-lethal toggle's checked state through to `result.nonLethal`, carried on the attack card's flags for Story E's eventual resolution/damage step to read
-- [x] Add `buildAttackCard()` to `src/dice/rollMessages.mts` (precompiled `.hbs?raw` + `Handlebars.compile()`, reusing `appendModifierBreakdown()`), storing `flags.dnd35e.attackCard` with one row per target. **Deviation**: shipped as `src/dice/chatCards/attackRollCard/attackRollCard.mts` per the dice/ folder restructure (chatCards/ split), reusing `buildDiceRollHtmlWithModifiers()` (renamed from `appendModifierBreakdown()`).
+- [x] Add `buildAttackCard()` to `src/dice/rollMessages.mts` (precompiled `.hbs?raw` + `Handlebars.compile()`, reusing `appendModifierBreakdown()`), storing `flags.srd35e.attackCard` with one row per target. **Deviation**: shipped as `src/dice/chatCards/attackRollCard/attackRollCard.mts` per the dice/ folder restructure (chatCards/ split), reusing `buildDiceRollHtmlWithModifiers()` (renamed from `appendModifierBreakdown()`).
 - [x] Create `src/dice/templates/attack-roll-card.hbs` (per-target rows, Apply per row, Change Target(s) button). **Deviation**: lives at `src/dice/chatCards/attackRollCard/attack-roll-card.hbs`. Apply-per-row button is Story E scope (hit resolution) — only Change Target(s) is wired this story.
 - [x] Register the `renderChatMessageHTML` hook's delegated `data-action="retarget"` click handler (GM-only): re-syncs unresolved attack-card rows to `game.user.targets`. Shipped as `wireAttackRollCardButton()`/`onRetarget()`, gated to GM or the attacker's owner (not GM-only as originally scoped — matches the same owner-or-GM gating used elsewhere on this card). **Follow-up fix**: every attacker/target name shown in the roll dialog and this card (including `onRetarget()`'s rebuilt rows) reads the placed Token's own `name` (`token.name` / `actor.token?.name ?? actor.name`), not the shared Actor's `name` — unlinked tokens sharing one Actor can have distinct display names. Also added `canUserSeeActorName()` (`tokenNameVisibility.mts`): the GM always sees real names; players see them per Foundry's own `CONST.TOKEN_DISPLAY_MODES` nameplate rules. Live dialogs gate on it directly; the chat card's `content` is one static HTML string shared by every viewer, so a `redactAttackCardNames()` pass re-runs the check per viewer at actual render time via the existing `renderChatMessageHTML` hook.
 
@@ -1910,16 +1910,16 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 - [x] Create `RollDefenseDialogConfig.mts`/`RollDefenseDialog.vue` (sibling of `D20RollDialogConfig`/`D20RollDialogApp.vue`): Combat Status checklist (Concealment formula, Covered `MultiOptionToggle`), Overrides checklist (Apply Half Damage, Ignore Critical Hit), Situational Bonus formula field, check-mode `MultiOptionToggle` (Normal/Touch/No Check), submit button — **standalone only**: not yet wired to a caller (`advanceActionChain()`/`continue()`'s `'damage'` case, below, is what will invoke `RollDefenseDialogConfig.roll()`)
 - [x] Add `CHARGED_CONDITION_ID`, `DEFENSIVE_FIGHTING_CONDITION_ID`, `TOTAL_DEFENSE_CONDITION_ID` to `conditions.mts` (icon-only, same pattern as Prone/Squeezing)
 - [x] Add `system.defense.criticalImmune` as a new derived boolean field on `CreatureSystemData` (defaulted `false`, same family as `defense.denyDexToAC`), read for the Ignore Critical Hit auto-detect; a Racial Trait AE targets it directly (`OVERRIDE` mode, value `true`) — field added and reset in `prepareBaseData()`; auto-detect read confirmed wired in `defenseCombatModifiers.mts`'s `ignoreCriticalHit` toggle (`checked: actor.system.defense.criticalImmune`). **Deviation**: the Racial Trait AE *producer* itself is deferred — there is no Race/Racial Trait item type in the codebase yet (`alpha.1` Races & Progression phase); nothing can author this AE until that phase lands. The field and its consumer are otherwise fully functional for a manually-authored AE in the interim.
-- [x] Create `combatConditionAEs.mts`: `createShortDurationAE()` shared helper + `applyChargedAE()`/`applyDefensiveFightingAE()`, using Spike 3's confirmed duration mechanism (or its fallback) — **superseded per Spike 3's resolved verdict**: no bespoke `createShortDurationAE()` helper exists; each condition instead expires natively via its own `duration: { value: 1, units: 'turns' }` (`conditions.mts`) + `system.deleteOnExpiry: true` (self-delete in `ActiveEffectDnd35e#_onUpdate()`). `applyChargedAE()`/`applyDefensiveFightingAE()`/`applyTotalDefenseAE()` are thin `toggleStatusEffect()` wrappers; `CombatDnd35e#_onStartTurn()` no longer manually clears these, since expiry is fully native now
+- [x] Create `combatConditionAEs.mts`: `createShortDurationAE()` shared helper + `applyChargedAE()`/`applyDefensiveFightingAE()`, using Spike 3's confirmed duration mechanism (or its fallback) — **superseded per Spike 3's resolved verdict**: no bespoke `createShortDurationAE()` helper exists; each condition instead expires natively via its own `duration: { value: 1, units: 'turns' }` (`conditions.mts`) + `system.deleteOnExpiry: true` (self-delete in `ActiveEffectSrd35e#_onUpdate()`). `applyChargedAE()`/`applyDefensiveFightingAE()`/`applyTotalDefenseAE()` are thin `toggleStatusEffect()` wrappers; `CombatSrd35e#_onStartTurn()` no longer manually clears these, since expiry is fully native now
 - [x] Implement the Total Defense special action, populating Story D's Combat Maneuvers HUD entry: spends the standard action, applies the Total Defense AE via the same shared helper
 - [x] Create `src/dice/actionChainSteps.mts`: `ACTION_CHAIN_ID_SEPARATOR` + `buildActionChainId()` (§10.7's "Action Chain"); add `continue(stepId, message, targetId)` to `ActionDataModel` (`ActionDataModel.mts`, Story C's file) handling the `'damage'` sentinel (§10.4) for every poc.10 weapon action. **Deviation**: lives at `src/dice/chatCards/attackRollCard/actionChainSteps.mts`; the sealed shell method is `continueAction()`, dispatching to an overridable `_continue()` (matches the existing `executeAction()`/`_canExecute()`/`_executeCheck()`/`_postExecute()` sealed-shell pattern) rather than one directly-overridden `continue()`
 - [x] Implement `advanceActionChain()`: the generic `data-action="apply-attack"` handler — splits `attackCard.actionUuid` back into an actor UUID + action id, resolves the actor via `fromUuid()` and the action via `actor.system.attacks.actions.find()` (same collection `useAction()` already searches, §10.7), then calls `action.continue(attackCard.stepId, message, targetId)` — no step registry. **Deviation**: calls `action.continueAction(stepId, message, targetId)` (see naming deviation above)
 - [x] Implement `ActionDataModel#continue()`'s `'damage'` case: opens the Roll Defense Dialog for the clicked target, folds its result together with the attack card's stored `attackTotal`/`isCriticalThreat` into a final hit/miss + crit-confirm (`evaluateDefense()`), rolls damage (only if hit, applying Apply Half Damage if checked), and posts the Resolution card — which itself auto-applies that damage to the target's HP as part of being created. Shipped as `WeaponAttackDataModel#_continue()`; resolves the attacker/target's `ActionParticipant` (Actor or Token, token-preference policy — `@items/baseItem/actions/logic/actionParticipant.mts`) from the attack card's persisted UUIDs before building the dialog data
 - [x] Implement the Concealment miss-chance roll (d% vs. the resolved Concealment formula value) inside `evaluateDefense()`
 - [x] Gate `continue()`'s `'damage'` case's Roll Defense Dialog to the GM, or the target's owner when `PLAYER_SELF_DEFENSE` is enabled — `advanceActionChain()` itself is already generic/ungated (above); this permission check lives in the action's own `continue()`, not the dispatcher, since a future step could have a different rule. Enforced both in `_continue()` itself and (defense-in-depth, so the button doesn't even render) in `attackRollCard.mts`'s `wireAttackRollCardButton()`
-- [x] Add `buildResolutionCard()` to `src/dice/rollMessages.mts`, storing `flags.dnd35e.resolutionCard` (`hit`/`appliedAmount`/`actionEconomySpent`/`undone`) and calling `target.takeDamage()` as part of posting the card when it was a hit. **Deviation**: lives at `src/dice/chatCards/resolutionCard/resolutionCard.mts`; calls `target.updateHP()` (current HP-update API, not `takeDamage()`)
+- [x] Add `buildResolutionCard()` to `src/dice/rollMessages.mts`, storing `flags.srd35e.resolutionCard` (`hit`/`appliedAmount`/`actionEconomySpent`/`undone`) and calling `target.takeDamage()` as part of posting the card when it was a hit. **Deviation**: lives at `src/dice/chatCards/resolutionCard/resolutionCard.mts`; calls `target.updateHP()` (current HP-update API, not `takeDamage()`)
 - [x] Create `src/dice/templates/resolution-card.hbs` (defended-AC/roll-mode/toggle summary, damage roll + "Applied: N damage" on a hit, Undo button). **Deviation**: lives at `src/dice/chatCards/resolutionCard/resolution-card.hbs`
-- [x] Wire the `data-action="undo-resolution"` click handler (reads `flags.dnd35e.resolutionCard`, reverses `appliedAmount` via `target.takeDamage(-appliedAmount, ...)`, emits `undoDealDamage`, refunds the attacker's `actionEconomySpent` via `refundStandardAction()`/`refundHandBab()` when non-null, sets `undone = true`)
+- [x] Wire the `data-action="undo-resolution"` click handler (reads `flags.srd35e.resolutionCard`, reverses `appliedAmount` via `target.takeDamage(-appliedAmount, ...)`, emits `undoDealDamage`, refunds the attacker's `actionEconomySpent` via `refundStandardAction()`/`refundHandBab()` when non-null, sets `undone = true`)
 - [x] Add `PLAYER_SELF_DEFENSE` to `src/settings/combat/constants.mts` + register it, default `true` during development (`// TODO: flip to false before release`)
 - [x] *(Added scope, not in original spec)* Add `ROLLED_DEFENSE_VARIANT` setting (house rule: replaces AC's flat +10 base with a 1d20 roll) — registered and exposed in Combat Settings' new Defense section; not yet consumed anywhere (Roll Defense Dialog doesn't exist yet)
 - [x] Implement `buildDocumentDataMap()`/`FormulaData._buildFamiliarFromDocumentMap()`'s preferred-alias override for the `self` context; wire `attacker`/`target`/`defender` context names into both dialogs' Situational Bonus fields. **Deviation**: the actual functions are `buildDocumentFamiliar()` (`registry.mts`) and `FormulaData.buildFamiliarSchema()`/`.resolve()`/`.resolveSource()`/`.resolveDisplaySource()` — no `_buildFamiliarFromDocumentMap()` exists in the current Formula system. Added an optional `preferredAlias`/`preferredSelfAlias` (`PreferredContextAlias { term, label }`) param threaded through all of those, plus `RollDialogStore.mts`'s `resolveFormulaNumber`/`resolveFormulaString`. `self` always keeps resolving (literal `documentDataMap.self` key, per `resolveContextDocData`'s direct-lookup-first order) — the preferred term is an additional alias/display override, not a replacement. Attack dialog (`WeaponAttackRollDialogStore.mts`, shared with Ranged) uses `attacker`; Roll Defense Dialog (`RollDefenseDialogStore.mts`) uses `defender`. Target's existing "Defender" display override on the Attack dialog is unchanged/separate.
@@ -2039,7 +2039,7 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 - Warning management requires both GM status and application-level sheet editability, rechecked by the store action and exposed through `canManagePreparationWarnings` for controls. Read-only sheets cannot persist overrides; editable Play/True sheets remain supported.
 - Source preference reads use loaded compendium documents, traversing embedded sources from their cached root; writes resolve the full UUID asynchronously and retain GM/locked-pack checks. ActiveEffect key/value/condition diagnostics carry per-change/per-rule IDs through the multi-host helper, so two failing changes targeting the same field do not share preferences.
 - Existing producers keep technical severity and banner defaults. `pushPreparationWarning()` accepts optional `{ id, defaultBanner }`; Story F's Container diagnostic will use `defaultBanner: false`.
-- GM preferences are stored at `flags.dnd35e.preparationWarningOverrides.<encoded diagnostic id>` on the source document. The record contains `banner: boolean | null` and a revision; `null` restores the producer default, while the revision ensures promotion/reset is not hidden by old browser-session dismissals.
+- GM preferences are stored at `flags.srd35e.preparationWarningOverrides.<encoded diagnostic id>` on the source document. The record contains `banner: boolean | null` and a revision; `null` restores the producer default, while the revision ensures promotion/reset is not hidden by old browser-session dismissals.
 - Melee attack/damage roll-formula checks live in `ActionDataModel.resolveFormulaFields()`, after the existing FINAL/POST effect resolution. Stable identity is `action:<action id>:formula:<field>`. Future action subtypes inherit roll-formula validation; existing ranged actions explicitly defer the added checks to Story F.
 - Missing formulas and invalid resolved roll syntax are errors with banner prominence by default. Existing FormulaFamiliar resolution failures use the same per-action identity; references to a declared but unavailable owner context defer diagnostics until that context exists. These checks do not change action execution rules.
 - The kebab is visible to GMs in all modes; the write helper independently rechecks GM permission, source availability and locked-compendium state. Errors surface through the existing notification/logging mechanism.
@@ -2155,7 +2155,7 @@ Unarmed trip, mounted-opponent trip and other maneuvers remain alpha.3 scope. Do
 **Depends on**: none structurally.
 
 #### Baseline evidence
-- The masking **engine** is already actor-generic: `getDocumentMasks()` (`src/documents/document/sheet/maskMap.mts`) has a working `document.documentName === 'Actor'` branch that builds the mask map live from any actor's own active `secret`-type AEs; `Secret.mts`'s own docstring already says "masks item/actor field values." `DocumentSheetStore` and `TokenHudDnd35e` already call `getDocumentMasks()` generically regardless of document type.
+- The masking **engine** is already actor-generic: `getDocumentMasks()` (`src/documents/document/sheet/maskMap.mts`) has a working `document.documentName === 'Actor'` branch that builds the mask map live from any actor's own active `secret`-type AEs; `Secret.mts`'s own docstring already says "masks item/actor field values." `DocumentSheetStore` and `TokenHudSrd35e` already call `getDocumentMasks()` generically regardless of document type.
 - What's missing is purely the **authoring surface**: `PhysicalItemEffects.vue` passes `:additional-creatable-types="[secretEffectType]"` to `ItemEffects`, enabling "Add Secret Effect" in that tab's create-effect menu. `ActorEffectsTab.vue` (the Creature/Character equivalent) never does, so a GM currently has no UI path to create a Secret AE on a Character at all, even though the backend would handle it correctly once one exists.
 - This was raised as a "why arbitrarily restrict this to other future actor types?" design question during design discussion for this phase's originally-bundled secret-resolution work (since rescoped out — see Story J below) — the decision was to make Secret-authoring a first-class Character capability now rather than deferring it to whenever NPC actors land.
 
@@ -2219,7 +2219,7 @@ $typed(slashing, 2d6) + $typed(fire, 1d6)
 - [x] `flavorDamageDiceBySource()`/`groupDamageDiceBySource()` extended to carry damage type(s) alongside source label through to the breakdown list — via a shared composable marker bag (`@constants/diceMarkerBag.mjs`), not folded into the real roll's own source-only flavor (deliberate; see `flavorDamageDiceBySource()`'s doc comment)
 - [x] Weapons-table and damage roll chat card updated to display per-type breakdown; attack action editor preview deferred (see above — no existing convention to extend)
 - [x] Lily Knight POC fixture's Flaming AE updated to use `$typed(fire, 1d6)`; its description's "lumped into Slashing" caveat removed
-- [x] Localization entries for any new error strings (`dnd35e.Formula.Errors.function.*`) — `unknownDamageType`
+- [x] Localization entries for any new error strings (`srd35e.Formula.Errors.function.*`) — `unknownDamageType`
 - [x] Unit tests for `$typed()` parsing/resolution/validation; plus marker-bag codec tests, crit/typed composability tests (a single dice group carrying both fields, including an AE-owned group where `$critMultiply` inverts the default exemption), and `defaultDamageTypes` fallback tests (weapon-owned vs. AE-owned, explicit-wins-over-implicit)
 - [x] `damageType` (single-choice dropdown) replaced with `damageTypes` (multi-choice `SetField`) — every selected type applies simultaneously (an "and"), matching how SRD weapons like the Dagger ("Piercing or Slashing") and Morningstar ("Bludgeoning and Piercing") actually work; see `WeaponAttackDataModel.mts`'s schema comment for the reasoning
 

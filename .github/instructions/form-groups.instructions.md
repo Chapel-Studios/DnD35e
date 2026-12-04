@@ -40,8 +40,8 @@ FormGroup **auto-derives labels and hints from the schema** using Foundry's `LOC
 
 ### How It Works
 
-1. Each DataModel declares `static LOCALIZATION_PREFIXES` (e.g., `['dnd35e.WEAPON']`)
-2. Language files have `dnd35e.WEAPON.FIELDS.fieldName.label` / `.hint` entries
+1. Each DataModel declares `static LOCALIZATION_PREFIXES` (e.g., `['srd35e.WEAPON']`)
+2. Language files have `srd35e.WEAPON.FIELDS.fieldName.label` / `.hint` entries
 3. At startup, Foundry's `localizeDataModel()` sets `field.options.label` and `field.options.hint` as **pre-localized text**
 4. `FormGroup` reads `schemaField.options.label` directly — no `localize()` call needed
 
@@ -59,7 +59,7 @@ else              → schemaField?.options?.hint ?? ''    // auto = pre-localize
 
 ### Schema Field Lookup
 
-`getSchemaField(fieldPath)` from `FieldOverridesStore` traverses `document.system.schema._getField()`. This correctly resolves inherited fields — e.g., `system.weight` on a Weapon sheet resolves to `PhysicalItemSystemModel`'s weight field, reading `dnd35e.PHYSICAL_ITEM.FIELDS.weight.label`.
+`getSchemaField(fieldPath)` from `FieldOverridesStore` traverses `document.system.schema._getField()`. This correctly resolves inherited fields — e.g., `system.weight` on a Weapon sheet resolves to `PhysicalItemSystemModel`'s weight field, reading `srd35e.PHYSICAL_ITEM.FIELDS.weight.label`.
 
 ### When to Use Explicit Labels
 
@@ -70,7 +70,7 @@ Only pass a `label` prop when the field **doesn't have a schema entry** or you n
 <NumberFormGroup :value="hardness" field-path="system.hardness" />
 
 <!-- ✅ Explicit override (localization key) -->
-<NumberFormGroup label="dnd35e.COMMON.CustomLabel" :value="val" field-path="system.field" />
+<NumberFormGroup label="srd35e.COMMON.CustomLabel" :value="val" field-path="system.field" />
 
 <!-- ❌ WRONG: Hardcoded English -->
 <NumberFormGroup label="Hardness" :value="hardness" field-path="system.hardness" />
@@ -366,4 +366,4 @@ const editValue = computed({
 
 See also:
 - [Vue Sheet Patterns](./vue-sheet-patterns.instructions.md) — Sheet view modes, EditValue pattern
-- [Field Permissions & View-Aware Access](./dnd35e-field.instructions.md) — Field overrides and mode-aware access
+- [Field Permissions & View-Aware Access](./srd35e-field.instructions.md) — Field overrides and mode-aware access

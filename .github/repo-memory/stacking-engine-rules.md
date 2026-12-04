@@ -14,13 +14,13 @@ Group changes by `(field, bonusType)`. For each group:
 
 ## Untyped is the default
 
-- `BONUS_TYPE_UNTYPED = 'dnd35e.BONUS_TYPES.Untyped'` is a first-class member of `BONUS_TYPES`.
+- `BONUS_TYPE_UNTYPED = 'srd35e.BONUS_TYPES.Untyped'` is a first-class member of `BONUS_TYPES`.
 - `undefined` callers are normalized to `BONUS_TYPE_UNTYPED` at grouping (alias).
 - `STACKING_BONUS_TYPES` currently contains only `BONUS_TYPE_UNTYPED`. Dodge / Circumstance / Racial are documented as future additions per community-expert ruling (always stack, including penalties) but not yet in the union because no consumer exists.
 
 ## Group key format
 
-Because `BonusType` values contain `:` (localization keys like `dnd35e.BONUS_TYPES.Untyped`), the groupKey uses the **first** `:` as the field/type separator. Use `.slice` on the first colon, not `.split`.
+Because `BonusType` values contain `:` (localization keys like `srd35e.BONUS_TYPES.Untyped`), the groupKey uses the **first** `:` as the field/type separator. Use `.slice` on the first colon, not `.split`.
 
 ## No `isPenalty` flag
 

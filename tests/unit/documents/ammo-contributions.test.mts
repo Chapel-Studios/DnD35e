@@ -84,7 +84,7 @@ describe('ammo actor contributions', () => {
     it('invalidates for compendium base creation, rename, flag changes and deletion', async () => {
       const invalidate = vi.spyOn(AmmoTypeCache, 'invalidate');
       const ammo = Object.assign(Object.create(TestAmmo.prototype) as TestAmmo, {
-        pack: 'dnd35e.weapons',
+        pack: 'srd35e.weapons',
         system: { isBaseAmmoType: true },
       });
       ammo.createForTest({ system: { isBaseAmmoType: true } });
@@ -102,7 +102,7 @@ describe('ammo actor contributions', () => {
       });
       await worldAmmo.updateForTest({ name: 'Arrow' });
       const variant = Object.assign(Object.create(TestAmmo.prototype) as TestAmmo, {
-        pack: 'dnd35e.weapons',
+        pack: 'srd35e.weapons',
         system: { isBaseAmmoType: false },
       });
       await variant.updateForTest({ name: 'Silver Arrow' });

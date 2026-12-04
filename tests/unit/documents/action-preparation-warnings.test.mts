@@ -69,8 +69,8 @@ describe('shared action roll-formula preparation diagnostics (melee first)', () 
     validate.mockReturnValue(false);
     action.resolveFormulaFields();
     expect(item._preparationWarnings).toMatchObject([
-      { id: 'action:one:formula:attackFormula', severity: 'error', message: 'dnd35e.COMMON.PreparationWarningMissingFormula' },
-      { id: 'action:one:formula:damageFormula', severity: 'error', message: 'dnd35e.COMMON.PreparationWarningInvalidFormula' },
+      { id: 'action:one:formula:attackFormula', severity: 'error', message: 'srd35e.COMMON.PreparationWarningMissingFormula' },
+      { id: 'action:one:formula:damageFormula', severity: 'error', message: 'srd35e.COMMON.PreparationWarningInvalidFormula' },
     ]);
     expect(action.attackFormula.resolvedValue).toBeNull();
   });

@@ -43,7 +43,7 @@ const mountSection = () => {
     attackFormula: { resolvedValue: '1d20 + 4' },
     damageFormula: { resolvedValue: '1d8 + 2' },
     critRange: 20,
-    damageTypeLabel: 'dnd35e.DAMAGE_TYPES.Slashing',
+    damageTypeLabel: 'srd35e.DAMAGE_TYPES.Slashing',
   };
   const weapon = {
     id: 'weapon-1',
@@ -159,7 +159,7 @@ describe('ActionsSection permissions', () => {
     expect(wrapper.find('[data-item-id="weapon-1"] .weapon-location').exists()).toBe(false);
 
     const subcategoryLabels = wrapper.findAll('.subcategory-heading-btn').map((btn) => btn.find('span').text());
-    expect(subcategoryLabels).toEqual(['dnd35e.ACTOR.actions.subcategory.ready', 'dnd35e.ACTOR.actions.subcategory.stowed']);
+    expect(subcategoryLabels).toEqual(['srd35e.ACTOR.actions.subcategory.ready', 'srd35e.ACTOR.actions.subcategory.stowed']);
 
     await wrapper.findAll('.category-tab-btn')[1].trigger('click');
     expect(wrapper.findAll('.weapon-row')).toHaveLength(2);
@@ -212,16 +212,16 @@ describe('ActionsSection permissions', () => {
     // All, Melee Attack, Ranged Attack.
     const categoryLabels = wrapper.findAll('.category-tab-btn').map((btn) => btn.find('span').text());
     expect(categoryLabels).toEqual([
-      'dnd35e.ACTOR.inventory.tab.all',
-      'dnd35e.WEAPON.ACTIONS.Type.melee_weapon_attack',
-      'dnd35e.WEAPON.ACTIONS.Type.projectile_attack',
+      'srd35e.ACTOR.inventory.tab.all',
+      'srd35e.WEAPON.ACTIONS.Type.melee_weapon_attack',
+      'srd35e.WEAPON.ACTIONS.Type.projectile_attack',
     ]);
 
     await wrapper.findAll('.category-tab-btn')[1].trigger('click');
     const meleeSubcategoryLabels = wrapper.findAll('.subcategory-heading-btn').map((btn) => btn.find('span').text());
     expect(meleeSubcategoryLabels).toEqual([
-      'dnd35e.ACTOR.actions.subcategory.equipped',
-      'dnd35e.ACTOR.actions.subcategory.ready',
+      'srd35e.ACTOR.actions.subcategory.equipped',
+      'srd35e.ACTOR.actions.subcategory.ready',
     ]);
     wrapper.unmount();
   });

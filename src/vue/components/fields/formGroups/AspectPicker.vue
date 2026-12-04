@@ -140,7 +140,7 @@
   // key is conditional it can only be edited via the advanced editor modal.
   const isInputDisabled = computed((): boolean => props.disabled || isConditionalValue.value);
 
-  const advancedEditorLabel = computed(() => game.i18n.localize('dnd35e.Formula.AdvancedEditor'));
+  const advancedEditorLabel = computed(() => game.i18n.localize('srd35e.Formula.AdvancedEditor'));
 
   /**
    * Translate a stored raw accessPath to its canonical `#context.property` form by
@@ -283,7 +283,7 @@
         variable: props.modelValue,
         context: '',
         path: [],
-        error: game.i18n.format('dnd35e.Formula.Errors.propertyNotFound', { key: props.modelValue, path: Object.keys(wrappedSchema.value).join(', ') }),
+        error: game.i18n.format('srd35e.Formula.Errors.propertyNotFound', { key: props.modelValue, path: Object.keys(wrappedSchema.value).join(', ') }),
         severity: 'error',
         index: 0,
       });

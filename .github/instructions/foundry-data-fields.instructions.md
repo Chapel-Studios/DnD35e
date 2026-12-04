@@ -56,10 +56,10 @@ Foundry v14 auto-localizes DataModel field labels/hints at startup via `Localiza
 
 ### How It Works
 
-1. DataModel declares `static LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.MODEL_NAME']`
-2. Language file has `dnd35e.MODEL_NAME.FIELDS.fieldName.label` / `.hint` entries
+1. DataModel declares `static LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.MODEL_NAME']`
+2. Language file has `srd35e.MODEL_NAME.FIELDS.fieldName.label` / `.hint` entries
 3. At startup, Foundry walks the schema and **mutates** `field.options.label` / `field.options.hint` in place
-4. After startup, `field.options.label` contains **pre-localized text** (e.g., `"Hardness"` not `"dnd35e.PHYSICAL_ITEM.FIELDS.hardness.label"`)
+4. After startup, `field.options.label` contains **pre-localized text** (e.g., `"Hardness"` not `"srd35e.PHYSICAL_ITEM.FIELDS.hardness.label"`)
 
 ### Prefix Inheritance
 
@@ -67,16 +67,16 @@ Each DataModel adds its own prefix; prefixes cascade left-to-right (later wins f
 
 ```typescript
 class PhysicalItemSystemModel extends IdentifiableItemSystemModel {
-  static LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.PHYSICAL_ITEM'];
+  static LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.PHYSICAL_ITEM'];
 }
-// Final chain: ['dnd35e.DOCUMENT', 'dnd35e.ITEM', 'dnd35e.IDENTIFIABLE', 'dnd35e.PHYSICAL_ITEM']
+// Final chain: ['srd35e.DOCUMENT', 'srd35e.ITEM', 'srd35e.IDENTIFIABLE', 'srd35e.PHYSICAL_ITEM']
 ```
 
 ### Language File Structure
 
 ```json
 {
-  "dnd35e": {
+  "srd35e": {
     "PHYSICAL_ITEM": {
       "FIELDS": {
         "hardness": {
@@ -193,9 +193,9 @@ field.clean(15);  // Throws if validation fails
 ```typescript
 // src/constants/attacks/damageTypes.mts
 // Individual constants with literal types
-const DAMAGE_TYPE_PIERCING = 'dnd35e.DAMAGE_TYPES.Piercing' as const;
-const DAMAGE_TYPE_SLASHING = 'dnd35e.DAMAGE_TYPES.Slashing' as const;
-const DAMAGE_TYPE_FIRE = 'dnd35e.DAMAGE_TYPES.Fire' as const;
+const DAMAGE_TYPE_PIERCING = 'srd35e.DAMAGE_TYPES.Piercing' as const;
+const DAMAGE_TYPE_SLASHING = 'srd35e.DAMAGE_TYPES.Slashing' as const;
+const DAMAGE_TYPE_FIRE = 'srd35e.DAMAGE_TYPES.Fire' as const;
 // ... more constants
 
 // Array built from constants (not repeated strings)
@@ -234,7 +234,7 @@ schema.damageType = new fields.StringField({
 
 - **Zero magic strings**: All values sourced from exports
 - **Single point of change**: Update `DAMAGE_TYPE_PIERCING` once, impacts everywhere
-- **Type safety**: `DamageType` is `'dnd35e.DAMAGE_TYPES.Piercing' | 'dnd35e.DAMAGE_TYPES.Slashing' | ...`
+- **Type safety**: `DamageType` is `'srd35e.DAMAGE_TYPES.Piercing' | 'srd35e.DAMAGE_TYPES.Slashing' | ...`
 - **Validation at compile time**: TypeScript catches typos; schema validation catches invalid choices
 - **Refactoring safe**: Rename constant → IDE finds all usages
 

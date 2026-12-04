@@ -1,8 +1,8 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import { syncContainmentAe } from '@documents/activeEffects/containment/logic/containmentAe.mjs';
 import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { getItemActionBudget } from '@items/physical/physicalItem/events/itemActionBudget.mjs';
 import type { ItemActionSpentCardFlags } from '@source/dice/chatCards/actionSpentCard/actionSpentCard.mjs';
 import { undoBonusItemAction, wireItemActionSpentCardButton } from '@source/dice/chatCards/actionSpentCard/actionSpentCard.mjs';
@@ -14,7 +14,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('item action bonus budget selection', () => {
   it('selects the current linked-token combatant rather than the first actor match', () => {
-    const actor = { id: 'actor', uuid: 'Actor.actor' } as unknown as ActorDnd35e;
+    const actor = { id: 'actor', uuid: 'Actor.actor' } as unknown as ActorSrd35e;
     const first = { id: 'first', actor };
     const second = { id: 'second', actor };
     const round = { status: 'active', currentIndex: 1, currentRound: 0, participants: [{ combatantId: 'first' }, { combatantId: 'second' }], roundIds: ['round'] };
@@ -25,7 +25,7 @@ describe('item action bonus budget selection', () => {
   });
 
   it('does not charge a different synthetic actor sharing the same actor id', () => {
-    const actor = { id: 'actor', uuid: 'Scene.one.Token.one.Actor.actor' } as unknown as ActorDnd35e;
+    const actor = { id: 'actor', uuid: 'Scene.one.Token.one.Actor.actor' } as unknown as ActorSrd35e;
     const otherActor = { id: 'actor', uuid: 'Scene.one.Token.two.Actor.actor' };
     const combatant = { id: 'other', actor: otherActor };
     const round = { status: 'active', currentIndex: 0, currentRound: 0, participants: [{ combatantId: 'other' }], roundIds: ['round'] };
@@ -72,7 +72,7 @@ describe('item action Undo provenance', () => {
         }
         node[last] = structuredClone(value);
       },
-    } as unknown as CombatantDnd35e;
+    } as unknown as CombatantSrd35e;
     const combat = {
       combatants: new Map([[combatant.id, combatant]]),
       getFlag: (scope: string, key: string) => combatant.getFlag(scope, key),
@@ -84,7 +84,7 @@ describe('item action Undo provenance', () => {
       author: { isGM: true },
       getFlag: () => flags,
       update: vi.fn(async (data: Record<string, unknown>) => {
-        flags = data['flags.dnd35e.itemActionSpentCard'] as ItemActionSpentCardFlags;
+        flags = data['flags.srd35e.itemActionSpentCard'] as ItemActionSpentCardFlags;
       }),
     };
     const gm = { id: 'gm', isGM: true };

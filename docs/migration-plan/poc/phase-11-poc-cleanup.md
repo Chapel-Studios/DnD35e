@@ -65,7 +65,7 @@
 - [ ] [M.2 / 11.19](#task-1119--review-event-checker-registry) Review event checker registration and its stale registry TODO.
 - [ ] [M.3 / 11.20](#task-1120--review-document-id-typing) Review Foundry document ID typing in the document mixin.
 - [ ] [N.1 / 11.3](#task-113--lang-file-cleanup-organization--deduplication) Lang file cleanup — organize and deduplicate `src/lang/en/*.json`.
-- [ ] [N.2 / 11.4](#task-114--review-_displaynamedisplayname-getters-on-itemdnd35e) Review `_displayName`/`displayName` getters on `ItemDnd35e` (duplicate `name` getter's logic — still needed?).
+- [ ] [N.2 / 11.4](#task-114--review-_displaynamedisplayname-getters-on-itemsrd35e) Review `_displayName`/`displayName` getters on `ItemSrd35e` (duplicate `name` getter's logic — still needed?).
 - [ ] [N.3 / 11.6](#task-116--remove-redundant-per-component-localize-redeclarations) Remove redundant per-component `localize` redeclarations now that `app.config.globalProperties.localize` covers template-only usage.
 - [ ] [N.4 / 11.17](#task-1117--review-header-name-formula-wrapper) Review the header name formula wrapper and display hints.
 - [ ] [O.1 / 11.12](#task-1112--investigate-field-permissions-e2e-flakiness) Investigate field-permissions E2E flakiness and parallel execution; address it before release if it blocks the pipeline.
@@ -438,7 +438,7 @@ The workflow and branch-check portions depend on Task 11.38; runner provisioning
 **Objective**: Move Token HUD state into Pinia stores following existing sheet-store conventions.
 
 **Acceptance criteria**:
-- Move reactive HUD state, derived display data, and action-palette data into Pinia stores following existing sheet-store conventions, reducing hardcoded view data and direct data preparation in [`TokenHudDnd35e.mts`](../../../src/documents/token/hud/TokenHudDnd35e.mts). Keep the Foundry application class focused on lifecycle integration and forwarding interactions.
+- Move reactive HUD state, derived display data, and action-palette data into Pinia stores following existing sheet-store conventions, reducing hardcoded view data and direct data preparation in [`TokenHudSrd35e.mts`](../../../src/documents/token/hud/TokenHudSrd35e.mts). Keep the Foundry application class focused on lifecycle integration and forwarding interactions.
 - Preserve token-specific action economy, selection changes, ownership checks, field permissions, and masked/true-value behavior when moving data into stores.
 - Add focused coverage for reactive HUD updates and sheet/token HP bar consistency.
 
@@ -473,7 +473,7 @@ The release-critical behavior check remains in B.2 (Task 11.11).
 **Objective**: Resolve remaining TODO notes left in the AE apply pipeline during poc.7 work, none of which needed to block poc.7 itself.
 
 - [ ] **Remove `ActiveEffect._shimChanges` compat shim** ([`applyStackedChanges.mts`](../../../src/documents/activeEffects/baseActiveEffect/logic/applyStackedChanges.mts)): The `_shimChanges(changes)` call is explicitly marked for removal in v16. **Blocked — not actionable yet**: the system currently targets Foundry v14; revisit once the project actually upgrades to v16. If v16 migration transforms old AE data, remove the shim call and its TODO comment. If the shim is still required for pre-migration data, keep it but update the comment with the specific migration that will obsolete it.
-- [ ] **Integrate Hooks.onError pattern into LogHelper** ([`ItemDnd35e.mts`](../../../src/documents/items/baseItem/ItemDnd35e.mts)): The `applyActiveEffects()` method uses `LogHelper.error()` as a substitute for Foundry's `Hooks.onError()` pattern. Evaluate whether `LogHelper` should wrap `Hooks.onError()` for consistency with Foundry's error surfacing (e.g., error hooks that modules can listen to), or if the current direct logging is sufficient.
+- [ ] **Integrate Hooks.onError pattern into LogHelper** ([`ItemSrd35e.mts`](../../../src/documents/items/baseItem/ItemSrd35e.mts)): The `applyActiveEffects()` method uses `LogHelper.error()` as a substitute for Foundry's `Hooks.onError()` pattern. Evaluate whether `LogHelper` should wrap `Hooks.onError()` for consistency with Foundry's error surfacing (e.g., error hooks that modules can listen to), or if the current direct logging is sufficient.
 
 #### Task 11.18 — Review effect duration inputs
 
@@ -588,7 +588,7 @@ Duplicate registration currently attempts to delete a newly constructed object f
 
 **Story reference**: M.3
 
-**Objective**: Investigate the explicit `id` declaration and Foundry type inference TODO in [`DocumentDnd35e.mts`](../../../src/documents/document/DocumentDnd35e.mts).
+**Objective**: Investigate the explicit `id` declaration and Foundry type inference TODO in [`DocumentSrd35e.mts`](../../../src/documents/document/DocumentSrd35e.mts).
 
 **Draft acceptance criteria**:
 - Determine whether the declaration is necessary and whether it correctly reflects Foundry document IDs.
@@ -615,11 +615,11 @@ Duplicate registration currently attempts to delete a newly constructed object f
 - Resolve the hardcoded Material details-tab label in [`index.mts`](../../../src/documents/activeEffects/material/sheet/tabs/index.mts), using the existing localization conventions.
 - No functional/rendering changes — this is a content-organization pass, verified by `npm run build` (lang bundling) still succeeding and no `game.i18n.localize` misses.
 
-#### Task 11.4 — Review `_displayName`/`displayName` getters on `ItemDnd35e`
+#### Task 11.4 — Review `_displayName`/`displayName` getters on `ItemSrd35e`
 
 **Story reference**: N.2
 
-**Objective**: `ItemDnd35e._displayName`/`.displayName` (`src/documents/items/baseItem/ItemDnd35e.mts`) duplicate the exact same `getDisplayName(fallbackName, this.system, this)` logic as the `name` getter directly above them. Confirm whether any caller actually needs a separate accessor from `name`, or if these are leftover from before `name` itself became formula-driven.
+**Objective**: `ItemSrd35e._displayName`/`.displayName` (`src/documents/items/baseItem/ItemSrd35e.mts`) duplicate the exact same `getDisplayName(fallbackName, this.system, this)` logic as the `name` getter directly above them. Confirm whether any caller actually needs a separate accessor from `name`, or if these are leftover from before `name` itself became formula-driven.
 
 **Draft acceptance criteria**:
 - Find all consumers of `.displayName`/`._displayName` across `src/` and Vue components.

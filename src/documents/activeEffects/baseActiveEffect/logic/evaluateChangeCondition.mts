@@ -9,7 +9,7 @@
  */
 import type { PreparationWarningHost } from '@documents/document/preparationWarnings.mjs';
 import { pushPreparationWarningToHosts } from '@documents/document/preparationWarnings.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
 
 /**
@@ -18,7 +18,7 @@ import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
  *   Omit for changes with no backing AE document (e.g. live-contributed changes) — a
  *   condition with no contextMap surfaces a warning and is treated as `false`.
  * @param warnHost Document(s) to record a `PreparationWarning` on if resolution fails
- *   (the actor/item applying the change — see `ActorDnd35e`/`ItemDnd35e.applyActiveEffects()`;
+ *   (the actor/item applying the change — see `ActorSrd35e`/`ItemSrd35e.applyActiveEffects()`;
  *   an item-owned effect applying an actor-targeted change passes both the actor and the
  *   owning item so both sheets surface the warning).
  * @param effectHost The ActiveEffect defining the change — also recorded on, so the warning
@@ -26,7 +26,7 @@ import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
  * @returns `true` when the change should apply, `false` when it should be skipped.
  */
 function evaluateChangeCondition(
-  change: EffectChangeDataDnd35e,
+  change: EffectChangeDataSrd35e,
   contextMap?: Record<string, unknown>,
   warnHost?: PreparationWarningHost | PreparationWarningHost[],
   effectHost?: PreparationWarningHost

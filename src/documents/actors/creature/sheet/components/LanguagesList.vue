@@ -1,8 +1,8 @@
 <template>
   <ListFormGroup
     field-path="system.bio.languages"
-    add-button-title="dnd35e.ACTOR.bio.addLanguage"
-    remove-button-title="dnd35e.ACTOR.bio.removeLanguage"
+    add-button-title="srd35e.ACTOR.bio.addLanguage"
+    remove-button-title="srd35e.ACTOR.bio.removeLanguage"
     :add-item="addNewLanguage"
     :on-update="fieldUpdater"
     :value="projectedValue"
@@ -13,7 +13,7 @@
         :value="resolveLabel(item as string)"
         :options="availableLanguages"
         :allow-custom="allowCustom"
-        :placeholder="localize('dnd35e.ACTOR.bio.addLanguage')"
+        :placeholder="localize('srd35e.ACTOR.bio.addLanguage')"
         :disabled="disabled"
         @update="(v: string) => updateItem(resolveKey(v))"
       />

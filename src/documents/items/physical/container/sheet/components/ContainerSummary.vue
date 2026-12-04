@@ -2,7 +2,7 @@
   <div class="container-summary">
     <SelectFormGroup v-bind="containerTypeProps" class="container-type-select" />
     <div class="contents-summary">
-      <span class="count">{{ contentsCount }} {{ localize('dnd35e.CONTAINER.ContentsCount') }}</span>
+      <span class="count">{{ contentsCount }} {{ localize('srd35e.CONTAINER.ContentsCount') }}</span>
       <span
         :class="{'over-capacity': isOverCapacity}"
         class="weight"

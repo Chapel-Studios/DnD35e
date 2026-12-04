@@ -11,15 +11,15 @@
 }
 
 // Same hit/miss hex colors as D35E's `.dice-roll .dice-total.success`/`.failure` rules.
-.dnd35e.chat-card {
+.srd35e.chat-card {
   --color-hit: #005a00;
   --color-miss: #b70000;
 }
 
 // styles for specific chat cards
-.dnd35e.chat-card.save-roll-card,
-.dnd35e.chat-card.attack-roll-card,
-.dnd35e.chat-card.resolution-card {
+.srd35e.chat-card.save-roll-card,
+.srd35e.chat-card.attack-roll-card,
+.srd35e.chat-card.resolution-card {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -69,7 +69,7 @@
         width: 5rem;
         height: 5rem;
         transform: translate(-50%, -50%);
-        background: no-repeat url('../dnd35e/assets/rolling-dices.svg') center / contain;
+        background: no-repeat url('../srd35e/assets/rolling-dices.svg') center / contain;
         z-index: 0;
       }
 
@@ -217,8 +217,8 @@
   }
 }
 
-.dnd35e.chat-card.attack-roll-card,
-.dnd35e.chat-card.resolution-card {
+.srd35e.chat-card.attack-roll-card,
+.srd35e.chat-card.resolution-card {
   // Mirrors the Roll Dialog's Attacker/Defender header layout (§10.8 parity) — attacker
   // on the left, target (when one is set) on the right.
   .card-header {
@@ -382,7 +382,7 @@
   }
 }
 
-.dnd35e.chat-card.resolution-card {
+.srd35e.chat-card.resolution-card {
   .ac-compare {
     cursor: pointer;
 
@@ -420,12 +420,12 @@
     // Same D35E attack/AC badges (gladius.svg/shield-badge.svg) as damage-description.html's
     // `.rolled-attack`/`.rolled-defense` — see src/assets/Attribution.md.
     .attack-stat {
-      background-image: url('../dnd35e/assets/gladius.svg');
+      background-image: url('../srd35e/assets/gladius.svg');
       color: var(--color-hit);
     }
 
     .ac-stat {
-      background-image: url('../dnd35e/assets/shield-badge.svg');
+      background-image: url('../srd35e/assets/shield-badge.svg');
       color: var(--color-cool-4);
     }
   }
@@ -561,7 +561,7 @@
   }
 }
 
-.dnd35e.chat-card.move-action-card {
+.srd35e.chat-card.move-action-card {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -625,7 +625,7 @@
   }
 }
 
-.dnd35e.chat-card.action-warning-card {
+.srd35e.chat-card.action-warning-card {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -637,7 +637,7 @@
   }
 }
 
-.dnd35e.chat-card.action-spent-card {
+.srd35e.chat-card.action-spent-card {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -685,7 +685,7 @@
   }
 }
 
-.dnd35e.chat-card.prone-toggle-card {
+.srd35e.chat-card.prone-toggle-card {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;

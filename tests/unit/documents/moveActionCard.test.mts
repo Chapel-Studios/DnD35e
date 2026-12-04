@@ -1,6 +1,6 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import { getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { getMovementSession } from '@documents/combat/combatant/movementSession.mjs';
 import type { MoveActionCardFlags } from '@source/dice/chatCards/moveActionCard/moveActionCard.mjs';
 import { syncMovementCardSpend, upsertMoveActionCard, wireMoveActionCardButton } from '@source/dice/chatCards/moveActionCard/moveActionCard.mjs';
@@ -16,7 +16,7 @@ describe('movement-card full attack bookkeeping', () => {
     const origin = { x: 100, y: 200, elevation: 0 };
     let cardFlags: MoveActionCardFlags | undefined;
     const update = vi.fn(async (data: Record<string, unknown>) => {
-      cardFlags = data['flags.dnd35e.moveActionCard'] as MoveActionCardFlags;
+      cardFlags = data['flags.srd35e.moveActionCard'] as MoveActionCardFlags;
     });
     const message = { id: 'step-card', update };
     const flags: Record<string, unknown> = {
@@ -29,9 +29,9 @@ describe('movement-card full attack bookkeeping', () => {
       token: { movementHistory: [{ movementId: 'step' }], revertRecordedMovement }, isOwner: true,
       getFlag: (_scope: string, key: string) => flags[key],
       setFlag: async (_scope: string, key: string, value: unknown) => { flags[key] = value; },
-    } as unknown as CombatantDnd35e;
-    const create = vi.fn(async (data: { flags: { dnd35e: { moveActionCard: MoveActionCardFlags } } }) => {
-      cardFlags = data.flags.dnd35e.moveActionCard;
+    } as unknown as CombatantSrd35e;
+    const create = vi.fn(async (data: { flags: { srd35e: { moveActionCard: MoveActionCardFlags } } }) => {
+      cardFlags = data.flags.srd35e.moveActionCard;
       return message;
     });
     vi.stubGlobal('CONFIG', { Token: { movement: { actions: { fiveFootStep: { label: 'Step' } } } } });
@@ -40,7 +40,7 @@ describe('movement-card full attack bookkeeping', () => {
       ...game, combat: { combatants: { get: () => combatant } },
     });
     vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: () => game.combat } });
-    await upsertMoveActionCard(combatant, {} as ActorDnd35e, 'fiveFootStep',
+    await upsertMoveActionCard(combatant, {} as ActorSrd35e, 'fiveFootStep',
       { spent: [], cost: 5, budget: 5, overBudget: false, provokes: false, movementIds: ['step'] }, origin, null);
     expect(cardFlags?.priorPosition).toEqual(origin);
 
@@ -65,7 +65,7 @@ describe('movement-card full attack bookkeeping', () => {
     const combatant = {
       id: 'combatant', isOwner: true,
       token: { movementHistory: [{ movementId: 'first' }, { movementId: 'later' }], revertRecordedMovement },
-    } as unknown as CombatantDnd35e;
+    } as unknown as CombatantSrd35e;
     vi.stubGlobal('game', { ...game, combat: { combatants: { get: () => combatant } } });
     vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: () => game.combat } });
     vi.stubGlobal('ui', { notifications: { warn } });
@@ -82,7 +82,7 @@ describe('movement-card full attack bookkeeping', () => {
     const combatant = {
       id: 'combatant', isOwner: true,
       token: { movementHistory: [{ movementId: 'original' }], revertRecordedMovement },
-    } as unknown as CombatantDnd35e;
+    } as unknown as CombatantSrd35e;
     const original = { combatants: { get: () => combatant } };
     vi.stubGlobal('game', { ...game, combat: { combatants: { get: () => undefined } } });
     const fromUuidSync = vi.fn(() => original);
@@ -104,11 +104,11 @@ describe('movement-card full attack bookkeeping', () => {
     const combatant = {
       name: 'Attacker',
       getFlag: () => ({ category: 'step', cumulativeCost: 5, spentTiers: [], messageId: 'step-card' }),
-    } as unknown as CombatantDnd35e;
+    } as unknown as CombatantSrd35e;
     vi.stubGlobal('game', { ...game, messages: { get: () => message } });
     await syncMovementCardSpend(combatant);
     expect(message.update).toHaveBeenCalledWith(expect.objectContaining({
-      'flags.dnd35e.moveActionCard': expect.objectContaining({ spent: [], priorPosition: flags.priorPosition }),
+      'flags.srd35e.moveActionCard': expect.objectContaining({ spent: [], priorPosition: flags.priorPosition }),
     }));
   });
 });

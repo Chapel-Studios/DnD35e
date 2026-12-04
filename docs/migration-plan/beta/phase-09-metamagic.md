@@ -269,8 +269,8 @@ When casting a spell, the PreRollDialog (Phase 8, §18.8) offers available metam
 - [ ] Test: Edge case — run out of slots during metamagic cast
 
 **System Configuration:**
-- [ ] Register metamagic feat instances in CONFIG.DND35E.metamagicFeats (optional, for quick reference)
-- [ ] Add metamagic feat icons to CONFIG.DND35E.metamagicIcons (for UI)
+- [ ] Register metamagic feat instances in CONFIG.SRD35E.metamagicFeats (optional, for quick reference)
+- [ ] Add metamagic feat icons to CONFIG.SRD35E.metamagicIcons (for UI)
 - [ ] Add i18n keys for each metamagic feat name and description
 
 **Localization & i18n:**

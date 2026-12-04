@@ -1,6 +1,6 @@
 <template>
   <div class="action-chain-box">
-    <h4 class="chain-label">{{ localize('dnd35e.WEAPON.ACTIONS.ChainLabel') }}</h4>
+    <h4 class="chain-label">{{ localize('srd35e.WEAPON.ACTIONS.ChainLabel') }}</h4>
     <ol class="chain-link-list">
       <li
         v-for="(link, chainIndex) in chain"
@@ -13,7 +13,7 @@
 
     <div v-if="isChainEditable" class="add-chain-controls">
       <button type="button" class="field-control-btn add-chain-btn" @click="toggleAddPicker()">
-        <i class="fa-solid fa-plus" /> {{ localize('dnd35e.WEAPON.ACTIONS.AddToChain') }}
+        <i class="fa-solid fa-plus" /> {{ localize('srd35e.WEAPON.ACTIONS.AddToChain') }}
       </button>
       <div v-if="showAddPicker" class="add-chain-picker">
         <button

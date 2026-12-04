@@ -17,13 +17,13 @@ function registerGmRequest(type: string, handler: GmRequestHandler): void {
 
 function requestGm(type: string, payload: unknown): Promise<void> {
   const gm = game.users.activeGM;
-  if (!gm) return Promise.reject(new Error(game.i18n.localize('dnd35e.GM_REQUEST.NoActiveGm')));
+  if (!gm) return Promise.reject(new Error(game.i18n.localize('srd35e.GM_REQUEST.NoActiveGm')));
   const id = foundry.utils.randomID();
   if (pending.has(id)) return Promise.reject(new Error('Duplicate GM request ID.'));
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       pending.delete(id);
-      reject(new Error(game.i18n.localize('dnd35e.GM_REQUEST.Timeout')));
+      reject(new Error(game.i18n.localize('srd35e.GM_REQUEST.Timeout')));
     }, timeoutMs);
     pending.set(id, {
       gmId: gm.id,
@@ -50,7 +50,7 @@ function activateGmRequests(): void {
       if (!request || request.gmId !== senderId || typeof data.ok !== 'boolean') return;
       pending.delete(data.id);
       if (data.ok) request.resolve();
-      else request.reject(new Error(game.i18n.localize('dnd35e.GM_REQUEST.Rejected')));
+      else request.reject(new Error(game.i18n.localize('srd35e.GM_REQUEST.Rejected')));
       return;
     }
     if (data.eventType !== 'gmRequest' || typeof data.type !== 'string'
@@ -75,7 +75,7 @@ function activateGmRequests(): void {
             await handler(data.payload, senderId);
             return true;
           } catch (error) {
-            console.error(`dnd35e | GM request ${data.type} failed`, error);
+            console.error(`srd35e | GM request ${data.type} failed`, error);
             return false;
           }
         })();

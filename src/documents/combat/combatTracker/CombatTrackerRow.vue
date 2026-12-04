@@ -16,10 +16,10 @@
   }
 
   const ACTION_PIPS: { icon: string; flag: 'standard' | 'move' | 'swift' | 'aoo'; labelKey: string }[] = [
-    { icon: 'fa-swords', flag: 'standard', labelKey: 'dnd35e.COMBAT.ACTION_ECONOMY.Standard' },
-    { icon: 'fa-shoe-prints', flag: 'move', labelKey: 'dnd35e.COMBAT.ACTION_ECONOMY.Move' },
-    { icon: 'fa-bolt', flag: 'swift', labelKey: 'dnd35e.COMBAT.ACTION_ECONOMY.Swift' },
-    { icon: 'fa-hand-fist', flag: 'aoo', labelKey: 'dnd35e.COMBAT.ACTION_ECONOMY.AttacksOfOpportunity' },
+    { icon: 'fa-swords', flag: 'standard', labelKey: 'srd35e.COMBAT.ACTION_ECONOMY.Standard' },
+    { icon: 'fa-shoe-prints', flag: 'move', labelKey: 'srd35e.COMBAT.ACTION_ECONOMY.Move' },
+    { icon: 'fa-bolt', flag: 'swift', labelKey: 'srd35e.COMBAT.ACTION_ECONOMY.Swift' },
+    { icon: 'fa-hand-fist', flag: 'aoo', labelKey: 'srd35e.COMBAT.ACTION_ECONOMY.AttacksOfOpportunity' },
   ];
 
   const hasResource = computed(() => props.turn.resource !== null && props.turn.resource !== undefined);

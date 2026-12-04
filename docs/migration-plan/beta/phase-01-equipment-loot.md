@@ -108,7 +108,7 @@ The equipment item's `prepareDerivedData()` generates system changes targeting t
 
 ## 10.3 Bonus Type Stacking (Expanded)
 
-The stacking engine and `bonusType` field on `Dnd35eEffectChangeData` are established in Phase 2 (Material AE). This phase expands the `BonusType` enum with AC-specific types:
+The stacking engine and `bonusType` field on `Srd35eEffectChangeData` are established in Phase 2 (Material AE). This phase expands the `BonusType` enum with AC-specific types:
 
 ```typescript
 // Added to existing BonusType (Phase 2 base: 'material' | 'enhancement' | 'dodge' | 'untyped' | 'penalty')
@@ -149,7 +149,7 @@ Vault items appear in a dedicated **Vaults** section in the Inventory tab (below
 
 ## 10.5 Double-Sided Weapons (Deferred)
 
-**Challenge**: In the current system (D35E), each side of a double weapon is created as a separate weapon item. In dnd35e, a weapon can have only one set of attack actions. Supporting double weapons would require either:
+**Challenge**: In the current system (D35E), each side of a double weapon is created as a separate weapon item. In srd35e, a weapon can have only one set of attack actions. Supporting double weapons would require either:
 1. One weapon item with multiple attack actions (requiring significant Action System extensions), or
 2. Scripted attack chaining that treats both sides as a single "full attack"
 
@@ -169,7 +169,7 @@ This is a unique infrastructure challenge that may be pushed to post-release dep
 | Create | `src/entities/items/ammo/` — Ammo class, data model, sheet |
 | Create | `src/entities/items/mixins/ArmorStats.mts` — shared armor stats mixin |
 | Expand | WeaponStats mixin — shared by Weapon (Phase 1) and Shield (bash) |
-| Expand | `Dnd35eEffectChangeData` — add `bonusType` field |
+| Expand | `Srd35eEffectChangeData` — add `bonusType` field |
 | Expand | Actor `applyActiveEffects()` — bonus type stacking logic |
 | Expand | Actor `prepareDerivedData()` — AC calculation from equipped armor/shield |
 | Expand | Actor `prepareDerivedData()` — replace Phase 5 flat AC shell with equipment-derived AC |
@@ -190,7 +190,7 @@ This is a unique infrastructure challenge that may be pushed to post-release dep
 **Bonus Type Expansion:**
 - [ ] Create `src/constants/bonusTypes.mts` file
 - [ ] Define BonusType enum: 'material' | 'enhancement' | 'dodge' | 'untyped' | 'penalty' | 'armor' | 'shield' | 'natural' | 'deflection'
-- [ ] Export as CONFIG.DND35E.bonusTypes with descriptions for each type
+- [ ] Export as CONFIG.SRD35E.bonusTypes with descriptions for each type
 - [ ] Document stacking rules per type: armor/shield/natural/deflection each highest-only within type, dodge/untyped always stack, penalties always apply
 - [ ] Test: BonusType values accessible and documented
 
@@ -214,7 +214,7 @@ This is a unique infrastructure challenge that may be pushed to post-release dep
 - [ ] Test: Schema validation (armorBonus 0-10, etc.)
 
 **Equipment Item Class:**
-- [ ] Create `src/entities/items/equipment/ItemDnd35eEquipment.mts` extending ItemDnd35e
+- [ ] Create `src/entities/items/equipment/ItemSrd35eEquipment.mts` extending ItemSrd35e
 - [ ] Override `prepareDerivedData()` to generate AC bonus AE changes (Material pattern)
 - [ ] Implement `buildChanges()` method:
   - For armor: generate `{ key: 'system.defense.armorClass.armorBonus', mode: ADD, value: armorBonus, bonusType: 'armor' }`
@@ -299,7 +299,7 @@ This is a unique infrastructure challenge that may be pushed to post-release dep
 - [ ] Test: Cannot exceed slot capacity → warning shown
 
 **Equipment Sheet (Vue Component):**
-- [ ] Create `src/vue/components/sheets/EquipmentSheetDnd35e.vue` extending base item sheet
+- [ ] Create `src/vue/components/sheets/EquipmentSheetSrd35e.vue` extending base item sheet
 - [ ] Implement tabs: Details, Stats, Description
 - [ ] **Details tab**: equipmentType dropdown, equipmentSubtype based on type, enhancement field (for Phase 23)
 - [ ] **Stats tab**: armorBonus, shieldBonus, maxDexBonus, ACP, spell failure %, speed modifiers
@@ -321,14 +321,14 @@ This is a unique infrastructure challenge that may be pushed to post-release dep
 - [ ] Test: Schema validation
 
 **Loot Item Class:**
-- [ ] Create `src/entities/items/loot/ItemDnd35eLoot.mts` extending ItemDnd35e
+- [ ] Create `src/entities/items/loot/ItemSrd35eLoot.mts` extending ItemSrd35e
 - [ ] No special preparation logic needed (loot is passive)
 - [ ] Support quantity tracking: can split stacks, combine stacks
 - [ ] Support container capacity tracking (if container: prevent overflow)
 - [ ] Test: Loot item creation
 
 **Loot Sheet (Vue Component):**
-- [ ] Create `src/vue/components/sheets/LootSheetDnd35e.vue` extending base item sheet
+- [ ] Create `src/vue/components/sheets/LootSheetSrd35e.vue` extending base item sheet
 - [ ] Implement tabs: Details, Description
 - [ ] **Details tab**: lootType dropdown, quantity input, containerCapacity if applicable
 - [ ] **Description tab**: Rich text editor
@@ -406,10 +406,10 @@ This is a unique infrastructure challenge that may be pushed to post-release dep
 **System Registration & Config:**
 - [ ] Register equipment item type in `system.json`
 - [ ] Register loot item type in `system.json`
-- [ ] Add to CONFIG.Item.documentClasses: equipment → ItemDnd35eEquipment, loot → ItemDnd35eLoot
-- [ ] Add to CONFIG.DND35E.itemTypes: equipment, loot with icons and display names
-- [ ] Add i18n keys: dnd35e.equipmentTypes.*, dnd35e.lootTypes.*
-- [ ] Export CONFIG.DND35E.bonusTypes
+- [ ] Add to CONFIG.Item.documentClasses: equipment → ItemSrd35eEquipment, loot → ItemSrd35eLoot
+- [ ] Add to CONFIG.SRD35E.itemTypes: equipment, loot with icons and display names
+- [ ] Add i18n keys: srd35e.equipmentTypes.*, srd35e.lootTypes.*
+- [ ] Export CONFIG.SRD35E.bonusTypes
 - [ ] Update en.json with all equipment/loot/bonus type keys
 - [ ] Test: system.json loads without error
 - [ ] Test: Item creation dropdown shows equipment and loot

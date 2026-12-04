@@ -1,10 +1,10 @@
 import type { DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';
-import type { Dnd35eDocType } from '@documents/types.mjs';
+import type { Srd35eDocType } from '@documents/types.mjs';
 
 const PRE_UPDATE_EVENT = 'preUpdate';
 const UPDATE_EVENT = 'updated';
 
-type UpdatedEventPayload<T extends Dnd35eDocType> = {
+type UpdatedEventPayload<T extends Srd35eDocType> = {
   document: T;
   options: DatabaseUpdateCallbackOptions;
 };

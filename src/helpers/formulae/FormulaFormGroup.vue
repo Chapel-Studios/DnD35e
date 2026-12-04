@@ -254,7 +254,7 @@
     return isEditMode.value;
   });
 
-  const resolvedPlaceholder = computed(() => props.placeholder ?? game.i18n.localize('dnd35e.Formula.DefaultPlaceholder'));
+  const resolvedPlaceholder = computed(() => props.placeholder ?? game.i18n.localize('srd35e.Formula.DefaultPlaceholder'));
 
   /** Auto-generate hint from context keys, e.g. "Available Contexts: [Self, Owner]" */
   const dynamicHint = computed(() => {
@@ -263,7 +263,7 @@
     const keys = Object.keys(contexts.value);
     if (keys.length === 0) return '';
     const names = Object.entries(contexts.value).map(([k, ctx]) => ctx.display ?? (k.charAt(0).toUpperCase() + k.slice(1)));
-    const localizedPrefix = game.i18n.localize('dnd35e.Formula.availableContexts');
+    const localizedPrefix = game.i18n.localize('srd35e.Formula.availableContexts');
     return `${localizedPrefix}: [${names.join(', ')}]`;
   });
 
@@ -275,7 +275,7 @@
   });
 
   const isModalOpen = ref(false);
-  const advancedEditorLabel = computed(() => game.i18n.localize('dnd35e.Formula.AdvancedEditor'));
+  const advancedEditorLabel = computed(() => game.i18n.localize('srd35e.Formula.AdvancedEditor'));
 
   /** Shared commit path for both the inline single-line field and the advanced editor modal. */
   const commitFormula = (canonical: string) => {

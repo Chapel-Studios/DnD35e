@@ -10,10 +10,10 @@
     <div
       v-if="!isInventoryEditable"
       class="inventory-lock-badge"
-      :title="localize('dnd35e.ACTOR.inventory.locked')"
+      :title="localize('srd35e.ACTOR.inventory.locked')"
     >
       <i class="fas fa-lock" />
-      <span>{{ localize('dnd35e.ACTOR.inventory.locked') }}</span>
+      <span>{{ localize('srd35e.ACTOR.inventory.locked') }}</span>
     </div>
 
     <CategorizedListTable
@@ -32,10 +32,10 @@
 
       <template #header>
         <tr>
-          <th class="name-col">{{ localize('dnd35e.ACTOR.inventory.column.name') }}</th>
-          <th class="type-col">{{ localize('dnd35e.ACTOR.inventory.column.type') }}</th>
-          <th class="qty-col">{{ localize('dnd35e.ACTOR.inventory.column.quantity') }}</th>
-          <th class="weight-col">{{ localize('dnd35e.ACTOR.inventory.column.weight') }}</th>
+          <th class="name-col">{{ localize('srd35e.ACTOR.inventory.column.name') }}</th>
+          <th class="type-col">{{ localize('srd35e.ACTOR.inventory.column.type') }}</th>
+          <th class="qty-col">{{ localize('srd35e.ACTOR.inventory.column.quantity') }}</th>
+          <th class="weight-col">{{ localize('srd35e.ACTOR.inventory.column.weight') }}</th>
           <th class="equip-col" />
           <th class="open-col" />
           <th class="carry-col" />

@@ -79,7 +79,7 @@
         type="button"
         class="status-btn"
         :class="{ enabled: state.enabled }"
-        :title="state.enabled ? localize('dnd35e.COMMON.Disable') : localize('dnd35e.COMMON.Enable')"
+        :title="state.enabled ? localize('srd35e.COMMON.Disable') : localize('srd35e.COMMON.Enable')"
         @click="toggleEnabled"
       >
         <i :class="state.enabled ? 'fas fa-check-circle' : 'fas fa-times-circle'" />
@@ -89,7 +89,7 @@
         type="button" 
         class="delete-btn" 
         @click="removeCoinage" 
-        :title="localize('dnd35e.COMMON.Delete')"
+        :title="localize('srd35e.COMMON.Delete')"
       >
         <i class="fas fa-trash" />
       </button>
@@ -111,8 +111,8 @@
         class="rollup-btn"
         :class="{ excluded: state.excludeFromRollUp }"
         :title="state.excludeFromRollUp
-          ? localize('dnd35e.SETTINGS.CurrencyConfig.RollUpExcluded')
-          : localize('dnd35e.SETTINGS.CurrencyConfig.RollUpIncluded')"
+          ? localize('srd35e.SETTINGS.CurrencyConfig.RollUpExcluded')
+          : localize('srd35e.SETTINGS.CurrencyConfig.RollUpIncluded')"
         @click="toggleExcludeFromRollUp"
       >
         <i :class="state.excludeFromRollUp ? 'fas fa-compress-arrows-alt' : 'fas fa-compress-arrows-alt'" />
@@ -245,9 +245,9 @@
 
   const visibilityTooltip = computed(() => {
     switch (state.visibility) {
-    case coinageVisibilityEveryone: return localize('dnd35e.SETTINGS.CurrencyConfig.VisibilityEveryone');
-    case coinageVisibilityGmSelect: return localize('dnd35e.SETTINGS.CurrencyConfig.VisibilityGmSelect');
-    case coinageVisibilityGmOnly: return localize('dnd35e.SETTINGS.CurrencyConfig.VisibilityGmOnly');
+    case coinageVisibilityEveryone: return localize('srd35e.SETTINGS.CurrencyConfig.VisibilityEveryone');
+    case coinageVisibilityGmSelect: return localize('srd35e.SETTINGS.CurrencyConfig.VisibilityGmSelect');
+    case coinageVisibilityGmOnly: return localize('srd35e.SETTINGS.CurrencyConfig.VisibilityGmOnly');
     default: return '';
     }
   });

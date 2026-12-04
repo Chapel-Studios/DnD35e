@@ -1,7 +1,7 @@
 import { Character } from '@actors/character/Character.mjs';
 import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
 import { getRangeIncrement } from '@documents/token/logic/rangeIncrement.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
 import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
@@ -61,8 +61,8 @@ function fixture() {
     },
     statuses: new Set<string>(),
   });
-  const token = Object.assign(Object.create(null) as TokenDnd35e, { actor, id: 'attacker' });
-  const target = Object.assign(Object.create(null) as TokenDnd35e, { actor, id: 'target' });
+  const token = Object.assign(Object.create(null) as TokenSrd35e, { actor, id: 'attacker' });
+  const target = Object.assign(Object.create(null) as TokenSrd35e, { actor, id: 'target' });
   const context: UseWeaponAttackContext = {
     actor: token, target: [target], wieldedHand: 'mainHand', isFree: false, isAoO: false,
     availableBab: 4, handBab: { mainHand: 4, offHand: 4, bothHands: 4 },
@@ -123,7 +123,7 @@ describe('projectile range handling', () => {
     Object.defineProperty(dice.D20Roll.prototype, 'evaluate', { configurable: true, value: vi.fn().mockResolvedValue(undefined) });
     try {
       const result = await action.executeAction(context);
-      const warnings = ['dnd35e.WEAPON.ACTIONS.outOfRange'];
+      const warnings = ['srd35e.WEAPON.ACTIONS.outOfRange'];
       expect(result).toMatchObject({ cancelled: false, warnings });
       expect(dialog).toHaveBeenCalledWith(expect.objectContaining({ warnings }), expect.anything(), expect.anything());
       expect(card).toHaveBeenCalledOnce();
@@ -139,7 +139,7 @@ describe('projectile range handling', () => {
     vi.mocked(getRangeIncrement).mockReturnValue(increments);
     const result = await action.executeAction(context);
     expect(result.cancelled).toBe(false);
-    expect(result.warnings).toEqual(increments >= 10 ? ['dnd35e.WEAPON.ACTIONS.outOfRange'] : []);
+    expect(result.warnings).toEqual(increments >= 10 ? ['srd35e.WEAPON.ACTIONS.outOfRange'] : []);
     expect(ui.notifications.warn).toHaveBeenCalledTimes(increments >= 10 ? 1 : 0);
     expect(action.modifiers).toContainEqual(expect.objectContaining({ id: 'rangePenalty', value: increments * -2 }));
   });
@@ -181,8 +181,8 @@ describe('projectile range handling', () => {
     context.target = [];
     const result = await action.executeAction(context);
     expect(result.cancelled).toBe(true);
-    expect(ui.notifications.warn).toHaveBeenCalledExactlyOnceWith('dnd35e.WEAPON.ACTIONS.cannotUseProne');
-    expect(result.warnings).not.toContain('dnd35e.WEAPON.ACTIONS.rangeNotCalculated');
+    expect(ui.notifications.warn).toHaveBeenCalledExactlyOnceWith('srd35e.WEAPON.ACTIONS.cannotUseProne');
+    expect(result.warnings).not.toContain('srd35e.WEAPON.ACTIONS.rangeNotCalculated');
     expect(getRangeIncrement).not.toHaveBeenCalled();
     expect(action.modifiers).toEqual([]);
   });
@@ -196,7 +196,7 @@ describe('projectile range handling', () => {
     const result = await action.executeAction(context);
 
     expect(result.cancelled).toBe(false);
-    expect(result.warnings).toContain('dnd35e.WEAPON.ACTIONS.rangeNotCalculated');
+    expect(result.warnings).toContain('srd35e.WEAPON.ACTIONS.rangeNotCalculated');
     expect(ui.notifications.warn).toHaveBeenCalledOnce();
     expect(getRangeIncrement).not.toHaveBeenCalled();
     expect(action.modifiers.some(mod => mod.id === 'rangePenalty')).toBe(false);

@@ -1,10 +1,10 @@
 import { useSettingsStore } from '@settings/index.mjs';
 
 /**
- * dnd35e's default scene grid, matched to the world's measurement display setting so
+ * srd35e's default scene grid, matched to the world's measurement display setting so
  * a newly created scene feels natural immediately: 5ft squares for imperial worlds,
  * or 1.5m squares for metric worlds (the SRD's official metric conversion — 1 square
- * = 5ft = 1.5m). `movementBudget.mts`/`TokenRulerDnd35e` localize the actor's stored
+ * = 5ft = 1.5m). `movementBudget.mts`/`TokenRulerSrd35e` localize the actor's stored
  * (always-feet) speed via this same ratio, so ruler cost-vs-budget comparisons line
  * up numerically as long as a scene's grid matches its world's setting. GMs can still
  * override per-scene afterward (e.g. a non-standard grid) — this only fills in a

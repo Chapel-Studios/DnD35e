@@ -24,12 +24,12 @@ By using regions, the system avoids reimplementing spatial math, proximity track
 
 Three custom behavior types are registered in CONFIG:
 
-### Dnd35eApplyEffectBehavior
+### Srd35eApplyEffectBehavior
 
 Applies/removes Active Effects when tokens enter or leave the region.
 
 ```typescript
-class Dnd35eApplyEffectBehaviorType extends RegionBehaviorType {
+class Srd35eApplyEffectBehaviorType extends RegionBehaviorType {
   static defineSchema() {
     return {
       effects: new SetField(new StringField()),     // AE UUIDs to apply
@@ -51,12 +51,12 @@ class Dnd35eApplyEffectBehaviorType extends RegionBehaviorType {
 }
 ```
 
-### Dnd35eDamageOnEventBehavior
+### Srd35eDamageOnEventBehavior
 
 Deals damage to tokens on specific events (entering a Cloudkill, standing in Wall of Fire).
 
 ```typescript
-class Dnd35eDamageOnEventBehaviorType extends RegionBehaviorType {
+class Srd35eDamageOnEventBehaviorType extends RegionBehaviorType {
   static defineSchema() {
     return {
       damageFormula: new StringField(),             // "1d6 + #caster.casterLevel / 2"
@@ -73,12 +73,12 @@ class Dnd35eDamageOnEventBehaviorType extends RegionBehaviorType {
 }
 ```
 
-### Dnd35eDurationBehavior
+### Srd35eDurationBehavior
 
 Tracks and enforces region duration (spell durations, concentration).
 
 ```typescript
-class Dnd35eDurationBehaviorType extends RegionBehaviorType {
+class Srd35eDurationBehaviorType extends RegionBehaviorType {
   static defineSchema() {
     return {
       value: new NumberField(),                     // duration count
@@ -103,7 +103,7 @@ Region (aura)
 ├── shape: { type: 'circle', radius: 10 }          // 10-foot radius
 ├── attachment: { token: [paladinTokenId] }         // follows this token
 └── behaviors:
-    └── dnd35eApplyEffect
+    └── srd35eApplyEffect
         ├── effects: ['uuid.buff.aura-of-courage']  // +4 morale vs fear
         ├── targeting.disposition: 'ally'            // only allies
         └── frequency: 'onEnter'                    // applied when entering
@@ -125,17 +125,17 @@ Spells that create persistent areas (Cloudkill, Wall of Fire, Entangle) generate
 Cloudkill Region:
 ├── shape: { type: 'circle', x: 500, y: 300, radius: 20 }
 └── behaviors:
-    ├── dnd35eDamageOnEvent
+    ├── srd35eDamageOnEvent
     │   ├── damageFormula: "1d4"
     │   ├── damageType: "poison"
     │   ├── saveDC: 17
     │   ├── saveType: "fortitude"
     │   ├── frequency: 'tokenTurnStart'
     │   └── limit: 1
-    ├── dnd35eApplyEffect
+    ├── srd35eApplyEffect
     │   ├── effects: ['uuid.condition.nauseated']
     │   └── targeting.disposition: 'all'
-    └── dnd35eDuration
+    └── srd35eDuration
         ├── value: 10
         ├── units: 'rounds'
         └── autoRemove: true

@@ -294,7 +294,7 @@ Effect: +2 melee, -1 AC
 - [ ] Test: Cards browsable and addable
 
 **Card Compendium Package:**
-- [ ] Create compendium: `dnd35e.cards` (built-in cards)
+- [ ] Create compendium: `srd35e.cards` (built-in cards)
 - [ ] Populate with example cards per class:
   - **Barbarian**: "Rage" card (resource, 3+CON mod uses, +2 melee, -1 AC effect)
   - **Paladin**: "Divine Wrath" card (ability, action, effect: extra smite damage)
@@ -401,7 +401,7 @@ Effect: +2 melee, -1 AC
   - Card effect applies
   - Chat records action
 - [ ] Integration test: Compendium card
-  - Load card from dnd35e.cards pack
+  - Load card from srd35e.cards pack
   - Add to actor via browser
   - Card works identically to local
 - [ ] Edge case: Counter = 0

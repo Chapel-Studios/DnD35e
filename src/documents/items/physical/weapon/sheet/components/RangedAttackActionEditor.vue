@@ -2,7 +2,7 @@
   <WeaponAttackActionEditor :propertyOptions="rangedWeaponPropertySelectOptions">
     <template #append>
       <NumberFormGroup
-        :label="'dnd35e.WEAPON.ACTIONS.Fields.rangeIncrement.label'"
+        :label="'srd35e.WEAPON.ACTIONS.Fields.rangeIncrement.label'"
         :value="rangeIncrement"
         :min="0"
         :field-path="getFieldPath('rangeIncrement')"

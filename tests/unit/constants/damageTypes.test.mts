@@ -12,7 +12,7 @@ describe('resolveDamageTypeAlias', () => {
 
   it('resolves the canonical value directly, not just the short alias', () => {
     // A dynamic $typed(#thisAttack.damageType, ...) first argument resolves to the canonical
-    // constant (e.g. "dnd35e.DAMAGE_TYPES.Fire"), not the short alias "fire" — this must not
+    // constant (e.g. "srd35e.DAMAGE_TYPES.Fire"), not the short alias "fire" — this must not
     // silently fail just because it's already the canonical form.
     expect(resolveDamageTypeAlias(DAMAGE_TYPE_FIRE)).toBe(DAMAGE_TYPE_FIRE);
   });

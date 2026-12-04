@@ -22,7 +22,7 @@ If a note grows past ~50 lines or sprouts diagrams, promote it to `docs/architec
 - [config-prelocalization-pattern.md](config-prelocalization-pattern.md) — Two-step CONFIG enum localization + live-merge
 
 ### Conventions
-- [dnd35e-naming-convention.md](dnd35e-naming-convention.md) — `Dnd35e` is a **suffix on Foundry collisions only**; bare names everywhere else
+- [srd35e-naming-convention.md](srd35e-naming-convention.md) — `Srd35e` is a **suffix on Foundry collisions only**; bare names everywhere else
 - [type-safe-constants.md](type-safe-constants.md) — Individual `const` exports + combined array
 - [foundry-type-augmentation.md](foundry-type-augmentation.md) — Extending Foundry's closed unions via `declare module`
 - [vue-boolean-prop-defaults.md](vue-boolean-prop-defaults.md) — `withDefaults` for boolean props that default true

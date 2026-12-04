@@ -4,7 +4,7 @@
  * Resolves a `change.key` that contains a `$conditional(when()else())` block (authored via
  * `AspectPicker`'s advanced editor) into a single literal raw accessPath, evaluated in order
  * — first matching `when()`'s branch wins, `else()` is the fallback. Runs during the change-
- * gathering loop in `ActorDnd35e`/`ItemDnd35e.applyActiveEffects()`, BEFORE the resolved key
+ * gathering loop in `ActorSrd35e`/`ItemSrd35e.applyActiveEffects()`, BEFORE the resolved key
  * reaches `resolveActiveEffectChange()`/`applyStackedActiveEffectChanges()` — those, and
  * Foundry core's `ActiveEffect.applyChange()`, only ever see a plain literal path.
  *
@@ -19,10 +19,10 @@
  * is recorded and the whole change is skipped (`KEY_RESOLUTION_FAILED`), never silently
  * falling back to a different branch.
  */
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { PreparationWarningHost } from '@documents/document/preparationWarnings.mjs';
 import { pushPreparationWarningToHosts } from '@documents/document/preparationWarnings.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import { EFFECT_CHANGE_TARGET } from '@effects/baseActiveEffect/data/constants.mjs';
 import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
 import { FormulaResolver } from '@helpers/formulae/FormulaResolver.mjs';
@@ -31,15 +31,15 @@ import { getFamiliarBuilder } from '@helpers/formulae/registry.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { resolveFamiliarLeafToAccessPath } from '@helpers/formulae/utils.mjs';
 
-import type { ActiveEffectDnd35e } from '../ActiveEffectDnd35e.mjs';
+import type { ActiveEffectSrd35e } from '../ActiveEffectSrd35e.mjs';
 import { getEffectContexts, getEffectParents } from './resolveChangeValue.mjs';
 
 /** Sentinel returned when a conditional `change.key` failed to resolve — callers must skip applying the change entirely, a `PreparationWarning` has already been recorded. */
 const KEY_RESOLUTION_FAILED = Symbol('keyResolutionFailed');
 
 /**
- * `name` is a live-computed getter with no writable backing field on BOTH `ItemDnd35e`
- * (derived from `system.nameFormula`, see `getDisplayName.mts`) and `ActorDnd35e` (same
+ * `name` is a live-computed getter with no writable backing field on BOTH `ItemSrd35e`
+ * (derived from `system.nameFormula`, see `getDisplayName.mts`) and `ActorSrd35e` (same
  * `nameFormula` resolution, layered under the Secret-AE viewer mask — poc.10 Story I).
  * Core's `ActiveEffect.applyChangeField()` would call `foundry.utils.setProperty(targetDoc,
  * 'name', value)`, a plain assignment that throws against a getter-only accessor in strict
@@ -57,7 +57,7 @@ function remapNameKey(key: string): string {
  * `item`/`actor`), so a stored `#item.foo`/`#weapon.foo` branch target resolves the same
  * way here as it did in the editor.
  */
-function buildKeyResolutionSchema(effect: ActiveEffectDnd35e): FamiliarSchema {
+function buildKeyResolutionSchema(effect: ActiveEffectSrd35e): FamiliarSchema {
   const { item, actor } = getEffectParents(effect);
   const schema: FamiliarSchema = {};
 
@@ -67,7 +67,7 @@ function buildKeyResolutionSchema(effect: ActiveEffectDnd35e): FamiliarSchema {
   }
   if (actor) {
     const builder = getFamiliarBuilder('Actor', actor.type as ContextDocumentType);
-    if (builder) schema[actor.type] = { properties: builder(actor as ActorDnd35e), aliases: ['actor'] };
+    if (builder) schema[actor.type] = { properties: builder(actor as ActorSrd35e), aliases: ['actor'] };
   }
 
   return schema;
@@ -78,7 +78,7 @@ function buildKeyResolutionSchema(effect: ActiveEffectDnd35e): FamiliarSchema {
  *   parents for both condition evaluation and branch-target resolution.
  * @param change The change whose `key` should be resolved.
  * @param warnHost Document(s) to record a `PreparationWarning` on if resolution fails (the
- *   actor/item applying the change — see `ActorDnd35e`/`ItemDnd35e.applyActiveEffects()`;
+ *   actor/item applying the change — see `ActorSrd35e`/`ItemSrd35e.applyActiveEffects()`;
  *   an item-owned effect applying an actor-targeted change passes both the actor and the
  *   owning item so both sheets surface the warning).
  * @returns The literal raw accessPath to write to (with `name` remapped to
@@ -87,8 +87,8 @@ function buildKeyResolutionSchema(effect: ActiveEffectDnd35e): FamiliarSchema {
  *   the final literal key doesn't resolve to a real field on the target document.
  */
 function resolveActiveEffectChangeKey(
-  effect: ActiveEffectDnd35e,
-  change: EffectChangeDataDnd35e,
+  effect: ActiveEffectSrd35e,
+  change: EffectChangeDataSrd35e,
   warnHost?: PreparationWarningHost | PreparationWarningHost[]
 ): string | typeof KEY_RESOLUTION_FAILED {
   const rawKey = change.key;

@@ -6,7 +6,7 @@
 1. Keep `"tests/**/*"` in `tsconfig.json` `include`.
 2. `package.json` script `test:ci` MUST run `npm run typecheck && vitest run` — never just `vitest run`. Typecheck has to gate the runner so that strict-mode regressions in tests fail CI.
 **Symptom**: Tests pass locally and in CI, but `npm run build` (or a later `vue-tsc`) explodes on the same test file. Or worse, the runtime accepts garbage values because the test layer never enforced the real types.
-**Why it matters**: `BonusType` is a union of full localization keys (`'dnd35e.BONUS_TYPES.Material'`), not short literals. Hand-written test fixtures must import the exported constants (`MATERIAL`, `UNTYPED`, etc.). Without typecheck in CI, this drift is invisible.
+**Why it matters**: `BonusType` is a union of full localization keys (`'srd35e.BONUS_TYPES.Material'`), not short literals. Hand-written test fixtures must import the exported constants (`MATERIAL`, `UNTYPED`, etc.). Without typecheck in CI, this drift is invisible.
 
 ## Related
 

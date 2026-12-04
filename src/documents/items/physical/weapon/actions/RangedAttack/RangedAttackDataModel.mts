@@ -1,10 +1,10 @@
 import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
 import { getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { getRangeIncrement } from '@documents/token/logic/rangeIncrement.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { requiredNumberField } from '@fields/fieldBuilders.mjs';
 import type { RangedActionType } from '@items/baseItem/actions/constants.mjs';
 import {
@@ -63,14 +63,14 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
     const actorToken = participantToken(context.actor);
     const actor = participantActor(context.actor);
     const combatant = actorToken
-      ? combat?.getCombatantsByToken(actorToken.id)[0] as CombatantDnd35e<CombatDnd35e> | undefined
+      ? combat?.getCombatantsByToken(actorToken.id)[0] as CombatantSrd35e<CombatSrd35e> | undefined
       : undefined;
 
     if (
       actor.statuses.has(PRONE_CONDITION_ID)
       && !this.properties.has(RANGED_WEAPON_PROPERTY.RANGED_CAN_USE_PRONE)
     ) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.WEAPON.ACTIONS.cannotUseProne'));
+      ui.notifications.warn(game.i18n.localize('srd35e.WEAPON.ACTIONS.cannotUseProne'));
       result.cancelled = true;
     }
     
@@ -82,7 +82,7 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
       && context.bonusRoundId !== null
       && getActionEconomy(combatant, context.bonusRoundId).used.chargedThisTurn
     ) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.ChargeMeleeOnly'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.ChargeMeleeOnly'));
       result.cancelled = true;
       result.reason = 'chargeMeleeOnly';
     }
@@ -91,11 +91,11 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
 
     const rangeIncrement = this._getRangeIncrement(context);
     if (rangeIncrement === null) {
-      const warning = game.i18n.localize('dnd35e.WEAPON.ACTIONS.rangeNotCalculated');
+      const warning = game.i18n.localize('srd35e.WEAPON.ACTIONS.rangeNotCalculated');
       ui.notifications.warn(warning);
       result.warnings.push(warning);
     } else if (rangeIncrement >= this.maxRange) {
-      const warning = game.i18n.localize('dnd35e.WEAPON.ACTIONS.outOfRange');
+      const warning = game.i18n.localize('srd35e.WEAPON.ACTIONS.outOfRange');
       ui.notifications.warn(warning);
       result.warnings.push(warning);
     }
@@ -124,7 +124,7 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
     if ((rangeIncrement ?? 0) > 0) {
       modifiers.push({
         id: 'rangePenalty',
-        label: game.i18n.localize('dnd35e.WEAPON.ACTIONS.rangePenalty'),
+        label: game.i18n.localize('srd35e.WEAPON.ACTIONS.rangePenalty'),
         value: rangeIncrement! * -2,
       });
     }
@@ -134,7 +134,7 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
   
   protected override _getCombatModifiers(
     actor: ActionParticipant,
-    targetToken: TokenDnd35e | undefined,
+    targetToken: TokenSrd35e | undefined,
     weaponNonLethalDefault: boolean,
     nonLethalNoPenalty: boolean
   ) {

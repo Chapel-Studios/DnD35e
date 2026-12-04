@@ -1,4 +1,4 @@
-import type { ACTORS_DND35E } from '@actors/actorTypes.mjs';
+import type { ACTORS_SRD35E } from '@actors/actorTypes.mjs';
 import type { RollMode } from '@common/constants.mjs';
 import type { DocumentContext } from '@helpers/formulae/index.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
@@ -18,7 +18,7 @@ interface RollDialogData {
   title: string;
   rollMode: RollMode;
   /** The rolling actor — used to build the `#self` FormulaFamiliar context for formula inputs. */
-  actor: ACTORS_DND35E;
+  actor: ACTORS_SRD35E;
   /** Already-localized advisory notices; displayed without preventing the roll. */
   warnings?: readonly string[];
 }

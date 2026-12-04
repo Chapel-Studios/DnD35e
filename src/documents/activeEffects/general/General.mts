@@ -1,11 +1,11 @@
-import { ActiveEffectDnd35e } from '@effects/baseActiveEffect/ActiveEffectDnd35e.mjs';
+import { ActiveEffectSrd35e } from '@effects/baseActiveEffect/ActiveEffectSrd35e.mjs';
 import type { GeneralEffectSystemData } from '@effects/general/data/index.mjs';
 
 /**
- * General active effect document class — the standard effect type for dnd35e.
- * No specialized behavior; delegates to ActiveEffectDnd35e base.
+ * General active effect document class — the standard effect type for srd35e.
+ * No specialized behavior; delegates to ActiveEffectSrd35e base.
  */
-class General extends ActiveEffectDnd35e {
+class General extends ActiveEffectSrd35e {
   declare type: 'general';
   declare system: GeneralEffectSystemData;
 }

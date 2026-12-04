@@ -1,8 +1,8 @@
 import type { EffectChangeTarget } from '@effects/baseActiveEffect/data/constants.mjs';
 import { EFFECT_CHANGE_TARGET, SYSTEM_CHANGE_TYPE } from '@effects/baseActiveEffect/data/constants.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/index.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/index.mjs';
 import { resolveMaskedActiveEffectChangeValue } from '@effects/baseActiveEffect/logic/resolveChangeValue.mjs';
-import type { ActiveEffectDnd35e } from '@effects/index.mjs';
+import type { ActiveEffectSrd35e } from '@effects/index.mjs';
 import { secretEffectType } from '@effects/secret/secretEffectType.mjs';
 
 type MaskCandidate = {
@@ -12,9 +12,9 @@ type MaskCandidate = {
 };
 
 const buildMaskMapFromSecretEffects = (
-  effects: Iterable<ActiveEffectDnd35e> | undefined,
+  effects: Iterable<ActiveEffectSrd35e> | undefined,
   desiredTarget: EffectChangeTarget,
-  resolveMaskValue: (effect: ActiveEffectDnd35e, change: EffectChangeDataDnd35e) => unknown
+  resolveMaskValue: (effect: ActiveEffectSrd35e, change: EffectChangeDataSrd35e) => unknown
 ): Record<string, unknown> | undefined => {
   if (!effects) return undefined;
 
@@ -46,7 +46,7 @@ const buildMaskMapFromSecretEffects = (
 };
 
 const getDocumentMasks = (document: { documentName: string }): Record<string, unknown> | undefined => {
-  const host = document as { _masks?: Record<string, unknown>; effects?: Iterable<ActiveEffectDnd35e> };
+  const host = document as { _masks?: Record<string, unknown>; effects?: Iterable<ActiveEffectSrd35e> };
   if (host._masks) return host._masks;
   if (document.documentName !== 'Actor') return undefined;
   return buildMaskMapFromSecretEffects(host.effects, EFFECT_CHANGE_TARGET.ACTOR, resolveMaskedActiveEffectChangeValue);

@@ -104,7 +104,7 @@ SpellbookData:
 - [ ] Test: Schema validation (level 0-9, school in enum, etc.)
 
 **Spell Item Class:**
-- [ ] Create `src/entities/items/spell/ItemDnd35eSpell.mts` extending ItemDnd35e
+- [ ] Create `src/entities/items/spell/ItemSrd35eSpell.mts` extending ItemSrd35e
 - [ ] Implement `getDC()`: calculate spell DC = 10 + spell level + ability mod
   - Get casting ability from parent actor's spellbook
   - Calculate ability mod
@@ -164,7 +164,7 @@ SpellbookData:
 - [ ] Test: Try to cast with no slots → error/warning
 
 **Spell Sheet (Vue Component):**
-- [ ] Create `src/vue/components/sheets/SpellSheetDnd35e.vue` extending base item sheet
+- [ ] Create `src/vue/components/sheets/SpellSheetSrd35e.vue` extending base item sheet
 - [ ] Implement tabs: Details, Components, Effects, Description
 - [ ] **Details tab**: level (dropdown 0-9), school (dropdown), subschool, castingTime, range, target/area/effect, duration
 - [ ] Show DC formula with example calculation (e.g., "DC 14 = 10 + 1 (level) + 3 (INT mod)")
@@ -306,12 +306,12 @@ SpellbookData:
 
 **System Registration & Config:**
 - [ ] Register spell item type in `system.json`
-- [ ] Add to CONFIG.Item.documentClasses: spell → ItemDnd35eSpell
-- [ ] Add to CONFIG.DND35E.itemTypes: spell with icon
-- [ ] Add spell schools to CONFIG: dnd35e.spellSchools.*
-- [ ] Add spell descriptors to CONFIG: dnd35e.spellDescriptors.*
-- [ ] Create compendium pack stub: `dnd35e.spells` (populated in Phase 26)
-- [ ] Add i18n keys: dnd35e.spellSchools.*, dnd35e.spellDescriptors.*
+- [ ] Add to CONFIG.Item.documentClasses: spell → ItemSrd35eSpell
+- [ ] Add to CONFIG.SRD35E.itemTypes: spell with icon
+- [ ] Add spell schools to CONFIG: srd35e.spellSchools.*
+- [ ] Add spell descriptors to CONFIG: srd35e.spellDescriptors.*
+- [ ] Create compendium pack stub: `srd35e.spells` (populated in Phase 26)
+- [ ] Add i18n keys: srd35e.spellSchools.*, srd35e.spellDescriptors.*
 - [ ] Update en.json
 
 **Localization & i18n:**

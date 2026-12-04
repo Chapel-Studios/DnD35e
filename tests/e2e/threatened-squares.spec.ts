@@ -3,7 +3,7 @@ import type { AoOProvocation } from '@documents/combat/aoo/provocations.mjs';
 import type { BonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
 import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
 import type { BonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
-import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
@@ -20,7 +20,7 @@ import { closeAllSheets, openDocumentSheet } from './helpers/sheets.mjs';
 import { clickMovementAction, openTokenHud } from './helpers/tokenHud.mjs';
 import { dismissOverlays, openChatLog } from './helpers/ui.mjs';
 
-const LAYER = 'dnd35e-threat';
+const LAYER = 'srd35e-threat';
 const ORANGE = 0xff9900;
 const RED = 0xff3333;
 const SCENE_NAME = 'Threat visualization test';
@@ -91,7 +91,7 @@ async function createAoODetectionCombat(page: Page, tokens: { tokenId: string; i
     }).toObject());
     if (!combat) throw new Error('Missing AoO detection combat');
     await combat.updateEmbeddedDocuments('Combatant', combat.combatants.map(combatant => ({
-      _id: combatant.id, 'flags.dnd35e.actionEconomy.actions.aoo': 1,
+      _id: combatant.id, 'flags.srd35e.actionEconomy.actions.aoo': 1,
     })));
     game.togglePause(false, true);
     return {
@@ -103,8 +103,8 @@ async function createAoODetectionCombat(page: Page, tokens: { tokenId: string; i
 
 async function readThreatDescriptions(page: Page) {
   return page.evaluate(() => ({
-    available: game.i18n.localize('dnd35e.COMBAT.ThreatenedSpaceAoOAvailable'),
-    unavailable: game.i18n.localize('dnd35e.COMBAT.ThreatenedSpaceAoOUnavailable'),
+    available: game.i18n.localize('srd35e.COMBAT.ThreatenedSpaceAoOAvailable'),
+    unavailable: game.i18n.localize('srd35e.COMBAT.ThreatenedSpaceAoOUnavailable'),
   }));
 }
 
@@ -132,7 +132,7 @@ test.afterEach(async ({ page }) => {
     await page.evaluate(async id => {
       const combat = game.combats.get(id);
       if (!combat) return;
-      await combat.unsetFlag('dnd35e', 'bonusRounds');
+      await combat.unsetFlag('srd35e', 'bonusRounds');
       await combat.delete();
     }, combatId);
     combatId = undefined;
@@ -213,7 +213,7 @@ test('GM extends a protected step and records the original AoO position, then st
   const mover = await createFighter(page, 1, 500);
   const early = await createFighter(page, -1, 400);
   const later = await createFighter(page, -1, 900);
-  await updateDocument(page, early.tokenUuid, { 'flags.dnd35e.displayEmittedThreat': false });
+  await updateDocument(page, early.tokenUuid, { 'flags.srd35e.displayEmittedThreat': false });
   await setSystemSetting(page, 'threatened-show-squares', false);
   combatId = (await createAoODetectionCombat(page, [
     { tokenId: early.tokenId, initiative: 20 }, { tokenId: mover.tokenId, initiative: 10 }, { tokenId: later.tokenId, initiative: 5 },
@@ -221,10 +221,10 @@ test('GM extends a protected step and records the original AoO position, then st
   const read = () => page.evaluate(id => {
     const combat = game.combats.get(id);
     if (!combat) throw new Error('Missing AoO detection combat');
-    return (combat.getFlag('dnd35e', 'aooProvocations') ?? []) as AoOProvocation[];
+    return (combat.getFlag('srd35e', 'aooProvocations') ?? []) as AoOProvocation[];
   }, combatId!);
   const move = (x: number) => page.evaluate(async ({ uuid, x }) => {
-    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    const token = await fromUuid<TokenDocumentSrd35e>(uuid);
     if (!token) throw new Error('Missing AoO moving token');
     return token.move({ x, y: 600, action: 'walk' });
   }, { uuid: mover.tokenUuid, x });
@@ -249,7 +249,7 @@ test('GM extends a protected step and records the original AoO position, then st
   await movementCard.locator('[data-action="aoo-opt-in"]').first().click();
   await expect(movementCard.locator('li').first()).toHaveAttribute('data-selected', 'true');
   expect(await page.evaluate(() => game.combat!.combatants.contents.every(combatant =>
-    combatant.getFlag('dnd35e', 'actionEconomy.actions.aoo') === 1))).toBe(true);
+    combatant.getFlag('srd35e', 'actionEconomy.actions.aoo') === 1))).toBe(true);
 
   await setActorCondition(page, mover.actorUuid, 'prone', true);
   await panToPoint(page, { x: 1000, y: 600 });
@@ -261,7 +261,7 @@ test('GM extends a protected step and records the original AoO position, then st
     opportunities: [{ tokenUuid: later.tokenUuid, position: { x: 1000 } }],
   }]);
   await expect(page.locator('#chat .aoo-card')).toHaveCount(2);
-  expect(await page.evaluate(() => game.messages.filter(message => !!message.getFlag('dnd35e', 'aooCard'))
+  expect(await page.evaluate(() => game.messages.filter(message => !!message.getFlag('srd35e', 'aooCard'))
     .every(message => message.whisper.length === 0 && !message.blind))).toBe(true);
   const standingCard = page.locator('#chat .aoo-card').last();
   await standingCard.locator('[data-action="aoo-opt-in"]').click();
@@ -279,7 +279,7 @@ test('GM extends a protected step and records the original AoO position, then st
   await movementCard.locator('[data-action="aoo-start"]').click();
   await expect.poll(() => page.evaluate(() => {
     const combat = game.combat!;
-    const rounds = combat.getFlag('dnd35e', 'bonusRounds') as BonusRound[];
+    const rounds = combat.getFlag('srd35e', 'bonusRounds') as BonusRound[];
     return { active: rounds.find(round => round.status === 'active'), pending: rounds.filter(round => round.status === 'pending').length,
       round: combat.round, turn: combat.turn };
   })).toMatchObject({
@@ -305,7 +305,7 @@ test('Player opts into only their own public AoO opportunity and the GM starts t
   ]);
   combatId = combat.combatId;
   await page.evaluate(async uuid => {
-    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    const token = await fromUuid<TokenDocumentSrd35e>(uuid);
     if (!token || !await token.move({ x: 700, y: 600, action: 'walk' })) throw new Error('AoO fixture movement failed');
   }, mover.tokenUuid);
   await expect(page.locator('#chat .aoo-card')).toHaveCount(1);
@@ -323,7 +323,7 @@ test('Player opts into only their own public AoO opportunity and the GM starts t
     const gmCard = page.locator('#chat .aoo-card');
     await expect(gmCard.locator(`li[data-combatant-id="${combat.combatantIds[1]}"]`)).toHaveAttribute('data-selected', 'true');
     await gmCard.locator('[data-action="aoo-start"]').click();
-    await expect.poll(() => page.evaluate(() => (game.combat!.getFlag('dnd35e', 'bonusRounds') as BonusRound[])
+    await expect.poll(() => page.evaluate(() => (game.combat!.getFlag('srd35e', 'bonusRounds') as BonusRound[])
       .find(round => round.status === 'active')?.participants.map(participant => participant.combatantId)))
       .toEqual([combat.combatantIds[1]]);
     await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(0);
@@ -347,7 +347,7 @@ test('Movement drags share one opportunity and effect changes refresh the owner 
   ]);
   combatId = combat.combatId;
   const move = (x: number) => page.evaluate(async ({ uuid, x }) => {
-    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    const token = await fromUuid<TokenDocumentSrd35e>(uuid);
     if (!token || !await token.move({ x, y: 600, action: 'walk' })) throw new Error('AoO fixture movement failed');
   }, { uuid: mover.tokenUuid, x });
   await move(700);
@@ -369,7 +369,7 @@ test('Movement drags share one opportunity and effect changes refresh the owner 
     await move(500);
     await move(600);
     await expect.poll(() => page.evaluate(() =>
-      (game.combat!.getFlag('dnd35e', 'aooProvocations') as AoOProvocation[]).length)).toBe(3);
+      (game.combat!.getFlag('srd35e', 'aooProvocations') as AoOProvocation[]).length)).toBe(3);
     await expect(page.locator('#chat .aoo-card')).toHaveCount(1);
     await expect(card.locator('[data-action="aoo-opt-in"]')).toHaveCount(1);
   } finally {
@@ -401,16 +401,16 @@ test('GM resumes a suspended granted move after an AoO round, preserving spent m
   const read = () => page.evaluate(({ combatId, moverId }) => {
     const combat = game.combats.get(combatId);
     if (!combat) throw new Error('Missing nested AoO combat');
-    const rounds = combat.getFlag('dnd35e', 'bonusRounds') as BonusRound[];
+    const rounds = combat.getFlag('srd35e', 'bonusRounds') as BonusRound[];
     const parent = rounds.find(round => !round.aoo);
     if (!parent || parent.currentRound === null) throw new Error('Missing granted move parent');
-    const budget = combat.getFlag('dnd35e', `bonusRoundBudgets.${moverId}.${parent.roundIds[parent.currentRound]}`) as BonusRoundBudget;
+    const budget = combat.getFlag('srd35e', `bonusRoundBudgets.${moverId}.${parent.roundIds[parent.currentRound]}`) as BonusRoundBudget;
     return { rounds, parent, budget, round: combat.round, turn: combat.turn };
   }, { combatId: combatId!, moverId });
   await expect.poll(read).toMatchObject({ parent: { status: 'active', participants: [{ combatantId: moverId, grants: ['move'] }] } });
   const original = await read();
   await page.evaluate(async uuid => {
-    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    const token = await fromUuid<TokenDocumentSrd35e>(uuid);
     if (!token || !await token.move({ x: 700, y: 600, action: 'walk' })) throw new Error('Granted movement failed');
   }, mover.tokenUuid);
   await expect.poll(read).toMatchObject({
@@ -475,9 +475,9 @@ test('GM attacks the historical provoker from the AoO HUD without selecting a ta
   await page.evaluate(async ({ id, combatantId, moverUuid }) => {
     const combatant = game.combats.get(id)?.combatants.get(combatantId);
     if (!combatant) throw new Error('Missing historical AoO combatant');
-    await combatant.setFlag('dnd35e', 'actionEconomy.actions.aoo', 2);
-    await combatant.setFlag('dnd35e', 'actionEconomy.bab', { mainHand: 6, offHand: 6 });
-    const token = await fromUuid<TokenDocumentDnd35e>(moverUuid);
+    await combatant.setFlag('srd35e', 'actionEconomy.actions.aoo', 2);
+    await combatant.setFlag('srd35e', 'actionEconomy.bab', { mainHand: 6, offHand: 6 });
+    const token = await fromUuid<TokenDocumentSrd35e>(moverUuid);
     if (!token || !await token.move({ x: 700, y: 600, action: 'walk' })) throw new Error('Historical AoO movement failed');
   }, { id: combatId, combatantId: reactorCombatantId, moverUuid: mover.tokenUuid });
   const before = await getCombatantActionEconomy(page, combatId, reactorCombatantId);
@@ -502,11 +502,11 @@ test('GM attacks the historical provoker from the AoO HUD without selecting a ta
   await dismissOverlays(page);
   await dialog.locator('.roll-btn').click();
   const readAttack = () => page.evaluate(() => {
-    const message = game.messages.find(message => !!message.getFlag('dnd35e', 'attackCard'));
+    const message = game.messages.find(message => !!message.getFlag('srd35e', 'attackCard'));
     if (!message) return null;
     return {
-      messageId: message.id, flags: message.getFlag('dnd35e', 'attackCard') as AttackCardFlags,
-      receipt: game.combat!.getFlag('dnd35e', `bonusAttackReceipts.${message.id}`) as BonusAttackReceipt,
+      messageId: message.id, flags: message.getFlag('srd35e', 'attackCard') as AttackCardFlags,
+      receipt: game.combat!.getFlag('srd35e', `bonusAttackReceipts.${message.id}`) as BonusAttackReceipt,
     };
   });
   await expect.poll(readAttack).toMatchObject({
@@ -525,7 +525,7 @@ test('GM attacks the historical provoker from the AoO HUD without selecting a ta
   const after = await getCombatantActionEconomy(page, combatId, reactorCombatantId);
   expect(after).toEqual({ ...before, actions: { ...before.actions, aoo: 1 } });
   expect(await page.evaluate(async uuid => {
-    const token = await fromUuid<TokenDocumentDnd35e>(uuid);
+    const token = await fromUuid<TokenDocumentSrd35e>(uuid);
     return token?.x;
   }, mover.tokenUuid)).toBe(700);
   await page.reload();
@@ -551,14 +551,14 @@ test('GM sees red only for the available token-specific AoO pool, refreshing whe
     }).toObject());
     if (!combat) throw new Error('Missing threat test combat');
     await combat.updateEmbeddedDocuments('Combatant', combat.combatants.map(combatant => ({
-      _id: combatant.id, 'flags.dnd35e.actionEconomy.actions.aoo': combatant.tokenId === second ? 1 : 0,
+      _id: combatant.id, 'flags.srd35e.actionEconomy.actions.aoo': combatant.tokenId === second ? 1 : 0,
     })));
     return combat.id;
   }, { sceneId, first: hostile.tokenId, second: secondId });
   await controlToken(page, friendly.tokenId);
   const read = () => getGridHighlightData(page, LAYER);
   await expect.poll(async () => (await read()).colors).toEqual([ORANGE, RED].sort());
-  const badge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  const badge = page.locator(`.srd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
   const descriptions = await readThreatDescriptions(page);
   await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
   await expect(badge).toHaveAttribute('aria-label', descriptions.unavailable);
@@ -584,7 +584,7 @@ test('GM sees red only for the available token-specific AoO pool, refreshing whe
   await page.evaluate(async id => {
     const combatant = game.combat?.getCombatantsByToken(id)[0];
     if (!combatant) throw new Error('Missing second token combatant');
-    await combatant.setFlag('dnd35e', 'actionEconomy.actions.aoo', 0);
+    await combatant.setFlag('srd35e', 'actionEconomy.actions.aoo', 0);
   }, secondId);
   await expect.poll(async () => (await read()).colors).toEqual([ORANGE]);
   await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
@@ -601,7 +601,7 @@ test('GM applies Flat-Footed after pool refill and availability follows the effe
   combatId = encounter.combatId;
   const combatantUuid = `Combat.${combatId}.Combatant.${encounter.combatantIds[0]}`;
   await updateDocument(page, `Combat.${combatId}`, { round: 1, turn: 0 });
-  await updateDocument(page, combatantUuid, { 'flags.dnd35e.actionEconomy.actions.aoo': 1 });
+  await updateDocument(page, combatantUuid, { 'flags.srd35e.actionEconomy.actions.aoo': 1 });
   await controlToken(page, friendly.tokenId);
   const read = () => getGridHighlightData(page, LAYER);
   const readPool = async () => (await getCombatantActionEconomy(page, encounter.combatId, encounter.combatantIds[0])).actions.aoo;
@@ -611,7 +611,7 @@ test('GM applies Flat-Footed after pool refill and availability follows the effe
     return actor.system.aooCount;
   }, hostile.actorUuid);
   const descriptions = await readThreatDescriptions(page);
-  const badge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  const badge = page.locator(`.srd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
   await expect.poll(async () => (await read()).colors).toEqual([RED]);
   await expect(badge).toHaveAttribute('aria-label', descriptions.available);
   const threatenedSquares = (await read()).positions;
@@ -629,7 +629,7 @@ test('GM applies Flat-Footed after pool refill and availability follows the effe
   await expect(badge).toHaveAttribute('aria-label', descriptions.available);
   expect(await readPool()).toBe(1);
 
-  await updateDocument(page, combatantUuid, { 'flags.dnd35e.actionEconomy.actions.aoo': 0 });
+  await updateDocument(page, combatantUuid, { 'flags.srd35e.actionEconomy.actions.aoo': 0 });
   await setActorCondition(page, hostile.actorUuid, 'flatFooted', true);
   await setActorCondition(page, hostile.actorUuid, 'flatFooted', false);
   await expect.poll(readCount).toBe(1);
@@ -652,11 +652,11 @@ test('Player sees only orange and a hidden emitter never leaks its threatened sq
   combatId = encounter.combatId;
   await updateDocument(page, `Combat.${combatId}`, { round: 1, turn: 0 });
   await updateDocument(page, `Combat.${combatId}.Combatant.${encounter.combatantIds[0]}`, {
-    'flags.dnd35e.actionEconomy.actions.aoo': 1,
+    'flags.srd35e.actionEconomy.actions.aoo': 1,
   });
   await controlToken(page, friendly.tokenId);
-  const gmBadge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
-  const availableDescription = await page.evaluate(() => game.i18n.localize('dnd35e.COMBAT.ThreatenedSpaceAoOAvailable'));
+  const gmBadge = page.locator(`.srd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  const availableDescription = await page.evaluate(() => game.i18n.localize('srd35e.COMBAT.ThreatenedSpaceAoOAvailable'));
   await expect(gmBadge).toHaveAttribute('aria-label', availableDescription);
   await updateDocument(page, hostile.tokenUuid, { hidden: true });
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
@@ -665,7 +665,7 @@ test('Player sees only orange and a hidden emitter never leaks its threatened sq
     await activateScene(playerPage, sceneName);
     await controlToken(playerPage, friendly.tokenId);
     const read = () => getGridHighlightData(playerPage, LAYER);
-    const badge = playerPage.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+    const badge = playerPage.locator(`.srd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
     await expect.poll(async () => (await read()).positions).toEqual([]);
     await expect(badge).toHaveCount(0);
     await updateDocument(page, hostile.tokenUuid, { hidden: false });
@@ -673,7 +673,7 @@ test('Player sees only orange and a hidden emitter never leaks its threatened sq
     expect((await read()).colors).toEqual([ORANGE]);
     await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
     await expect(gmBadge).toHaveAttribute('aria-label', availableDescription);
-    const genericDescription = await playerPage.evaluate(() => game.i18n.localize('dnd35e.COMBAT.ThreatenedSpace'));
+    const genericDescription = await playerPage.evaluate(() => game.i18n.localize('srd35e.COMBAT.ThreatenedSpace'));
     await expect(badge).toHaveAttribute('aria-label', genericDescription);
     await expect(badge).toHaveAttribute('data-tooltip-text', genericDescription);
     await updateDocument(page, hostile.tokenUuid, { hidden: true });
@@ -698,7 +698,7 @@ for (const gridSize of [80, 160]) {
         const y = 400 + Math.floor(fixtures.length / 4) * 400;
         const actor = await createActor(page, 'character', {
           name: `${size} ${asset}`, system: { size },
-          prototypeToken: { texture: { src: `systems/dnd35e/assets/${asset}.svg` }, rotation: 90 * (fixtures.length % 2) },
+          prototypeToken: { texture: { src: `systems/srd35e/assets/${asset}.svg` }, rotation: 90 * (fixtures.length % 2) },
         });
         const id = await placeToken(page, actor, { x, y });
         fixtures.push({ id, squares, x, y });
@@ -746,12 +746,12 @@ test('GM sees a readable badge above a threatened token, with a tooltip that tra
   await createFighter(page, -1, 600);
   await panToPoint(page, { x: 600, y: 650 });
   await controlToken(page, friendly.tokenId);
-  const badge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  const badge = page.locator(`.srd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
   await expect(badge).toBeVisible();
   await expect(badge.locator('i.fa-swords')).toHaveCount(1);
   const alignmentError = () => page.evaluate(id => {
     const token = canvas.tokens.get(id);
-    const element = document.querySelector<HTMLElement>(`.dnd35e-threat-badge[data-token-id="${id}"]`);
+    const element = document.querySelector<HTMLElement>(`.srd35e-threat-badge[data-token-id="${id}"]`);
     if (!token || !element) throw new Error('Missing positioned threat badge fixture');
     const { x, y, width } = token.bounds;
     const expected = canvas.clientCoordinatesFromCanvas({ x: x + width / 2, y });
@@ -778,12 +778,12 @@ test('GM sees a readable badge above a threatened token, with a tooltip that tra
   await updateDocument(page, friendly.tokenUuid, { x: 500 });
   await expect(badge).toBeVisible();
   await releaseAllTokens(page);
-  await expect(page.locator('.dnd35e-threat-badges')).toHaveCount(0);
+  await expect(page.locator('.srd35e-threat-badges')).toHaveCount(0);
 });
 
 async function setThreatTimingFromMenu(page: Page, mode: 'combatOnly' | 'onSelection') {
   const id = await page.evaluate(async () => {
-    const menu = game.settings.menus.get('dnd35e.combatConfig');
+    const menu = game.settings.menus.get('srd35e.combatConfig');
     if (!menu) throw new Error('Missing combat settings menu');
     const SettingsConfig = menu.type;
     const app = new SettingsConfig();
@@ -802,7 +802,7 @@ test('GM gets combat-only shading by default, can change its timing, and sees co
   const friendly = await createFighter(page, 1, 500);
   const hostile = await createFighter(page, -1, 600);
   await controlToken(page, friendly.tokenId);
-  const badge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  const badge = page.locator(`.srd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
   const read = () => getGridHighlightData(page, LAYER);
   await expect(badge).toBeVisible();
   expect((await read()).positions).toEqual([]);
@@ -834,10 +834,10 @@ test('GM saves a placed token emitted-threat switch without changing the weapon 
   const hostile = await createFighter(page, -1, 600);
   await controlToken(page, friendly.tokenId);
   const read = () => getGridHighlightData(page, LAYER);
-  const badge = page.locator(`.dnd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
+  const badge = page.locator(`.srd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
   await expect.poll(async () => (await read()).positions).toHaveLength(9);
   let sheet = page.locator(await openDocumentSheet(page, hostile.tokenUuid));
-  const field = 'input[name="flags.dnd35e.displayEmittedThreat"]';
+  const field = 'input[name="flags.srd35e.displayEmittedThreat"]';
   await expect(sheet.locator(field)).toBeChecked();
   await dismissOverlays(page);
   await sheet.locator(field).uncheck();
@@ -847,7 +847,7 @@ test('GM saves a placed token emitted-threat switch without changing the weapon 
   const readFlag = () => page.evaluate(async uuid => {
     const token = await fromUuid(uuid);
     if (!token) throw new Error('Missing emitted-threat token');
-    return token.getFlag('dnd35e', 'displayEmittedThreat');
+    return token.getFlag('srd35e', 'displayEmittedThreat');
   }, hostile.tokenUuid);
   await expect.poll(readFlag).toBe(false);
   await expect.poll(async () => (await read()).positions).toEqual([]);
@@ -870,7 +870,7 @@ test('GM saves a placed token emitted-threat switch without changing the weapon 
   await expect(sheet).toBeHidden();
   await expect.poll(readFlag).toBe(true);
   await controlToken(page, friendly.tokenId);
-  await updateDocument(page, friendly.tokenUuid, { 'flags.dnd35e.displayEmittedThreat': false });
+  await updateDocument(page, friendly.tokenUuid, { 'flags.srd35e.displayEmittedThreat': false });
   await expect.poll(async () => (await read()).positions).toHaveLength(9);
   await expect(badge).toBeVisible();
 });
@@ -889,7 +889,7 @@ test('GM saves prototype emitted-threat defaults and only newly placed tokens in
     return app.id;
   }, hostile.actorUuid);
   const sheet = page.locator(`#${id}`);
-  const checkbox = sheet.locator('input[name="flags.dnd35e.displayEmittedThreat"]');
+  const checkbox = sheet.locator('input[name="flags.srd35e.displayEmittedThreat"]');
   await expect(checkbox).toBeChecked();
   await dismissOverlays(page);
   await checkbox.uncheck();
@@ -897,12 +897,12 @@ test('GM saves prototype emitted-threat defaults and only newly placed tokens in
   await expect(sheet).toBeHidden();
   await expect.poll(() => page.evaluate(async uuid => {
     const actor = await fromUuid<Creature>(uuid);
-    return actor?.prototypeToken.getFlag('dnd35e', 'displayEmittedThreat');
+    return actor?.prototypeToken.getFlag('srd35e', 'displayEmittedThreat');
   }, hostile.actorUuid)).toBe(false);
   const secondId = await placeToken(page, hostile.actorUuid, { x: 1200, y: 600 });
   const flags = await page.evaluate(({ first, second }) => ({
-    first: canvas.tokens.get(first)?.document.getFlag('dnd35e', 'displayEmittedThreat'),
-    second: canvas.tokens.get(second)?.document.getFlag('dnd35e', 'displayEmittedThreat'),
+    first: canvas.tokens.get(first)?.document.getFlag('srd35e', 'displayEmittedThreat'),
+    second: canvas.tokens.get(second)?.document.getFlag('srd35e', 'displayEmittedThreat'),
   }), { first: hostile.tokenId, second: secondId });
   expect(flags.first).not.toBe(false);
   expect(flags.second).toBe(false);

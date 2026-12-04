@@ -1,10 +1,10 @@
 import { requestGm } from '@helpers/gmRequests.mjs';
-import type { TokenDocumentDnd35e } from '@scene/index.mjs';
+import type { TokenDocumentSrd35e } from '@scene/index.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
 import { requireBonusTurnParticipant } from './bonusRoundActions.mjs';
 import { getActiveBonusRound, runBonusRoundTask } from './bonusRoundStore.mjs';
-import type { CombatDnd35e } from './CombatDnd35e.mjs';
+import type { CombatSrd35e } from './CombatSrd35e.mjs';
 
 const BONUS_MOVEMENT_REQUEST = 'reserveBonusMovement';
 
@@ -38,7 +38,7 @@ function movementReceiptPath(movementId: string): string {
 }
 
 async function reserveBonusMovement(data: BonusMovementRequest, userId: string): Promise<void> {
-  const combat = game.combats.get(data.combatId) as CombatDnd35e | undefined;
+  const combat = game.combats.get(data.combatId) as CombatSrd35e | undefined;
   if (!combat) throw new Error('Bonus movement combat is unavailable.');
   await runBonusRoundTask(combat, async () => {
     const { combatant, token, budgetId } = requireBonusTurnParticipant(
@@ -47,7 +47,7 @@ async function reserveBonusMovement(data: BonusMovementRequest, userId: string):
     const round = getActiveBonusRound(combat)!;
     const participant = round.currentIndex === null ? undefined : round.participants[round.currentIndex];
     if (!participant?.grants.some(grant => grant === 'move' || grant === 'standard' || grant === 'fullRound')) {
-      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NoMovementGrant'));
+      throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.NoMovementGrant'));
     }
     const path = movementReceiptPath(data.movementId);
     const prior = combat.getFlag(SYSTEM_ID, path) as BonusMovementReceipt | undefined;
@@ -63,7 +63,7 @@ async function reserveBonusMovement(data: BonusMovementRequest, userId: string):
   });
 }
 
-async function requestBonusMovement(combat: CombatDnd35e, combatantId: string, movementId: string): Promise<void> {
+async function requestBonusMovement(combat: CombatSrd35e, combatantId: string, movementId: string): Promise<void> {
   const round = getActiveBonusRound(combat);
   if (!combat.id || !round || !game.user?.id) throw new Error('Bonus movement turn is unavailable.');
   const data = { combatId: combat.id, combatantId, roundId: round.id, revision: round.revision, movementId };
@@ -71,21 +71,21 @@ async function requestBonusMovement(combat: CombatDnd35e, combatantId: string, m
   else await requestGm(BONUS_MOVEMENT_REQUEST, data);
 }
 
-function findBonusMovementCombat(token: TokenDocumentDnd35e, movementId: string): CombatDnd35e | undefined {
+function findBonusMovementCombat(token: TokenDocumentSrd35e, movementId: string): CombatSrd35e | undefined {
   const path = movementReceiptPath(movementId);
   const combats = [...(game.combats?.contents ?? [])];
   if (game.combat && !combats.includes(game.combat)) combats.push(game.combat);
   return combats.find(candidate => {
     const receipt = candidate.getFlag(SYSTEM_ID, path) as BonusMovementReceipt | undefined;
     return !!receipt && receipt.tokenUuid === token.uuid;
-  }) as CombatDnd35e | undefined;
+  }) as CombatSrd35e | undefined;
 }
 
 async function settleBonusMovement(
-  token: TokenDocumentDnd35e,
+  token: TokenDocumentSrd35e,
   movementId: string,
   userId: string,
-  settle: (combat: CombatDnd35e, budgetId: string) => Promise<void>
+  settle: (combat: CombatSrd35e, budgetId: string) => Promise<void>
 ): Promise<boolean> {
   const combat = findBonusMovementCombat(token, movementId);
   if (!combat) return false;
@@ -102,7 +102,7 @@ async function settleBonusMovement(
       await settle(combat, receipt.budgetId);
       await combat.setFlag(SYSTEM_ID, path, { ...receipt, status: 'settled' });
     } catch (error) {
-      ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
+      ui.notifications.error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.MovementRecoveryRequired'));
       throw error;
     }
   });

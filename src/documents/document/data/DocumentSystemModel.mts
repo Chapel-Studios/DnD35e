@@ -1,6 +1,6 @@
 import {
   optionalStringField,
-  useDnd35eField,
+  useSrd35eField,
   withFamiliar,
 } from '@fields/fieldBuilders.mjs';
 import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
@@ -29,7 +29,7 @@ abstract class DocumentSystemModel<TDocType extends foundry.abstract.DataModel |
 > {
   declare parent: TDocType;
 
-  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.DOCUMENT'];
+  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.DOCUMENT'];
 
   static override defineSchema(): Record<string, any> {
     const schema = {
@@ -37,7 +37,7 @@ abstract class DocumentSystemModel<TDocType extends foundry.abstract.DataModel |
         migrationVersion: new StringField({ nullable: true, required: false, initial: () => game.system.version }),
       }), { formulaVisible: false }),
       slug: withFamiliar(optionalStringField(), { formulaVisible: false }),
-      nameFormula: useDnd35eField(new FormulaField({
+      nameFormula: useSrd35eField(new FormulaField({
         expectedType: 'string',
         canVisibilityBeChanged: false,
         excludedFields: ['name'],
@@ -51,7 +51,7 @@ abstract class DocumentSystemModel<TDocType extends foundry.abstract.DataModel |
       }), {
         familiar: { formulaVisible: false },
       }),
-      description: useDnd35eField(new HTMLField(), {
+      description: useSrd35eField(new HTMLField(), {
         familiar: { formulaVisible: false },
       }),
     };
@@ -78,8 +78,8 @@ abstract class DocumentSystemModel<TDocType extends foundry.abstract.DataModel |
    * Override point for a system model (e.g. `WeaponSystemModel`) whose own FormulaFields are
    * targeted by active effect changes that apply in a phase running *after* this document's
    * `prepareDerivedData()` (e.g. weapon attack actions, whose Group Change Target AE changes
-   * apply in the `'final'` phase — see `changeTargetGroups.mts`). Called from `ItemDnd35e`/
-   * `ActorDnd35e`'s own `prepareDerivedData()` after their FINAL/POST active-effect phases
+   * apply in the `'final'` phase — see `changeTargetGroups.mts`). Called from `ItemSrd35e`/
+   * `ActorSrd35e`'s own `prepareDerivedData()` after their FINAL/POST active-effect phases
    * complete, so resolution sees the fully AE-settled formula. No-op by default.
    */
   resolveDeferredFormulaFields(): void {}

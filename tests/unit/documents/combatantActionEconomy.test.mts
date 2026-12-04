@@ -19,15 +19,15 @@ import {
   spendHandBab,
   toggleActionAvailability,
 } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Fake CombatantDnd35e backed by an in-memory flag store — enough surface
+ * Fake CombatantSrd35e backed by an in-memory flag store — enough surface
  * (getFlag/setFlag/unsetFlag) for combatantActionEconomy.mts's plain functions, which
  * never touch anything else on the combatant.
  */
-const buildCombatant = (stored?: Record<string, unknown>): CombatantDnd35e => {
+const buildCombatant = (stored?: Record<string, unknown>): CombatantSrd35e => {
   const flags: Record<string, unknown> = { ...stored };
   return {
     getFlag: (_scope: string, key: string) => flags[key],
@@ -37,7 +37,7 @@ const buildCombatant = (stored?: Record<string, unknown>): CombatantDnd35e => {
     unsetFlag: async (_scope: string, key: string) => {
       delete flags[key];
     },
-  } as unknown as CombatantDnd35e;
+  } as unknown as CombatantSrd35e;
 };
 
 const buildActor = (aooCount: number, bab: number) => ({ system: { aooCount, bab } }) as any;
@@ -52,7 +52,7 @@ describe('two-weapon fighting choice', () => {
     await setTwoWeaponFightingChoice(combatant, enabled);
     await spendAction(combatant, ['standard']);
 
-    expect(combatant.getFlag('dnd35e', 'twoWeaponFighting')).toBe(enabled);
+    expect(combatant.getFlag('srd35e', 'twoWeaponFighting')).toBe(enabled);
     expect(getTwoWeaponFightingChoice(combatant)).toBe(enabled);
   });
 
@@ -72,7 +72,7 @@ describe('two-weapon fighting choice', () => {
     await setTwoWeaponFightingChoice(combatant, enabled);
     await resetActionEconomy(combatant, buildActor(1, 6));
 
-    expect(combatant.getFlag('dnd35e', 'twoWeaponFighting')).toBeUndefined();
+    expect(combatant.getFlag('srd35e', 'twoWeaponFighting')).toBeUndefined();
     expect(getTwoWeaponFightingChoice(combatant)).toBeUndefined();
   });
 });

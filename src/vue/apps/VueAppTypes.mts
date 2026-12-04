@@ -1,11 +1,11 @@
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
 import type { DocumentSheetConfiguration, DocumentSheetRenderOptions } from '@client/applications/api/document-sheet.mjs';
-import type { ActiveEffectDnd35e } from '@documents/activeEffects/index.mjs';
+import type { ActiveEffectSrd35e } from '@documents/activeEffects/index.mjs';
 import type { DocumentSheetStore } from '@documents/document/index.mjs';
 import type { ViewMode } from '@helpers/formulae/types.mjs';
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 
-type SheetDocumentType = ItemDnd35e | ActiveEffectDnd35e | ActorDnd35e;
+type SheetDocumentType = ItemSrd35e | ActiveEffectSrd35e | ActorSrd35e;
 
 interface VueApplicationConfiguration<TDocument extends SheetDocumentType> extends
   DocumentSheetConfiguration<TDocument>

@@ -36,7 +36,7 @@ interface PrototypeTokenSource {
  * `formulaRegistrationHelpers.mts`), token dimensions (from `system.size`), and vision
  * (`sight`/`detectionModes`, from `system.senses` via `buildTokenVisionFromSenses()`).
  * Pure — used both for the one-time `_preCreate()` seed (`buildPrototypeTokenDefaults(name, size, senses)`)
- * and the continuous `ActorDnd35e.prepareData()` sync.
+ * and the continuous `ActorSrd35e.prepareData()` sync.
  */
 const buildDerivedPrototypeTokenFields = (name: string, size: Size, senses: SenseEntrySource[]): DerivedPrototypeTokenFields => {
   const vision = buildTokenVisionFromSenses(senses);

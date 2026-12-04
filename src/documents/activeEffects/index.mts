@@ -1,4 +1,4 @@
-import { ActiveEffectDnd35e } from './baseActiveEffect/ActiveEffectDnd35e.mjs';
+import { ActiveEffectSrd35e } from './baseActiveEffect/ActiveEffectSrd35e.mjs';
 import type {
   EffectTarget,
   EffectType,
@@ -11,7 +11,7 @@ import {
 } from './effectTypes.mjs';
 
 export {
-  ActiveEffectDnd35e,
+  ActiveEffectSrd35e,
   EFFECT_TARGET,
   EFFECT_TYPES,
   GENERAL_EFFECT_TYPE,

@@ -1,6 +1,6 @@
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
 import type { AttackActionSpend } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import type { CombatTurnSnapshot } from '@documents/combat/combatTurnSnapshot.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
@@ -29,7 +29,7 @@ function receiptPath(messageId: string): string {
   return `bonusAttackReceipts.${messageId}`;
 }
 
-function getBonusAttackReceipt(combat: CombatDnd35e, messageId: string): BonusAttackReceipt | undefined {
+function getBonusAttackReceipt(combat: CombatSrd35e, messageId: string): BonusAttackReceipt | undefined {
   return combat.getFlag(SYSTEM_ID, receiptPath(messageId)) as BonusAttackReceipt | undefined;
 }
 
@@ -39,7 +39,7 @@ function findBonusAttackReceipt(messageId: string): BonusAttackReceipt | undefin
   return combats.map(combat => getBonusAttackReceipt(combat, messageId)).find(receipt => receipt !== undefined);
 }
 
-async function setBonusAttackReceipt(combat: CombatDnd35e, messageId: string, receipt: BonusAttackReceipt): Promise<void> {
+async function setBonusAttackReceipt(combat: CombatSrd35e, messageId: string, receipt: BonusAttackReceipt): Promise<void> {
   await combat.setFlag(SYSTEM_ID, receiptPath(messageId), receipt);
 }
 

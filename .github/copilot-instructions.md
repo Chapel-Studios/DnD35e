@@ -1,4 +1,4 @@
-# dnd35e System — Copilot Instructions
+# srd35e System — Copilot Instructions
 
 ## Project Overview
 FoundryVTT v14 game system for D&D 3.5e. TypeScript 5.9, Vue 3.5, Vite, Pinia.
@@ -87,7 +87,7 @@ const editValue = computed(() => {
 - It does NOT manage `editValue` — each typed FormGroup is responsible for that.
 
 ### Field Permission Overrides (Visibility & Editability)
-GMs can per-field override who sees and who edits each field. Overrides are stored in document flags (`flags.dnd35e.fieldOverrides`) for all fields, including group paths like `system.hp` and non-schema fields like `name`/`img`.
+GMs can per-field override who sees and who edits each field. Overrides are stored in document flags (`flags.srd35e.fieldOverrides`) for all fields, including group paths like `system.hp` and non-schema fields like `name`/`img`.
 
 **Two getter functions** in `useDocumentSheetStore`:
 - `getFieldOverride(path)` — merged, most-restrictive-wins cascade across the whole ancestor chain. Used by `FormGroup` and `FormGroupSection` for actual visibility/editability behavior.

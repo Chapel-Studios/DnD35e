@@ -57,7 +57,7 @@ describe('combat tracker bonus section', () => {
     const data = context(true);
     const wrapper = mount(CombatTrackerApp, { props: { context: data }, global: { stubs: { CombatTrackerRow: true } } });
     expect(wrapper.find('.bonus-round-participants').exists()).toBe(false);
-    expect(wrapper.get('.encounter-title').text()).toContain('dnd35e.COMBAT.BONUS_ROUND.TrackerRound');
+    expect(wrapper.get('.encounter-title').text()).toContain('srd35e.COMBAT.BONUS_ROUND.TrackerRound');
     const skip = wrapper.get('[data-action="skipBonusTurn"]');
     expect(skip.attributes()).toMatchObject({ 'data-bonus-id': 'sequence', 'data-bonus-revision': '4' });
     expect(wrapper.get('[data-action="endBonusRound"]').attributes()).toMatchObject({

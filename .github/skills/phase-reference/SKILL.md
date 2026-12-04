@@ -21,7 +21,7 @@ This skill helps you:
 
 ## Source of Truth
 
-**For the dnd35e system**, all phase information lives in **[docs/migration-plan/roadmap.md](../../docs/migration-plan/roadmap.md)**.
+**For the srd35e system**, all phase information lives in **[docs/migration-plan/roadmap.md](../../docs/migration-plan/roadmap.md)**.
 
 This is the authoritative reference for:
 - All 32 phases (POC, Beta, Release, Post-Release)
@@ -33,7 +33,7 @@ This skill provides guidance on *how to use* phases to plan work. Don't copy pha
 
 ## Quick Concept: How Phases Work
 
-The dnd35e roadmap breaks D&D 3.5e system implementation into major deliverables:
+The srd35e roadmap breaks D&D 3.5e system implementation into major deliverables:
 
 **Early phases** build POC fundamentals:
 - Foundation (weapons, active effects, i18n)

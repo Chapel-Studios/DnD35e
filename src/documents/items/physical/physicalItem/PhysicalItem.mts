@@ -2,16 +2,16 @@ import type { DocumentConstructionContext } from '@common/_types.mjs';
 import type { DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';
 import { requestBonusItemReservation } from '@documents/combat/bonusRoundItems.mjs';
 import { getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
-import type { DocumentUpdateOptions } from '@documents/document/DocumentDnd35e.mjs';
-import { DocumentMixin } from '@documents/document/DocumentDnd35e.mjs';
+import type { DocumentUpdateOptions } from '@documents/document/DocumentSrd35e.mjs';
+import { DocumentMixin } from '@documents/document/DocumentSrd35e.mjs';
 import type { IdentifiableDocumentSourceProps } from '@documents/identifiable/IdentifiableDocument.mjs';
 import { IdentifiableDocumentMixin } from '@documents/identifiable/IdentifiableDocument.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import { INITIAL_EFFECT_CHANGE_PHASE } from '@effects/baseActiveEffect/data/constants.mjs';
 import { hasContainmentContributionChanges, syncContainmentAe } from '@effects/containment/logic/containmentAe.mjs';
 import { multiplyCurrency } from '@fields/currency/logic/mathOperations.mjs';
-import type { ItemDnd35e, ItemSourceDnd35e } from '@items/baseItem/index.mjs';
-import { ItemDnd35e as ItemDnd35eClass } from '@items/baseItem/ItemDnd35e.mjs';
+import type { ItemSourceSrd35e,ItemSrd35e } from '@items/baseItem/index.mjs';
+import { ItemSrd35e as ItemSrd35eClass } from '@items/baseItem/ItemSrd35e.mjs';
 import type { ItemType } from '@items/index.mjs';
 
 import type { Container } from '../container/Container.mjs';
@@ -28,13 +28,13 @@ type PhysicalItemSourceProps = {
 };
 
 type PhysicalItemSource<TItemType extends ItemType = ItemType> =
-  Omit<ItemSourceDnd35e<TItemType>, 'system'>
+  Omit<ItemSourceSrd35e<TItemType>, 'system'>
     & IdentifiableDocumentSourceProps
     & PhysicalItemSourceProps;
 
 // ─── Pre-composed mixin base ────────────────────────────────────────────────
-/** ItemDnd35e → DocumentMixin → IdentifiableDocumentMixin */
-const IdentifiableItemBase = IdentifiableDocumentMixin(DocumentMixin(ItemDnd35eClass));
+/** ItemSrd35e → DocumentMixin → IdentifiableDocumentMixin */
+const IdentifiableItemBase = IdentifiableDocumentMixin(DocumentMixin(ItemSrd35eClass));
 
 // ─── Abstract class layer ───────────────────────────────────────────────────
 
@@ -90,7 +90,7 @@ abstract class PhysicalItem extends IdentifiableItemBase {
     if (!events.length) return;
     const scope = getItemActionBudget(actor);
     if (!scope?.bonusRoundId) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
       return false;
     }
     try {
@@ -108,8 +108,8 @@ abstract class PhysicalItem extends IdentifiableItemBase {
         }
       }
     } catch (error) {
-      console.error('dnd35e | Could not authorize bonus item action', error);
-      ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ItemAuthorizationFailed'));
+      console.error('srd35e | Could not authorize bonus item action', error);
+      ui.notifications.error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ItemAuthorizationFailed'));
       return false;
     }
   }
@@ -122,8 +122,8 @@ abstract class PhysicalItem extends IdentifiableItemBase {
    * make it impossible for tier-based Active Effects (e.g. encumbrance penalties) to
    * react to the current pass's tier during 'final'.
    */
-  protected _buildPhysicalChanges(): EffectChangeDataDnd35e[] {
-    const results: EffectChangeDataDnd35e[] = [];
+  protected _buildPhysicalChanges(): EffectChangeDataSrd35e[] {
+    const results: EffectChangeDataSrd35e[] = [];
     const pushChange = (key: string, value: number): void => {
       results.push({
         key,
@@ -156,13 +156,13 @@ abstract class PhysicalItem extends IdentifiableItemBase {
 
   /**
    * Live actor-targeted changes this item contributes while carried - see
-   * `ItemDnd35e.getContributedActorChanges()`. Computed fresh from current isCarried/
+   * `ItemSrd35e.getContributedActorChanges()`. Computed fresh from current isCarried/
    * weight/quantity/price/containerUuid state every call; nothing is persisted, so there
    * is no AE document to create, toggle, or delete for this, and no churn/ID/race to
    * worry about. At this time we don't transfer props while in a container - that is
    * handled separately, by containment's own item-to-container AE.
    */
-  override getContributedActorChanges(phase: string): EffectChangeDataDnd35e[] {
+  override getContributedActorChanges(phase: string): EffectChangeDataSrd35e[] {
     if (this.system.containerUuid) return [];
     return this._buildPhysicalChanges().filter((change) => change.phase === phase);
   }
@@ -202,7 +202,7 @@ abstract class PhysicalItem extends IdentifiableItemBase {
 
 registerPhysicalItemEvents();
 
-type PhysicalItemLike = ItemDnd35e<ItemType> & PhysicalItem;
+type PhysicalItemLike = ItemSrd35e<ItemType> & PhysicalItem;
 
 export {
   IdentifiableItemBase,

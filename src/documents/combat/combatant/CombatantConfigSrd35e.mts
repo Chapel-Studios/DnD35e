@@ -1,5 +1,5 @@
 /**
- * CombatantConfigDnd35e — Vue-owned Combatant configuration sheet, opened via the tracker's
+ * CombatantConfigSrd35e — Vue-owned Combatant configuration sheet, opened via the tracker's
  * right-click "Update" context menu entry (unchanged core behavior — see
  * `combat-tracker.mjs`'s `getCombatant(li)?.sheet.render(...)`, which resolves this class through
  * the standard `DocumentSheetConfig.registerSheet` mechanism registered in `../registration.mts`).
@@ -11,7 +11,7 @@
  *
  * Alongside the basic document fields core's own sheet already exposes (name/img/initiative/
  * hidden/defeated), this sheet edits the two custom flag groups this system stores on
- * `flags.dnd35e`: `actionEconomy` (pools/BAB/AoO/used-flags — see `combatantActionEconomy.mts`,
+ * `flags.srd35e`: `actionEconomy` (pools/BAB/AoO/used-flags — see `combatantActionEconomy.mts`,
  * shown in the sheet's main section) and `movementSession` (per-turn drag bookkeeping — see
  * `movementSession.mts`, shown behind a collapsed "Advanced" expando since it's mostly internal
  * correlation IDs rather than data a GM would routinely hand-edit).
@@ -32,7 +32,7 @@ import { createApp, reactive } from 'vue';
 
 import type { CombatantActionEconomy } from './combatantActionEconomy.mjs';
 import { getActionEconomy, setActionEconomy } from './combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from './CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from './CombatantSrd35e.mjs';
 import type { MovementSession } from './movementSession.mjs';
 import { getMovementSession, setMovementSession } from './movementSession.mjs';
 
@@ -84,9 +84,9 @@ const DEFAULT_CONTEXT: CombatantConfigContext = {
   },
 };
 
-const CombatantConfigCore = foundry.applications.sheets.CombatantConfig<CombatantDnd35e>;
+const CombatantConfigCore = foundry.applications.sheets.CombatantConfig<CombatantSrd35e>;
 
-class CombatantConfigDnd35e extends useVueAppBaseMixin(CombatantConfigCore) {
+class CombatantConfigSrd35e extends useVueAppBaseMixin(CombatantConfigCore) {
   static override DEFAULT_OPTIONS = foundry.utils.mergeObject(
     super.DEFAULT_OPTIONS,
     {
@@ -105,7 +105,7 @@ class CombatantConfigDnd35e extends useVueAppBaseMixin(CombatantConfigCore) {
   }
 
   protected override async _prepareContext (_options: HandlebarsRenderOptions): Promise<CombatantConfigContext> {
-    const combatant = this.document as CombatantDnd35e;
+    const combatant = this.document as CombatantSrd35e;
     return {
       actorName: combatant.actor?.name ?? '',
       tokenName: combatant.token?.name ?? '',
@@ -133,7 +133,7 @@ class CombatantConfigDnd35e extends useVueAppBaseMixin(CombatantConfigCore) {
   }
 
   async #onSave (data: CombatantConfigSaveData): Promise<void> {
-    const combatant = this.document as CombatantDnd35e;
+    const combatant = this.document as CombatantSrd35e;
     await combatant.update({
       name: data.name,
       img: data.img,
@@ -160,5 +160,5 @@ class CombatantConfigDnd35e extends useVueAppBaseMixin(CombatantConfigCore) {
   }
 }
 
-export { CombatantConfigDnd35e };
+export { CombatantConfigSrd35e };
 export type { CombatantConfigContext, CombatantConfigSaveData };

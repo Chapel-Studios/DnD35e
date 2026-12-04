@@ -153,7 +153,7 @@
   import { BONUS_TYPE_UNTYPED, BONUS_TYPES } from '@constants/bonusTypes.mjs';
   import type { RenderModeStore } from '@documents/document/index.mjs';
   import { DocumentSheetStoreSymbol, RenderModeStoreSymbol } from '@documents/document/index.mjs';
-  import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+  import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
   import { EFFECT_CHANGE_TARGET, EFFECT_CHANGE_TYPE, type EffectChangeTarget, SYSTEM_CHANGE_TYPE } from '@effects/baseActiveEffect/data/constants.mjs';
   import type { ActiveEffectConfigStore } from '@effects/baseActiveEffect/sheet/ActiveEffectConfigStore.mjs';
   import { withChangeTargetGroups } from '@helpers/formulae/changeTargetGroups.mjs';
@@ -171,7 +171,7 @@
     keyPlaceholder?: string;
     variant?: 'default' | 'mask';
     showChangeFieldControls?: boolean;
-    createChangeData?: Partial<EffectChangeDataDnd35e>;
+    createChangeData?: Partial<EffectChangeDataSrd35e>;
   }>(), {
     title: undefined,
     addLabel: undefined,
@@ -197,17 +197,17 @@
     },
   } = store;
 
-  const bonusTypeLabel = game.i18n.localize('dnd35e.EFFECT.BonusType.Label');
+  const bonusTypeLabel = game.i18n.localize('srd35e.EFFECT.BonusType.Label');
   // The empty selection (stored as `null`) IS the untyped bonus type (see stacking.mts's
   // undefined/null → BONUS_TYPE_UNTYPED normalization) — Untyped is never also listed
   // among `bonusTypeOptions` below, since that would just be the same option twice.
   const untypedLabel = game.i18n.localize(BONUS_TYPE_UNTYPED);
-  const keyHeaderLabel = game.i18n.localize('dnd35e.EFFECT.Headers.TargetField');
-  const typeHeaderLabel = game.i18n.localize('dnd35e.EFFECT.Headers.Type');
-  const valueHeaderLabel = game.i18n.localize('dnd35e.EFFECT.Headers.Value');
-  const conditionHeaderLabel = game.i18n.localize('dnd35e.EFFECT.Headers.Condition');
-  const priorityHeaderLabel = game.i18n.localize('dnd35e.EFFECT.Headers.Priority');
-  const controlsHeaderLabel = game.i18n.localize('dnd35e.EFFECT.Headers.Actions');
+  const keyHeaderLabel = game.i18n.localize('srd35e.EFFECT.Headers.TargetField');
+  const typeHeaderLabel = game.i18n.localize('srd35e.EFFECT.Headers.Type');
+  const valueHeaderLabel = game.i18n.localize('srd35e.EFFECT.Headers.Value');
+  const conditionHeaderLabel = game.i18n.localize('srd35e.EFFECT.Headers.Condition');
+  const priorityHeaderLabel = game.i18n.localize('srd35e.EFFECT.Headers.Priority');
+  const controlsHeaderLabel = game.i18n.localize('srd35e.EFFECT.Headers.Actions');
 
   // The Changes list renders as a single shared CSS grid (header row + each
   // change row are `display: contents`, see <style>) so columns stay aligned
@@ -233,9 +233,9 @@
   const resolvedTitle = computed(() => props.title ?? game.i18n.localize('EFFECT.TABS.changes'));
   const resolvedAddLabel = computed(() => props.addLabel ?? game.i18n.localize('EFFECT.AddChange'));
   const resolvedEmptyLabel = computed(() => props.emptyLabel ?? '');
-  const resolvedKeyPlaceholder = computed(() => props.keyPlaceholder ?? game.i18n.localize('dnd35e.EFFECT.FieldPlaceholder'));
-  const resolvedValuePlaceholder = computed(() => game.i18n.localize('dnd35e.EFFECT.ValuePlaceholder'));
-  const resolvedConditionPlaceholder = computed(() => game.i18n.localize('dnd35e.EFFECT.ConditionPlaceholder'));
+  const resolvedKeyPlaceholder = computed(() => props.keyPlaceholder ?? game.i18n.localize('srd35e.EFFECT.FieldPlaceholder'));
+  const resolvedValuePlaceholder = computed(() => game.i18n.localize('srd35e.EFFECT.ValuePlaceholder'));
+  const resolvedConditionPlaceholder = computed(() => game.i18n.localize('srd35e.EFFECT.ConditionPlaceholder'));
 
   const changeFieldPath = (index: number): string => `system.changes.${index}`;
   const isChangeVisible = (index: number): boolean => getIsFieldVisible(changeFieldPath(index)).value;
@@ -361,7 +361,7 @@
     if (!schema) return '';
     const names = Object.entries(schema).map(([k, ctx]) => ctx.display ?? (k.charAt(0).toUpperCase() + k.slice(1)));
     if (!names.length) return '';
-    const localizedPrefix = game.i18n.localize('dnd35e.Formula.availableContexts');
+    const localizedPrefix = game.i18n.localize('srd35e.Formula.availableContexts');
     return `${localizedPrefix}: [${names.join(', ')}]`;
   }
 
@@ -382,7 +382,7 @@
   // An AE change's Value formula always resolves to a scalar, so an 'array'-typed aspect
   // (e.g. targeting `senses`/`languages` directly) falls back to 'string' here rather than
   // propagating a type this input can't actually produce.
-  function getExpectedTypeForChange (change: EffectChangeDataDnd35e): 'string' | 'number' | 'boolean' | undefined {
+  function getExpectedTypeForChange (change: EffectChangeDataSrd35e): 'string' | 'number' | 'boolean' | undefined {
     if (!change.key) return undefined;
     const ctx = store.documentGetters.getTargetFamiliarContext(change.target ?? 'item');
     if (!ctx) return undefined;

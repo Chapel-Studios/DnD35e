@@ -9,7 +9,7 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 
 import { compilePacks } from './vite-plugin-compile-packs';
 
-// These are runtime-relative CSS/SFC asset urls (e.g. `../dnd35e/assets/foo.svg`) that
+// These are runtime-relative CSS/SFC asset urls (e.g. `../srd35e/assets/foo.svg`) that
 // intentionally resolve relative to the file's final location inside Foundry's systems dir,
 // not relative to the source file — Vite can't statically resolve them, but they're valid
 // at runtime, so silence the noisy per-occurrence warning.
@@ -48,7 +48,7 @@ const foundrySystemDir = foundryDataPath
 // Default: build directly into the dev Foundry data dir (convenient for hot-iteration).
 // Overridden to dist/ when mode === 'dist' (E2E and CI) so the build never touches
 // a running Foundry's directory and avoids LevelDB / file-handle conflicts.
-let buildOutDir = foundrySystemDir ? path.join(foundrySystemDir, 'dnd35e') : path.resolve(__dirname, 'dist');
+let buildOutDir = foundrySystemDir ? path.join(foundrySystemDir, 'srd35e') : path.resolve(__dirname, 'dist');
 
 // Replace Vite's built-in emptyOutDir with a mode-aware alternative.
 // Prod: hard-deletes the full output dir (mirrors emptyOutDir:true behaviour).

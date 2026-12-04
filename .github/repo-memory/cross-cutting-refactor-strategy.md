@@ -19,7 +19,7 @@ A group is "all renames that affect the same import surface" — e.g. G9 swept e
 
 ## Things that surface inside a sweep (treat as scope, not bugs)
 
-- **Target-name collisions**. PR 15's G9.2 renamed `Dnd35eFieldMeta → FieldMeta` mechanically, then discovered the sheet store's `FieldMeta` already claimed that name. Resolved with a fixup amendment: `SchemaFieldMeta` for the schema-definition meta, bare `FieldMeta` stays on the sheet store. **Lesson**: grep the *target* names before sweeping (see `identifier-rename-sweep.md`).
+- **Target-name collisions**. PR 15's G9.2 renamed `Srd35eFieldMeta → FieldMeta` mechanically, then discovered the sheet store's `FieldMeta` already claimed that name. Resolved with a fixup amendment: `SchemaFieldMeta` for the schema-definition meta, bare `FieldMeta` stays on the sheet store. **Lesson**: grep the *target* names before sweeping (see `identifier-rename-sweep.md`).
 - **Type-export-split rule**. `export type { X };` and `export { Y };` must be separate statements when `X` is a type-only alias of a name re-exported as a value elsewhere. Came up in the PR 15 fixup.
 - **Stale repo-memory / instruction-file paths**. Repo-wide path renames invalidate every `src/entities/...` reference in `.github/` docs. The FV PR is the natural place to sweep these — but if the refactor is long, do a mid-sweep KB pass to prevent compounding drift.
 

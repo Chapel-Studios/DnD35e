@@ -51,7 +51,7 @@
       fieldPath: `system.allowedItemSubtypes.${type}`,
       options: [],
       value: allowedItemSubtypes.value[type],
-      label: game.i18n.format('dnd35e.CONTAINER.filtering.subtypeFilterLabel', { type: typeLabel }),
+      label: game.i18n.format('srd35e.CONTAINER.filtering.subtypeFilterLabel', { type: typeLabel }),
     };
 
     if (type === weaponItemType) {

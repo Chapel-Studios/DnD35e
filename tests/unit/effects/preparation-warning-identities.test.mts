@@ -1,6 +1,6 @@
 import type { PreparationWarning, PreparationWarningHost } from '@documents/document/preparationWarnings.mjs';
-import type { ActiveEffectDnd35e } from '@effects/baseActiveEffect/ActiveEffectDnd35e.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { ActiveEffectSrd35e } from '@effects/baseActiveEffect/ActiveEffectSrd35e.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import { EFFECT_CHANGE_PHASE, EFFECT_CHANGE_TARGET, EFFECT_CHANGE_TYPE } from '@effects/baseActiveEffect/data/constants.mjs';
 import { evaluateChangeCondition } from '@effects/baseActiveEffect/logic/evaluateChangeCondition.mjs';
 import { resolveActiveEffectChangeKey } from '@effects/baseActiveEffect/logic/resolveChangeKey.mjs';
@@ -23,10 +23,10 @@ function fixture() {
     name: 'Broken effect', uuid: 'Item.sword.ActiveEffect.effect', parent: item,
     _preparationWarnings: [] as PreparationWarning[],
   };
-  return { item, effect, document: effect as unknown as ActiveEffectDnd35e };
+  return { item, effect, document: effect as unknown as ActiveEffectSrd35e };
 }
 
-function change(id: string): EffectChangeDataDnd35e {
+function change(id: string): EffectChangeDataSrd35e {
   return {
     id, key: 'system.hardness', value: '#item.missing', condition: '#item.missing',
     target: EFFECT_CHANGE_TARGET.ITEM, priority: 0, isSystem: false,
@@ -65,20 +65,20 @@ describe('ActiveEffect preparation diagnostic identities', () => {
     item._preparationWarnings = [];
     resolveActiveEffectChangeValue(document, { ...first, key: 'system.weight', value: '#item.otherMissing' }, item);
     expect(effect._preparationWarnings[0].id).toBe('change:first:value:formula');
-    expect(game.i18n.format).toHaveBeenCalledWith('dnd35e.COMMON.PreparationWarningValueFormulaFailed', {
+    expect(game.i18n.format).toHaveBeenCalledWith('srd35e.COMMON.PreparationWarningValueFormulaFailed', {
       formula: '#item.otherMissing', reason: 'Unresolved reference',
     });
   });
 
   it('identifies missing-context diagnostics separately from formula resolution failures', () => {
     const effect: PreparationWarningHost = { uuid: 'ActiveEffect.effect', _preparationWarnings: [] };
-    const document = { ...effect, parent: null } as unknown as ActiveEffectDnd35e;
+    const document = { ...effect, parent: null } as unknown as ActiveEffectSrd35e;
     resolveActiveEffectChangeValue(document, change('first'));
     evaluateChangeCondition(change('first'), undefined, effect);
     expect(effect._preparationWarnings.map(warning => warning.id)).toEqual([
       'change:first:value:context', 'change:first:condition:context',
     ]);
-    expect(game.i18n.format).toHaveBeenCalledWith('dnd35e.COMMON.PreparationWarningValueContextMissing', {
+    expect(game.i18n.format).toHaveBeenCalledWith('srd35e.COMMON.PreparationWarningValueContextMissing', {
       formula: '#item.missing', target: EFFECT_CHANGE_TARGET.ITEM,
     });
   });

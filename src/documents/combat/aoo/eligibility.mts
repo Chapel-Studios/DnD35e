@@ -8,12 +8,12 @@ import type { ProneToggleCardFlags } from '@source/dice/chatCards/proneToggleCar
 import type { BonusAttackReceipt } from '../bonusAttackReceipt.mjs';
 import type { BonusRound, BonusRoundParticipant } from '../bonusRounds.mjs';
 import { canUseAoO } from '../combatant/combatantActionEconomy.mjs';
-import type { CombatDnd35e } from '../CombatDnd35e.mjs';
+import type { CombatSrd35e } from '../CombatSrd35e.mjs';
 import type { AoOOpportunity, AoOProvocation } from './provocations.mjs';
 
 const AOO_PROVOCATIONS_FLAG = 'aooProvocations';
 
-function getAoOProvocations(combat: CombatDnd35e): readonly AoOProvocation[] {
+function getAoOProvocations(combat: CombatSrd35e): readonly AoOProvocation[] {
   const stored = combat.getFlag(SYSTEM_ID, AOO_PROVOCATIONS_FLAG);
   if (stored === undefined) return [];
   if (!Array.isArray(stored)) throw new Error('Invalid AoO provocation state.');
@@ -29,7 +29,7 @@ function isAoOProvocationPending(record: AoOProvocation): boolean {
 }
 
 function isAoOOpportunityAvailable(
-  combat: CombatDnd35e,
+  combat: CombatSrd35e,
   record: AoOProvocation,
   opportunity: AoOOpportunity,
   records: readonly AoOProvocation[] = getAoOProvocations(combat)
@@ -71,7 +71,7 @@ function isAoOOpportunityAvailable(
     && Object.values(actor.system.actions).some(action => action.isTopLevel && action.canBeUsedAsAoO));
 }
 
-function prepareAoORound(combat: CombatDnd35e, round: BonusRound): BonusRound {
+function prepareAoORound(combat: CombatSrd35e, round: BonusRound): BonusRound {
   const invitation = round.aoo;
   if (!invitation) return round;
   const record = getAoOProvocations(combat).find(record => record.id === invitation.provocationId);

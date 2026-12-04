@@ -10,7 +10,7 @@
     <button
       type="button"
       class="field-control-btn preparation-warnings-banner-dismiss"
-      :aria-label="localize('dnd35e.COMMON.Dismiss')"
+      :aria-label="localize('srd35e.COMMON.Dismiss')"
       @click="dismiss"
     >
       <i class="fas fa-xmark"></i>
@@ -39,7 +39,7 @@
   const dismissed = computed(() => isPreparationWarningsDismissed(documentUuid.value, warnings.value));
   const dismiss = () => dismissPreparationWarnings(documentUuid.value, warnings.value);
 
-  const warningSummary = computed(() => game.i18n.format('dnd35e.COMMON.PreparationWarningsSummary', { count: warnings.value.length }));
+  const warningSummary = computed(() => game.i18n.format('srd35e.COMMON.PreparationWarningsSummary', { count: warnings.value.length }));
 </script>
 
 <style lang="scss" scoped>
@@ -48,9 +48,9 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.35rem 0.75rem;
-    background: var(--dnd35e-color-warning-bg, rgba(219, 166, 33, 0.15));
-    border-bottom: 1px solid var(--dnd35e-color-warning, #c9902a);
-    color: var(--dnd35e-color-warning, #c9902a);
+    background: var(--srd35e-color-warning-bg, rgba(219, 166, 33, 0.15));
+    border-bottom: 1px solid var(--srd35e-color-warning, #c9902a);
+    color: var(--srd35e-color-warning, #c9902a);
     font-size: 0.85rem;
 
     i.fa-triangle-exclamation {

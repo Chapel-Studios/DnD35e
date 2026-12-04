@@ -4,7 +4,7 @@
  */
 
 // ============================================================================
-// Dnd35eField + FormulaField Metadata Types
+// Srd35eField + FormulaField Metadata Types
 // ============================================================================
 
 /**
@@ -105,7 +105,7 @@ export const PLAY: ViewMode = 'play';
 export const TRUE: ViewMode = 'true';
 
 /** Per-field permission overrides — nullable (null = use defaults). */
-export interface Dnd35eFieldOverrides {
+export interface Srd35eFieldOverrides {
   visibility: 'everyone' | 'ownerPlus' | 'gmOnly';
   editability: 'normal' | 'gmOnly';
 }

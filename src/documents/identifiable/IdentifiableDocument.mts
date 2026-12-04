@@ -1,8 +1,8 @@
-import type { DocumentProperties } from '@documents/document/DocumentDnd35e.mjs';
+import type { DocumentProperties } from '@documents/document/DocumentSrd35e.mjs';
 import type { EvaluationDocument, FormulaRegistration } from '@documents/document/index.mjs';
 import { secretEffectType } from '@effects/secret/secretEffectType.mjs';
-import type { ItemSourceDnd35e } from '@items/baseItem/index.mjs';
-import { ItemDnd35e } from '@items/baseItem/ItemDnd35e.mjs';
+import type { ItemSourceSrd35e } from '@items/baseItem/index.mjs';
+import { ItemSrd35e } from '@items/baseItem/ItemSrd35e.mjs';
 import type { ItemType } from '@items/index.mjs';
 
 import type { IdentifiableDocumentSystemData, IdentifiableDocumentSystemSource } from './index.mjs';
@@ -13,14 +13,14 @@ type IdentifiableDocumentSourceProps = {
 }
 
 type IdentifiableDocumentSource<TItemType extends ItemType = ItemType> =
-  Omit<ItemSourceDnd35e<TItemType>, 'system'>
+  Omit<ItemSourceSrd35e<TItemType>, 'system'>
     & IdentifiableDocumentSourceProps;
 
 interface IdentifiableDocument {
   system: IdentifiableDocumentSystemData;
 }
 
-type IdentifiableDocumentLike = ItemDnd35e<ItemType> & IdentifiableDocument;
+type IdentifiableDocumentLike = ItemSrd35e<ItemType> & IdentifiableDocument;
 
 // ─── Mixin constraint ───────────────────────────────────────────────────────
 

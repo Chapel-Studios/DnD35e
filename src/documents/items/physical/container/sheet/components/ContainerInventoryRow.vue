@@ -41,8 +41,8 @@
 
   const expandTitle = computed<string>(() =>
     isExpanded.value
-      ? localize('dnd35e.CONTAINER.action.collapse')
-      : localize('dnd35e.CONTAINER.action.expand')
+      ? localize('srd35e.CONTAINER.action.collapse')
+      : localize('srd35e.CONTAINER.action.expand')
   );
 
 </script>
@@ -75,7 +75,7 @@
             :toggle-title="toggleTitle"
             :forced-stripe="stripe"
             :field-path="fieldPath"
-            empty-label="dnd35e.CONTAINER.ContentsEmpty"
+            empty-label="srd35e.CONTAINER.ContentsEmpty"
           />
         </td>
       </tr>

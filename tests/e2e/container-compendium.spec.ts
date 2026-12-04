@@ -71,7 +71,7 @@ async function readFilters (page: Page, uuid: string) {
 
 async function readViewedFilters (page: Page, uuid: string) {
   return page.evaluate(uuid => {
-    const store = game.dnd35e.stores.Item[uuid] as ContainerStore | undefined;
+    const store = game.srd35e.stores.Item[uuid] as ContainerStore | undefined;
     if (!store) throw new Error(`Missing container filter store ${uuid}`);
     return {
       types: store.documentGetters.allowedItemTypes.value,
@@ -82,7 +82,7 @@ async function readViewedFilters (page: Page, uuid: string) {
 
 async function readViewedClassification (page: Page, uuid: string) {
   return page.evaluate(({ uuid, typeLabels }) => {
-    const store = game.dnd35e.stores.Item[uuid] as ContainerStore | undefined;
+    const store = game.srd35e.stores.Item[uuid] as ContainerStore | undefined;
     if (!store) throw new Error(`Missing container classification store ${uuid}`);
     const getters = store.documentGetters;
     return {

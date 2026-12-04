@@ -66,9 +66,9 @@ test.describe('$typed() damage-type marker — real formula resolution (poc.10 S
     // dimensions. The bag's own key=value order can differ (whichever function resolves
     // outermost writes its key last), so check substrings rather than one exact string.
     for (const resolved of [outerCritResolved, outerTypedResolved]) {
-      expect(resolved).toMatch(/^1d6\[__dnd35e_marker__/);
+      expect(resolved).toMatch(/^1d6\[__srd35e_marker__/);
       expect(resolved).toContain('crit=multiply');
-      expect(resolved).toContain('type=dnd35e.DAMAGE_TYPES.Fire');
+      expect(resolved).toContain('type=srd35e.DAMAGE_TYPES.Fire');
     }
   });
 
@@ -83,9 +83,9 @@ test.describe('$typed() damage-type marker — real formula resolution (poc.10 S
     }, uuid);
 
     // A single die, both types present — not "whichever $typed() call resolved last wins".
-    expect(resolved).toMatch(/^1d6\[__dnd35e_marker__/);
-    expect(resolved).toContain('dnd35e.DAMAGE_TYPES.Fire');
-    expect(resolved).toContain('dnd35e.DAMAGE_TYPES.Cold');
+    expect(resolved).toMatch(/^1d6\[__srd35e_marker__/);
+    expect(resolved).toContain('srd35e.DAMAGE_TYPES.Fire');
+    expect(resolved).toContain('srd35e.DAMAGE_TYPES.Cold');
   });
 
   test('a flaming weapon separates Slashing base damage from Fire bonus damage in both the sheet and the roll breakdown', async ({ page }) => {
@@ -137,13 +137,13 @@ test.describe('$typed() damage-type marker — real formula resolution (poc.10 S
 
     const damageText = (await row.locator('.weapon-num-col').nth(1).textContent())?.trim() ?? '';
     // Item #5 — the display formula must never leak the internal marker-bag text.
-    expect(damageText).not.toContain('__dnd35e_marker__');
+    expect(damageText).not.toContain('__srd35e_marker__');
 
     // Item #6 — derive the expected label from the same localization source the UI itself
     // reads from (never hardcode localized display text — see e2e selector strategy).
     const expectedTypeLabel = await page.evaluate(() => {
       const g = globalThis as any;
-      return [g.game.i18n.localize('dnd35e.DAMAGE_TYPES.Slashing'), g.game.i18n.localize('dnd35e.DAMAGE_TYPES.Fire')].join(' + ');
+      return [g.game.i18n.localize('srd35e.DAMAGE_TYPES.Slashing'), g.game.i18n.localize('srd35e.DAMAGE_TYPES.Fire')].join(' + ');
     });
     const typeText = (await row.locator('.weapon-type-col').textContent())?.trim();
     expect(typeText).toBe(expectedTypeLabel);
@@ -167,7 +167,7 @@ test.describe('$typed() damage-type marker — real formula resolution (poc.10 S
     const snapshot = await page.evaluate(async () => {
       const g = globalThis as any;
       const result = await g.flamingAttackResult;
-      const flags = result.attackMessage.getFlag('dnd35e', 'attackCard');
+      const flags = result.attackMessage.getFlag('srd35e', 'attackCard');
       const DamageRoll = g.CONFIG.Dice.rolls.find((RollClass: any) => RollClass.name === 'DamageRoll');
       const critical = await new DamageRoll(flags.resolvedDamageFormula).evaluateCritical(2, flags.damageExemptDiceIndices);
       return {
@@ -180,7 +180,7 @@ test.describe('$typed() damage-type marker — real formula resolution (poc.10 S
     // The real roll's own flavor is source-attribution only (weapon name vs. AE name) — damage
     // type never leaks into it (see flavorDamageDiceBySource()'s doc comment) — and no internal
     // marker text leaks either, matching the sheet's own display.
-    expect(snapshot.resolvedDamageFormula).not.toContain('__dnd35e_marker__');
+    expect(snapshot.resolvedDamageFormula).not.toContain('__srd35e_marker__');
     expect(snapshot.resolvedDamageFormula).toContain('[Flaming Greatsword]');
     expect(snapshot.resolvedDamageFormula).toContain('[+1 Flaming]');
     // The AE's Fire die defaults to crit-exempt (SRD: extra damage dice are never multiplied) —

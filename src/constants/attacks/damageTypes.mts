@@ -1,17 +1,17 @@
 import type { SelectOption } from '@vc/fields/index.mjs';
 
 // Individual damage type constants
-const DAMAGE_TYPE_PIERCING = 'dnd35e.DAMAGE_TYPES.Piercing' as const;
-const DAMAGE_TYPE_BLUDGEONING = 'dnd35e.DAMAGE_TYPES.Bludgeoning' as const;
-const DAMAGE_TYPE_SLASHING = 'dnd35e.DAMAGE_TYPES.Slashing' as const;
-const DAMAGE_TYPE_FIRE = 'dnd35e.DAMAGE_TYPES.Fire' as const;
-const DAMAGE_TYPE_COLD = 'dnd35e.DAMAGE_TYPES.Cold' as const;
-const DAMAGE_TYPE_ELECTRICITY = 'dnd35e.DAMAGE_TYPES.Electricity' as const;
-const DAMAGE_TYPE_ACID = 'dnd35e.DAMAGE_TYPES.Acid' as const;
-const DAMAGE_TYPE_SONIC = 'dnd35e.DAMAGE_TYPES.Sonic' as const;
-const DAMAGE_TYPE_FORCE = 'dnd35e.DAMAGE_TYPES.Force' as const;
-const DAMAGE_TYPE_POSITIVE = 'dnd35e.DAMAGE_TYPES.Positive' as const;
-const DAMAGE_TYPE_NEGATIVE = 'dnd35e.DAMAGE_TYPES.Negative' as const;
+const DAMAGE_TYPE_PIERCING = 'srd35e.DAMAGE_TYPES.Piercing' as const;
+const DAMAGE_TYPE_BLUDGEONING = 'srd35e.DAMAGE_TYPES.Bludgeoning' as const;
+const DAMAGE_TYPE_SLASHING = 'srd35e.DAMAGE_TYPES.Slashing' as const;
+const DAMAGE_TYPE_FIRE = 'srd35e.DAMAGE_TYPES.Fire' as const;
+const DAMAGE_TYPE_COLD = 'srd35e.DAMAGE_TYPES.Cold' as const;
+const DAMAGE_TYPE_ELECTRICITY = 'srd35e.DAMAGE_TYPES.Electricity' as const;
+const DAMAGE_TYPE_ACID = 'srd35e.DAMAGE_TYPES.Acid' as const;
+const DAMAGE_TYPE_SONIC = 'srd35e.DAMAGE_TYPES.Sonic' as const;
+const DAMAGE_TYPE_FORCE = 'srd35e.DAMAGE_TYPES.Force' as const;
+const DAMAGE_TYPE_POSITIVE = 'srd35e.DAMAGE_TYPES.Positive' as const;
+const DAMAGE_TYPE_NEGATIVE = 'srd35e.DAMAGE_TYPES.Negative' as const;
 
 // Array of all damage types for form choices
 const DAMAGE_TYPES = [
@@ -50,7 +50,7 @@ const DAMAGE_TYPE_ALIASES = new Map<string, DamageType>(
 /**
  * Resolves a damage-type reference to its canonical `DamageType` constant, or `undefined` if
  * unknown. Accepts either a lowercase alias (e.g. `fire`) or the canonical value itself (e.g.
- * `dnd35e.DAMAGE_TYPES.Fire`) — the latter matters because a dynamic `$typed()` first argument
+ * `srd35e.DAMAGE_TYPES.Fire`) — the latter matters because a dynamic `$typed()` first argument
  * (e.g. `$typed(#thisAttack.damageType, 1d6)`) resolves to the canonical constant, not an
  * alias; without this, that case would silently resolve as untyped.
  */

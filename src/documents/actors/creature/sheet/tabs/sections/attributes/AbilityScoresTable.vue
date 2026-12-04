@@ -3,17 +3,17 @@
     <thead>
       <tr>
         <th class="col-name"></th>
-        <th class="col-base">{{ localize('dnd35e.ACTOR.stat.base') }}</th>
-        <th class="col-total">{{ localize('dnd35e.ACTOR.stat.total') }}</th>
-        <th class="col-mod">{{ localize('dnd35e.ACTOR.stat.mod') }}</th>
+        <th class="col-base">{{ localize('srd35e.ACTOR.stat.base') }}</th>
+        <th class="col-total">{{ localize('srd35e.ACTOR.stat.total') }}</th>
+        <th class="col-mod">{{ localize('srd35e.ACTOR.stat.mod') }}</th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="ability in abilities" :key="ability.key" class="ability-row">
-        <td class="col-name ability-name">{{ localize(`dnd35e.ABILITY.${ability.key}.abbr`) }}</td>
+        <td class="col-name ability-name">{{ localize(`srd35e.ABILITY.${ability.key}.abbr`) }}</td>
         <td class="col-base ability-base-cell">
           <NumberFormGroup
-            :label="`dnd35e.ABILITY.${ability.key}.abbr`"
+            :label="`srd35e.ABILITY.${ability.key}.abbr`"
             :value="ability.score"
             :field-path="`system.abilities.${ability.key}.score`"
             class="ability-score-input"

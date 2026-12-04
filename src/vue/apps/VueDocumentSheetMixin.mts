@@ -3,16 +3,16 @@
  * Extends VueAppBaseMixin with document-specific features like header buttons, edit mode, and identified view.
  */
 
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
 import type { ApplicationRenderContext, ApplicationRenderOptions } from '@client/applications/_types.mjs';
 import type { DocumentSheetV2 } from '@client/applications/api/_module.mjs';
-import type { ActiveEffectDnd35e } from '@documents/activeEffects/index.mjs';
+import type { ActiveEffectSrd35e } from '@documents/activeEffects/index.mjs';
 import type { DocumentSheetStore } from '@documents/document/sheet/DocumentSheetStore.mjs';
 import { RenderModeStoreSymbol, useRenderModeStore } from '@documents/document/sheet/stores/index.mjs';
 import type { RenderModeStore } from '@documents/document/sheet/stores/RenderModeStore.mjs';
 import { secretEffectType } from '@effects/secret/secretEffectType.mjs';
 import { EDIT, PLAY } from '@helpers/formulae/types.mjs';
-import type { ItemDnd35e } from '@items/baseItem/ItemDnd35e.mjs';
+import type { ItemSrd35e } from '@items/baseItem/ItemSrd35e.mjs';
 import { DocumentSheetChromeSymbol } from '@vueApps/DocumentSheetChrome.mjs';
 import type { App, ShallowRef } from 'vue';
 import { createApp, shallowRef } from 'vue';
@@ -25,7 +25,7 @@ import type { SheetState, VueApplicationConfiguration, VueApplicationContext, Vu
  * Interface describing members added by VueDocumentSheetMixin.
  * Used for explicit typing instead of ReturnType inference.
  */
-interface VueDocumentSheetMembers<TDocument extends ItemDnd35e | ActiveEffectDnd35e | ActorDnd35e> extends VueAppBaseMembers {
+interface VueDocumentSheetMembers<TDocument extends ItemSrd35e | ActiveEffectSrd35e | ActorSrd35e> extends VueAppBaseMembers {
   /** Application options with document reference */
   options: VueApplicationConfiguration<TDocument>;
   /** Shared reactive context passed into Vue */
@@ -38,7 +38,7 @@ interface VueDocumentSheetMembers<TDocument extends ItemDnd35e | ActiveEffectDnd
   readonly isEditable: boolean;
 }
 
-const useVueDocumentSheetMixin = <TBase extends AbstractConstructorOf<DocumentSheetV2>, TDocument extends ItemDnd35e | ActiveEffectDnd35e | ActorDnd35e> (base: TBase) => {
+const useVueDocumentSheetMixin = <TBase extends AbstractConstructorOf<DocumentSheetV2>, TDocument extends ItemSrd35e | ActiveEffectSrd35e | ActorSrd35e> (base: TBase) => {
   const VueAppBase = useVueAppBaseMixin(base);
 
   abstract class VueDocumentSheet extends VueAppBase {
@@ -84,7 +84,7 @@ const useVueDocumentSheetMixin = <TBase extends AbstractConstructorOf<DocumentSh
     static get documentClass () { return Item; }
 
     override get id (): string {
-      return `dnd35e-${this.#document.type}-sheet-${this.#document.id}`;
+      return `srd35e-${this.#document.type}-sheet-${this.#document.id}`;
     }
 
     /**
@@ -149,7 +149,7 @@ const useVueDocumentSheetMixin = <TBase extends AbstractConstructorOf<DocumentSh
       result.document = doc;
       result.appConfigOptions = this.options;
       result.store = doc.uuid
-        ? game.dnd35e.stores[doc.documentName]?.[doc.uuid] as DocumentSheetStore<TDocument> | undefined
+        ? game.srd35e.stores[doc.documentName]?.[doc.uuid] as DocumentSheetStore<TDocument> | undefined
         : undefined;
       this.#ensureVerticalTabHost(content);
 
@@ -184,10 +184,10 @@ const useVueDocumentSheetMixin = <TBase extends AbstractConstructorOf<DocumentSh
       const applicationRoot = this.element;
       if (!(applicationRoot instanceof HTMLElement)) return;
 
-      let host = applicationRoot.querySelector<HTMLElement>(':scope > .dnd35e-vertical-tab-host');
+      let host = applicationRoot.querySelector<HTMLElement>(':scope > .srd35e-vertical-tab-host');
       if (!host) {
         host = document.createElement('div');
-        host.classList.add('dnd35e-vertical-tab-host');
+        host.classList.add('srd35e-vertical-tab-host');
         applicationRoot.append(host);
       }
 
@@ -212,7 +212,7 @@ const useVueDocumentSheetMixin = <TBase extends AbstractConstructorOf<DocumentSh
       }
       this.verticalTabHost.value = null;
       if (this.#document.uuid) {
-        delete game.dnd35e.stores[this.#document.documentName]?.[this.#document.uuid];
+        delete game.srd35e.stores[this.#document.documentName]?.[this.#document.uuid];
       }
       return super.close(options);
     }
@@ -227,7 +227,7 @@ const useVueDocumentSheetMixin = <TBase extends AbstractConstructorOf<DocumentSh
  */
 type VueDocumentSheetMixin<
   TBase extends AbstractConstructorOf<DocumentSheetV2>,
-  TDocument extends ItemDnd35e | ActiveEffectDnd35e | ActorDnd35e
+  TDocument extends ItemSrd35e | ActiveEffectSrd35e | ActorSrd35e
 > = TBase & AbstractConstructorOf<VueDocumentSheetMembers<TDocument>>;
 
 export {

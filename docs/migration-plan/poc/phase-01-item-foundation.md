@@ -30,7 +30,7 @@
 
 ### ✅ Complete — Data Model Chain
 
-- [x] `Dnd35eDocumentSystemModel` — `version`, `slug`, `nameFormula`, `description`
+- [x] `Srd35eDocumentSystemModel` — `version`, `slug`, `nameFormula`, `description`
 - [x] `ItemSystemModelBase` — `origin` (originId/originVersion/originPack), `isPsionic`, `isEpic`
 - [x] `IdentifiableSchemaMixin` — `isIdentifiable`, `isIdentified`
 - [x] `PhysicalItemSystemModel` — `hp`, `hardness`, `quantity`, `weight`, `isCarried`, `size`, `price`, `resalePrice`, `brokenResalePrice`, `isBroken`, `containerId`
@@ -39,15 +39,15 @@
 
 ### ✅ Complete — Document Chain
 
-- [x] `ItemDnd35e` — custom AE pipeline (`applyActiveEffects(phase)`), `prepareBaseData()`, sealed `prepareDerivedData()`, `_prepareDerivedItemData()` hook
-- [x] `Dnd35eDocumentMixin` — formula registration, `_preCreate()`, `update()` name formula resolution
+- [x] `ItemSrd35e` — custom AE pipeline (`applyActiveEffects(phase)`), `prepareBaseData()`, sealed `prepareDerivedData()`, `_prepareDerivedItemData()` hook
+- [x] `Srd35eDocumentMixin` — formula registration, `_preCreate()`, `update()` name formula resolution
 - [x] `IdentifiableDocumentMixin` — unidentified name formula, identified/unidentified name switching
 - [x] `Weapon` document class registered as concrete type
 
 ### ✅ Complete — Infrastructure
 
 - [x] `CONFIG.Item.dataModels.weapon = WeaponSystemModel`
-- [x] `CONFIG.Item.documentClass = ItemProxyDnd35e`
+- [x] `CONFIG.Item.documentClass = ItemProxySrd35e`
 - [x] `registerFamiliarSchema('Item', 'weapon', ...)` for formula resolution
 - [x] Sheet registered: `WeaponSheet` as default for type `weapon`
 - [x] Hooks: `preCreateItem`, `updateItem` for name formula + store refresh
@@ -94,20 +94,20 @@
 #### Cleanup
 
 - [x] **1.L — Clean Up Commented-Out Code**: ✅ Complete. Updated comments in `Weapon.mts` to reference 1.G implementation.
-- [x] **1.M — Damage Type Constants**: ✅ Complete. Expanded `damageTypes.mts` with energy types (Fire, Cold, Electricity, Acid, Sonic, Force, Positive, Negative). Updated localization to use `dnd35e.DAMAGE_TYPES.*` prefix structure.
+- [x] **1.M — Damage Type Constants**: ✅ Complete. Expanded `damageTypes.mts` with energy types (Fire, Cold, Electricity, Acid, Sonic, Force, Positive, Negative). Updated localization to use `srd35e.DAMAGE_TYPES.*` prefix structure.
 - [x] **1.N — Remove `derivedName` (redundant with `nameFormula.resolvedValue`)**: ✅ Complete. Removed field from schema, types, prepareDerivedData, formula registrations, and localization. Updated fallbacks to use `parent.name` / `document.name`.
 
   **Schema & types** (task 1):
-  - `Dnd35eDocumentSystemModel.mts` — delete `derivedName: requiredStringField()` from `defineSchema()`
-  - `BaseDnd35eSystemData.mts` — remove `derivedName: string` from Source & Data types
+  - `Srd35eDocumentSystemModel.mts` — delete `derivedName: requiredStringField()` from `defineSchema()`
+  - `BaseSrd35eSystemData.mts` — remove `derivedName: string` from Source & Data types
   - `EvaluationDocument` in `types.mts` — remove `derivedName: string`
 
   **prepareDerivedData** (task 2):
-  - `Dnd35eDocumentSystemModel.mts` — delete the `this.derivedName = ...` write; change the `resolve()` fallback from `this.derivedName` to `this.parent.name`
+  - `Srd35eDocumentSystemModel.mts` — delete the `this.derivedName = ...` write; change the `resolve()` fallback from `this.derivedName` to `this.parent.name`
 
   **Formula registrations — base** (task 3):
-  - `Dnd35eDocument.mts` `defaultDerivedNameRegistration`: change `impactedField` from `'system.derivedName'` to `'system.nameFormula.value.resolvedValue'`; change evaluate fallback from `document.system.derivedName` to `document.name`
-  - `Dnd35eDocument.mts` `defaultNameRegistration`: read `document.system.nameFormula?.value?.resolvedValue || document.name` instead of `document.system.derivedName`
+  - `Srd35eDocument.mts` `defaultDerivedNameRegistration`: change `impactedField` from `'system.derivedName'` to `'system.nameFormula.value.resolvedValue'`; change evaluate fallback from `document.system.derivedName` to `document.name`
+  - `Srd35eDocument.mts` `defaultNameRegistration`: read `document.system.nameFormula?.value?.resolvedValue || document.name` instead of `document.system.derivedName`
 
   **Formula registrations — identifiable** (task 4):
   - `IdentifiableItem.mts` `identifiableNameRegistration`: identified path returns `nameFormula?.value?.resolvedValue || document.name`; unidentified path returns `nameFormula?.unidentifiedValue?.resolvedValue || nameFormula?.value?.resolvedValue || document.name`
@@ -119,18 +119,18 @@
 
   **No DB migration needed** — Foundry drops unknown source fields automatically; `resolvedValue` is already populated.
 
-#### Dnd35eField Replacement → `useDnd35eField()` 
+#### Srd35eField Replacement → `useSrd35eField()`
 
-> **COMPLETED in POC Phase 2** (§2.7 Secret AE Redesign): the coordinated refactor replaced the `Dnd35eField` compound wrapper with `useDnd35eField()` and migrated its consumers.
+> **COMPLETED in POC Phase 2** (§2.7 Secret AE Redesign): the coordinated refactor replaced the `Srd35eField` compound wrapper with `useSrd35eField()` and migrated its consumers.
 
-- [x] ~~**1.O — Extend Foundry field typings with `Dnd35eFieldOptions`**~~: **COMPLETED in POC Phase 2 §2.7**
-- [x] ~~**1.P — Create `useDnd35eField()` helper**~~: **COMPLETED in POC Phase 2 §2.7**
+- [x] ~~**1.O — Extend Foundry field typings with `Srd35eFieldOptions`**~~: **COMPLETED in POC Phase 2 §2.7**
+- [x] ~~**1.P — Create `useSrd35eField()` helper**~~: **COMPLETED in POC Phase 2 §2.7**
 - [x] ~~**1.Q — Root-level field familiar registries**~~: **COMPLETED in POC Phase 2 §2.7**
 - [x] ~~**1.R — Update schema walker**~~: **COMPLETED in POC Phase 2 §2.7**
-- [x] ~~**1.S — Migrate all `new Dnd35eField(...)` calls**~~: **COMPLETED in POC Phase 2 §2.7**
-- [x] ~~**1.T — Remove `Dnd35eSectionField`**~~: **COMPLETED in POC Phase 2 §2.7**
+- [x] ~~**1.S — Migrate all `new Srd35eField(...)` calls**~~: **COMPLETED in POC Phase 2 §2.7**
+- [x] ~~**1.T — Remove `Srd35eSectionField`**~~: **COMPLETED in POC Phase 2 §2.7**
 - [x] ~~**1.U — Update consumers**~~: **COMPLETED in POC Phase 2 §2.7**
-- [x] ~~**1.V — Remove `Dnd35eField` class**~~: **COMPLETED in POC Phase 2 §2.7**
+- [x] ~~**1.V — Remove `Srd35eField` class**~~: **COMPLETED in POC Phase 2 §2.7**
 
 #### License Review
 
@@ -211,8 +211,8 @@ Future: weaponBaseType migrates from string → { name: string, uuid: string } w
 ```
 Document Chain                          Data Model Chain
 ──────────────                          ────────────────
-ItemDnd35e                              Dnd35eDocumentSystemModel
-  └── Dnd35eDocumentMixin                 └── ItemSystemModelBase
+ItemSrd35e                              Srd35eDocumentSystemModel
+  └── Srd35eDocumentMixin                 └── ItemSystemModelBase
         └── IdentifiableDocumentMixin         └── IdentifiableSchemaMixin
               └── PhysicalItem                      └── PhysicalItemSystemModel
                     └── EquippableItem                    └── EquippableItemSystemModel

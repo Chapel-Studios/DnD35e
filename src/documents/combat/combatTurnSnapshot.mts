@@ -1,4 +1,4 @@
-import type { CombatDnd35e } from './CombatDnd35e.mjs';
+import type { CombatSrd35e } from './CombatSrd35e.mjs';
 
 interface CombatTurnSnapshot {
   round: number | null;
@@ -6,7 +6,7 @@ interface CombatTurnSnapshot {
   activeCombatantId: string | null;
 }
 
-function getCombatTurnSnapshot(combat: CombatDnd35e): CombatTurnSnapshot {
+function getCombatTurnSnapshot(combat: CombatSrd35e): CombatTurnSnapshot {
   const turn = combat.turn;
   return {
     round: combat.round ?? null,
@@ -15,7 +15,7 @@ function getCombatTurnSnapshot(combat: CombatDnd35e): CombatTurnSnapshot {
   };
 }
 
-function isSameCombatTurn(combat: CombatDnd35e, snapshot: CombatTurnSnapshot | undefined): boolean {
+function isSameCombatTurn(combat: CombatSrd35e, snapshot: CombatTurnSnapshot | undefined): boolean {
   if (!snapshot || snapshot.round === null || snapshot.turn === null || snapshot.activeCombatantId === null) return false;
   const current = getCombatTurnSnapshot(combat);
   return current.round === snapshot.round

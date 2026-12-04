@@ -1,5 +1,5 @@
 import { Creature } from '@actors/creature/index.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { DISPLAY_WORLD_KEYS } from '@settings/display/index.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
@@ -16,7 +16,7 @@ import { resolveEffectiveVisionScope, resolveSharedVisionSource } from './logic/
 const SHARED_VISION_SCOPE_FLAG = 'sharedVisionScope';
 
 /** Builds the shared-vision-source decision context for `token`, given current user/canvas state. */
-const buildSharedVisionSourceContext = (token: TokenDnd35e): SharedVisionSourceContext => {
+const buildSharedVisionSourceContext = (token: TokenSrd35e): SharedVisionSourceContext => {
   const actor = token.actor;
   const actorScope = (actor?.getFlag(SYSTEM_ID, SHARED_VISION_SCOPE_FLAG) ?? 'default') as ActorSharedVisionScope;
   const worldScope = game.settings.get(SYSTEM_ID, DISPLAY_WORLD_KEYS.SHARED_VISION_SCOPE) as SharedVisionScope;
@@ -40,15 +40,15 @@ const buildSharedVisionSourceContext = (token: TokenDnd35e): SharedVisionSourceC
 
 /**
  * Whether `token` should count as an active vision source for the current user - Foundry's own
- * `Token#_isVisionSource()`, extended with dnd35e's shared-vision scope/mode. Called from
- * `TokenDnd35e#_isVisionSource()`.
+ * `Token#_isVisionSource()`, extended with srd35e's shared-vision scope/mode. Called from
+ * `TokenSrd35e#_isVisionSource()`.
  */
-const isSharedVisionSource = (token: TokenDnd35e): boolean => resolveSharedVisionSource(buildSharedVisionSourceContext(token));
+const isSharedVisionSource = (token: TokenSrd35e): boolean => resolveSharedVisionSource(buildSharedVisionSourceContext(token));
 
 /**
  * Resolves the light-radius multiplier that should currently apply on the canvas for the
  * current user, based on which token(s) currently act as vision sources for them (see
- * `isSharedVisionSource`). Called from `TokenDnd35e`/`AmbientLightDnd35e#_getLightSourceData()`
+ * `isSharedVisionSource`). Called from `TokenSrd35e`/`AmbientLightSrd35e#_getLightSourceData()`
  * to scale dim/bright radii.
  */
 const getActiveLowLightMultiplier = (): number => {

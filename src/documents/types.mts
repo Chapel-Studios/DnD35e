@@ -1,15 +1,15 @@
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
-import type { ActiveEffectDnd35e } from '@effects/index.mjs';
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
+import type { ActiveEffectSrd35e } from '@effects/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 
-type ParentDoc = ItemDnd35e | ActorDnd35e | null;
+type ParentDoc = ItemSrd35e | ActorSrd35e | null;
 
-type Dnd35eDocType = ItemDnd35e | ActorDnd35e | ActiveEffectDnd35e;
+type Srd35eDocType = ItemSrd35e | ActorSrd35e | ActiveEffectSrd35e;
 
 type DocumentStoreType = 'Actor' | 'Item' | 'ActiveEffect';
 
 export type {
-  Dnd35eDocType,
   DocumentStoreType,
   ParentDoc,
+  Srd35eDocType,
 };

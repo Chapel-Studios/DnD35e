@@ -15,7 +15,7 @@ const ACTOR_TYPES = new Set([
   ...CREATURE_ACTOR_TYPES,
 ] as const);
 type ActorType = SetElement<typeof ACTOR_TYPES>;
-type ACTORS_DND35E = CREATURE_ACTORS;
+type ACTORS_SRD35E = CREATURE_ACTORS;
 
 
 const ACTOR_TYPES_LOCALIZED = {
@@ -31,7 +31,7 @@ export {
 };
 
 export type {
-  ACTORS_DND35E,
+  ACTORS_SRD35E,
   ActorType,
   ActorTypeLocalizationValues,
   CharacterActorType,

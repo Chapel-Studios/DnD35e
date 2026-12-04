@@ -42,9 +42,9 @@
     },
   } = inject(DocumentSheetStoreSymbol) as IdentifiableDocumentStore;
 
-  const identifiedLabel = computed(() => game.i18n.localize('dnd35e.IDENTIFIABLE.Identified'));
-  const revealAllLabel = computed(() => game.i18n.localize('dnd35e.EFFECT.Secret.RevealAll'));
-  const revealAllHint = computed(() => game.i18n.localize('dnd35e.EFFECT.Secret.RevealAllHint'));
+  const identifiedLabel = computed(() => game.i18n.localize('srd35e.IDENTIFIABLE.Identified'));
+  const revealAllLabel = computed(() => game.i18n.localize('srd35e.EFFECT.Secret.RevealAll'));
+  const revealAllHint = computed(() => game.i18n.localize('srd35e.EFFECT.Secret.RevealAllHint'));
 
   const handleRevealAll = async () => {
     await revealAllSecrets();

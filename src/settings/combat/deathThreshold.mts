@@ -1,4 +1,4 @@
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
 import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
 import { buildDocumentDataMap } from '@helpers/formulae/utils.mjs';
 
@@ -35,7 +35,7 @@ const normalizeDeathThresholdSetting = (
   return fallback;
 };
 
-const resolveDeathThresholdValue = (setting: DeathThresholdSetting, actor?: ActorDnd35e): number => {
+const resolveDeathThresholdValue = (setting: DeathThresholdSetting, actor?: ActorSrd35e): number => {
   const normalizedFormula = normalizeDeathThresholdFormula(setting || '');
   if (!normalizedFormula) {
     return 0;
@@ -80,7 +80,7 @@ const getWorldDeathThresholdSetting = (isPartyMember: boolean): DeathThresholdSe
   return normalizeDeathThresholdSetting(configuredValue, fallback);
 };
 
-const getActorDeathThresholdOverride = (actor: ActorDnd35e): ActorDeathThresholdOverride | undefined => {
+const getActorDeathThresholdOverride = (actor: ActorSrd35e): ActorDeathThresholdOverride | undefined => {
   const useOverride = Boolean(actor.getFlag(SYSTEM_ID, USE_DEATH_THRESHOLD_OVERRIDE_FLAG));
   if (!useOverride) return undefined;
 
@@ -91,7 +91,7 @@ const getActorDeathThresholdOverride = (actor: ActorDnd35e): ActorDeathThreshold
   };
 };
 
-const getActorDeathThresholdSetting = (actor: ActorDnd35e): DeathThresholdSetting => {
+const getActorDeathThresholdSetting = (actor: ActorSrd35e): DeathThresholdSetting => {
   const isPartyMember = Boolean(foundry.utils.getProperty(actor, 'system.settings.isPartyMember'));
   const worldSetting = getWorldDeathThresholdSetting(isPartyMember);
   const override = getActorDeathThresholdOverride(actor);
@@ -103,7 +103,7 @@ const getActorDeathThresholdSetting = (actor: ActorDnd35e): DeathThresholdSettin
   return normalizeDeathThresholdFormula(override.formula) || worldSetting;
 };
 
-const getActorDeathThreshold = (actor: ActorDnd35e): number => {
+const getActorDeathThreshold = (actor: ActorSrd35e): number => {
   const setting = getActorDeathThresholdSetting(actor);
   return resolveDeathThresholdValue(setting, actor);
 };

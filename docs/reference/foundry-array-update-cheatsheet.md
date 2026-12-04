@@ -93,7 +93,7 @@ await actor.update({ "system.bio.languages.2": "Draconic" });
 await actor.update({ "items": [...] });
 ```
 
-## Practical Guidance for dnd35e
+## Practical Guidance for srd35e
 
 1. For `system.bio.languages`, always compute a full next array and write it.
 2. For `system.equippedSlotIds`, write the whole slot array in one update.

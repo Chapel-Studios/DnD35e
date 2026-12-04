@@ -44,4 +44,4 @@ When tempted to implement something out-of-scope:
 
 - Deferral policy: documented per phase in `docs/migration-plan/`
 - Phase docs: Ensure all Phase N specs include their infrastructure bits (don't leave them for later)
-- Phase 2 planning: Verify Secret AE (§2.7) doesn't break Phase 1's Dnd35eField before committing to Dnd35eField refactor in Phase 2
+- Phase 2 planning: Verify Secret AE (§2.7) doesn't break Phase 1's Srd35eField before committing to Srd35eField refactor in Phase 2

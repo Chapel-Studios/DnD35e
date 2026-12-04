@@ -111,7 +111,7 @@ describe('AoO card refresh', () => {
     combats.set('combat', combat);
     actor.statuses.clear();
     record.state = 'pending';
-    hooks.get('updateCombat')!({ id: 'combat' }, { flags: { dnd35e: { aooProvocations: [record] } } });
+    hooks.get('updateCombat')!({ id: 'combat' }, { flags: { srd35e: { aooProvocations: [record] } } });
     await Promise.resolve();
     expect(document.querySelector('[data-message-id="live"] [data-action="aoo-opt-in"]')).not.toBeNull();
   });

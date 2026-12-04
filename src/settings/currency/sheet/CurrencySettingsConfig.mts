@@ -22,7 +22,7 @@ class CurrencySettingsConfig extends VueSettingsBase {
   static override DEFAULT_OPTIONS = foundry.utils.mergeObject(
     super.DEFAULT_OPTIONS,
     {
-      id: 'dnd35e-currency-config',
+      id: 'srd35e-currency-config',
       tag: 'form',
       classes: [SYSTEM_ID, VUE_APP_CLASS, SETTINGS_CONFIG_CLASS],
       position: {
@@ -30,7 +30,7 @@ class CurrencySettingsConfig extends VueSettingsBase {
         height: 'auto',
       },
       window: {
-        title: 'dnd35e.SETTINGS.CurrencyConfig.Title',
+        title: 'srd35e.SETTINGS.CurrencyConfig.Title',
         icon: 'fas fa-coins',
         resizable: true,
       },
@@ -86,10 +86,10 @@ class CurrencySettingsConfig extends VueSettingsBase {
     // try {
     //   await game.settings.set(SYSTEM_ID, CURRENCY_KEY, data);
 
-    //   ui.notifications.info(game.i18n.localize('dnd35e.SETTINGS.ChangesSaved'));
+    //   ui.notifications.info(game.i18n.localize('srd35e.SETTINGS.ChangesSaved'));
     // } catch (error) {
     //   console.error('Failed to save currency settings:', error);
-    //   ui.notifications.error(game.i18n.localize('dnd35e.SETTINGS.SaveError'));
+    //   ui.notifications.error(game.i18n.localize('srd35e.SETTINGS.SaveError'));
     // }
     await this.close();
   }

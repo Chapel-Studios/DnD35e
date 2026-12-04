@@ -728,7 +728,7 @@ function attributeDamageDiceGroups(
     }
   }
 
-  const extraDamageLabel = game.i18n.localize('dnd35e.COMBAT.ExtraDamageDice');
+  const extraDamageLabel = game.i18n.localize('srd35e.COMBAT.ExtraDamageDice');
   return components.map((component, idx) => {
     const owner = ownerPerComponent[idx];
     const critOverride = readCritOverride(component.existingFlavor);

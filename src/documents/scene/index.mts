@@ -1,17 +1,17 @@
-import { DIFFICULT_TERRAIN_GRADES, EnvironmentBehaviorType, EnvironmentFeatureBehaviorType, RegionBehaviorDnd35e } from './regionBehaviour/index.mjs';
-import { RegionDocumentDnd35e } from './regionDocument/RegionDocumentDnd35e.mjs';
-import { SceneDnd35e } from './SceneDnd35e.mjs';
-import type { TokenDocumentDnd35e } from './tokenDocument/index.mjs';
+import { DIFFICULT_TERRAIN_GRADES, EnvironmentBehaviorType, EnvironmentFeatureBehaviorType, RegionBehaviorSrd35e } from './regionBehaviour/index.mjs';
+import { RegionDocumentSrd35e } from './regionDocument/RegionDocumentSrd35e.mjs';
+import { SceneSrd35e } from './SceneSrd35e.mjs';
+import type { TokenDocumentSrd35e } from './tokenDocument/index.mjs';
 
 export {
   DIFFICULT_TERRAIN_GRADES,
   EnvironmentBehaviorType,
   EnvironmentFeatureBehaviorType,
-  RegionBehaviorDnd35e,
-  RegionDocumentDnd35e,
-  SceneDnd35e,
+  RegionBehaviorSrd35e,
+  RegionDocumentSrd35e,
+  SceneSrd35e,
 };
 
 export type {
-  TokenDocumentDnd35e,
+  TokenDocumentSrd35e,
 };

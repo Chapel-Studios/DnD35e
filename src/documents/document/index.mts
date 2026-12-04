@@ -1,6 +1,6 @@
 import type {
   BaseFlags,
-  DocumentFlagsDnd35e,
+  DocumentFlagsSrd35e,
   DocumentSystemData,
 } from './data/index.mjs';
 import type {
@@ -86,7 +86,7 @@ export {
 
 export type {
   BaseFlags,
-  DocumentFlagsDnd35e,
+  DocumentFlagsSrd35e,
   DocumentSheetStore,
   DocumentSheetStoreDocumentActions,
   DocumentSheetStoreDocumentGetters,

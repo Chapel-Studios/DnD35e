@@ -1,7 +1,7 @@
 import { DOCUMENT_UPDATE_TYPES } from '@constants/documentUpdateTypes.mjs';
-import type { DocumentUpdateMetadata } from '@documents/document/DocumentDnd35e.mjs';
+import type { DocumentUpdateMetadata } from '@documents/document/DocumentSrd35e.mjs';
 import { containmentEffectType } from '@effects/containment/containmentEffectType.mjs';
-import type { ActiveEffectDnd35e } from '@effects/index.mjs';
+import type { ActiveEffectSrd35e } from '@effects/index.mjs';
 import { addCurrency, multiplyCurrency } from '@fields/currency/logic/mathOperations.mjs';
 import { containerItemType, PHYSICAL_ITEM_TYPES, type PHYSICAL_ITEMS } from '@items/itemTypes.mjs';
 import type { Container } from '@items/physical/container/index.mjs';
@@ -35,7 +35,7 @@ export function hasContainmentContributionChanges (type: string, changed: Record
 }
 
 /** Returns true if `effect` is a Containment AE (item-contribution AE on a bag). */
-export function isContainmentAe (effect: ActiveEffectDnd35e): boolean {
+export function isContainmentAe (effect: ActiveEffectSrd35e): boolean {
   return effect.type === containmentEffectType;
 }
 
@@ -193,7 +193,7 @@ export async function syncContainmentAe (
         contributedCount: count,
         contributedPrice: price,
       } as Partial<ContainmentSystemSource>,
-      flags: { dnd35e: { systemManaged: true } },
+      flags: { srd35e: { systemManaged: true } },
     } as Partial<Containment>]);
     await cascadeUpward(container);
   };

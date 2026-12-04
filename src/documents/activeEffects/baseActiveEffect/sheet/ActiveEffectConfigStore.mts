@@ -1,17 +1,17 @@
 import { ACTOR_TYPES } from '@actors/actorTypes.mjs';
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type Color from '@common/utils/color.mjs';
 import type { DocumentSheetStore, DocumentSheetStoreDocumentActions, DocumentSheetStoreDocumentGetters } from '@documents/document/index.mjs';
 import { useDocumentSheetStore } from '@documents/document/index.mjs';
 import type { RenderModeStore } from '@documents/document/sheet/stores/RenderModeStore.mjs';
-import type { ActiveEffectDnd35e } from '@effects/baseActiveEffect/ActiveEffectDnd35e.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { ActiveEffectSrd35e } from '@effects/baseActiveEffect/ActiveEffectSrd35e.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import { ActiveEffectSystemModel } from '@effects/baseActiveEffect/data/ActiveEffectSystemModel.mjs';
 import { buildMergedFamiliarContext, getFamiliarBuilder } from '@helpers/formulae/index.mjs';
 import type { ContextDocumentType, TargetContexts } from '@helpers/formulae/registry.mjs';
 import type { FamiliarContext } from '@helpers/formulae/types.mjs';
 import { syncOpenSheetTitle } from '@helpers/syncOpenSheetTitle.mjs';
-import type { ItemDnd35e, ItemSheetStore } from '@items/baseItem/index.mjs';
+import type { ItemSheetStore,ItemSrd35e } from '@items/baseItem/index.mjs';
 import type { SelectOption } from '@vc/fields/formGroups/types.mjs';
 import type { VueApplicationContext } from '@vueApps/VueAppTypes.mjs';
 import type { ComputedRef } from 'vue';
@@ -24,7 +24,7 @@ interface UseActiveEffectConfigStoreOptions {
   renderModeStore?: RenderModeStore;
 }
 
-const useActiveEffectConfigStore = <TDocument extends ActiveEffectDnd35e>(
+const useActiveEffectConfigStore = <TDocument extends ActiveEffectSrd35e>(
   context: VueApplicationContext<TDocument>,
   options: UseActiveEffectConfigStoreOptions = {}
 ) => {
@@ -46,11 +46,11 @@ const useActiveEffectConfigStore = <TDocument extends ActiveEffectDnd35e>(
     const parent = document.value.parent;
     if (!parent || parent.documentName !== 'Item') return;
 
-    const item = await foundry.utils.fromUuid(parent.uuid) as ItemDnd35e | null ?? parent as ItemDnd35e;
+    const item = await foundry.utils.fromUuid(parent.uuid) as ItemSrd35e | null ?? parent as ItemSrd35e;
     item.prepareData();
 
-    if (item.uuid && game.dnd35e?.stores?.Item?.[item.uuid]) {
-      await (game.dnd35e.stores.Item[item.uuid] as ItemSheetStore<any>)?._storeUtils.refreshDocument?.(item);
+    if (item.uuid && game.srd35e?.stores?.Item?.[item.uuid]) {
+      await (game.srd35e.stores.Item[item.uuid] as ItemSheetStore<any>)?._storeUtils.refreshDocument?.(item);
     }
 
     syncOpenSheetTitle(item.sheet);
@@ -81,7 +81,7 @@ const useActiveEffectConfigStore = <TDocument extends ActiveEffectDnd35e>(
       if (parent?.documentName === 'Actor') return null;
       // Live: effect lives on an item → use that item's specific type
       if (parent && 'documentName' in parent && (parent as any).documentName === 'Item') {
-        const item = parent as ItemDnd35e;
+        const item = parent as ItemSrd35e;
         const builder = getFamiliarBuilder('Item', item.type as ContextDocumentType);
         if (builder) {
           return {
@@ -98,12 +98,12 @@ const useActiveEffectConfigStore = <TDocument extends ActiveEffectDnd35e>(
 
     if (target === 'actor') {
       // Live: effect on item → item's parent actor; effect on actor → direct parent
-      let actor: ActorDnd35e | null = null;
+      let actor: ActorSrd35e | null = null;
       if (parent && 'documentName' in parent) {
         if ((parent as any).documentName === 'Actor') {
-          actor = parent as ActorDnd35e;
+          actor = parent as ActorSrd35e;
         } else if ((parent as any).documentName === 'Item') {
-          actor = (parent as ItemDnd35e).parent as ActorDnd35e | null;
+          actor = (parent as ItemSrd35e).parent as ActorSrd35e | null;
         }
       }
       if (actor) {
@@ -133,16 +133,16 @@ const useActiveEffectConfigStore = <TDocument extends ActiveEffectDnd35e>(
     const parent = document.value.parent;
 
     if (target === 'item' && parent && 'documentName' in parent && (parent as any).documentName === 'Item') {
-      return (parent as ItemDnd35e).type;
+      return (parent as ItemSrd35e).type;
     }
 
     if (target === 'actor' && parent && 'documentName' in parent) {
       if ((parent as any).documentName === 'Actor') {
-        return (parent as ActorDnd35e).type;
+        return (parent as ActorSrd35e).type;
       }
 
       if ((parent as any).documentName === 'Item') {
-        const actor = (parent as ItemDnd35e).parent as ActorDnd35e | null;
+        const actor = (parent as ItemSrd35e).parent as ActorSrd35e | null;
         if (actor) return actor.type;
       }
     }
@@ -199,7 +199,7 @@ const useActiveEffectConfigStore = <TDocument extends ActiveEffectDnd35e>(
 
   const documentActions: ActiveEffectConfigStoreDocumentActions<TDocument> = {
     ...baseStore.documentActions,
-    addChange: async (changeData: EffectChangeDataDnd35e) => {
+    addChange: async (changeData: EffectChangeDataSrd35e) => {
       if (!('changes' in document.value.system)) return false;
       const changes = document.value.system.changes || [];
       const updatedChanges = [
@@ -297,8 +297,8 @@ type ActiveEffectConfigStoreDocumentGetters = DocumentSheetStoreDocumentGetters 
   getTargetFamiliarContextName: (target: string) => string;
 };
 
-type ActiveEffectConfigStoreDocumentActions<TDocument extends ActiveEffectDnd35e> = DocumentSheetStoreDocumentActions<TDocument> & {
-  addChange: (changeData: EffectChangeDataDnd35e) => Promise<boolean>;
+type ActiveEffectConfigStoreDocumentActions<TDocument extends ActiveEffectSrd35e> = DocumentSheetStoreDocumentActions<TDocument> & {
+  addChange: (changeData: EffectChangeDataSrd35e) => Promise<boolean>;
   /** Removes the row with the given stable `id` — see `ActiveEffectSystemModel`'s `changes` schema. */
   removeChange?: (id: string) => Promise<boolean>;
   /** Updates a field on the row with the given stable `id` — see `ActiveEffectSystemModel`'s `changes` schema. */
@@ -307,7 +307,7 @@ type ActiveEffectConfigStoreDocumentActions<TDocument extends ActiveEffectDnd35e
   updateDurationUnits: (units: string | null) => Promise<boolean>;
 };
 
-type ActiveEffectConfigStore<TDocument extends ActiveEffectDnd35e = ActiveEffectDnd35e> = DocumentSheetStore<TDocument> & {
+type ActiveEffectConfigStore<TDocument extends ActiveEffectSrd35e = ActiveEffectSrd35e> = DocumentSheetStore<TDocument> & {
   documentGetters: ActiveEffectConfigStoreDocumentGetters;
   documentActions: ActiveEffectConfigStoreDocumentActions<TDocument>;
 };

@@ -72,7 +72,7 @@ During `prepareDerivedData()`, the stacking engine processes all active effect c
 
 ```typescript
 // Extended AE change data with bonus type
-interface Dnd35eEffectChangeData extends EffectChangeData {
+interface Srd35eEffectChangeData extends EffectChangeData {
   bonusType: BonusType;
   operator: OperationType;        // UPGRADE, DOWNGRADE, ADD, MULTIPLY, etc.
   priority?: number;
@@ -153,4 +153,4 @@ Chat cards show stacking history inline (expandable). Character sheets can displ
 | [Active Effects](active-effect-lifecycle.md) | Every AE change carries a `bonusType` field |
 | [Data Preparation](data-preparation-pipeline.md) | Stacking runs during `prepareDerivedData()` |
 | [Conditions](condition-system.md) | Condition AEs use `Penalty` bonus type (always applies) |
-| [Architecture Overview](architecture-overview.md) | Dnd35eEffectChangeData extends the base AE change |
+| [Architecture Overview](architecture-overview.md) | Srd35eEffectChangeData extends the base AE change |

@@ -1,6 +1,6 @@
 <template>
   <FormGroupSection
-    label="dnd35e.CREATURE.FIELDS.encumbrance.label"
+    label="srd35e.CREATURE.FIELDS.encumbrance.label"
     field-path="system.encumbrance"
     :default-visibility="ownerPlusVisibility"
     :default-editability="gmOnlyEditability"
@@ -78,10 +78,10 @@
     'color-red',
   ] as const;
   const TIER_LABEL_KEYS = [
-    'dnd35e.CREATURE.FIELDS.encumbrance.tier.light',
-    'dnd35e.CREATURE.FIELDS.encumbrance.tier.medium',
-    'dnd35e.CREATURE.FIELDS.encumbrance.tier.heavy',
-    'dnd35e.CREATURE.FIELDS.encumbrance.tier.overloaded',
+    'srd35e.CREATURE.FIELDS.encumbrance.tier.light',
+    'srd35e.CREATURE.FIELDS.encumbrance.tier.medium',
+    'srd35e.CREATURE.FIELDS.encumbrance.tier.heavy',
+    'srd35e.CREATURE.FIELDS.encumbrance.tier.overloaded',
   ] as const;
 
   const tierLevel = computed(() => Math.min(3, Math.max(0, encumbranceTier.value)));
@@ -103,7 +103,7 @@
       key: 'carried',
       value: localizedCarriedWeight.value,
       colorClass: TIER_COLOR_CLASSES[tierLevel.value],
-      tooltip: game.i18n.format('dnd35e.CREATURE.FIELDS.encumbrance.tooltip', {
+      tooltip: game.i18n.format('srd35e.CREATURE.FIELDS.encumbrance.tooltip', {
         carried: localizedCarriedWeight.value,
         max: localizedHeavy.value,
         tier: tierLabel.value,
@@ -117,7 +117,7 @@
       key: 'light',
       value: localizedLight.value,
       label: game.i18n.localize(TIER_LABEL_KEYS[0]),
-      tooltip: game.i18n.format('dnd35e.CREATURE.FIELDS.encumbrance.breakpoint', {
+      tooltip: game.i18n.format('srd35e.CREATURE.FIELDS.encumbrance.breakpoint', {
         tier: game.i18n.localize(TIER_LABEL_KEYS[0]),
         value: localizedLight.value,
         unit: weightDisplayShortLabel.value,
@@ -127,7 +127,7 @@
       key: 'medium',
       value: localizedMedium.value,
       label: game.i18n.localize(TIER_LABEL_KEYS[1]),
-      tooltip: game.i18n.format('dnd35e.CREATURE.FIELDS.encumbrance.breakpoint', {
+      tooltip: game.i18n.format('srd35e.CREATURE.FIELDS.encumbrance.breakpoint', {
         tier: game.i18n.localize(TIER_LABEL_KEYS[1]),
         value: localizedMedium.value,
         unit: weightDisplayShortLabel.value,
@@ -140,8 +140,8 @@
       key: 'heavy',
       value: localizedHeavy.value,
       label: game.i18n.localize(TIER_LABEL_KEYS[2]),
-      tooltip: game.i18n.format('dnd35e.CREATURE.FIELDS.encumbrance.breakpoint', {
-        tier: `${game.i18n.localize('dnd35e.CREATURE.FIELDS.encumbrance.heavy.label')} / ${game.i18n.localize('dnd35e.CREATURE.FIELDS.encumbrance.carry.label')}`,
+      tooltip: game.i18n.format('srd35e.CREATURE.FIELDS.encumbrance.breakpoint', {
+        tier: `${game.i18n.localize('srd35e.CREATURE.FIELDS.encumbrance.heavy.label')} / ${game.i18n.localize('srd35e.CREATURE.FIELDS.encumbrance.carry.label')}`,
         value: localizedHeavy.value,
         unit: weightDisplayShortLabel.value,
       }),
@@ -149,9 +149,9 @@
     {
       key: 'maxLift',
       value: localizedMaxLift.value,
-      label: game.i18n.localize('dnd35e.CREATURE.FIELDS.encumbrance.maxLift.label'),
-      tooltip: game.i18n.format('dnd35e.CREATURE.FIELDS.encumbrance.breakpoint', {
-        tier: game.i18n.localize('dnd35e.CREATURE.FIELDS.encumbrance.maxLift.label'),
+      label: game.i18n.localize('srd35e.CREATURE.FIELDS.encumbrance.maxLift.label'),
+      tooltip: game.i18n.format('srd35e.CREATURE.FIELDS.encumbrance.breakpoint', {
+        tier: game.i18n.localize('srd35e.CREATURE.FIELDS.encumbrance.maxLift.label'),
         value: localizedMaxLift.value,
         unit: weightDisplayShortLabel.value,
       }),
@@ -159,9 +159,9 @@
     {
       key: 'drag',
       value: localizedDrag.value,
-      label: game.i18n.localize('dnd35e.CREATURE.FIELDS.encumbrance.drag.label'),
-      tooltip: game.i18n.format('dnd35e.CREATURE.FIELDS.encumbrance.breakpoint', {
-        tier: game.i18n.localize('dnd35e.CREATURE.FIELDS.encumbrance.drag.label'),
+      label: game.i18n.localize('srd35e.CREATURE.FIELDS.encumbrance.drag.label'),
+      tooltip: game.i18n.format('srd35e.CREATURE.FIELDS.encumbrance.breakpoint', {
+        tier: game.i18n.localize('srd35e.CREATURE.FIELDS.encumbrance.drag.label'),
         value: localizedDrag.value,
         unit: weightDisplayShortLabel.value,
       }),

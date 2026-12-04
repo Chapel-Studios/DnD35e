@@ -36,9 +36,9 @@ const MELEE_WEAPON_PROPERTY = {
 
 const MELEE_WEAPON_PROPERTY_LOCALIZED: Record<MeleeWeaponProperty, string> = {
   ...WEAPON_PROPERTY_LOCALIZED,
-  [WEAPON_PROPERTY_FINESSE]: 'dnd35e.WEAPON.Property.finesse',
-  [WEAPON_PROPERTY_REACH]: 'dnd35e.WEAPON.Property.reach',
-  [WEAPON_PROPERTY_THREATENS_ADJACENT]: 'dnd35e.WEAPON.Property.threatensAdjacent',
+  [WEAPON_PROPERTY_FINESSE]: 'srd35e.WEAPON.Property.finesse',
+  [WEAPON_PROPERTY_REACH]: 'srd35e.WEAPON.Property.reach',
+  [WEAPON_PROPERTY_THREATENS_ADJACENT]: 'srd35e.WEAPON.Property.threatensAdjacent',
 };
 
 const meleeWeaponPropertySelectOptions: SelectOption<MeleeWeaponProperty>[] = MELEE_WEAPON_PROPERTIES.map((value) => ({

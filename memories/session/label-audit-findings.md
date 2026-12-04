@@ -7,7 +7,7 @@ Many components in WeaponDetails tab are missing their labels. We transitioned f
 - `FormGroup.vue` line ~97: `getSchemaField(props.fieldPath)` → `schemaField?.options?.label ?? ''`
 - `getSchemaField` strips `system.` prefix, calls `schema._getField(path.split('.'))`
 - Foundry's `localizeSchema()` populates `field.options.label` from `LOCALIZATION_PREFIXES` + lang JSON
-- Weapon prefix chain: `['dnd35e.DOCUMENT', 'dnd35e.ITEM', 'dnd35e.IDENTIFIABLE', 'dnd35e.PHYSICAL_ITEM', 'dnd35e.EQUIPPABLE', 'dnd35e.WEAPON']`
+- Weapon prefix chain: `['srd35e.DOCUMENT', 'srd35e.ITEM', 'srd35e.IDENTIFIABLE', 'srd35e.PHYSICAL_ITEM', 'srd35e.EQUIPPABLE', 'srd35e.WEAPON']`
 - Lang JSON at `src/lang/en/items.json` has all `PHYSICAL_ITEM.FIELDS.*` and `EQUIPPABLE.FIELDS.*` entries
 
 ## Key Distinction
@@ -27,11 +27,11 @@ Many components in WeaponDetails tab are missing their labels. We transitioned f
 | Component | Explicit label | fieldPath | Schema label |
 |-----------|---------------|-----------|-------------|
 | ItemPrice | `"Price"` (raw string) | `system.price` | `"Price"` (same — could remove prop) |
-| ItemSize | `"dnd35e.SIZE.Size"` (i18n key) | `system.size` | `PHYSICAL_ITEM.FIELDS.size.label = "Size"` |
-| DesignedForSize | `"dnd35e.EQUIPPABLE.DesignedForSize"` (i18n key) | `system.designedForSize` | `EQUIPPABLE.FIELDS.designedForSize.label = "Designed For Size"` |
+| ItemSize | `"srd35e.SIZE.Size"` (i18n key) | `system.size` | `PHYSICAL_ITEM.FIELDS.size.label = "Size"` |
+| DesignedForSize | `"srd35e.EQUIPPABLE.DesignedForSize"` (i18n key) | `system.designedForSize` | `EQUIPPABLE.FIELDS.designedForSize.label = "Designed For Size"` |
 | ItemSheetIsCarriedCheckbox | `"Is Carried"` (raw string) | `system.isCarried` | `"Is Carried"` (same — could remove prop) |
 | UniqueId | `"UID"` (raw string) | `system.slug` | `DOCUMENT.FIELDS.slug.label = "Unique ID"` |
-| DamageReductionTypes | `"dnd35e.SETTINGS.DamageReductionTypes.Label"` (i18n key) | `system.damageReductionTypes` | NO schema field on Weapon (derived prop) — explicit label saves it |
+| DamageReductionTypes | `"srd35e.SETTINGS.DamageReductionTypes.Label"` (i18n key) | `system.damageReductionTypes` | NO schema field on Weapon (derived prop) — explicit label saves it |
 | ItemHP section | `"HP"` (raw string to FormGroupSection) | `system.hp` | `PHYSICAL_ITEM.FIELDS.hp.label = "Hit Points"` — FormGroupSection doesn't auto-derive |
 | ItemHP current | `"Current"` (raw string) | `system.hp.value` | WRONG PATH — should be `system.hp.current` |
 | ItemHP max | `"Max"` (raw string) | `system.hp.max` | `PHYSICAL_ITEM.FIELDS.hp.max.label = "Max HP"` |
@@ -70,7 +70,7 @@ Many components in WeaponDetails tab are missing their labels. We transitioned f
 ## Resolution Implemented
 - `FieldOverridesStore.getSchemaField()` now prefers the DataModel class static schema (`document.value.system.constructor.schema`) and falls back to the instance schema only if needed.
 - `FormGroup.vue` now falls back to deriving label/hint localization keys from the current model's `LOCALIZATION_PREFIXES` when `schemaField.options.label` / `.hint` are blank.
-- `MagicEquivalency.vue` now has an explicit label override: `dnd35e.ITEM.MagicEquivalent`.
+- `MagicEquivalency.vue` now has an explicit label override: `srd35e.ITEM.MagicEquivalent`.
 - `ItemHP.vue` current HP path corrected from `system.hp.value` to `system.hp.current` in the field component, updater, and active-effect notification.
 
 ## Current Working Theory

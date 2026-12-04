@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-const SYSTEM_ID = 'dnd35e';
+const SYSTEM_ID = 'srd35e';
 
 /**
  * Programmatically set a system-level Foundry setting via

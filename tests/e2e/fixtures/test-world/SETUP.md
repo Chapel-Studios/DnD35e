@@ -13,7 +13,7 @@ need to redo it unless the Foundry version bumps or world structure changes.
 
 - Foundry VTT v14 installed (the same version targeted by `system.json`).
 - A scratch data directory you don't mind throwing away (e.g. `C:/temp/foundry-snapshot-build`).
-- The dnd35e system installed into that scratch data dir, OR a built
+- The srd35e system installed into that scratch data dir, OR a built
   `dist/` that you can copy in.
 
 ## Steps
@@ -35,10 +35,10 @@ Accept EULA / enter license if prompted (this is the same key you use for
 local dev — Foundry's EULA permits multiple instances per license for
 development).
 
-### 2. Install the dnd35e system into the scratch data dir
+### 2. Install the srd35e system into the scratch data dir
 
-Easiest: from the dnd35e repo run a build that targets the scratch dir, or
-manually copy `dist/` → `C:\temp\foundry-snapshot-build\Data\systems\dnd35e\`.
+Easiest: from the srd35e repo run a build that targets the scratch dir, or
+manually copy `dist/` → `C:\temp\foundry-snapshot-build\Data\systems\srd35e\`.
 
 The system needs to be installed before world creation so Foundry can offer
 it in the system picker.
@@ -48,9 +48,9 @@ it in the system picker.
 In the Foundry setup screen:
 
 - **Click**: "Create World"
-- **Title**: `dnd35e E2E Test World`
-- **Data Path / Directory Name**: `dnd35e-e2e` (this becomes the folder name)
-- **Game System**: `dnd35e` (D&D 3.5e)
+- **Title**: `srd35e E2E Test World`
+- **Data Path / Directory Name**: `srd35e-e2e` (this becomes the folder name)
+- **Game System**: `srd35e` (D&D 3.5e)
 - **Background**: leave default
 - **Description**: `Pristine snapshot for Playwright E2E tests. Do not edit in-place.`
 - **Next System Version**: leave blank
@@ -90,16 +90,16 @@ Log in as `gm`. Open the **Scenes** sidebar tab and:
 ### 7. Copy the world into the repo
 
 Keep the world directory **nested** under `test-world/` — Foundry expects
-`worlds/<world-id>/world.json`, so the directory name (`dnd35e-e2e`) is
+`worlds/<world-id>/world.json`, so the directory name (`srd35e-e2e`) is
 significant.
 
 ```powershell
 # Adjust source path to your scratch dir
-$source = "C:\temp\foundry-snapshot-build\Data\worlds\dnd35e-e2e"
-$dest   = "C:\Repos\dnd35e\tests\e2e\fixtures\test-world"
+$source = "C:\temp\foundry-snapshot-build\Data\worlds\srd35e-e2e"
+$dest   = "C:\Repos\srd35e\tests\e2e\fixtures\test-world"
 
 # Wipe any previous snapshot but keep the README + SETUP docs
-if (Test-Path "$dest\dnd35e-e2e") { Remove-Item "$dest\dnd35e-e2e" -Recurse -Force }
+if (Test-Path "$dest\srd35e-e2e") { Remove-Item "$dest\srd35e-e2e" -Recurse -Force }
 
 # Copy the whole world dir in
 Copy-Item -Path $source -Destination $dest -Recurse -Force
@@ -113,7 +113,7 @@ test-world/
 ├── SETUP.md               (kept — this file)
 ├── world.json.template    (kept — durable template, lives outside the world dir
 │                           so snapshot rebuilds don't clobber it)
-└── dnd35e-e2e/            (the world — directory name == world id, wiped + replaced
+└── srd35e-e2e/            (the world — directory name == world id, wiped + replaced
     │                       wholesale on snapshot rebuild)
     ├── world.json         (generated from ../world.json.template, git-ignored)
     └── data/
@@ -133,7 +133,7 @@ test-world/
 The snapshot's manifest is **templated** so it tracks `version.yaml` rather than
 whatever version Foundry happened to write into the world the day you built the
 snapshot. The build script `scripts/build-test-world-json.mjs` (wired into
-`prebuild` and `pretest:e2e`) regenerates `dnd35e-e2e/world.json` from
+`prebuild` and `pretest:e2e`) regenerates `srd35e-e2e/world.json` from
 `world.json.template` (one level up from the world dir so it survives snapshot
 rebuilds), which is the only manifest committed.
 
@@ -142,7 +142,7 @@ What this means for snapshot setup:
 1. **Delete the Foundry-written `world.json`** that landed in step 7:
 
    ```powershell
-   Remove-Item "$dest\dnd35e-e2e\world.json"
+   Remove-Item "$dest\srd35e-e2e\world.json"
    ```
 
    It's git-ignored anyway, and `npm run build` will regenerate it from the
@@ -151,10 +151,10 @@ What this means for snapshot setup:
 
 2. **Sanity-check the other artifacts**:
 
-   - Confirm `world.json.template` (one level up from `dnd35e-e2e/`) shows
-     `"system": "dnd35e"` and a `"coreVersion"` matching the Foundry version
+   - Confirm `world.json.template` (one level up from `srd35e-e2e/`) shows
+     `"system": "srd35e"` and a `"coreVersion"` matching the Foundry version
      you used.
-   - The `dnd35e-e2e/data/` LevelDB directories should be small (a few KB each).
+   - The `srd35e-e2e/data/` LevelDB directories should be small (a few KB each).
      If anything is multi-MB, you captured more than intended — go back to
      step 5 and start over with a minimal scene.
    - For the user check, easiest path is to relaunch Foundry pointed at the

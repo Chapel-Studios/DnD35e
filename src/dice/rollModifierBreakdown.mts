@@ -19,7 +19,7 @@ interface EffectOverrideHost {
   effectOverrides: Record<string, Override[]>;
 }
 
-const ignoredFallbackLabel = (): string => game.i18n.localize('dnd35e.EFFECT.StackResult.Ignored');
+const ignoredFallbackLabel = (): string => game.i18n.localize('srd35e.EFFECT.StackResult.Ignored');
 
 /**
  * Display-only preparation history, not additive roll contributions. A prepared statistic
@@ -112,8 +112,8 @@ function reconcileFlatFootedDexEntry(
   defenderDenyDexToAC: boolean
 ): RollModifier[] {
   if (flatFootedChecked === defenderDenyDexToAC) return modifierList;
-  const dexLabel = game.i18n.localize('dnd35e.ABILITY.dex.label');
-  const flatFootedReason = game.i18n.localize('dnd35e.COMBAT.CombatModifiers.FlatFooted.Label');
+  const dexLabel = game.i18n.localize('srd35e.ABILITY.dex.label');
+  const flatFootedReason = game.i18n.localize('srd35e.COMBAT.CombatModifiers.FlatFooted.Label');
   return modifierList.map((mod) => (mod.label === dexLabel
     ? (flatFootedChecked
       ? { ...mod, isIgnored: true, ignoredReason: flatFootedReason }

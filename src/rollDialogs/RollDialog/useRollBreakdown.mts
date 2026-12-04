@@ -11,7 +11,7 @@ function useRollBreakdown(
   context: Pick<RollDialogContext, 'formulaContext' | 'familiarSchema'>,
   getData: () => RollBreakdownData,
   getAdditionalModifiers: () => RollModifier[] = () => [],
-  situationalLabel = game.i18n.localize('dnd35e.ROLL.SituationalModifier')
+  situationalLabel = game.i18n.localize('srd35e.ROLL.SituationalModifier')
 ): RollBreakdownStore {
   const situational = ref(getData().situationalModifier ?? '');
   const resolvedSituational = computed(() => resolveFormulaString(

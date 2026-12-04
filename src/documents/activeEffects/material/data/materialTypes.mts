@@ -25,7 +25,7 @@ export { MATERIAL_SUBTYPE_BONUS_MAP, MATERIAL_SUBTYPE_BROKEN, MATERIAL_SUBTYPE_M
 export type { MaterialSubtype };
 
 const materialSubtypeSelectOptions: SelectOption<MaterialSubtype>[] = MATERIAL_SUBTYPES.map(
-  (value) => ({ value, label: `dnd35e.MATERIAL.FIELDS.materialSubtype.choices.${value}` })
+  (value) => ({ value, label: `srd35e.MATERIAL.FIELDS.materialSubtype.choices.${value}` })
 );
 
 export { materialSubtypeSelectOptions };

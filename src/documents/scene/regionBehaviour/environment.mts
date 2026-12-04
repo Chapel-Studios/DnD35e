@@ -1,6 +1,6 @@
 import type { ModelPropsFromSchema, SetField, SourceFromSchema, StringField } from '@common/data/fields.mjs';
 
-import { RegionBehaviorDnd35e } from './RegionBehaviorDnd35e.mjs';
+import { RegionBehaviorSrd35e } from './RegionBehaviorSrd35e.mjs';
 
 type EnvironmentTypeSchema = {
     environmentTypes: SetField<StringField<string, string, true>>;
@@ -12,7 +12,7 @@ type EnvironmentTypeSource = SourceFromSchema<EnvironmentTypeSchema>;
 
 class EnvironmentBehaviorType extends foundry.data.regionBehaviors.RegionBehaviorType<
     EnvironmentTypeSchema,
-    RegionBehaviorDnd35e | null
+    RegionBehaviorSrd35e | null
 > {
 }
 

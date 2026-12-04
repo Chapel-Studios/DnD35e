@@ -1,26 +1,26 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
-import { ActiveEffectDnd35e } from '@effects/baseActiveEffect/ActiveEffectDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
+import { ActiveEffectSrd35e } from '@effects/baseActiveEffect/ActiveEffectSrd35e.mjs';
 import type { EffectType } from '@effects/effectTypes.mjs';
 import { EFFECT_TYPES } from '@effects/effectTypes.mjs';
-import type { ItemDnd35e } from '@items/baseItem/ItemDnd35e.mjs';
+import type { ItemSrd35e } from '@items/baseItem/ItemSrd35e.mjs';
 import type { ComputedRef, ShallowRef } from 'vue';
 import { computed, ref, triggerRef } from 'vue';
 
 /** Any document type that can own an embedded `ActiveEffect` collection. */
-type EffectHostDocument = ItemDnd35e | ActorDnd35e;
+type EffectHostDocument = ItemSrd35e | ActorSrd35e;
 
 /**
  * Reads a single embedded effect by id. Typed as a plain lookup (rather than calling
  * `.effects.get()` directly) because when `document` is generic over the
- * `ItemDnd35e | ActorDnd35e` union, TS cannot merge the two documents' distinct
+ * `ItemSrd35e | ActorSrd35e` union, TS cannot merge the two documents' distinct
  * `EmbeddedCollection#get()` overload sets into one callable signature.
  */
-function getEffect(document: EffectHostDocument, effectId: string): ActiveEffectDnd35e | undefined {
-  return (document.effects as unknown as { get(id: string): ActiveEffectDnd35e | undefined }).get(effectId);
+function getEffect(document: EffectHostDocument, effectId: string): ActiveEffectSrd35e | undefined {
+  return (document.effects as unknown as { get(id: string): ActiveEffectSrd35e | undefined }).get(effectId);
 }
 
 interface EffectDocumentGetters {
-  effects: ComputedRef<ActiveEffectDnd35e[]>;
+  effects: ComputedRef<ActiveEffectSrd35e[]>;
   getEffectsForField: (fieldPath: string) => ComputedRef<object[]>;
   hasEffectsForField: (fieldPath: string) => ComputedRef<boolean>;
 }
@@ -60,13 +60,13 @@ function useEffectDocumentActions(
   const hiddenEffectTypeIds = ref<Set<string>>(new Set());
   const gmOnlyEffectTypeIds = ref<Set<string>>(new Set());
   const allEffects = computed(() => [...(document.value.effects ?? [])]
-    .filter((effect: ActiveEffectDnd35e) => !hiddenEffectTypeIds.value.has(effect.type))
-    .filter((effect: ActiveEffectDnd35e) => isGM || !gmOnlyEffectTypeIds.value.has(effect.type))
+    .filter((effect: ActiveEffectSrd35e) => !hiddenEffectTypeIds.value.has(effect.type))
+    .filter((effect: ActiveEffectSrd35e) => isGM || !gmOnlyEffectTypeIds.value.has(effect.type))
   );
   // Non-GM users cannot see effects with isHidden: true
   const effects = computed(() => isGM
     ? allEffects.value
-    : allEffects.value.filter((e: ActiveEffectDnd35e) => !e.system.isHidden)
+    : allEffects.value.filter((e: ActiveEffectSrd35e) => !e.system.isHidden)
   );
   const getEffectsForField = (fieldPath: string) => computed(() => document.value.effectOverrides?.[fieldPath]
     ? document.value.effectOverrides?.[fieldPath] as []
@@ -104,7 +104,7 @@ function useEffectDocumentActions(
     },
     createEffect: async (additionalTypes: EffectType[] = []) => {
       const effectData = {
-        name: game.i18n.localize('dnd35e.EFFECT.New'),
+        name: game.i18n.localize('srd35e.EFFECT.New'),
         img: 'icons/svg/aura.svg',
         origin: document.value.uuid,
         disabled: false,
@@ -113,7 +113,7 @@ function useEffectDocumentActions(
         ...Object.keys(EFFECT_TYPES),
         ...(isGM ? additionalTypes : []),
       ];
-      await ActiveEffectDnd35e.createDialog(effectData, {
+      await ActiveEffectSrd35e.createDialog(effectData, {
         parent: document.value,
       }, {
         types: creatableTypes,

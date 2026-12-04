@@ -4,7 +4,7 @@ import DocumentDetails from './DocumentDetails.vue';
 
 const defaultDetailsTab: SheetTab = {
   id: 'details',
-  label: 'dnd35e.COMMON.Description',
+  label: 'srd35e.COMMON.Description',
   component: DocumentDetails,
   order: 10,
 };
@@ -12,7 +12,7 @@ const defaultDetailsTab: SheetTab = {
 /** Conditional tab shown only while `_preparationWarnings` is non-empty - stays until fixed, not dismissable (see `preparationWarnings.mts`). */
 const preparationWarningsTab: SheetTab = {
   id: 'preparation-warnings',
-  label: 'dnd35e.COMMON.PreparationWarningsTab',
+  label: 'srd35e.COMMON.PreparationWarningsTab',
   component: PreparationWarningsTab,
   order: 999,
   icon: 'fas fa-triangle-exclamation',

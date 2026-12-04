@@ -19,7 +19,7 @@ type ContentsNode = {
 };
 
 export function containmentError (key: string, data: Record<string, string | number | boolean | null | undefined> = {}): never {
-  const message = game.i18n.format(`dnd35e.CONTAINER.warnings.${key}`, data);
+  const message = game.i18n.format(`srd35e.CONTAINER.warnings.${key}`, data);
   ui.notifications.error(message);
   throw new Error(message);
 }
@@ -61,8 +61,8 @@ export function requireWritableContainerPack (packId: string): void {
 export async function confirmWorldContentsCopy (packId: string): Promise<boolean> {
   requireWritableContainerPack(packId);
   return foundry.applications.api.DialogV2.confirm({
-    window: { title: 'dnd35e.CONTAINER.copyContentsTitle' },
-    content: game.i18n.format('dnd35e.CONTAINER.copyContentsContent', {
+    window: { title: 'srd35e.CONTAINER.copyContentsTitle' },
+    content: game.i18n.format('srd35e.CONTAINER.copyContentsContent', {
       pack: game.packs.get(packId)!.title,
     }),
   });

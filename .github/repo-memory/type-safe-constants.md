@@ -8,8 +8,8 @@
 
 ```typescript
 // src/constants/attacks/damageTypes.mts
-const DAMAGE_TYPE_PIERCING = 'dnd35e.DAMAGE_TYPES.Piercing' as const;
-const DAMAGE_TYPE_SLASHING = 'dnd35e.DAMAGE_TYPES.Slashing' as const;
+const DAMAGE_TYPE_PIERCING = 'srd35e.DAMAGE_TYPES.Piercing' as const;
+const DAMAGE_TYPE_SLASHING = 'srd35e.DAMAGE_TYPES.Slashing' as const;
 // ... more individual constants
 
 const DAMAGE_TYPES = [
@@ -28,7 +28,7 @@ export { DAMAGE_TYPE_PIERCING, DAMAGE_TYPE_SLASHING, DAMAGE_TYPES, type DamageTy
 **Problem it solves**: Magic strings scattered at use sites prevent refactoring and cause validation errors.
 
 **Session 4b evidence**: 
-- Bug: `initial: 'D35E.DRSlashing'` didn't match `choices: ['dnd35e.DAMAGE_TYPES.*']` (different namespace)
+- Bug: `initial: 'D35E.DRSlashing'` didn't match `choices: ['srd35e.DAMAGE_TYPES.*']` (different namespace)
 - Fix: Refactored damageTypes.mts to use constants
 - Impact: Zero magic strings, type-safe at all call sites, single point of change for future updates
 
@@ -36,7 +36,7 @@ export { DAMAGE_TYPE_PIERCING, DAMAGE_TYPE_SLASHING, DAMAGE_TYPES, type DamageTy
 
 ```typescript
 // In schema
-schema.damageType = new Dnd35eField(StringField, {
+schema.damageType = new Srd35eField(StringField, {
   choices: DAMAGE_TYPES,           // Array for validation
   initial: DAMAGE_TYPE_SLASHING,   // Individual const for default
   required: true
@@ -60,4 +60,4 @@ schema.damageType = new Dnd35eField(StringField, {
 - Documentation: `foundry-data-fields.instructions.md` → Constants Pattern section
 - Phase 2 impact: BonusType system will use similar pattern for 'material' | 'broken' | 'masterwork'
 - `foundry-type-augmentation.md` — When Foundry's type stubs have closed unions, use interface augmentation to extend them with system constants (complementary pattern)
-- `dnd35e-naming-convention.md` — Use `Dnd35e`/`DND35E` prefix for system-specific constants, not `System`
+- `srd35e-naming-convention.md` — Use `Srd35e`/`SRD35E` prefix for system-specific constants, not `System`

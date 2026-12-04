@@ -24,7 +24,7 @@ declare const ui: typeof foundry.ui;
 // globalThis.fh = foundry.helpers;
 // globalThis.fu = foundry.utils;
 
-CONFIG.dnd35e = SystemConfig;
+CONFIG.srd35e = SystemConfig;
 
 // Register system settings (must happen during init)
 Hooks.once('init', () => {
@@ -35,7 +35,7 @@ Hooks.once('init', () => {
   // other code building a plain roll elsewhere in Foundry is unaffected.
   CONFIG.Dice.rolls = [Roll, D20Roll, DamageRoll];
 
-  game.dnd35e = {
+  game.srd35e = {
     stores: {
       Actor: {},
       Item: {},
@@ -51,7 +51,7 @@ Hooks.once('i18nInit', () => {
     const localized = game.i18n.localize(key);
     return localized === key ? fallback : localized;
   };
-  preLocalizeConfig(CONFIG.dnd35e as unknown as Record<string, unknown>);
+  preLocalizeConfig(CONFIG.srd35e as unknown as Record<string, unknown>);
 });
 
 // In dev builds, warn when pack compilation was skipped because Foundry was open.
@@ -68,7 +68,7 @@ Hooks.once('ready', async () => {
     }
   });
 
-  // Low-light vision's light-radius doubling (`TokenDnd35e`/`AmbientLightDnd35e#_getLightSourceData()`)
+  // Low-light vision's light-radius doubling (`TokenSrd35e`/`AmbientLightSrd35e#_getLightSourceData()`)
   // depends on which token(s) currently act as vision sources for the user (see
   // `getActiveLowLightMultiplier()`). `_getLightSourceData()` is only actually re-evaluated by
   // `PlaceableObject#initializeLightSource()` (called on the placeable itself) - NOT by
@@ -96,7 +96,7 @@ Hooks.once('ready', async () => {
     const data: { stalePacks?: string[] } = await resp.json().catch(() => ({}));
     if (data.stalePacks?.length) {
       ui.notifications.warn(
-        `[dnd35e dev] Stale packs (Foundry was open during last build): ${data.stalePacks.join(', ')}. `
+        `[srd35e dev] Stale packs (Foundry was open during last build): ${data.stalePacks.join(', ')}. `
         + 'Close Foundry and run <code>npm run build:dev</code> to recompile.',
         { permanent: true }
       );

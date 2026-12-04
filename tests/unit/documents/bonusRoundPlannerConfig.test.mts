@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import type { BonusRoundPlan, CombatTrackerTurn } from '@documents/combat/combatTrackerTypes.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -38,7 +38,7 @@ describe('bonus-round planner save and start', () => {
   it('starts a saved edit using the existing sequence ID', async () => {
     vi.stubGlobal('foundry', { applications: { api: { ApplicationV2: class {} } }, utils: { mergeObject: (_a: object, b: object) => b } });
     const { BonusRoundPlannerConfig } = await import('@documents/combat/combatTracker/BonusRoundPlannerConfig.mjs');
-    const combat = {} as CombatDnd35e;
+    const combat = {} as CombatSrd35e;
     const app = new BonusRoundPlannerConfig(combat, [], {
       id: 'existing', revision: 3, status: 'pending', currentRound: null, currentIndex: null,
       participants: [{ combatantId: 'a', grants: ['move'], statuses: ['pending'] }], roundIds: ['existing'],
@@ -58,7 +58,7 @@ describe('bonus-round planner save and start', () => {
     const error = vi.fn();
     vi.stubGlobal('ui', { notifications: { error } });
     const { BonusRoundPlannerConfig } = await import('@documents/combat/combatTracker/BonusRoundPlannerConfig.mjs');
-    const combat = {} as CombatDnd35e;
+    const combat = {} as CombatSrd35e;
     const turns: CombatTrackerTurn[] = [];
     const plan: BonusRoundPlan = {
       roundCount: 1,
@@ -71,7 +71,7 @@ describe('bonus-round planner save and start', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     await save(plan, true);
     expect(operations.saveAndStart).toHaveBeenCalledWith(combat, [{ combatantId: 'a', grants: ['aoo'] }], 1, undefined);
-    expect(error).toHaveBeenCalledWith('dnd35e.COMBAT.BONUS_ROUND.StartFailedPending', { localize: true });
+    expect(error).toHaveBeenCalledWith('srd35e.COMBAT.BONUS_ROUND.StartFailedPending', { localize: true });
     expect(operations.close).toHaveBeenCalledOnce();
     consoleError.mockRestore();
   });
@@ -81,14 +81,14 @@ describe('bonus-round planner save and start', () => {
     const error = vi.fn();
     vi.stubGlobal('ui', { notifications: { error } });
     const { BonusRoundPlannerConfig } = await import('@documents/combat/combatTracker/BonusRoundPlannerConfig.mjs');
-    const app = new BonusRoundPlannerConfig({} as CombatDnd35e, []);
+    const app = new BonusRoundPlannerConfig({} as CombatSrd35e, []);
     const makeVueApp: () => { _props: { onSave: (plan: BonusRoundPlan, start: boolean) => Promise<void> } } = Reflect.get(app, '_createVueApp').bind(app);
     operations.saveAndStart.mockRejectedValue(new operations.AlreadyActiveError());
     await makeVueApp()._props.onSave({
       roundCount: 1,
       participants: [{ combatantId: 'a', name: 'A', active: true, unavailable: false, grants: ['move'] }],
     }, true);
-    expect(error).toHaveBeenCalledWith('dnd35e.COMBAT.BONUS_ROUND.AlreadyActive', { localize: true });
+    expect(error).toHaveBeenCalledWith('srd35e.COMBAT.BONUS_ROUND.AlreadyActive', { localize: true });
     expect(operations.close).not.toHaveBeenCalled();
   });
 });

@@ -19,7 +19,7 @@
   <RangedAttackActionEditor>
     <template #append>
       <CheckBoxFormGroup
-        :label="'dnd35e.WEAPON.ACTIONS.Fields.isAmmoRequired.label'"
+        :label="'srd35e.WEAPON.ACTIONS.Fields.isAmmoRequired.label'"
         :value="isAmmoRequired"
         :field-path="getFieldPath('isAmmoRequired')"
         :on-update="(v) => updateActionField('isAmmoRequired', v)"

@@ -51,16 +51,16 @@ The AE regenerates when the class's effective level changes (count of `levelHist
 ```typescript
 grantSchedule: [
   // Auto-grants (Rogue)
-  { at: 1, type: "grant", uuid: "compendium.dnd35e.class-features.sneak-attack" },
-  { at: 1, type: "grant", uuid: "compendium.dnd35e.class-features.trapfinding" },
-  { at: 2, type: "grant", uuid: "compendium.dnd35e.class-features.evasion" },
+  { at: 1, type: "grant", uuid: "compendium.srd35e.class-features.sneak-attack" },
+  { at: 1, type: "grant", uuid: "compendium.srd35e.class-features.trapfinding" },
+  { at: 2, type: "grant", uuid: "compendium.srd35e.class-features.evasion" },
   // Paladin: class features at specific levels (Alpha test class)
-  { at: 1, type: "grant", uuid: "compendium.dnd35e.class-features.smite-evil" },
-  { at: 1, type: "grant", uuid: "compendium.dnd35e.class-features.aura-of-good" },
-  { at: 2, type: "grant", uuid: "compendium.dnd35e.class-features.divine-grace" },
-  { at: 2, type: "grant", uuid: "compendium.dnd35e.class-features.lay-on-hands" },
-  { at: 3, type: "grant", uuid: "compendium.dnd35e.class-features.aura-of-courage" },
-  { at: 4, type: "grant", uuid: "compendium.dnd35e.class-features.turn-undead" },
+  { at: 1, type: "grant", uuid: "compendium.srd35e.class-features.smite-evil" },
+  { at: 1, type: "grant", uuid: "compendium.srd35e.class-features.aura-of-good" },
+  { at: 2, type: "grant", uuid: "compendium.srd35e.class-features.divine-grace" },
+  { at: 2, type: "grant", uuid: "compendium.srd35e.class-features.lay-on-hands" },
+  { at: 3, type: "grant", uuid: "compendium.srd35e.class-features.aura-of-courage" },
+  { at: 4, type: "grant", uuid: "compendium.srd35e.class-features.turn-undead" },
   // Fighter: choice of any combat feat at many levels (at is an array)
   { at: [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20], type: "choice", filter: { type: "feat", featType: "combat" } },
   // Monk: choice from specific list at level 1
@@ -323,8 +323,8 @@ After completing all 6 levels, the character has 4 HD, BAB +6, and can take stan
 - [ ] Skills: Appraise, Balance, Bluff, Climb, Concentration, Craft (×5), Decipher Script, Diplomacy, Disable Device, Disguise, Escape Artist, Forgery, Gather Information, Handle Animal, Heal, Hide, Intimidate, Jump, Knowledge (×8), Listen, Move Silently, Perform (×5), Profession (×5), Ride, Search, Sense Motive, Sleight of Hand, Speak Language, Spellcraft, Spot, Survival, Swim, Tumble, Use Magic Device, Use Rope
 - [ ] Mark which skills are armored (affected by armor check penalty): Balance, Climb, Escape Artist, Hide, Jump, Move Silently, Sleight of Hand, Swim, Tumble, Use Rope
 - [ ] Mark which skills require training to use at all (Disable Device, Heal, Profession, Spellcraft, Use Magic Device, Knowledge variants)
-- [ ] Export as CONFIG.DND35E.skills
-- [ ] Wire `SkillSettingsApp.vue` to use `CONFIG.DND35E.skills` (`SkillSettingsApp.vue:145`): The `systemSkills` and `abilities` computed properties are currently empty stubs with a TODO noting they should come from config. Once skills are exported to CONFIG, populate these computeds from `CONFIG.DND35E.skills` and `CONFIG.DND35E.abilities`.
+- [ ] Export as CONFIG.SRD35E.skills
+- [ ] Wire `SkillSettingsApp.vue` to use `CONFIG.SRD35E.skills` (`SkillSettingsApp.vue:145`): The `systemSkills` and `abilities` computed properties are currently empty stubs with a TODO noting they should come from config. Once skills are exported to CONFIG, populate these computeds from `CONFIG.SRD35E.skills` and `CONFIG.SRD35E.abilities`.
 - [ ] Test: All skills accessible via constant lookup
 - [ ] Test: Ability associations correct (Jump = STR, Listen = WIS, etc.)
 
@@ -343,7 +343,7 @@ After completing all 6 levels, the character has 4 HD, BAB +6, and can take stan
 - [ ] Test: Progression defaults auto-fill from class type selection
 
 **Class Item Class:**
-- [ ] Create `src/entities/items/class/ItemDnd35eClass.mts` extending ItemDnd35e
+- [ ] Create `src/entities/items/class/ItemSrd35eClass.mts` extending ItemSrd35e
 - [ ] Override `prepareDerivedData()`: compute effective level from actor's `levelHistory`, generate class AE for BAB/saves via `src/helpers/progression.mts`
 - [ ] Implement `getEffectiveLevel(actor)`: count `levelHistory` entries where `progressionId` matches this class
 - [ ] Delegate BAB/save AE generation to shared progression helper
@@ -354,7 +354,7 @@ After completing all 6 levels, the character has 4 HD, BAB +6, and can take stan
 - [ ] Test: Fighter/Cleric multiclass AEs stack correctly via stacking engine
 
 **Class Sheet (Vue Component):**
-- [ ] Create `src/vue/components/sheets/ClassSheetDnd35e.vue` extending base item sheet
+- [ ] Create `src/vue/components/sheets/ClassSheetSrd35e.vue` extending base item sheet
 - [ ] Implement tabs: Details, Features, Skills, Description
 - [ ] **Details tab**: Show classType dropdown, HD size, BAB rate dropdown, save rate dropdowns, skillPointsPerLevel, prerequisites (for prestige)
 - [ ] Display BAB/save progression table: show progression from level 1 to 20 with current effective level highlighted
@@ -416,7 +416,7 @@ After completing all 6 levels, the character has 4 HD, BAB +6, and can take stan
 - [ ] Test: Remove Cleric → only cleric spellbook removed
 
 **Actor Class Support & Multi-Classing:**
-- [ ] Modify ActorDnd35e to support multiple class items
+- [ ] Modify ActorSrd35e to support multiple class items
 - [ ] Implement `getClasses()`: returns array of class items on actor
 - [ ] Implement `getProgressions()`: returns all class + monstrous race progressions
 - [ ] `getTotalLevel()` derived from `system.levelHistory.length`
@@ -638,17 +638,17 @@ After completing all 6 levels, the character has 4 HD, BAB +6, and can take stan
 
 **System Registration & Config:**
 - [ ] Register class item type in `system.json`
-- [ ] Add to CONFIG.Item.documentClasses: class → ItemDnd35eClass
-- [ ] Add to CONFIG.DND35E.itemTypes: class with display name, icon
+- [ ] Add to CONFIG.Item.documentClasses: class → ItemSrd35eClass
+- [ ] Add to CONFIG.SRD35E.itemTypes: class with display name, icon
 - [ ] Export BAB/save progression tables to CONFIG for lookup
-- [ ] Create compendium pack stub: `dnd35e.classes` (populated in Phase 26)
-- [ ] Add i18n keys: dnd35e.itemTypes.class, dnd35e.classTypes.*, dnd35e.skills.*
+- [ ] Create compendium pack stub: `srd35e.classes` (populated in Phase 26)
+- [ ] Add i18n keys: srd35e.itemTypes.class, srd35e.classTypes.*, srd35e.skills.*
 - [ ] Add i18n keys for BAB/save progression descriptions
 - [ ] Update en.json
 
 **Localization & i18n:**
-- [ ] Add i18n keys: dnd35e.classes.* for standard classes (Fighter, Cleric, Rogue, wizard, etc.)
-- [ ] Add i18n keys: dnd35e.skills.* for all skills
+- [ ] Add i18n keys: srd35e.classes.* for standard classes (Fighter, Cleric, Rogue, wizard, etc.)
+- [ ] Add i18n keys: srd35e.skills.* for all skills
 - [ ] Add i18n keys: skill abilities and descriptors
 - [ ] Add i18n keys: classSheet.* for UI labels
 - [ ] Update en.json

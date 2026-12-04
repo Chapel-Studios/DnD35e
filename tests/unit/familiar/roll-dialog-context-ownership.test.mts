@@ -104,7 +104,7 @@ describe('caller-owned roll dialog contexts', () => {
     store.actions.roll();
     expect(context.resolve).toHaveBeenCalledWith({
       rollMode: 'publicroll',
-      finalModifiers: [{ label: 'dnd35e.ROLL.SituationalModifier', value: 4 }],
+      finalModifiers: [{ label: 'srd35e.ROLL.SituationalModifier', value: 4 }],
     });
     expect(buildSchema).not.toHaveBeenCalled();
   });

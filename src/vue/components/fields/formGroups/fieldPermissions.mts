@@ -67,13 +67,13 @@ type FieldOverrideKey = keyof FieldOverride;
 
 /**
  * Map of field paths to their override settings.
- * Stored at `document.flags.dnd35e.fieldOverrides`
+ * Stored at `document.flags.srd35e.fieldOverrides`
  * Keys use encoded format (dots replaced with __) to avoid Foundry nested object issues.
  */
 type FieldOverrides = Record<string, FieldOverride>;
 
 /**
- * Flag key for field overrides. Used with document.getFlag('dnd35e', key).
+ * Flag key for field overrides. Used with document.getFlag('srd35e', key).
  */
 const FIELD_OVERRIDES_FLAG = 'fieldOverrides';
 

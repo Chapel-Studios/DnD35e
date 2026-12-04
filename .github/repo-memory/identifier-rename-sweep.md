@@ -3,7 +3,7 @@
 **Verified**: refactor PRs 9, 11, 13, 14, 15 (May 2026)
 **Pattern**: Use `-creplace` (case-sensitive) with `\b` word boundaries across `src,tests` for symbol renames; pre-check the target name for collisions before sweeping.
 **Applies to**: Any cross-file symbol rename (class, type, interface, const, function name) — NOT file or folder renames (use `git mv`).
-**Why it matters**: A naïve `replace` will mangle substrings (e.g. renaming `Item` matches `ItemDnd35e`); a case-insensitive replace will mangle comments and string literals; renaming to a name that already exists creates silent collisions.
+**Why it matters**: A naïve `replace` will mangle substrings (e.g. renaming `Item` matches `ItemSrd35e`); a case-insensitive replace will mangle comments and string literals; renaming to a name that already exists creates silent collisions.
 
 ## Pre-flight: collision check
 
@@ -24,7 +24,7 @@ If hits exist, decide:
 ## The sweep
 
 ```powershell
-$old = 'Dnd35eFieldMeta'
+$old = 'Srd35eFieldMeta'
 $new = 'SchemaFieldMeta'
 Get-ChildItem -Path src,tests -Recurse -Include *.mts,*.mjs,*.ts,*.js,*.vue `
   | ForEach-Object {
@@ -55,7 +55,7 @@ Then `npx vitest run` for a non-interactive unit gate (the package's `npm test` 
 ## Common pitfalls
 
 - **`-replace` instead of `-creplace`**: mangles comments, doc-strings, and case-different identifiers in the same file.
-- **Missing `\b`**: renaming `Item` matches `ItemDnd35e`, `FormItem`, `CoinageFormGroup`, etc. Devastating.
+- **Missing `\b`**: renaming `Item` matches `ItemSrd35e`, `FormItem`, `CoinageFormGroup`, etc. Devastating.
 - **Renaming into a collision**: see pre-flight above. The PR 15 `FieldMeta` collision was missed at planning time and caught only after the sweep; fixup commit + amended push + force-with-lease was needed.
 - **Trusting `git push --force-with-lease` exit code**: it can return 1 on a successful push (verified the push succeeded by reading the remote refs in stdout). Read the output, not the exit code.
 

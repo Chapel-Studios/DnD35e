@@ -1,4 +1,4 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import { Creature } from '@actors/creature/index.mjs';
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
 import { requestBonusItemSettlement } from '@documents/combat/bonusRoundItems.mjs';
@@ -94,7 +94,7 @@ async function spendEquipMoveAction (item: EquippableItem, isEquipping: boolean,
   if (!game.combat?.started) return;
   const actor = item.actor;
   if (!actor) return;
-  const scope = getItemActionBudget(actor as ActorDnd35e);
+  const scope = getItemActionBudget(actor as ActorSrd35e);
   if (!scope) return;
   const { combatant, bonusRoundId } = scope;
   if (bonusRoundId !== undefined) throw new Error('Bonus item change has no authorized reservation.');
@@ -106,16 +106,16 @@ async function spendEquipMoveAction (item: EquippableItem, isEquipping: boolean,
   const spent = await spendAction(combatant, [tier], bonusRoundId);
   if (!spent) {
     const messageKey = isEquipping
-      ? 'dnd35e.ROLL.ACTION_WARNING_CARD.InsufficientMoveEquip'
-      : 'dnd35e.ROLL.ACTION_WARNING_CARD.InsufficientMoveUnequip';
-    await buildActionEconomyWarningCard(combatant, actor as ActorDnd35e, game.i18n.format(messageKey, { name: combatant.name, item: item.name }));
+      ? 'srd35e.ROLL.ACTION_WARNING_CARD.InsufficientMoveEquip'
+      : 'srd35e.ROLL.ACTION_WARNING_CARD.InsufficientMoveUnequip';
+    await buildActionEconomyWarningCard(combatant, actor as ActorSrd35e, game.i18n.format(messageKey, { name: combatant.name, item: item.name }));
     return;
   }
 
   const actionLabelKey = isEquipping
-    ? 'dnd35e.ROLL.ITEM_ACTION_SPENT_CARD.Equipped'
-    : 'dnd35e.ROLL.ITEM_ACTION_SPENT_CARD.Unequipped';
-  await buildItemActionSpentCard(combatant, actor as ActorDnd35e, game.i18n.format(actionLabelKey, { item: item.name }), spent, {
+    ? 'srd35e.ROLL.ITEM_ACTION_SPENT_CARD.Equipped'
+    : 'srd35e.ROLL.ITEM_ACTION_SPENT_CARD.Unequipped';
+  await buildItemActionSpentCard(combatant, actor as ActorSrd35e, game.i18n.format(actionLabelKey, { item: item.name }), spent, {
     itemUuid: item.uuid,
     revert: { kind: 'equip', priorSlotIds },
     ...(bonusRoundId === undefined ? {} : { bonusRoundId }),

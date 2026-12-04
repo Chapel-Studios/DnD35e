@@ -45,7 +45,7 @@
           "expectedType": "rollFormula",
           "resolvedValue": null
         },
-        "damageTypes": ["dnd35e.DAMAGE_TYPES.Bludgeoning"],
+        "damageTypes": ["srd35e.DAMAGE_TYPES.Bludgeoning"],
         "critRange": 20,
         "critMultiplier": 2
       }
@@ -60,7 +60,7 @@
   "flags": {},
   "_stats": {
     "coreVersion": "14.359",
-    "systemId": "dnd35e",
+    "systemId": "srd35e",
     "systemVersion": "14.0.0-dev.1",
     "createdTime": 1791785607494,
     "modifiedTime": 1791785607494,

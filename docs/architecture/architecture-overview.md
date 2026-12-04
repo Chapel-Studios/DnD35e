@@ -4,7 +4,7 @@
 
 > This branch began as a base weapon‑item pass — establishing the weapon as a minimal shell of an item type, ready to house combat actions, and using it to clarify how existing Material Items were meant to interact with Weapon Items. Material already existed in the system as an item type, and the plan was to apply it to weapons. But once the interaction between material and weapon wiring was examined, the flaw in the concept became evident. Material doesn’t exist independently — it only modifies something else. It belongs on the Active Effect layer.
 > That pivot is what blew the scope open. Moving Material to an ActiveEffect meant we needed a proper AE framework. Wiring AEs to items meant we had to settle how items and effects interact at the data layer. Settling the data layer exposed a separate problem: the old approach of storing unidentified values in flags completely falls apart for complex types like prices — you can't put a validated `PriceData` model in a flag. The current architecture solves masking through Secret AEs + `_masks` dictionary, keeping schema fields plain while mask logic lives entirely in the effect layer.
-> With scope already blown open, this became the moment to tackle a long-deferred priority: replacing Handlebars with Vue and building a proper unified ViewMode system (`edit` / `play` / `true`). HBS is imperative — every HTML mutation and reactive response has to be spelled out by hand, which makes ambitious UI a grind. Vue removes that friction; it's what made something like FormulaFamiliar's live syntax highlighting and autocomplete worth attempting in the first place. Field permission metadata (visibility, editability) slots into the new sheet framework via `useDnd35eField()` defaults and the `FieldOverridesStore` at runtime.
+> With scope already blown open, this became the moment to tackle a long-deferred priority: replacing Handlebars with Vue and building a proper unified ViewMode system (`edit` / `play` / `true`). HBS is imperative — every HTML mutation and reactive response has to be spelled out by hand, which makes ambitious UI a grind. Vue removes that friction; it's what made something like FormulaFamiliar's live syntax highlighting and autocomplete worth attempting in the first place. Field permission metadata (visibility, editability) slots into the new sheet framework via `useSrd35eField()` defaults and the `FieldOverridesStore` at runtime.
 > So this branch is really three things at once:
 > • Weapon as the first base item
 > • Material as the first base ActiveEffect
@@ -20,7 +20,7 @@
 2. [Identifiable System — Secret-Aware Display](#2-identifiable-system--secret-aware-display)
 3. [FormulaFamiliar — Schema-Driven Formula Autocomplete](#3-formulafamiliar--schema-driven-formula-autocomplete)
 4. [Materials as Active Effects](#4-materials-as-active-effects)
-5. [Dnd35eDocument Mixin — Document-Level Formula Resolution](#5-dnd35edocument-mixin--document-level-formula-resolution)
+5. [Srd35eDocument Mixin — Document-Level Formula Resolution](#5-srd35edocument-mixin--document-level-formula-resolution)
 6. [Vue Sheet Architecture](#6-vue-sheet-architecture)
 7. [Settings System](#7-settings-system)
 8. [Tooling & Infrastructure](#8-tooling--infrastructure)
@@ -44,10 +44,10 @@ schema.nameFormula = new FormulaField();  // formula-specific type
 
 ### Field Permission Defaults
 
-Schema authors attach permission defaults via `useDnd35eField()` and FormulaFamiliar metadata via `withFamiliar()`:
+Schema authors attach permission defaults via `useSrd35eField()` and FormulaFamiliar metadata via `withFamiliar()`:
 
 ```ts
-schema.hardness = useDnd35eField(requiredNumberField(0), {
+schema.hardness = useSrd35eField(requiredNumberField(0), {
   defaultVisibility: 'ownerPlus',    // 'everyone' | 'ownerPlus' | 'gmOnly'
   defaultEditability: 'gmOnly',       // 'normal' | 'gmOnly'
 });
@@ -56,7 +56,7 @@ schema.hardness = useDnd35eField(requiredNumberField(0), {
 schema.description = withFamiliar(htmlField(), { formulaVisible: false });
 ```
 
-Runtime GM overrides are stored in `flags.dnd35e.fieldOverrides` on the document.
+Runtime GM overrides are stored in `flags.srd35e.fieldOverrides` on the document.
 
 ### FormulaFamiliar Integration
 
@@ -90,7 +90,7 @@ The system is built as two composable mixins that stack independently:
 - `isIdentifiable` — whether this document type supports secret-aware display behavior
 - `isIdentified` — current identification state
 
-**Document Mixin** (`IdentifiableDocumentMixin`) extends `Dnd35eDocumentMixin` with:
+**Document Mixin** (`IdentifiableDocumentMixin`) extends `Srd35eDocumentMixin` with:
 - Name/formula behaviors that cooperate with derived `isIdentified`
 - Display resolution behavior aligned with mask-aware view modes
 
@@ -196,8 +196,8 @@ It also carries **context declarations** — metadata telling the system which a
 ### Resolution Pipeline
 
 1. `prepareDerivedData()` resolves formulas using the system model's `_buildFormulaDataMap` — walks context declarations, resolves live parent documents, passes POJOs to `resolveFormula()`
-2. `Dnd35eDocument.update()` re-evaluates all registered formulas before persisting so the resolved name is always current
-3. `Dnd35eDocument._preCreate()` resolves formulas on embedded document creation so compendium effects persist resolved names immediately
+2. `Srd35eDocument.update()` re-evaluates all registered formulas before persisting so the resolved name is always current
+3. `Srd35eDocument._preCreate()` resolves formulas on embedded document creation so compendium effects persist resolved names immediately
 
 ### UI Components
 
@@ -263,7 +263,7 @@ In D&D 3.5e, a material (like Adamantine or Cold Iron) modifies the properties o
 
 ```
 DnD35eActiveEffect
-  → Dnd35eDocumentMixin    (formula resolution, registeredFormulas)
+  → Srd35eDocumentMixin    (formula resolution, registeredFormulas)
   → IdentifiableDocumentMixin  (secret-aware name/display behavior)
   = Material
 ```
@@ -301,9 +301,9 @@ Materials declare `static targetContexts: TargetContexts = { item: ['weapon'] }`
 
 ---
 
-## 5. Dnd35eDocument Mixin — Document-Level Formula Resolution
+## 5. Srd35eDocument Mixin — Document-Level Formula Resolution
 
-`Dnd35eDocumentMixin` is applied to all document classes (Items, ActiveEffects) and adds the formula resolution lifecycle.
+`Srd35eDocumentMixin` is applied to all document classes (Items, ActiveEffects) and adds the formula resolution lifecycle.
 
 ### Registered Formulas
 
@@ -494,7 +494,7 @@ This overview covers the foundational architecture established in the initial PR
 | Document | Covers |
 |---|---|
 | [Action System](action-system.md) | ActionDataModel, chains, ExecutionEngine, TurnActionBudget, IterativeAttackGenerator, PreRollDialog, EffectTrigger |
-| [Active Effect Lifecycle](active-effect-lifecycle.md) | Phase application (core/initial/final/action.*), Dnd35eEffectChangeData, Material pattern, Bond pattern, AE generators |
+| [Active Effect Lifecycle](active-effect-lifecycle.md) | Phase application (core/initial/final/action.*), Srd35eEffectChangeData, Material pattern, Bond pattern, AE generators |
 | [Bonus Type Stacking Engine](bonus-stacking.md) | 27 bonus types, stacking rules, resolution algorithm, stacking history |
 | [Condition System](condition-system.md) | Predefined AE templates, ConditionManager, severity chains, type immunities |
 | [Content Pipeline](content-pipeline.md) | JSON→compendium build, origin tracking, compendium browser, migration runner |

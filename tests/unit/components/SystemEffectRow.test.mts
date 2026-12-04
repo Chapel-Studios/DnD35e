@@ -6,7 +6,7 @@ vi.mock('@documents/document/index.mjs', () => ({
 }));
 
 import { DocumentSheetStoreSymbol } from '@documents/document/index.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/index.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/index.mjs';
 import type { FamiliarContext } from '@helpers/formulae/types.mjs';
 import SystemEffectRow from '@vc/effects/SystemEffectRow.vue';
 import { mount } from '@vue/test-utils';
@@ -21,7 +21,7 @@ import { computed } from 'vue';
  * which reuse this component for a read-only, expandable presentation.
  */
 
-const mkChange = (overrides: Partial<EffectChangeDataDnd35e> & Pick<EffectChangeDataDnd35e, 'key' | 'value'>): EffectChangeDataDnd35e => ({
+const mkChange = (overrides: Partial<EffectChangeDataSrd35e> & Pick<EffectChangeDataSrd35e, 'key' | 'value'>): EffectChangeDataSrd35e => ({
   type: 'downgrade',
   phase: 'final',
   target: 'actor',
@@ -150,8 +150,8 @@ describe('SystemEffectRow — Group Change Target key label (poc §7.7)', () => 
   const originalLocalize = game.i18n.localize.bind(game.i18n);
 
   it('resolves a registered group key (e.g. "#actor.saves.all") to its own official label rather than humanizing the raw key', async () => {
-    game.i18n.has = ((key: string) => key === 'dnd35e.CREATURE.FIELDS.saves.all.label') as typeof game.i18n.has;
-    game.i18n.localize = ((key: string) => (key === 'dnd35e.CREATURE.FIELDS.saves.all.label' ? 'All Saves' : originalLocalize(key))) as typeof game.i18n.localize;
+    game.i18n.has = ((key: string) => key === 'srd35e.CREATURE.FIELDS.saves.all.label') as typeof game.i18n.has;
+    game.i18n.localize = ((key: string) => (key === 'srd35e.CREATURE.FIELDS.saves.all.label' ? 'All Saves' : originalLocalize(key))) as typeof game.i18n.localize;
 
     try {
       const wrapper = mount(SystemEffectRow, {

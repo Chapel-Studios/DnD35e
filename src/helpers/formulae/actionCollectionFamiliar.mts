@@ -69,7 +69,7 @@ export function withActionCollectionAspects(
   actorStubFields?: Record<string, foundry.data.fields.DataField>
 ): AspectGroup {
   const aspect: FieldAspect = {
-    display: localize('dnd35e.Formula.ActionCollections.actions', 'Actions'),
+    display: localize('srd35e.Formula.ActionCollections.actions', 'Actions'),
     type: 'array',
     accessPath: 'system.actions',
     arrayElement: actorStubFields

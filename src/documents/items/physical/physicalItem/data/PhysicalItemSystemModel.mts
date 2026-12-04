@@ -8,7 +8,7 @@ import {
   derivedNumberField,
   nullableOptionalStringField,
   requiredNumberField,
-  useDnd35eField,
+  useSrd35eField,
 } from '@fields/fieldBuilders.mjs';
 import { SectionField } from '@fields/SectionField.mjs';
 import { ItemSystemModel } from '@items/baseItem/data/index.mjs';
@@ -26,25 +26,25 @@ const IdentifiableItemSystemModel = IdentifiableSchemaMixin(ItemSystemModel);
  * weight, HP, hardness, price, and container fields.
  */
 abstract class PhysicalItemSystemModel extends IdentifiableItemSystemModel {
-  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.PHYSICAL_ITEM'];
+  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.PHYSICAL_ITEM'];
 
   static override defineSchema (): Record<string, any> {
     const schema = super.defineSchema();
 
     // Physical
     schema.hp = new SectionField({
-      current: useDnd35eField(requiredNumberField(0), { maskedEditStrategy: MASKED_EDIT_STRATEGY.DELTA_MIRROR }),
-      max: useDnd35eField(requiredNumberField(0)),
+      current: useSrd35eField(requiredNumberField(0), { maskedEditStrategy: MASKED_EDIT_STRATEGY.DELTA_MIRROR }),
+      max: useSrd35eField(requiredNumberField(0)),
     });
-    schema.hardness = useDnd35eField(requiredNumberField(0));
-    schema.quantity = useDnd35eField(requiredNumberField(1));
-    schema.weight = useDnd35eField(requiredNumberField(0), { measurementUnit: 'weight' });
+    schema.hardness = useSrd35eField(requiredNumberField(0));
+    schema.quantity = useSrd35eField(requiredNumberField(1));
+    schema.weight = useSrd35eField(requiredNumberField(0), { measurementUnit: 'weight' });
     // schema.isWeightlessInContainer = requiredBooleanField(false);
     // schema.isWeightlessWhenCarried = requiredBooleanField(false);
     schema.isCarried = new foundry.data.fields.BooleanField({ initial: true, required: true });
-    schema.size = useDnd35eField(new StringField({ choices: SIZES, initial: 'tiny', required: true }));
+    schema.size = useSrd35eField(new StringField({ choices: SIZES, initial: 'tiny', required: true }));
     // Price - EmbeddedDataField wrapping CurrencyData with coin stacks
-    schema.price = useDnd35eField(new CurrencyField({}));
+    schema.price = useSrd35eField(new CurrencyField({}));
     // Derived fields (persisted: false) — initialized each cycle, never saved to DB.
     // FormulaFamiliar and AE targeting both rely on these being in the schema.
     schema.isBroken = derivedBooleanField(false);

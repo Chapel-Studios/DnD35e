@@ -6,11 +6,11 @@ import { requireNoPendingBonusOperations } from './bonusRoundPending.mjs';
 import type { BonusRound, BonusRoundParticipantInput } from './bonusRounds.mjs';
 import { advanceBonusRound, createBonusRound, endBonusRound, rewindBonusRound, startBonusRound } from './bonusRounds.mjs';
 import { initializeBonusRoundBudget } from './combatant/bonusRoundBudget.mjs';
-import type { CombatantDnd35e } from './combatant/CombatantDnd35e.mjs';
-import type { CombatDnd35e } from './CombatDnd35e.mjs';
+import type { CombatantSrd35e } from './combatant/CombatantSrd35e.mjs';
+import type { CombatSrd35e } from './CombatSrd35e.mjs';
 
 const BONUS_ROUNDS_FLAG = 'bonusRounds';
-const pendingUpdates = new WeakMap<CombatDnd35e, Promise<void>>();
+const pendingUpdates = new WeakMap<CombatSrd35e, Promise<void>>();
 
 class BonusRoundAlreadyActiveError extends Error {
   constructor() {
@@ -18,14 +18,14 @@ class BonusRoundAlreadyActiveError extends Error {
   }
 }
 
-function getBonusRounds(combat: CombatDnd35e): readonly BonusRound[] {
+function getBonusRounds(combat: CombatSrd35e): readonly BonusRound[] {
   const stored = combat.getFlag(SYSTEM_ID, BONUS_ROUNDS_FLAG);
   if (stored === undefined) return [];
   if (!Array.isArray(stored)) throw new Error('Invalid bonus-round state.');
   return stored as BonusRound[];
 }
 
-function getActiveBonusRound(combat: CombatDnd35e): BonusRound | undefined {
+function getActiveBonusRound(combat: CombatSrd35e): BonusRound | undefined {
   const rounds = getBonusRounds(combat);
   const active = rounds.filter(round => round.status === 'active');
   if (active.length > 1) throw new Error('Multiple bonus rounds are active.');
@@ -44,7 +44,7 @@ function getActiveBonusRound(combat: CombatDnd35e): BonusRound | undefined {
 }
 
 /** Undefined means normal combat; null means a bonus sequence is active but this combatant cannot act. */
-function getActiveBonusBudgetId(combat: CombatDnd35e, combatantId: string): string | null | undefined {
+function getActiveBonusBudgetId(combat: CombatSrd35e, combatantId: string): string | null | undefined {
   const round = getActiveBonusRound(combat);
   if (!round) return undefined;
   if (round.currentIndex === null || round.currentRound === null) return null;
@@ -60,13 +60,13 @@ function requireBonusRoundAuthority(): void {
   }
 }
 
-function canEndOwnedBonusTurn(combat: CombatDnd35e, combatant: CombatantDnd35e, user: User): boolean {
+function canEndOwnedBonusTurn(combat: CombatSrd35e, combatant: CombatantSrd35e, user: User): boolean {
   const turn = combat.turn;
   const change = turn !== null && turn >= 1 && turn <= combat.turns.length - 2 ? { turn: 0 } : { round: 0 };
   return !user.isGM && combatant.players.includes(user) && combat.canUserModify(user, 'update', change);
 }
 
-async function runBonusRoundTask<T>(combat: CombatDnd35e, task: () => Promise<T>): Promise<T> {
+async function runBonusRoundTask<T>(combat: CombatSrd35e, task: () => Promise<T>): Promise<T> {
   requireBonusRoundAuthority();
   const previous = pendingUpdates.get(combat) ?? Promise.resolve();
   const operation = previous.then(async () => {
@@ -83,14 +83,14 @@ async function runBonusRoundTask<T>(combat: CombatDnd35e, task: () => Promise<T>
 }
 
 async function updateBonusRounds(
-  combat: CombatDnd35e,
+  combat: CombatSrd35e,
   update: (rounds: readonly BonusRound[]) => BonusRound[] | Promise<BonusRound[]>
 ): Promise<void> {
   await runBonusRoundTask(combat, () => persistBonusRounds(combat, update));
 }
 
 async function persistBonusRounds(
-  combat: CombatDnd35e,
+  combat: CombatSrd35e,
   update: (rounds: readonly BonusRound[]) => BonusRound[] | Promise<BonusRound[]>
 ): Promise<void> {
   const updated = await update(getBonusRounds(combat));
@@ -99,7 +99,7 @@ async function persistBonusRounds(
 }
 
 async function createPendingBonusRound(
-  combat: CombatDnd35e,
+  combat: CombatSrd35e,
   participants: readonly BonusRoundParticipantInput[],
   numberOfRounds = 1
 ): Promise<string> {
@@ -107,7 +107,7 @@ async function createPendingBonusRound(
 }
 
 async function createPendingBonusRoundUnlocked(
-  combat: CombatDnd35e,
+  combat: CombatSrd35e,
   participants: readonly BonusRoundParticipantInput[],
   numberOfRounds = 1
 ): Promise<string> {
@@ -125,7 +125,7 @@ async function createPendingBonusRoundUnlocked(
 }
 
 async function editPendingBonusRound(
-  combat: CombatDnd35e,
+  combat: CombatSrd35e,
   id: string,
   revision: number,
   participants: readonly BonusRoundParticipantInput[],
@@ -135,7 +135,7 @@ async function editPendingBonusRound(
 }
 
 async function editPendingBonusRoundUnlocked(
-  combat: CombatDnd35e,
+  combat: CombatSrd35e,
   id: string,
   revision: number,
   participants: readonly BonusRoundParticipantInput[],
@@ -160,7 +160,7 @@ async function editPendingBonusRoundUnlocked(
   });
 }
 
-async function discardPendingBonusRound(combat: CombatDnd35e, id: string): Promise<void> {
+async function discardPendingBonusRound(combat: CombatSrd35e, id: string): Promise<void> {
   await updateBonusRounds(combat, rounds => {
     const round = rounds.find(candidate => candidate.id === id);
     if (!round || round.status !== 'pending') throw new Error('Bonus round is not pending.');
@@ -168,11 +168,11 @@ async function discardPendingBonusRound(combat: CombatDnd35e, id: string): Promi
   });
 }
 
-async function activateBonusRound(combat: CombatDnd35e, id: string): Promise<void> {
+async function activateBonusRound(combat: CombatSrd35e, id: string): Promise<void> {
   await runBonusRoundTask(combat, () => activateBonusRoundUnlocked(combat, id));
 }
 
-async function activateBonusRoundUnlocked(combat: CombatDnd35e, id: string): Promise<void> {
+async function activateBonusRoundUnlocked(combat: CombatSrd35e, id: string): Promise<void> {
   await persistBonusRounds(combat, async rounds => {
     const stored = rounds.find(candidate => candidate.id === id);
     if (!combat.started) throw new Error('Combat must be started before a bonus round.');
@@ -185,7 +185,7 @@ async function activateBonusRoundUnlocked(combat: CombatDnd35e, id: string): Pro
       const participant = parent.currentIndex === null ? undefined : parent.participants[parent.currentIndex];
       const budgetId = parent.currentRound === null ? undefined : parent.roundIds[parent.currentRound];
       if (!record || record.bonusBudgetId !== budgetId || record.provokerCombatantId !== participant?.combatantId) {
-        throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UnrelatedReaction'));
+        throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.UnrelatedReaction'));
       }
       requireNoPendingBonusOperations(combat, parent);
     }
@@ -212,7 +212,7 @@ async function activateBonusRoundUnlocked(combat: CombatDnd35e, id: string): Pro
 }
 
 async function saveAndStartBonusRound(
-  combat: CombatDnd35e,
+  combat: CombatSrd35e,
   participants: readonly BonusRoundParticipantInput[],
   numberOfRounds: number,
   existing?: Pick<BonusRound, 'id' | 'revision'>
@@ -232,7 +232,7 @@ async function saveAndStartBonusRound(
   });
 }
 
-async function advanceActiveBonusRound(combat: CombatDnd35e, id: string, skip = false, skipRemaining = false): Promise<void> {
+async function advanceActiveBonusRound(combat: CombatSrd35e, id: string, skip = false, skipRemaining = false): Promise<void> {
   await updateBonusRounds(combat, rounds => {
     const round = rounds.find(candidate => candidate.id === id);
     if (round) requireNoPendingBonusOperations(combat, round);
@@ -240,7 +240,7 @@ async function advanceActiveBonusRound(combat: CombatDnd35e, id: string, skip = 
   });
 }
 
-async function skipActiveBonusTurn(combat: CombatDnd35e, id: string, revision: number): Promise<void> {
+async function skipActiveBonusTurn(combat: CombatSrd35e, id: string, revision: number): Promise<void> {
   await updateBonusRounds(combat, rounds => {
     const round = rounds.find(candidate => candidate.id === id && candidate.status === 'active');
     if (!round || round.revision !== revision || round.currentIndex === null) {
@@ -251,7 +251,7 @@ async function skipActiveBonusTurn(combat: CombatDnd35e, id: string, revision: n
   });
 }
 
-async function advanceOwnedBonusTurn(combat: CombatDnd35e, id: string, revision: number, userId: string): Promise<void> {
+async function advanceOwnedBonusTurn(combat: CombatSrd35e, id: string, revision: number, userId: string): Promise<void> {
   await updateBonusRounds(combat, rounds => {
     const round = rounds.find(candidate => candidate.id === id && candidate.status === 'active');
     if (!round || round.revision !== revision || round.currentIndex === null) {
@@ -268,18 +268,18 @@ async function advanceOwnedBonusTurn(combat: CombatDnd35e, id: string, revision:
   });
 }
 
-async function endActiveBonusRound(combat: CombatDnd35e, id: string, revision?: number): Promise<void> {
+async function endActiveBonusRound(combat: CombatSrd35e, id: string, revision?: number): Promise<void> {
   await updateBonusRounds(combat, rounds => {
     const round = rounds.find(candidate => candidate.id === id);
     if (!round || round.status !== 'active' || (revision !== undefined && round.revision !== revision)) {
-      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
+      throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
     }
     requireNoPendingBonusOperations(combat, round);
     return endBonusRound(rounds, id);
   });
 }
 
-async function rewindActiveBonusRound(combat: CombatDnd35e, id: string, previousRound = false): Promise<void> {
+async function rewindActiveBonusRound(combat: CombatSrd35e, id: string, previousRound = false): Promise<void> {
   await updateBonusRounds(combat, rounds => {
     const round = rounds.find(candidate => candidate.id === id);
     if (round) requireNoPendingBonusOperations(combat, round);

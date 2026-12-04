@@ -18,16 +18,16 @@ interface BaseFlags {
 }
 
 /**
- * Generic document flags type that includes dnd35e namespace with optional extensions.
- * @template T - Additional dnd35e-specific flags to include
+ * Generic document flags type that includes srd35e namespace with optional extensions.
+ * @template T - Additional srd35e-specific flags to include
  */
-type DocumentFlagsDnd35e<T extends object = object> = Record<string, Record<string, unknown>> & {
-  dnd35e: BaseFlags & T;
+type DocumentFlagsSrd35e<T extends object = object> = Record<string, Record<string, unknown>> & {
+  srd35e: BaseFlags & T;
 };
 
 
 export type {
   BaseFlags,
-  DocumentFlagsDnd35e,
+  DocumentFlagsSrd35e,
   PreparationWarningOverride,
 };

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // An arbitrary already-present explicit flavor, standing in for any reserved marker string —
 // this test only cares that splitFormulaParts() never overwrites an existing flavor, not that
 // it's specifically a crit-override marker.
-const SOME_EXPLICIT_FLAVOR = '__dnd35e_marker__crit=exempt__';
+const SOME_EXPLICIT_FLAVOR = '__srd35e_marker__crit=exempt__';
 
 class TermStub {
   constructor(

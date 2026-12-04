@@ -1,14 +1,14 @@
 <template>
   <div class="damage-reduction-settings">
-    <p class="notes">{{ localize('dnd35e.SETTINGS.DamageReductionTypes.Hint') }}</p>
+    <p class="notes">{{ localize('srd35e.SETTINGS.DamageReductionTypes.Hint') }}</p>
 
     <SettingsTable
       :items="tableItems"
       :id-config="{ customPrefix: 'custom_' }"
-      id-header="dnd35e.SETTINGS.DamageReductionTypes.IdColumn"
-      label-header="dnd35e.SETTINGS.DamageReductionTypes.LabelColumn"
-      add-tooltip="dnd35e.COMMON.Add"
-      empty-label="dnd35e.SETTINGS.DamageReductionTypes.None"
+      id-header="srd35e.SETTINGS.DamageReductionTypes.IdColumn"
+      label-header="srd35e.SETTINGS.DamageReductionTypes.LabelColumn"
+      add-tooltip="srd35e.COMMON.Add"
+      empty-label="srd35e.SETTINGS.DamageReductionTypes.None"
       @add="addType"
       @update-item="updateType"
       @delete-item="removeType"
@@ -39,7 +39,7 @@
 
   /** Convert the Record-based config to the flat items array the table expects */
   const tableItems = computed((): SettingsTableItem[] => {
-    const systemDefaults = (CONFIG.dnd35e.gameRules.damageReductionTypes ?? {}) as Record<string, { label: string }>;
+    const systemDefaults = (CONFIG.srd35e.gameRules.damageReductionTypes ?? {}) as Record<string, { label: string }>;
     return Object.entries(config.value).map(([key, entry]) => ({
       id: key,
       // Use pre-localized CONFIG label for system entries; stored label for custom

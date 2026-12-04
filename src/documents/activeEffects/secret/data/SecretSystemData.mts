@@ -1,10 +1,10 @@
-import type { ActiveEffectSystemData, ActiveEffectSystemSourceDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { ActiveEffectSystemData, ActiveEffectSystemSourceSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 
 /**
  * Secret active effect system data — masks field values from non-GM users.
  * `isPlayerEditSecret` marks secrets auto-created by player edits on masked fields.
  */
-interface SecretSystemSource extends ActiveEffectSystemSourceDnd35e {
+interface SecretSystemSource extends ActiveEffectSystemSourceSrd35e {
   isPlayerEditSecret: boolean;
 }
 

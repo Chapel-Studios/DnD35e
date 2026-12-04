@@ -71,7 +71,7 @@ export async function selectMovementAction (page: Page, tokenId: string, actionI
 /**
  * Click a movement-action palette entry WITHOUT polling for `document.movementAction` to
  * become that literal id — used for the `dropProne`/`standUp` entries, which
- * `TokenHudDnd35e#onMovementAction` intercepts and routes to a direct Prone toggle instead
+ * `TokenHudSrd35e#onMovementAction` intercepts and routes to a direct Prone toggle instead
  * of core's default "stage this as the pending mode" behavior (see `proneToggle.mts`); the
  * field ends up set to `crawl`/`walk` afterward, never to `dropProne`/`standUp` itself.
  * Ordinary movement modes should keep using `selectMovementAction` above.

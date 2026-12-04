@@ -91,7 +91,7 @@ interface ListFormGroupProps<TItem, TUpdateData = TItem[]> extends Omit<FormGrou
   addButtonTitle: string;
   /** Localization key for "remove item" button title */
   removeButtonTitle: string;
-  /** Localization key for empty list display (defaults to 'dnd35e.form.emptyList') */
+  /** Localization key for empty list display (defaults to 'srd35e.form.emptyList') */
   emptyLabel?: string;
   /** Optional: max items allowed (0 = unlimited) */
   maxItems?: number;

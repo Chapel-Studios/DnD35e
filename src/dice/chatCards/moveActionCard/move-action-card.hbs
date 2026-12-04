@@ -3,7 +3,7 @@
   (see phase-10-basic-combat.md §10.6) via the same precompiled `?raw` + `Handlebars.compile()`
   pattern as `save-roll-card.hbs` — never served over HTTP or copied to `dist/`.
 --}}
-<div class="dnd35e chat-card move-action-card {{#if overBudget}}is-over-budget{{/if}} {{#if undone}}is-undone{{/if}}">
+<div class="srd35e chat-card move-action-card {{#if overBudget}}is-over-budget{{/if}} {{#if undone}}is-undone{{/if}}">
   <header class="card-header">
     <h5 class="combatant-name">{{ combatantName }}</h5>
     <h6 class="movement-action-label">{{ movementActionLabel }}</h6>
@@ -15,7 +15,7 @@
     <div class="provocation">{{ provocationLabel }}</div>
     {{/if}}
     {{#if stepProtectionLost}}
-    <div class="warning-banner">{{localize "dnd35e.ROLL.MOVE_ACTION_CARD.StepProtectionLost"}}</div>
+    <div class="warning-banner">{{localize "srd35e.ROLL.MOVE_ACTION_CARD.StepProtectionLost"}}</div>
     {{/if}}
 
     {{#if overBudget}}
@@ -32,9 +32,9 @@
   {{#if showUndo}}
   <footer class="card-footer">
     {{#if undone}}
-    <span class="undone-label">{{localize "dnd35e.ROLL.MOVE_ACTION_CARD.Undone"}}</span>
+    <span class="undone-label">{{localize "srd35e.ROLL.MOVE_ACTION_CARD.Undone"}}</span>
     {{else}}
-    <button type="button" data-action="undo-move-action">{{localize "dnd35e.ROLL.MOVE_ACTION_CARD.Undo"}}</button>
+    <button type="button" data-action="undo-move-action">{{localize "srd35e.ROLL.MOVE_ACTION_CARD.Undo"}}</button>
     {{/if}}
   </footer>
   {{/if}}

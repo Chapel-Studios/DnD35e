@@ -7,13 +7,13 @@
  *
  * @module
  */
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { ActionDataModel } from '@items/baseItem/actions/ActionDataModel.mjs';
 
 const ACTION_CHAIN_ID_SEPARATOR = '|';
 
 /** Builds `${actor.uuid}|${item.uuid}|${action._id}` — see module doc. */
-function buildActionChainId(actor: ActorDnd35e, action: ActionDataModel): string {
+function buildActionChainId(actor: ActorSrd35e, action: ActionDataModel): string {
   return [actor.uuid, action.item?.uuid ?? '', action._id].join(ACTION_CHAIN_ID_SEPARATOR);
 }
 

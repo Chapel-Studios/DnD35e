@@ -2,9 +2,9 @@
   <ListFormGroup
     field-path="system.senses"
     :value="senses"
-    add-button-title="dnd35e.ACTOR.FIELDS.senses.add"
-    remove-button-title="dnd35e.ACTOR.FIELDS.senses.remove"
-    empty-label="dnd35e.ACTOR.FIELDS.senses.empty"
+    add-button-title="srd35e.ACTOR.FIELDS.senses.add"
+    remove-button-title="srd35e.ACTOR.FIELDS.senses.remove"
+    empty-label="srd35e.ACTOR.FIELDS.senses.empty"
     :default-visibility="ownerPlusVisibility"
     :default-editability="gmOnlyEditability"
     :add-item="addSense"
@@ -77,10 +77,10 @@
 
   // Schema hint has a {distanceType} placeholder that Foundry's auto-localization can't fill in, so interpolate it manually.
   const distanceHint = computed(() => game.i18n.format(
-    'dnd35e.ACTOR.FIELDS.senses.element.distance.hint',
+    'srd35e.ACTOR.FIELDS.senses.element.distance.hint',
     { distanceType: distanceDisplayLabel.value }
   ));
-  const typeHint = computed(() => game.i18n.localize('dnd35e.ACTOR.FIELDS.senses.element.type.hint'));
+  const typeHint = computed(() => game.i18n.localize('srd35e.ACTOR.FIELDS.senses.element.type.hint'));
 
   // Domain callback: senses are edited as a coordinated array of structured entries.
   const sensesUpdater = getViewAwareFieldUpdater('system.senses');

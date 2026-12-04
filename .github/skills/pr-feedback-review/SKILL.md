@@ -1,6 +1,6 @@
 ---
 name: pr-feedback-review
-description: 'Assess pasted PR/code-review feedback for validity against this codebase before fixing it. Use when the user pastes one or more review comments, review threads, or reviewer feedback sections and wants a critique of whether each item is valid for dnd35e, followed by approval-gated fixes and a single commit (no push). Cross-checks instruction files, skills, and docs/migration-plan, and consults d35e-reference/system-comparison/foundry-reference when feedback claims something about legacy D35E or Foundry core behavior.'
+description: 'Assess pasted PR/code-review feedback for validity against this codebase before fixing it. Use when the user pastes one or more review comments, review threads, or reviewer feedback sections and wants a critique of whether each item is valid for srd35e, followed by approval-gated fixes and a single commit (no push). Cross-checks instruction files, skills, and docs/migration-plan, and consults d35e-reference/system-comparison/foundry-reference when feedback claims something about legacy D35E or Foundry core behavior.'
 ---
 
 # PR Feedback Review
@@ -61,7 +61,7 @@ pending approval.
 
 ### 5. Implement approved items
 Make the approved edits following the matching `.instructions.md` conventions for the files
-touched (e.g. `vue-sheet-patterns`, `dnd35e-field`, `dnd35e-patterns`). Keep changes scoped to
+touched (e.g. `vue-sheet-patterns`, `srd35e-field`, `srd35e-patterns`). Keep changes scoped to
 what was approved — don't expand into adjacent cleanup the reviewer didn't ask for.
 
 ### 6. Wait for staging, then commit only

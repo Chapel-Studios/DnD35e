@@ -225,10 +225,10 @@ describe('threat overlay integration', () => {
     for (const hook of ['updateItem', 'updateActor', 'updateActiveEffect', 'updateCombatant', 'sightRefresh']) fire(hook);
     await Promise.resolve();
     expect(layer.clearHighlightLayer).toHaveBeenCalledTimes(1);
-    fire('updateSetting', { key: 'dnd35e.threatened-show-squares' });
+    fire('updateSetting', { key: 'srd35e.threatened-show-squares' });
     await Promise.resolve();
     expect(layer.clearHighlightLayer).toHaveBeenCalledTimes(2);
-    fire('updateSetting', { key: 'dnd35e.threatened-display-mode' });
+    fire('updateSetting', { key: 'srd35e.threatened-display-mode' });
     await Promise.resolve();
     expect(layer.clearHighlightLayer).toHaveBeenCalledTimes(3);
     fire('canvasPan');

@@ -25,5 +25,5 @@
   import type { CreatureStore } from '../CreatureStore.mjs';
 
   const { documentGetters: { creatureValue } } = inject(DocumentSheetStoreSymbol) as CreatureStore;
-  const inventoryValueLabel = game.i18n.localize('dnd35e.ACTOR.inventory.section.inventoryValue');
+  const inventoryValueLabel = game.i18n.localize('srd35e.ACTOR.inventory.section.inventoryValue');
 </script>

@@ -1,6 +1,6 @@
 import type { UseActionContext } from '@items/baseItem/actions/types.mjs';
 
-import type { ActorDnd35e } from '../index.mjs';
+import type { ActorSrd35e } from '../index.mjs';
 
 const DEAL_DAMAGE_EVENT = 'dealDamage';
 
@@ -11,7 +11,7 @@ const DEAL_DAMAGE_EVENT = 'dealDamage';
 interface DealDamagePayload {
   amount: number;
   damageType: string;
-  target: ActorDnd35e;
+  target: ActorSrd35e;
   context?: UseActionContext;
 }
 

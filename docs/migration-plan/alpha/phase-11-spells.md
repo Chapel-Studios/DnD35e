@@ -90,7 +90,7 @@ Casting a prepared spell is an action through the Action System (Phase 9):
 - `changes[]` with per-change `bonusType` for stacking resolution
 - `system.duration.{rounds, elapsed, deleteOnExpiry}` for tracking (alpha.9 uses simple round counts; beta.3 adds formula timelines)
 - `system.active: true` set at creation; toggle off to suppress without deletion
-- `flags.dnd35e.isSpellEffect: true` to distinguish from other AEs
+- `flags.srd35e.isSpellEffect: true` to distinguish from other AEs
 
 ---
 
@@ -170,7 +170,7 @@ What this phase does NOT implement (deferred to beta.2 Spells & Spellbooks Full)
 - [ ] Test: Adding Paladin class creates spellbook with correct slots
 
 **Spell Sheet (Vue):**
-- [ ] Create SpellSheetDnd35e Vue component
+- [ ] Create SpellSheetSrd35e Vue component
 - [ ] Display spell properties: level, school, components, range, duration, description
 - [ ] Test: Spell sheet renders and edits
 

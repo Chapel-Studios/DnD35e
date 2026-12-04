@@ -1,6 +1,6 @@
 import type {
   ActiveEffectSystemData,
-  ActiveEffectSystemSourceDnd35e,
+  ActiveEffectSystemSourceSrd35e,
 } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import type { CurrencyData } from '@fields/currency/CurrencyData.mjs';
 import type { PriceSource } from '@settings/index.mjs';
@@ -19,7 +19,7 @@ interface ContainmentSystemStats {
   contributedCount: number;
 }
 
-interface ContainmentSystemSource extends ContainmentSystemStats, ActiveEffectSystemSourceDnd35e {
+interface ContainmentSystemSource extends ContainmentSystemStats, ActiveEffectSystemSourceSrd35e {
   /** Pre-computed price contribution: item.price × item.quantity. */
   contributedPrice?: PriceSource;
 }

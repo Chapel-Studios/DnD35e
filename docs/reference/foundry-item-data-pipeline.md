@@ -58,7 +58,7 @@ It extends Foundry’s `TypeDataModel` and may add runtime-only fields.
 
 ```ts
 abstract class ItemSystemModel<
-  TParent extends ItemDnd35e = ItemDnd35e,
+  TParent extends ItemSrd35e = ItemSrd35e,
   TSchema extends ItemSystemSchema = ItemSystemSchema,
 > extends foundry.abstract.TypeDataModel<TParent, TSchema> {
   notInSourceJSON!: string;

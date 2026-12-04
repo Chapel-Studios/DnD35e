@@ -298,13 +298,13 @@ function resolveActiveEffectChanges(
 
       let rejection: string;
       if (app.value > 0) {
-        rejection = game.i18n.format('dnd35e.EFFECT.StackResult.Rejections.LowerBonus', { lowerValue: app.value, winnerValue: bonusWinner!.value });
+        rejection = game.i18n.format('srd35e.EFFECT.StackResult.Rejections.LowerBonus', { lowerValue: app.value, winnerValue: bonusWinner!.value });
       }
       else if (app.value < 0) {
-        rejection = game.i18n.format('dnd35e.EFFECT.StackResult.Rejections.LessSeverePenalty', { lessSevereValue: app.value, winnerValue: penaltyWinner!.value });
+        rejection = game.i18n.format('srd35e.EFFECT.StackResult.Rejections.LessSeverePenalty', { lessSevereValue: app.value, winnerValue: penaltyWinner!.value });
       }
       else {
-        rejection = game.i18n.localize('dnd35e.EFFECT.StackResult.Rejections.ZeroValue');
+        rejection = game.i18n.localize('srd35e.EFFECT.StackResult.Rejections.ZeroValue');
       }
 
       history.push({

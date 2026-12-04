@@ -364,14 +364,14 @@ describe('resolveFormula — $fromKg(...) unit conversion', () => {
 
 describe('findFunctionBlocks — $localize(...)/$l(...) parsing', () => {
   it('parses both the full name and the short alias with a single argument', () => {
-    const localize = findFunctionBlocks('$localize(dnd35e.Some.Key)')[0];
-    const short = findFunctionBlocks('$l(dnd35e.Some.Key)')[0];
+    const localize = findFunctionBlocks('$localize(srd35e.Some.Key)')[0];
+    const short = findFunctionBlocks('$l(srd35e.Some.Key)')[0];
     expect(localize.error).toBeUndefined();
     expect(localize.name).toBe('localize');
-    expect(localize.args).toEqual(['dnd35e.Some.Key']);
+    expect(localize.args).toEqual(['srd35e.Some.Key']);
     expect(short.error).toBeUndefined();
     expect(short.name).toBe('localize');
-    expect(short.args).toEqual(['dnd35e.Some.Key']);
+    expect(short.args).toEqual(['srd35e.Some.Key']);
   });
 
   it('flags the wrong argument count as an error', () => {
@@ -385,19 +385,19 @@ describe('resolveFormula — $localize(...)/$l(...)', () => {
   const originalLocalize = game.i18n.localize.bind(game.i18n);
 
   it('resolves a bare (unquoted) key via game.i18n.localize', () => {
-    game.i18n.localize = ((key: string) => (key === 'dnd35e.Some.Key' ? 'Some Value' : key)) as typeof game.i18n.localize;
+    game.i18n.localize = ((key: string) => (key === 'srd35e.Some.Key' ? 'Some Value' : key)) as typeof game.i18n.localize;
     try {
-      expect(resolveFormula('$localize(dnd35e.Some.Key)', schema, docMap as never)).toBe('Some Value');
-      expect(resolveFormula('$l(dnd35e.Some.Key)', schema, docMap as never)).toBe('Some Value');
+      expect(resolveFormula('$localize(srd35e.Some.Key)', schema, docMap as never)).toBe('Some Value');
+      expect(resolveFormula('$l(srd35e.Some.Key)', schema, docMap as never)).toBe('Some Value');
     } finally {
       game.i18n.localize = originalLocalize;
     }
   });
 
   it('resolves a quoted literal key the same way as a bare key', () => {
-    game.i18n.localize = ((key: string) => (key === 'dnd35e.Some.Key' ? 'Some Value' : key)) as typeof game.i18n.localize;
+    game.i18n.localize = ((key: string) => (key === 'srd35e.Some.Key' ? 'Some Value' : key)) as typeof game.i18n.localize;
     try {
-      expect(resolveFormula('$localize("dnd35e.Some.Key")', schema, docMap as never)).toBe('Some Value');
+      expect(resolveFormula('$localize("srd35e.Some.Key")', schema, docMap as never)).toBe('Some Value');
     } finally {
       game.i18n.localize = originalLocalize;
     }
@@ -407,8 +407,8 @@ describe('resolveFormula — $localize(...)/$l(...)', () => {
     const nestedSchema: FamiliarSchema = {
       self: { properties: { labelKey: { type: 'string', accessPath: 'system.labelKey' } as FieldAspect } },
     };
-    const nestedDocMap = { self: { system: { labelKey: 'dnd35e.Some.Key' } } };
-    game.i18n.localize = ((key: string) => (key === 'dnd35e.Some.Key' ? 'Some Value' : key)) as typeof game.i18n.localize;
+    const nestedDocMap = { self: { system: { labelKey: 'srd35e.Some.Key' } } };
+    game.i18n.localize = ((key: string) => (key === 'srd35e.Some.Key' ? 'Some Value' : key)) as typeof game.i18n.localize;
     try {
       expect(resolveFormula('$localize(#self.labelKey)', nestedSchema, nestedDocMap as never)).toBe('Some Value');
     } finally {
@@ -422,10 +422,10 @@ describe('resolveFormula — $localize(...)/$l(...)', () => {
     };
     const docMap = { thisAttack: { type: 'melee_weapon_attack' } };
     game.i18n.localize = ((key: string) =>
-      (key === 'dnd35e.WEAPON.ACTIONS.Type.melee_weapon_attack' ? 'Melee Attack' : key)) as typeof game.i18n.localize;
+      (key === 'srd35e.WEAPON.ACTIONS.Type.melee_weapon_attack' ? 'Melee Attack' : key)) as typeof game.i18n.localize;
     try {
       expect(resolveFormula(
-        '$localize(dnd35e.WEAPON.ACTIONS.Type.#thisAttack.type)',
+        '$localize(srd35e.WEAPON.ACTIONS.Type.#thisAttack.type)',
         schema,
         docMap as never
       )).toBe('Melee Attack');

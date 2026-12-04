@@ -88,7 +88,7 @@ async function waitForAttackMessage (page: import('@playwright/test').Page, toke
     messageId = await page.evaluate((uuid) => {
       const messages = (globalThis as any).game.messages.contents;
       const message = messages.filter((entry: any) =>
-        entry.getFlag('dnd35e', 'attackCard')?.attackerTokenUuid === uuid).at(-1);
+        entry.getFlag('srd35e', 'attackCard')?.attackerTokenUuid === uuid).at(-1);
       return message?.id ?? null;
     }, tokenUuid);
     return messageId;
@@ -147,7 +147,7 @@ async function readAttackRollSnapshot (page: import('@playwright/test').Page, me
   return page.evaluate((id) => {
     const message = (globalThis as any).game.messages.get(id);
     if (!message) throw new Error('Missing attack message');
-    const flags = message.getFlag('dnd35e', 'attackCard');
+    const flags = message.getFlag('srd35e', 'attackCard');
     return {
       rolls: message.rolls.map((roll: any) => roll.toJSON()),
       naturalResults: message.rolls.map((roll: any) => roll.naturalResult),
@@ -164,7 +164,7 @@ async function resolveAttack (
   targetActorUuid: string
 ): Promise<string> {
   const previousCount = await page.evaluate(() => (globalThis as any).game.messages.contents
-    .filter((message: any) => !!message.getFlag('dnd35e', 'resolutionCard')).length);
+    .filter((message: any) => !!message.getFlag('srd35e', 'resolutionCard')).length);
   const attackCard = page.locator(`#chat [data-message-id="${attackMessageId}"]`);
   await attackCard.locator(`[data-action="apply-attack"][data-target-uuid="${targetActorUuid}"]`).click();
 
@@ -178,7 +178,7 @@ async function resolveAttack (
   await expect.poll(async () => {
     resolutionMessageId = await page.evaluate((count) => {
       const messages = (globalThis as any).game.messages.contents
-        .filter((message: any) => !!message.getFlag('dnd35e', 'resolutionCard'));
+        .filter((message: any) => !!message.getFlag('srd35e', 'resolutionCard'));
       return messages.length > count ? messages[messages.length - 1].id : null;
     }, previousCount);
     return resolutionMessageId;
@@ -209,7 +209,7 @@ async function latestFlags (
 ): Promise<any> {
   return page.evaluate(({ messageId, key }) => {
     const message = (globalThis as any).game.messages.get(messageId);
-    return message?.getFlag('dnd35e', key) ?? null;
+    return message?.getFlag('srd35e', key) ?? null;
   }, { messageId, key });
 }
 
@@ -233,7 +233,7 @@ async function createDetectedAoOCombat (
     if (!combat) throw new Error('Failed to create detected-AoO combat');
     const reactor = combat.combatants.find((combatant: any) => combatant.tokenId === reactorTokenId);
     if (!reactor) throw new Error('Missing AoO reactor combatant');
-    await reactor.setFlag('dnd35e', 'actionEconomy.actions.aoo', 2);
+    await reactor.setFlag('srd35e', 'actionEconomy.actions.aoo', 2);
     return { combatId: combat.id as string, reactorCombatantId: reactor.id as string };
   }, { sceneId, provokerTokenId, reactorTokenId });
 }
@@ -268,8 +268,8 @@ test.afterEach(async ({ page }) => {
     await page.evaluate(async (id) => {
       const combat = (globalThis as any).game.combats.get(id);
       if (!combat) return;
-      await combat.unsetFlag('dnd35e', 'bonusRounds');
-      await combat.unsetFlag('dnd35e', 'aooProvocations');
+      await combat.unsetFlag('srd35e', 'bonusRounds');
+      await combat.unsetFlag('srd35e', 'aooProvocations');
       await combat.delete();
     }, combatId).catch(() => {});
     combatId = null;
@@ -419,7 +419,7 @@ for (const endReaction of [false, true]) {
     const readEncounter = () => page.evaluate(({ id, reactionId }) => {
       const combat = (globalThis as any).game.combats.get(id);
       if (!combat) throw new Error('Missing AoO correction combat');
-      const rounds = combat.getFlag('dnd35e', 'bonusRounds') ?? [];
+      const rounds = combat.getFlag('srd35e', 'bonusRounds') ?? [];
       return {
         round: combat.round,
         turn: combat.turn,
@@ -461,7 +461,7 @@ for (const endReaction of [false, true]) {
     });
     const opportunity = await page.evaluate(({ combatId, messageId, replacementUuid }) => {
       const combat = (globalThis as any).game.combats.get(combatId);
-      const receipt = combat.getFlag('dnd35e', `bonusAttackReceipts.${messageId}`);
+      const receipt = combat.getFlag('srd35e', `bonusAttackReceipts.${messageId}`);
       const replacementToken = (globalThis as any).fromUuidSync(replacementUuid);
       return {
         opportunity: receipt?.aoo?.opportunity,
@@ -522,7 +522,7 @@ for (const endReaction of [false, true]) {
     expect(await readHp(page, provoker.actorUuid)).toBe(20);
     await expect.poll(reactorEconomy).toMatchObject({ actions: { aoo: 1 } });
     const redoTarget = await page.evaluate((messageId) => {
-      const flags = (globalThis as any).game.messages.get(messageId).getFlag('dnd35e', 'resolutionCard');
+      const flags = (globalThis as any).game.messages.get(messageId).getFlag('srd35e', 'resolutionCard');
       const token = (globalThis as any).fromUuidSync(flags.targetTokenUuid);
       return { actorUuid: flags.targetUuid, tokenUuid: flags.targetTokenUuid, x: token?.x, y: token?.y };
     }, redoResolutionId);

@@ -13,8 +13,8 @@ import SpellsTab from './SpellsTab.vue';
 
 const attributesTab: SheetTab = {
   id: 'attributes',
-  label: 'dnd35e.ACTOR.tab.Attributes',
-  tooltip: 'dnd35e.ACTOR.tab.Attributes',
+  label: 'srd35e.ACTOR.tab.Attributes',
+  tooltip: 'srd35e.ACTOR.tab.Attributes',
   component: AttributesTab,
   order: 10,
   icon: 'fas fa-address-card',
@@ -28,8 +28,8 @@ const creatureInventoryTab: SheetTab = {
 
 const actionsTab: SheetTab = {
   id: 'actions',
-  label: 'dnd35e.ACTOR.tab.Actions',
-  tooltip: 'dnd35e.ACTOR.tab.Actions',
+  label: 'srd35e.ACTOR.tab.Actions',
+  tooltip: 'srd35e.ACTOR.tab.Actions',
   component: ActionsTab,
   order: 20,
   icon: 'fas fa-hand-fist',
@@ -37,8 +37,8 @@ const actionsTab: SheetTab = {
 
 const featuresTab: SheetTab = {
   id: 'features',
-  label: 'dnd35e.ACTOR.tab.Features',
-  tooltip: 'dnd35e.ACTOR.tab.Features',
+  label: 'srd35e.ACTOR.tab.Features',
+  tooltip: 'srd35e.ACTOR.tab.Features',
   component: FeaturesTab,
   order: 40,
   icon: 'fas fa-star',
@@ -46,8 +46,8 @@ const featuresTab: SheetTab = {
 
 const skillsTab: SheetTab = {
   id: 'skills',
-  label: 'dnd35e.ACTOR.tab.Skills',
-  tooltip: 'dnd35e.ACTOR.tab.Skills',
+  label: 'srd35e.ACTOR.tab.Skills',
+  tooltip: 'srd35e.ACTOR.tab.Skills',
   component: SkillsTab,
   order: 50,
   icon: 'fas fa-scroll',
@@ -60,8 +60,8 @@ const effectsTab: SheetTab = {
 
 const spellsTab: SheetTab = {
   id: 'spells',
-  label: 'dnd35e.ACTOR.tab.Spells',
-  tooltip: 'dnd35e.ACTOR.tab.Spells',
+  label: 'srd35e.ACTOR.tab.Spells',
+  tooltip: 'srd35e.ACTOR.tab.Spells',
   component: SpellsTab,
   order: 70,
   icon: 'fas fa-hat-wizard',
@@ -70,8 +70,8 @@ const spellsTab: SheetTab = {
 const creatureNotesTab: SheetTab = {
   ...ActorDescriptionTab,
   id: 'notes',
-  label: 'dnd35e.ACTOR.tab.Notes',
-  tooltip: 'dnd35e.ACTOR.tab.Notes',
+  label: 'srd35e.ACTOR.tab.Notes',
+  tooltip: 'srd35e.ACTOR.tab.Notes',
   component: CreatureDescriptionTab,
   order: 80,
   icon: 'fas fa-book-open',
@@ -79,8 +79,8 @@ const creatureNotesTab: SheetTab = {
 
 // const bioTab: SheetTab = {
 //   id: 'bio',
-//   label: 'dnd35e.ACTOR.tab.Bio',
-//   tooltip: 'dnd35e.ACTOR.tab.Bio',
+//   label: 'srd35e.ACTOR.tab.Bio',
+//   tooltip: 'srd35e.ACTOR.tab.Bio',
 //   component: BioTab,
 //   order: 90,
 //   icon: 'fas fa-user',
@@ -88,8 +88,8 @@ const creatureNotesTab: SheetTab = {
 
 const settingsTab: SheetTab = {
   id: 'settings',
-  label: 'dnd35e.ACTOR.tab.Settings',
-  tooltip: 'dnd35e.ACTOR.tab.Settings',
+  label: 'srd35e.ACTOR.tab.Settings',
+  tooltip: 'srd35e.ACTOR.tab.Settings',
   component: SettingsTab,
   order: 90,
   icon: 'fas fa-cog',

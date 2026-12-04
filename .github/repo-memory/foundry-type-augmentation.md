@@ -6,13 +6,13 @@
 
 ## The Problem
 
-Foundry V14 supports runtime registration of custom change types via `CONFIG.ActiveEffect.changeTypes`, but the type stubs define `ActiveEffectChangeType` as a closed union of built-in literals (`'custom' | 'add' | 'multiply' | ...`). Comparing `change.type === DND35E_CHANGE_TYPE.MASK` fails type-checking.
+Foundry V14 supports runtime registration of custom change types via `CONFIG.ActiveEffect.changeTypes`, but the type stubs define `ActiveEffectChangeType` as a closed union of built-in literals (`'custom' | 'add' | 'multiply' | ...`). Comparing `change.type === SRD35E_CHANGE_TYPE.MASK` fails type-checking.
 
 ## Wrong Approaches
 
 ```typescript
 // ❌ as string cast — suppresses type narrowing, hides real type gaps
-if ((change.type as string) === DND35E_CHANGE_TYPE.MASK) continue;
+if ((change.type as string) === SRD35E_CHANGE_TYPE.MASK) continue;
 
 // ❌ (string & {}) widening — breaks all downstream type constraints
 type ActiveEffectChangeType = BuiltInTypes | (string & {});
@@ -45,8 +45,8 @@ declare module '@common/constants.mjs' {
 **Step 3**: System-internal types can include the custom types:
 ```typescript
 // constants.mts
-type EffectChangeType = typeof EFFECT_CHANGE_TYPE[keyof typeof EFFECT_CHANGE_TYPE] | Dnd35eChangeType;
-type Dnd35eChangeType = typeof DND35E_CHANGE_TYPE[keyof typeof DND35E_CHANGE_TYPE];
+type EffectChangeType = typeof EFFECT_CHANGE_TYPE[keyof typeof EFFECT_CHANGE_TYPE] | Srd35eChangeType;
+type Srd35eChangeType = typeof SRD35E_CHANGE_TYPE[keyof typeof SRD35E_CHANGE_TYPE];
 ```
 
 ## Why It Works

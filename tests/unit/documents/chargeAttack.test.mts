@@ -3,9 +3,9 @@ import { CHARGED_CONDITION_ID, DEFENSIVE_FIGHTING_CONDITION_ID } from '@constant
 import { BOTH_HANDS_EQUIP_SLOT, MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT } from '@constants/equipmentSlots.mjs';
 import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { canUseHandAttack, getActionEconomy, getHandBab, markChargedThisTurn, refundAction, resetActionEconomy, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { getWeaponActionChoices } from '@documents/token/hud/tokenHudActions.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { WEAPON_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
@@ -18,15 +18,15 @@ import type { AttackRollDialogResult,WeaponAttackModifierToggle, WeaponAttackRol
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@items/baseItem/actions/logic/actionParticipant.mjs', () => ({
-  participantToken: (participant: TokenDnd35e) => participant,
-  participantActor: (participant: TokenDnd35e) => participant.actor,
+  participantToken: (participant: TokenSrd35e) => participant,
+  participantActor: (participant: TokenSrd35e) => participant.actor,
 }));
 
 class TestWeaponAttack extends WeaponAttackDataModel {
   canExecute(context: UseWeaponAttackContext) {
     return this._canExecute(context);
   }
-  protected override _getCombatModifiers(actor: ActionParticipant, targetToken: TokenDnd35e | undefined, weaponNonLethalDefault: boolean, nonLethalNoPenalty: boolean): WeaponAttackModifierToggle[] {
+  protected override _getCombatModifiers(actor: ActionParticipant, targetToken: TokenSrd35e | undefined, weaponNonLethalDefault: boolean, nonLethalNoPenalty: boolean): WeaponAttackModifierToggle[] {
     return createMeleeCombatModifiers(actor, targetToken, weaponNonLethalDefault, nonLethalNoPenalty);
   }
   protected override _getRollDialogResult(_dialogData: WeaponAttackRollDialogData, _formulaContext: FormulaContext, _formulaContexts: FamiliarSchema): Promise<AttackRollDialogResult | null> {
@@ -45,8 +45,8 @@ const buildCharge = async (bab: number) => {
     initiative: 10,
     getFlag: (_scope: string, key: string) => flags[key],
     setFlag: async (_scope: string, key: string, value: unknown) => { flags[key] = value; },
-  } as unknown as CombatantDnd35e;
-  const token = { id: 'attacker', actor } as unknown as TokenDnd35e;
+  } as unknown as CombatantSrd35e;
+  const token = { id: 'attacker', actor } as unknown as TokenSrd35e;
   vi.stubGlobal('game', {
     ...game,
     combat: { started: true, getCombatantsByToken: () => [combatant], getFlag: () => undefined },
@@ -60,7 +60,7 @@ const buildCharge = async (bab: number) => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-function attackContext(token: TokenDnd35e, isFree = false): UseWeaponAttackContext {
+function attackContext(token: TokenSrd35e, isFree = false): UseWeaponAttackContext {
   return {
     actor: token, target: [], wieldedHand: MAIN_HAND_EQUIP_SLOT,
     isFree, isAoO: false, availableBab: 6, handBab: { mainHand: 6, offHand: 6, bothHands: 6 },
@@ -183,7 +183,7 @@ describe('action availability', () => {
     const message = {
       id: 'attack', author: { id: 'gm' }, getFlag: () => card,
       update: async (data: Record<string, unknown>) => {
-        for (const [path, value] of Object.entries(data)) foundry.utils.setProperty(card, path.replace('flags.dnd35e.attackCard.', ''), value);
+        for (const [path, value] of Object.entries(data)) foundry.utils.setProperty(card, path.replace('flags.srd35e.attackCard.', ''), value);
       },
     };
     const combatFlags: Record<string, unknown> = {};
@@ -259,7 +259,7 @@ describe('charge attack spending', () => {
       used: { standardAttackUsed: true, fullAttackUsed: true, attackCount: 2 },
     });
     expect(attackMessage.update).toHaveBeenCalledWith({
-      'flags.dnd35e.attackCard.actionEconomySpent': expect.objectContaining({
+      'flags.srd35e.attackCard.actionEconomySpent': expect.objectContaining({
         standardActionSpent: false, moveActionSpent: true, attackSequence: true, hand: BOTH_HANDS_EQUIP_SLOT, babSpent: 5,
       }),
     });
@@ -287,7 +287,7 @@ describe('charge attack spending', () => {
     expect(getHandBab(combatant, MAIN_HAND_EQUIP_SLOT)).toBe(11);
     expect(getHandBab(combatant, OFF_HAND_EQUIP_SLOT)).toBe(16);
     expect(attackMessage.update).toHaveBeenCalledWith({
-      'flags.dnd35e.attackCard.actionEconomySpent': expect.objectContaining({ standardActionSpent: true, attackSequence: true, hand: MAIN_HAND_EQUIP_SLOT, babSpent: 5 }),
+      'flags.srd35e.attackCard.actionEconomySpent': expect.objectContaining({ standardActionSpent: true, attackSequence: true, hand: MAIN_HAND_EQUIP_SLOT, babSpent: 5 }),
     });
   });
 
@@ -309,7 +309,7 @@ describe('charge attack spending', () => {
     expect(canUseHandAttack(combatant, MAIN_HAND_EQUIP_SLOT)).toBe(false);
     expect(canUseHandAttack(combatant, OFF_HAND_EQUIP_SLOT)).toBe(false);
     expect(attackMessage.update).toHaveBeenLastCalledWith({
-      'flags.dnd35e.attackCard.actionEconomySpent': expect.objectContaining({
+      'flags.srd35e.attackCard.actionEconomySpent': expect.objectContaining({
         standardActionSpent: false, moveActionSpent: true, attackSequence: true, hand: BOTH_HANDS_EQUIP_SLOT, babSpent: 5,
       }),
     });
@@ -322,7 +322,7 @@ describe('charge attack spending', () => {
     expect(toggle.createRollModifiers(!nonlethalDefault, MAIN_HAND_EQUIP_SLOT).attackModifiers).toEqual([
       expect.objectContaining({
         value: -4,
-        label: nonlethalDefault ? 'dnd35e.COMBAT.CombatModifiers.Lethal.Label' : 'dnd35e.COMBAT.CombatModifiers.NonLethal.Label',
+        label: nonlethalDefault ? 'srd35e.COMBAT.CombatModifiers.Lethal.Label' : 'srd35e.COMBAT.CombatModifiers.NonLethal.Label',
       }),
     ]);
     const noPenalty = createMeleeCombatModifiers(token, undefined, nonlethalDefault, true).find(mod => mod.id === 'nonLethal')!;
@@ -343,7 +343,7 @@ describe('charge attack spending', () => {
       expect(canUseHandAttack(combatant, otherHand)).toBe(false);
     }
     expect(attackMessage.update).toHaveBeenCalledWith({
-      'flags.dnd35e.attackCard.actionEconomySpent': expect.objectContaining({ standardActionSpent: false, hand: BOTH_HANDS_EQUIP_SLOT, babSpent: 16 }),
+      'flags.srd35e.attackCard.actionEconomySpent': expect.objectContaining({ standardActionSpent: false, hand: BOTH_HANDS_EQUIP_SLOT, babSpent: 16 }),
     });
   });
 

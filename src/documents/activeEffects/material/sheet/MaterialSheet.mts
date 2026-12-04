@@ -1,5 +1,5 @@
 import type { DocumentSheetConfiguration } from '@client/applications/api/document-sheet.mjs';
-import { ActiveEffectConfigDnd35e } from '@effects/baseActiveEffect/sheet/ActiveEffectConfigDnd35e.mjs';
+import { ActiveEffectConfigSrd35e } from '@effects/baseActiveEffect/sheet/ActiveEffectConfigSrd35e.mjs';
 import { Material } from '@effects/material/Material.mjs';
 
 import MaterialSheetVue from './MaterialSheet.vue';
@@ -9,14 +9,14 @@ type MaterialSheetRenderContext = {
   document: Material;
 };
 
-class MaterialSheet extends ActiveEffectConfigDnd35e {
+class MaterialSheet extends ActiveEffectConfigSrd35e {
   get vueComponent () {
     return MaterialSheetVue;
   }
 
   // static override get DEFAULT_OPTIONS(): DeepPartial<VueApplicationConfiguration> {
   //   return {
-  //     // id: 'dnd35e-material-sheet', // this probably should be unique
+  //     // id: 'srd35e-material-sheet', // this probably should be unique
   //     tag: 'form',
   //     form: {
   //       submitOnChange: true,

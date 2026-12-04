@@ -1,4 +1,4 @@
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { getCombatTurnSnapshot, isSameCombatTurn } from '@documents/combat/combatTurnSnapshot.mjs';
 import { captureHpChanges, reverseHpChanges } from '@source/dice/chatCards/resolutionCard/resolutionCard.mjs';
 import { describe, expect, it } from 'vitest';
@@ -34,7 +34,7 @@ describe('attack correction snapshots', () => {
       round: 2,
       turn: 1,
       turns: [{ id: 'one' }, { id: 'two' }],
-    } as unknown as CombatDnd35e;
+    } as unknown as CombatSrd35e;
     const snapshot = getCombatTurnSnapshot(combat);
 
     expect(isSameCombatTurn(combat, snapshot)).toBe(true);

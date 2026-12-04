@@ -47,15 +47,15 @@
   async function save(start: boolean): Promise<void> {
     const selected = plan.participants.filter(row => row.active);
     if (!selected.length) {
-      error.value = localize('dnd35e.COMBAT.BONUS_ROUND.NoParticipants');
+      error.value = localize('srd35e.COMBAT.BONUS_ROUND.NoParticipants');
       return;
     }
     if (selected.some(row => !row.grants.length)) {
-      error.value = localize('dnd35e.COMBAT.BONUS_ROUND.NoGrants');
+      error.value = localize('srd35e.COMBAT.BONUS_ROUND.NoGrants');
       return;
     }
     if (selected.some(row => row.unavailable)) {
-      error.value = localize('dnd35e.COMBAT.BONUS_ROUND.RemoveUnavailable');
+      error.value = localize('srd35e.COMBAT.BONUS_ROUND.RemoveUnavailable');
       return;
     }
     error.value = '';
@@ -74,32 +74,32 @@
 
 <template>
   <form class="bonus-planner" @submit.prevent="submit">
-    <p class="notes">{{ localize('dnd35e.COMBAT.BONUS_ROUND.GrantHint') }}</p>
+    <p class="notes">{{ localize('srd35e.COMBAT.BONUS_ROUND.GrantHint') }}</p>
     <label class="round-count">
-      {{ localize('dnd35e.COMBAT.BONUS_ROUND.RoundCount') }}
+      {{ localize('srd35e.COMBAT.BONUS_ROUND.RoundCount') }}
       <input v-model.number="plan.roundCount" type="number" name="roundCount" min="1" max="100" step="1" required>
     </label>
     <div class="table-container">
       <table>
         <thead>
           <tr>
-            <th scope="col">{{ localize('dnd35e.COMBAT.BONUS_ROUND.Participant') }}</th>
-            <th scope="col">{{ localize('dnd35e.COMBAT.BONUS_ROUND.Active') }}</th>
+            <th scope="col">{{ localize('srd35e.COMBAT.BONUS_ROUND.Participant') }}</th>
+            <th scope="col">{{ localize('srd35e.COMBAT.BONUS_ROUND.Active') }}</th>
             <th v-for="grant in BONUS_ROUND_GRANTS" :key="grant" scope="col">
-              {{ localize(`dnd35e.COMBAT.BONUS_ROUND.Grant.${grant}`) }}
+              {{ localize(`srd35e.COMBAT.BONUS_ROUND.Grant.${grant}`) }}
             </th>
-            <th scope="col">{{ localize('dnd35e.COMBAT.BONUS_ROUND.Order') }}</th>
+            <th scope="col">{{ localize('srd35e.COMBAT.BONUS_ROUND.Order') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(row, index) in plan.participants" :key="row.combatantId" :data-participant-id="row.combatantId">
             <th scope="row">
               {{ row.name }}
-              <small v-if="row.unavailable">({{ localize('dnd35e.COMBAT.BONUS_ROUND.UnavailableCombatant') }})</small>
+              <small v-if="row.unavailable">({{ localize('srd35e.COMBAT.BONUS_ROUND.UnavailableCombatant') }})</small>
             </th>
             <td>
               <ToggleSwitch :checked="row.active" :disabled="saving" @update="row.active = $event">
-                <template #true><span class="screen-reader-only">{{ localize('dnd35e.COMBAT.BONUS_ROUND.ToggleParticipant', { name: row.name }) }}</span></template>
+                <template #true><span class="screen-reader-only">{{ localize('srd35e.COMBAT.BONUS_ROUND.ToggleParticipant', { name: row.name }) }}</span></template>
               </ToggleSwitch>
             </td>
             <td v-for="grant in BONUS_ROUND_GRANTS" :key="grant">
@@ -107,15 +107,15 @@
                 type="checkbox"
                 :checked="row.grants.includes(grant)"
                 :disabled="saving || !row.active"
-                :aria-label="localize('dnd35e.COMBAT.BONUS_ROUND.GrantParticipant', { name: row.name, grant: localize(`dnd35e.COMBAT.BONUS_ROUND.Grant.${grant}`) })"
+                :aria-label="localize('srd35e.COMBAT.BONUS_ROUND.GrantParticipant', { name: row.name, grant: localize(`srd35e.COMBAT.BONUS_ROUND.Grant.${grant}`) })"
                 @change="setGrant(row, grant, ($event.target as HTMLInputElement).checked)"
               >
             </td>
             <td class="order-controls">
-              <button type="button" :disabled="saving || index === 0" :aria-label="localize('dnd35e.COMBAT.BONUS_ROUND.MoveUp', { name: row.name })" @click="move(index, -1)">
+              <button type="button" :disabled="saving || index === 0" :aria-label="localize('srd35e.COMBAT.BONUS_ROUND.MoveUp', { name: row.name })" @click="move(index, -1)">
                 <i class="fa-solid fa-arrow-up" inert />
               </button>
-              <button type="button" :disabled="saving || index === plan.participants.length - 1" :aria-label="localize('dnd35e.COMBAT.BONUS_ROUND.MoveDown', { name: row.name })" @click="move(index, 1)">
+              <button type="button" :disabled="saving || index === plan.participants.length - 1" :aria-label="localize('srd35e.COMBAT.BONUS_ROUND.MoveDown', { name: row.name })" @click="move(index, 1)">
                 <i class="fa-solid fa-arrow-down" inert />
               </button>
             </td>
@@ -125,8 +125,8 @@
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <footer>
-      <button type="submit" :disabled="saving">{{ localize(editing ? 'dnd35e.COMBAT.BONUS_ROUND.Save' : 'dnd35e.COMBAT.BONUS_ROUND.CreatePending') }}</button>
-      <button type="submit" value="start" :disabled="saving">{{ localize(editing ? 'dnd35e.COMBAT.BONUS_ROUND.SaveAndStart' : 'dnd35e.COMBAT.BONUS_ROUND.CreateAndStart') }}</button>
+      <button type="submit" :disabled="saving">{{ localize(editing ? 'srd35e.COMBAT.BONUS_ROUND.Save' : 'srd35e.COMBAT.BONUS_ROUND.CreatePending') }}</button>
+      <button type="submit" value="start" :disabled="saving">{{ localize(editing ? 'srd35e.COMBAT.BONUS_ROUND.SaveAndStart' : 'srd35e.COMBAT.BONUS_ROUND.CreateAndStart') }}</button>
       <button type="button" :disabled="saving" @click="onCancel">{{ localize('Cancel') }}</button>
     </footer>
   </form>

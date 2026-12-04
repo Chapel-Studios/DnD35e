@@ -22,14 +22,14 @@
  * Use these in schema field choices and initial values.
  * Localization happens via Foundry's LOCALIZATION_PREFIXES system.
  */
-const BONUS_TYPE_UNTYPED = 'dnd35e.BONUS_TYPES.Untyped' as const;
-const BONUS_TYPE_MATERIAL = 'dnd35e.BONUS_TYPES.Material' as const;
-const BONUS_TYPE_BROKEN = 'dnd35e.BONUS_TYPES.Broken' as const;
-const BONUS_TYPE_ENHANCEMENT = 'dnd35e.BONUS_TYPES.Enhancement' as const;
-const BONUS_TYPE_ARMOR = 'dnd35e.BONUS_TYPES.Armor' as const;
-const BONUS_TYPE_SHIELD = 'dnd35e.BONUS_TYPES.Shield' as const;
-const BONUS_TYPE_NATURAL = 'dnd35e.BONUS_TYPES.Natural' as const;
-const BONUS_TYPE_SIZE = 'dnd35e.BONUS_TYPES.Size' as const;
+const BONUS_TYPE_UNTYPED = 'srd35e.BONUS_TYPES.Untyped' as const;
+const BONUS_TYPE_MATERIAL = 'srd35e.BONUS_TYPES.Material' as const;
+const BONUS_TYPE_BROKEN = 'srd35e.BONUS_TYPES.Broken' as const;
+const BONUS_TYPE_ENHANCEMENT = 'srd35e.BONUS_TYPES.Enhancement' as const;
+const BONUS_TYPE_ARMOR = 'srd35e.BONUS_TYPES.Armor' as const;
+const BONUS_TYPE_SHIELD = 'srd35e.BONUS_TYPES.Shield' as const;
+const BONUS_TYPE_NATURAL = 'srd35e.BONUS_TYPES.Natural' as const;
+const BONUS_TYPE_SIZE = 'srd35e.BONUS_TYPES.Size' as const;
 
 /**
  * Array of all bonus types for form choices and validation.

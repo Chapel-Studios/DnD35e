@@ -182,8 +182,8 @@
      * the "nothing here" case and don't want a redundant empty message. */
     hideEmptyState?: boolean;
   }>(), {
-    allTabLabel: 'dnd35e.ACTOR.inventory.tab.all',
-    emptyLabel: 'dnd35e.ACTOR.inventory.empty',
+    allTabLabel: 'srd35e.ACTOR.inventory.tab.all',
+    emptyLabel: 'srd35e.ACTOR.inventory.empty',
     emptyIcon: 'fas fa-box-open',
     enableSubcategoryCollapse: false,
     columnWidths: undefined,

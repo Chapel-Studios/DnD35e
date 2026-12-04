@@ -1,7 +1,7 @@
 <template>
   <ActorDescriptionTab
-    description-label="dnd35e.ACTOR.FIELDS.bio.label"
-    description-placeholder="dnd35e.ACTOR.FIELDS.bio.placeholder"
+    description-label="srd35e.ACTOR.FIELDS.bio.label"
+    description-placeholder="srd35e.ACTOR.FIELDS.bio.placeholder"
   >
     <template #prepend>
       <slot name="header" />
