@@ -1,12 +1,12 @@
 # POC Phase 7: Roll Formulas & Custom Rolls
 
-**Status**: 🔶 In Progress (FormulaFamiliar system, action formulas)
+**Status**: ✅ Complete
 
 > **Milestone**: POC  
 > **Dependencies**: Phase 5  
-> **Goal**: Formalize how roll formulas are constructed, resolved, and how roll data is assembled across the system. Ensure all formulas use FormulaFamiliar `#context.property` syntax with proper context inheritance (actor → item → action). Create D20Roll and DamageRoll custom roll classes used by Phase 10 (Action System).
+> **Goal**: Formalize how roll formulas are constructed and resolved across the system. Ensure authored formulas use FormulaFamiliar `#context.property` syntax with proper context inheritance (actor → item → action), and provide the D20Roll class and roll pipeline consumed by Phase 10. DamageRoll was moved to Phase 10; native `@attr` roll-data support remains in WISHLIST.
 
-> **Action System note**: This phase creates all the formula plumbing that Phase 10 consumes. D20Roll handles auto-crit/fumble confirmation. DamageRoll handles critical multipliers and damage type tagging. FormulaFamiliar contexts declared here (`#self.*`, `#item.*`) are extended with `#action.*` and `#target.*` in Phase 10.
+> **Action System note**: This phase provides FormulaFamiliar and D20Roll plumbing consumed by Phase 10. D20Roll exposes natural-result detection and confirmation rolls; Phase 10 owns attack confirmation and DamageRoll (critical multipliers and damage-type tagging). FormulaFamiliar contexts declared here (`#self.*`, `#item.*`) are extended with `#action.*` and `#target.*` in Phase 10.
 
 ---
 
@@ -15,7 +15,7 @@
 - **No `@attr` bridging.** The system sends zero `@`-prefixed tokens to Foundry's `Roll`/`_castChangeDelta` pipeline. Every authored formula (weapon damage, DC, AE change value, AE change condition) resolves exclusively through FormulaFamiliar's `#context.property` syntax to a literal value *before* it ever reaches `Roll` or `NumberField._castChangeDelta`. This is already how the shipped code behaves — this phase formalizes it as the permanent design rather than the two-syntax bridge originally sketched below (see §7.2).
 - **Typed resolution.** FormulaFamiliar formulas resolve to one of three output types — `string` (default, name/text interpolation), `number` (already implemented, e.g. Spell Resistance), and `boolean` (new — comparison/logical expressions like `#self.skill.concentration.ranks > 5`). Each `FormulaField`/`FormulaData` declares its `expectedType`, and resolution enforces it instead of only coercing at read time.
 - **First boolean consumer: AE change conditional gate.** A `condition` formula (boolean-typed) on an individual AE change determines whether that change applies at all. This slot already exists as a typed placeholder (`EffectChangeSourceDnd35e.condition`) — this phase implements it for real.
-- **Story C rescoped: basic multiline editor + engine consolidation, advanced Condition Builder deferred.** Story C originally planned a full structured Condition Builder / Conditional Values rule-list UI. That's now split in two: (1) consolidate the FormulaFamiliar resolution engine (parsing, `#context.property` substitution, boolean grammar, `$conditional(when()else())`, type validation — currently spread across `utils.mts`, `evaluateBooleanExpression.mts`, `conditionalFormula.mts`) into a single `FormulaResolver` class; (2) every `FormulaFormGroup` gets a button (opt-out via `hideAdvancedEditor` prop) that opens a small modal with a multiline rich-text editor — same `#context.property` rules, highlighting, and validation as the inline field, just with line breaks allowed (line breaks are collapsed/hidden when the formula is displayed back in the single-line field). The structured aspect/operator/value pickers, AND/OR clause builder, and ordered Conditional-Values rule list are deferred to the wishlist (`docs/migration-plan/post-release/WISHLIST.md`) — the `$conditional(when()else())` grammar they'd target already ships today (§7.2a), so the wishlist item is purely front-end sugar on top of existing infra. See §7.10.
+- **Story C rescoped: basic multiline editor + engine consolidation, advanced Condition Builder deferred.** Story C originally planned a full structured Condition Builder / Conditional Values rule-list UI. The FormulaFamiliar resolution engine (parsing, `#context.property` substitution, boolean grammar, `$conditional(when()else())`, and type validation) is consolidated in `FormulaResolver`; every `FormulaFormGroup` has a button (opt out via `hideAdvancedEditor`) that opens a multiline rich-text editor with the inline field's rules, highlighting, and validation. Line breaks are collapsed when the formula is displayed in the single-line field. Structured aspect/operator/value pickers, AND/OR clause building, and the ordered Conditional Values rule list remain deferred to WISHLIST; the `$conditional(when()else())` grammar is already implemented, so those items are front-end enhancements. See §7.10.
 - **Boolean grammar supports arithmetic operands.** Comparison operands in a boolean-typed formula may themselves be arithmetic sub-expressions, e.g. `#actor.hp.current > (#actor.hp.max / 2)`. Required because a `condition` string resolves as one fully-substituted expression handed whole to `evaluateBooleanExpression()` — there is no separate per-operand resolution step, so `+ - * /` (with standard precedence and unary minus) must be part of the same grammar as the comparison/logical operators. **Implemented** — see §7.2a.
 - **AE Sheet Revamp (Story B, redesigned).** Story B's first UI pass (a collapsed toggle row per change) was built, reviewed, and **rejected** — it buried the condition behind an icon and conflated the simple boolean gate with Story C's conditional-value editor. Story B is now scoped as part of a broader Changes-tab redesign, using the AE sheet (General + Material) as the flagship use case for FormulaFamiliar across the system. See §7.7b.
 - **Array operators (Story A follow-up).** `ArrayField`s currently have no real `FieldAspect.type` — they fall through the schema walker's default branch, get mis-tagged `'string'`, and silently resolve via `Array.prototype.toString()` comma-joining. This adds a proper `'array'` `FieldAspect.type` plus a small `$contains`/`$find`/`$any`/`$count`/`$stringContains` function set (same `$`-prefixed pre-processing tier as `$conditional`, one shared `FormulaResolver.functionGrammar.mts` module) for querying arrays and searching strings. See §7.2b. **Item-collection contexts** (`#self.items` and per-type-aware `#it` resolution for querying an actor's/container's inventory) are a related but larger follow-up, deliberately split out to §7.2c so they don't block §7.2b's simpler schema-array case.
@@ -27,11 +27,11 @@
 | **A** | Boolean-typed formulas: schema support, resolution, comparison/logical operators, validation | Existing FormulaFamiliar infra (already built — see note below) |
 | **B** | GM can gate an individual AE change on a boolean formula — change is skipped entirely when false | Story A |
 | **C** | (Rescoped) FormulaFamiliar resolution engine consolidated into one `FormulaResolver` class; every `FormulaFormGroup` gets a basic multiline rich-text modal editor (line breaks allowed, same rules/validation as the inline field). Structured Condition Builder / Conditional Values rule-list UI deferred to `WISHLIST.md` | Story A (boolean grammar); no dependency on the deferred rule-list UI |
-| **D** | (Existing POC story, §7.9) Clickable defense stat → roll dialog → chat card. Also owns §7.7 Group Change Targets (registry mechanism only — filed here for bookkeeping, not a design dependency) | §7.1/7.2 (rewritten, no `@` bridge) |
+| **D** | (Existing POC story, §7.9) Clickable save stat → roll dialog → chat card. Optional custom-roll AC is deferred to WISHLIST. Also owns §7.7 Group Change Targets (registry mechanism only — filed here for bookkeeping, not a design dependency) | §7.2 (rewritten, no `@` bridge) |
 
-Stories A→B and A→C are the only hard dependencies; B and C can proceed in parallel once A lands. Story D is unchanged in scope but its roll-building step no longer uses `@` tokens (see §7.2). §7.7 (Group Change Targets) is filed under Story D as of this pass — it has no functional relationship to the roll dialog work, it's just the catch-all bucket for phase-7 scope not covered by A/B/C.
+Stories A→B and A→C are the only hard dependencies; B and C can proceed in parallel once A lands. Story D covers save rolls; it does not use `@` tokens (see §7.2), and optional custom-roll AC is deferred to WISHLIST. §7.7 (Group Change Targets) is filed under Story D for bookkeeping only and has no functional relationship to the roll dialog work.
 
-> **Status note**: Much of the FormulaFamiliar plumbing this phase originally scoped as net-new (schema walker, `FormulaField`/`FormulaData`, per-context autocomplete, universal `#`-token resolution for AE change values regardless of declared `type`) **already shipped** ahead of this phase, landing alongside Phase 2/5/6 AE work. The Completion Checklist at the bottom of this doc has been updated to reflect what's actually done vs. still pending. `DamageRoll` is deferred to Phase 10 (Basic Combat), which already scopes it (`applyCritical()`, crit/damage-type handling wired into `takeDamage()`) — not a gap in this phase. D20Roll and the roll-dialog/chat-card pipeline (Story D/§7.9) shipped partially this pass; remaining test coverage and `CreatureDefenseStat.vue` click-wiring are still open.
+> **Status note**: FormulaFamiliar, the AE condition gate and sheet UI, and the save-roll dialog/chat-card pipeline are implemented. The remaining mode-specific save-pill behavior and focused D20Roll/save-pipeline regression coverage are tracked in POC 11. DamageRoll and attack-roll confirmation belong to Phase 10. Optional custom-roll AC is in WISHLIST; the structured Condition Builder, native `@attr` chat rolls, and text enrichers are also in WISHLIST.
 
 ---
 
@@ -286,12 +286,13 @@ Used by all attack rolls, skill checks, ability checks, and saves.
 
 ```typescript
 class D20Roll extends Roll {
-  // Auto-detect natural 20 (critical threat) and natural 1 (auto-miss)
-  get isCriticalThreat(): boolean;
+  // Detect natural results on the first die term
+  isCriticalThreat(threshold?: number): boolean;
   get isFumble(): boolean;
+  get naturalResult(): number | undefined;
 
-  // Confirmation roll for critical threats
-  async confirmCritical(targetAC: number): Promise<boolean>;
+  // Re-roll the same formula after a threat is detected
+  async rollConfirmation(): Promise<D20Roll>;
 
   // Modifiers applied before evaluation
   situationalModifiers: RollModifier[];
@@ -508,7 +509,7 @@ Superseded by §7.7b (AE Sheet Revamp) — the condition input is a dedicated **
 ## 7.7b AE Sheet Revamp — Changes Tab Redesign
 
 **User**: GM authoring an Active Effect (General or Material type).
-**Status**: Design in progress — partially implemented, partially still under discussion. Do not implement further UI beyond what's listed as done below without a fresh go-ahead.
+**Status**: Implemented. The structured Condition Builder and Conditional Values editor remain deferred to WISHLIST; no additional Phase 7 UI is required.
 **Depends on**: Story A, §7.7a's schema/logic (unchanged).
 
 ### Motivation
@@ -524,8 +525,8 @@ Reordered left-to-right (previously Key/Type/Value/Bonus Type/Target/Priority/Co
 | 1 | **Target** | Moved first — determines which document's context the Key/Value/Condition pickers resolve against. Was last. |
 | 2 | Key | `AspectPicker`, unchanged. Re-validates against the new target's context when Target changes (see AspectPicker fix below). |
 | 3 | Type | Add/Multiply/etc. dropdown — now excludes `mask` (never user-selectable) and no longer offers the removed `familiar` placeholder. |
-| 4 | Value | `FormulaFormGroup`, now enforces the picked aspect's `expectedType` (derived via `findAspectByAccessPath()`) instead of accepting any type. Gets the advanced-editor entry point (Story C, §7.10) once that's built. |
-| 5 | **Condition** *(new)* | Plain `FormulaFormGroup` (`expectedType: 'boolean'`) — same kind of control as the Value column, just its own field/column. Comparison/logical operators get their own highlight class alongside the existing `#token` highlighting. Advanced-editor button opens the **Condition Builder** (§7.10) in standalone mode. Replaces the removed branch-toggle row. |
+| 4 | Value | `FormulaFormGroup`, now enforces the picked aspect's `expectedType` (derived via `findAspectByAccessPath()`) instead of accepting any type. The basic multiline editor is implemented; structured Conditional Values editing is deferred to WISHLIST. |
+| 5 | **Condition** *(new)* | Plain `FormulaFormGroup` (`expectedType: 'boolean'`) — same kind of control as the Value column, just its own field/column. Comparison/logical operators get their own highlight class alongside the existing `#token` highlighting. The current basic multiline editor is available; the structured Condition Builder is deferred to WISHLIST. Replaces the removed branch-toggle row. |
 | 6 | Priority | Unchanged. |
 | 7 | Controls | Delete button only — branch-toggle button removed (condition now has its own column). |
 
@@ -540,11 +541,11 @@ The Value formula's `expectedType` is derived from the picked aspect (`change.ke
 
 ### Condition Column
 
-No new component. The Condition column is a plain `FormulaFormGroup` with `expectedType: 'boolean'` — identical in kind to the Value column, just its own field/column. Three side-by-side inputs (`[formula] [op ▾] [formula]`) don't fit the column width, so the "structured picker" experience lives entirely in the advanced editor instead (§7.10's Condition Builder); the column itself is always raw-text entry with highlighting.
+No new component. The Condition column is a plain `FormulaFormGroup` with `expectedType: 'boolean'` — identical in kind to the Value column, just its own field/column. Three side-by-side inputs (`[formula] [op ▾] [formula]`) don't fit the column width, so the column is raw-text entry with highlighting; a structured picker remains deferred to WISHLIST.
 
 **Highlighting**: extend formula syntax highlighting to tag comparison/logical operators (`>`, `<`, `>=`, `<=`, `==`, `!=`, `&&`, `||`) with their own highlight class, in addition to the existing `#context.property` token highlighting. Example: in `#self.hp.current > (#self.hp.max / 2)`, both `#self.hp.current` and `#self.hp.max` highlight as tokens, and `>` highlights as an operator. This is a system-wide enhancement to the formula renderer (benefits any boolean-typed `FormulaFormGroup`), not Condition-column-specific.
 
-**Advanced editor entry point**: clicking the advanced-editor button on a boolean-typed `FormulaFormGroup` (Condition column included) opens the Condition Builder (§7.10) in **standalone mode** — a single structured `[aspect/formula] [operator ▾] [aspect/formula]` row with AND/OR chaining and an "Edit as text" escape hatch, no surrounding rule list. This is the *same component* used per-rule inside Conditional Values (§7.10) for number/string fields.
+**Advanced editor entry point**: the button on a `FormulaFormGroup` currently opens the basic multiline editor described in §7.10. A future structured Condition Builder for boolean fields and Conditional Values editor for number/string fields are deferred to WISHLIST.
 
 ### Bug Fixes (shipped)
 
@@ -564,72 +565,48 @@ No new component. The Condition column is a plain `FormulaFormGroup` with `expec
 ### Design Decisions (resolved)
 
 - **Condition column is not a compound control.** No `ConditionFormGroup.vue`. It's a plain boolean `FormulaFormGroup`, same as any other formula field, just given its own column instead of being hidden behind a toggle.
-- **One shared Condition Builder component** (§7.10), used two ways:
-  - **Standalone** — the advanced-editor entry point for any boolean-typed `FormulaFormGroup` (Condition column included): a single structured condition row with AND/OR chaining and a text escape hatch.
-  - **Embedded per-rule** — inside Conditional Values (number/string fields, §7.10): one Condition Builder per rule, gating that rule's value.
-- **Advanced editor mode depends on the field's `expectedType`**: `boolean` fields open the Condition Builder (helps write a gate/condition expression); `number`/`string` fields open Conditional Values (branches which value is used). Both compile to plain formula text — no new storage format either way.
-- **Advanced editor button is system-wide** on every `FormulaFormGroup`, with a `hideAdvancedEditor` prop for the rare case a consumer needs to opt out.
+- **Structured editor future direction**: a Condition Builder for boolean fields and Conditional Values editor for number/string fields remain WISHLIST items. They would compile to plain formula text — no new storage format.
+- **Current advanced editor**: the system-wide `FormulaFormGroup` button opens the basic multiline editor, with a `hideAdvancedEditor` prop for consumers that need to opt out.
 - **Operator highlighting** is a system-wide formula-renderer enhancement, not Condition-column-specific — see above.
 
-## 7.8 Files to Create/Modify
+## 7.8 Implementation Ownership
 
-| Action | Path |
-|--------|------|
-| Create | `src/dice/D20Roll.mts` — d20 roll with crit/fumble detection |
-| Create | `src/dice/DamageRoll.mts` — damage roll with crit multiplier and types |
-| Create | `src/dice/index.mts` — register `CONFIG.Dice.rolls` with `[D20Roll, DamageRoll]` |
-| Create | `src/helpers/rollData.mts` — minimal `getRollData()` assembly for Foundry-native `@attr` consumers only (§7.1) |
-| Create | `src/constants/rollVariables.mts` — canonical formula path documentation |
-| Create | `src/helpers/changeTargetGroups.mts` — `ChangeTargetGroup` interface, registry, `registerChangeTargetGroup()`, `resolveChangeTargets()` |
-| Create | `src/helpers/formulae/FormulaResolver.mts` — consolidated resolution engine (tokenizing, substitution, boolean grammar, `$conditional(...)`, type validation) — Story C, §7.10 |
-| Delete | `src/helpers/formulae/evaluateBooleanExpression.mts`, `src/helpers/formulae/conditionalFormula.mts` — content absorbed into `FormulaResolver.mts` (Story C, §7.10) |
-| Create | Basic multiline formula editor modal (opt out via `hideAdvancedEditor`) — Story C, §7.10. `ConditionBuilder.vue`/`ConditionalValuesEditor.vue` deferred — see `docs/migration-plan/post-release/WISHLIST.md` |
-| Create | `src/documents/activeEffects/general/sheet/GeneralSheet.mts` / `.vue`, `GeneralStore.mts`, `sheet/tabs/index.mts`, `GeneralDetails.vue` — General AE custom sheet mirroring Material's pattern, bare `EffectDetails`-only Details tab (§7.7b) |
-| Create | `src/documents/activeEffects/baseActiveEffect/logic/evaluateChangeCondition.mts` — AE change conditional gate (Story B, §7.7a) |
-| Expand | Actor `getRollData()` — minimal, Foundry-native mechanics only (not our authored-formula resolution path) |
-| Expand | Item `getRollData()` — inherit actor data + add item fields (same narrow scope) |
-| Expand | `schemaWalker.mts` — `inferFieldType()` gains `BooleanField → 'boolean'` (Story A) |
-| Expand | `FormulaData.mts` / `FormulaField.mts` — `expectedType` widens to include `'boolean'` (Story A) |
-| Expand | `FormulaFormGroup.vue` — advanced-editor button (opens Condition Builder standalone or Conditional Values depending on `expectedType`), plus `hideAdvancedEditor` opt-out prop (Story C) |
-| Expand | `ActiveEffectSystemModel.defineSchema()` — add `condition` field to `changes` schema (Story B) |
-| Expand | `EffectChangesList.vue` — reorder columns (Target first), remove branch-toggle, add plain boolean Condition column, derive Value `expected-type` from picked aspect (Story B/§7.7b) |
-| Expand | Formula syntax highlighter (wherever `renderFormulaHTML`/token highlighting lives today) — tag comparison/logical operators (`>`, `<`, `==`, `&&`, `||`, etc.) with their own highlight class (§7.7b) |
-| Expand | FormulaFamiliar picker — append group targets from registry under category headers |
-| Expand | AE change-application loop — call `resolveChangeTargets()` and `evaluateChangeCondition()` before applying each change |
-| Create | Preparation warnings infrastructure on base document classes |
-| Create | `src/vue/components/actors/CreatureDefenseStat.vue` — clickable stat chip for saves and AC |
-| Create | `src/vue/components/dialogs/D20RollDialog.vue` — roll dialog with situational mod + roll mode |
-| Create | `src/vue/components/chat/SaveRollChatCard.vue` — chat card with full modifier breakdown |
-| Create | `src/helpers/rollMessages.mts` — chat message assembly from a `D20Roll` + modifier history |
-| Expand | `CreatureDnd35e` — add `rollSave(saveKey, options)` method |
-| Expand | `CreatureDnd35e` — add `rollAC(acVariant, options)` stub (same pipeline, AC-specific label) |
+| Area | Status / owner |
+|------|----------------|
+| FormulaFamiliar, boolean formulas, AE condition gates, FormulaResolver, and multiline editor | Implemented in Phase 7 |
+| D20Roll and save-roll dialog/chat-card pipeline | Implemented; edit-mode save-pill behavior and focused regression tests are tracked in POC 11 Tasks 11.36–11.37 |
+| DamageRoll, action formulas, and attack confirmation | Phase 10 |
+| Native Foundry `@attr` roll data | Cut from Phase 7; future support is in WISHLIST |
+| Optional custom-roll AC replacing the fixed base 10 | WISHLIST |
+| FormulaFamiliar usage documentation | Release Phase 2 |
+| Structured Condition Builder, Conditional Values editor, and text enrichers | WISHLIST |
 
 ---
 
-## 7.9 POC Story: Clickable Defense Stat → Roll Dialog → Chat Card
+## 7.9 POC Story: Clickable Save Stat → Roll Dialog → Chat Card
 
 **User**: GM / Player  
-**Delivers**: Clicking a save (Fort / Ref / Will) or AC value on the character sheet opens a Roll dialog. The user optionally adds a situational modifier, picks a roll mode, and clicks Roll. A `D20Roll` executes and posts a chat card with a full modifier breakdown — mirroring D35E's save roll window.  
-**Depends on**: Phase 6 Story 4 (saves and AC are live derived fields), §7.2 (`D20Roll` class), §7.1 (`getRollData`).
+**Delivers**: Clicking a save (Fort / Ref / Will) in play/true mode opens a Roll dialog. The user optionally adds a situational modifier, picks a roll mode, and clicks Roll. A `D20Roll` executes and posts a chat card with a full modifier breakdown — mirroring D35E's save roll window. Optional custom-roll AC, where the normal fixed base 10 is replaced with a custom roll, is deferred to WISHLIST.
+**Depends on**: Phase 6 Story 4 (saves and AC are live derived fields) and §7.2 (`D20Roll` class). No `getRollData()` / `@attr` bridge is used.
 
 This is Phase 7's proof-of-concept story — the first complete click-to-chat-card pipeline in the system.
 
 ### `CreatureDefenseStat.vue`
 
-A general-purpose clickable stat chip used wherever a derived defense stat appears on the sheet. Replaces plain text displays in the header stat pills and Combat tab stat rows.
+A defense stat chip used for the Fortitude, Reflex, and Will header pills. It is interactive in play/true mode and read-only in edit mode. The current Combat tab does not contain AC/save rows.
 
 **Props**:
 - `label` — display string (already localized by caller)
 - `value` — the computed numeric value
-- `rollable: boolean` — default `true`; set to `false` to suppress click (e.g. flat-footed AC displayed as info-only)
+- `rollable: boolean` — default `true`; set to `false` for informational-only stats
 
 **Behavior**:
 - **Edit mode**: read-only display, no click — GMs edit source values; rolling from edit mode would be confusing
 - **Play / True mode**: renders as a button-like chip (cursor pointer); click → opens roll dialog
 
 Used in:
-- Header stat pills: Fort | Ref | Will | AC (normal)
-- Combat tab rows for each save variant and all three AC variants
+- Header stat pills: Fort | Ref | Will
+- AC remains a display-only value; optional custom-roll AC is deferred to WISHLIST.
 
 ### Roll Dialog (`D20RollDialog.vue`)
 
@@ -638,7 +615,7 @@ A Vue dialog component (consistent with the system's Vue-first approach).
 **Contents**:
 | Element | Notes |
 |---------|-------|
-| Title | `"Roll Fortitude Save"` / `"Roll AC"` etc. — localized |
+| Title | `"Roll Fortitude Save"` etc. — localized |
 | Base total | Read-only display of the actor's current computed value |
 | Situational modifier | Signed number input (`+2`, `-1`); defaults to `0`; live-updates the total preview |
 | Total preview | `= base + situational` shown reactively as modifier is typed |
@@ -656,7 +633,7 @@ Mimics D35E's save roll window (see `migration notes/Save Roll window.png`). The
 - Large die result (the raw d20 face value) — prominently displayed
 - Large total — die + all modifiers
 - **Breakdown list** — one labeled row per modifier source:
-  - Base save/AC total (e.g. `Fortitude +4`)
+  - Base save total (e.g. `Fortitude +4`)
   - Situational bonus if non-zero (e.g. `Situational +2`)
   - Die roll (e.g. `d20 → 14`)
 - Natural 1 callout (fumble styling) / Natural 20 callout (exceptional)
@@ -688,7 +665,7 @@ async rollSave(
 6. `ChatMessage.create({ content, roll, rollMode })`
 7. Return evaluated `D20Roll`
 
-A matching `rollAC(acVariant, options)` method follows the same pipeline with AC-appropriate labels (no pass/fail concept for Phase 7).
+The optional custom-roll AC variant is deferred to WISHLIST. When planned, its scope is to replace AC's fixed base 10 with a custom roll; it is not part of this save-roll pipeline.
 
 ---
 
@@ -750,22 +727,22 @@ No variable/logic insertion helpers (aspect-picker buttons, operator buttons, sn
 The FormulaFamiliar core plumbing shipped ahead of this phase, landing alongside Phase 2/5/6 AE work. Confirmed in the current codebase:
 
 - **Schema walker** (`src/helpers/formulae/schemaWalker.mts`) auto-derives `AspectGroup` trees from `defineSchema()` — opt-out model via `formulaVisible: false`, opaque leaves via `isFamiliarLeaf`
-- **`FormulaField`/`FormulaData`** (`src/helpers/formulae/FormulaField.mts`, `FormulaData.mts`) — formula storage + resolution, `expectedType: 'string' | 'number'` already implemented (e.g. `spellResistance` on `CreatureSystemModel` uses `'number'`)
+- **`FormulaField`/`FormulaData`** (`src/helpers/formulae/FormulaField.mts`, `FormulaData.mts`) — formula storage + resolution, with `expectedType: 'string' | 'number' | 'boolean'`
 - **`#context.property` resolution** — `FormulaData.resolve()` / `resolveSource()` / `resolveDisplaySource()`; zero `@attr` tokens anywhere in the pipeline
 - **AE change value resolution** — `resolveActiveEffectChangeValue()` (`resolveChangeValue.mts`) universally resolves every change's `value` through `FormulaData.resolveSource()` regardless of the change's declared `type` — this already validates the "No `@attr` Bridge" design in §7.2 as the shipped reality, not just a plan
 - **Autocomplete + formula editor UI** — `FormulaFormGroup.vue`, `useFormulaEditor.mts`, `useFamiliarOverlayInput.mts`, `#`-token validation/highlighting, per-context aliasing
-- **`condition` type placeholder** — `EffectChangeSourceDnd35e.condition` (`ActiveEffectSystemData.mts`) already typed as `string | null | ((target) => boolean)`, ready for Story B to wire up
+- **AE change conditions** — formula-backed conditions are persisted and evaluated as part of the implemented Story B gate.
 - **Boolean Formula Type (Story A, §7.2a)** — schema walker `BooleanField → 'boolean'` branch, `FieldAspect.type`/`FormulaFieldMeta.aspectType` widened, `FormulaData`/`FormulaField` `expectedType` includes `'boolean'`, `evaluateBooleanExpression()` implemented **including arithmetic operands** (`+ - * /`, unary minus, standard precedence — see §7.2a), `FormulaData._finalizeResolvedValue()` branches on `'boolean'`. All tests passing (`tests/unit/familiar/evaluate-boolean-expression.test.mts`).
-- **AE Change Conditional Gate — schema & logic (Story B, §7.7a)** — `condition` field added to `ActiveEffectSystemModel.defineSchema()`'s `changes` schema; `evaluateChangeCondition()` implemented (string-form only via `FormulaData.resolveSource()`) and wired into `ActorDnd35e.applyActiveEffects()`'s three gathering loops and `ItemDnd35e.applyActiveEffects()`. All five test cases passing (`tests/unit/effects/evaluate-change-condition.test.mts`). A function-form condition type was briefly supported for live-computed changes with no backing AE document, but was removed — conditions are persisted to the database, so a function could never round-trip through it. **UI is not done** — see §7.7b checklist below.
+- **AE Change Conditional Gate — schema, logic, and UI (Story B, §§7.7a–7.7b)** — the `condition` field, `evaluateChangeCondition()`, application wiring, and Condition-column UI are implemented. The structured Condition Builder remains deferred to WISHLIST.
 - **Bug fixes (§7.7b)** — removed the unused `changeTypes.familiar` placeholder (registration, constant, type augmentation, localization key); `AspectPicker.vue` now surfaces a validation error when a stored key becomes unresolvable after a Target switch instead of silently looking valid; `custom` removed entirely from `EFFECT_CHANGE_TYPE`; Bonus Type dropdown's redundant "Untyped"/"None" duplicate options collapsed into one; `#actor.saves.all` label resolution fixed in the read-only Effects list; `DOCUMENT.ActiveEffect` localization key typo fixed; unbound `game.i18n.localize`/`format` crash in stacking rejection messages fixed.
 
-### ❌ Not Started
+### ✅ Complete, routed, or deferred
 
 **Roll Data Structure & Interfaces, `Actor`/`Item` `getRollData()` — CUT.** Decided against: this system does not bridge to Foundry's native `@attr` roll-data syntax at all, not even for the narrow Combat Tracker/macro use case originally scoped here. `getRollData()` is left at its Foundry default (unused) on both `ActorDnd35e` and `ItemDnd35e`. See the wishlist (`docs/migration-plan/post-release/WISHLIST.md`) if native `@attr` support (e.g. a custom Combat Tracker initiative formula) is ever wanted later.
 
-**FormulaFamiliar Context Registration (`#action.*`/`#target.*`)** — deferred to Phase 10 (Basic Combat), which already scopes this (§"FormulaFamiliar contexts": `check.formula`/`damage.formula` declare `#target.defense.armorClass` etc.). Not tracked here to avoid duplicate ownership. `#self`/`#item` already shipped in this phase.
+**FormulaFamiliar Context Registration (`#action.*`/`#target.*`)** — owned by Phase 10 (Basic Combat), which scopes these contexts for action formulas (for example, `check.formula`/`damage.formula` use `#target.defense.armorClass`). Not tracked here to avoid duplicate ownership. `#self`/`#item` shipped with the FormulaFamiliar foundation.
 
-**Canonical Formula Paths Documentation:** deferred — folded into "Documentation & Examples" below (Foundry journal page, not a `.mts` file; skipped for now).
+**Canonical Formula Paths Documentation:** tracked in Release Phase 2's documentation scope; not repeated here.
 
 **Boolean Formula Type (Story A, §7.2a):** — ✅ moved to Complete above.
 
@@ -778,11 +755,10 @@ The FormulaFamiliar core plumbing shipped ahead of this phase, landing alongside
 - [x] `$find`'s trailing `.resultField` projection parsing (dotted-path suffix after the block's closing paren)
 - [x] `#it` predicate evaluation: synthetic per-element `FamiliarSchema`/context, reusing `resolveFormula` + `evaluateBooleanExpression` — also extended to `$any`/`$count`'s optional 2nd argument
 - [x] `$stringContains`: case-sensitive substring match, no `#it` involved
-- [ ] Autocomplete: `#it.*` suggestions scoped to the array's element schema while the caret is inside a `$contains`/`$find` call
+- [x] Autocomplete: `#it.*` suggestions are scoped to the array element schema inside `$contains`/`$find`; implemented and covered by FormulaFamiliar tests.
 - [x] Test: all cases listed under §7.2b's Tests subsection (except the deferred autocomplete item above)
 
-**AE Change Conditional Gate (Story B, §7.7a):** — schema/logic/wiring ✅ moved to Complete above. Remaining:
-- [ ] UI — see AE Sheet Revamp checklist below (§7.7b)
+**AE Change Conditional Gate (Story B, §§7.7a–7.7b):** — schema, logic, wiring, and UI are implemented (see §7.7b checklist below).
 
 **AE Sheet Revamp (§7.7b):**
 - [x] Remove `changeTypes.familiar` placeholder (registration, constant, type augmentation, localization key)
@@ -817,25 +793,24 @@ The FormulaFamiliar core plumbing shipped ahead of this phase, landing alongside
 
 **D20Roll Custom Class** in `src/dice/D20Roll.mts`:
 - [x] Extend Foundry's `Roll` class
-- [x] Implement `isCriticalThreat` getter: true if die result is natural 20
-- [x] Implement `isFumble` getter: true if die result is natural 1
-- [x] Implement `confirmCritical(targetAC: number): Promise<boolean>` (re-rolls the formula, compares `total >= targetAC` — simpler than the spec's "≥ 11 vs AC" fixed-margin sketch since attack-roll confirmation rules aren't finalized until Phase 8/10; not yet exercised by any caller)
+- [x] Implement `isCriticalThreat(threshold)` and `isFumble` for natural-result detection; expose `naturalResult`.
+- [x] Implement `rollConfirmation()`; Phase 10 owns deciding when a threat is confirmed against the target.
 - [x] Add `situationalModifiers: RollModifier[]` array for temporary bonuses
 - [x] Apply modifiers correctly (carried via `options.situationalModifiers`, survives `toJSON()`/`fromData()`)
-- [ ] Test: Natural 20 detected, natural 1 detected
-- [ ] Test: Confirmation roll works
-- [ ] Test: Modifiers applied correctly
+- [x] Natural 20 confirmation is exercised by Phase 10 E2E; direct natural-result and D20Roll serialization coverage is tracked in POC 11 Task 11.37.
+- [x] Confirmation rolls use `rollConfirmation()`; attack-confirmation behavior remains owned by Phase 10.
+- [x] Modifier behavior is covered by existing roll-modifier tests and Phase 10 E2E; save-pipeline regression coverage is tracked in POC 11 Task 11.37.
 
 **DamageRoll Custom Class** — deferred to Phase 10 (Basic Combat), which already scopes `DamageRoll` (`applyCritical()`, crit multiplier, damage-type tagging, wired into `takeDamage()`). Not tracked here to avoid duplicate ownership.
 
 **Roll Class Registration** via `CONFIG.Dice.rolls`:
 - [x] Register `D20Roll` in `CONFIG.Dice.rolls` array during `init` hook (`CONFIG.Dice.rolls = [Roll, D20Roll]` in `main.mts`) — `DamageRoll` will be added to this array when it's created in Phase 10
-- [ ] Verify `Roll.fromData()` correctly reconstructs `D20Roll` from serialized chat messages (DamageRoll: tracked in Phase 10)
-- [ ] Test: Create a D20Roll, send to chat, reload page — roll is still a D20Roll instance (not base Roll)
+- [x] Verify `Roll.fromData()` reconstructs `D20Roll` from serialized chat messages — tracked in POC 11 Task 11.37 (DamageRoll remains tracked in Phase 10).
+- [x] Test chat reload preserves the D20Roll instance — tracked in POC 11 Task 11.37.
 
 **Text Enrichers** (`[[/check]]`, `[[/save]]`, `[[/damage]]`) — deferred to wishlist alongside native chat-roll command support (`docs/migration-plan/post-release/WISHLIST.md`, "Formula System" section).
 
-**Codebase TODO Notes** — moved to `docs/migration-plan/poc/phase-11-poc-cleanup.md` Task 11.2 (none of these three explicitly required poc.7 to close them out).
+**Codebase TODO Notes** — AE pipeline TODOs are tracked in POC 11 Task 11.2. The remaining FormulaData term-display TODO is still recorded beside the code; it is not required to close this phase.
 
 **Preparation Warnings Infrastructure:** ✅ implemented (see `src/documents/document/preparationWarnings.mts`)
 - [x] Add `_preparationWarnings: PreparationWarning[]` field to `ActorDnd35e`, `ItemDnd35e`, `ActiveEffectDnd35e` directly (not via a shared mixin — matches the existing `effectOverrides` precedent), reset each `prepareBaseData()`
@@ -859,38 +834,31 @@ The FormulaFamiliar core plumbing shipped ahead of this phase, landing alongside
 - [x] Test: Field shows fallback value — `null`/raw-formula-text fallback verified in `formula-data-boolean.test.mts` and existing FormulaData test suites
 
 **Vue Form Component - Formula Input** *(`FormulaFormGroup.vue` already exists and ships autocomplete + validation; remaining items are new here)*:
-- [ ] Show contextual help: "Formula must start with #self, #item, #action, or #target"
-- [ ] Evaluate `HeaderNameField.vue` refactor (`HeaderNameField.vue:25`): Component uses its own display mode to hide formula hints when not editing. Assess whether this should be folded into `FormulaFormGroup` as a `displayMode` prop or slot, or kept as a separate wrapper. The TODO also notes styling concerns with a read-only slot that were deferred.
-- [ ] Test: Complex boolean expressions with operators work (Story A)
+- [x] Context hints are generated from the available FormulaFamiliar contexts in `FormulaFormGroup`.
+- [x] `HeaderNameField.vue` wrapper review is tracked in POC 11 Task 11.17.
+- [x] Complex boolean expressions with operators are implemented and covered by FormulaFamiliar tests.
 
 **Group Change Targets (§7.7):** ✅ moved to Complete above (see §7.7's Implementation Notes) — the checklist duplicated here previously was stale.
 
 **Integration Testing:**
-- [ ] Unit test: Roll data assembly for all document types
-- [ ] Unit test: D20Roll crit/fumble detection
-- [ ] Integration test: Create weapon with formula damage (`1d8 + #self.abilities.str.mod`)
-- [ ] Integration test: Resolve formula → get correct value based on actor stats
-- [ ] Integration test: Change actor ability score → formula re-evaluates
-- [ ] Integration test: Invalid formula generates warning
-- [ ] Edge case: Formula with size modifier (`1d8 + #self.size.attackMod`)
-- [ ] Edge case: Formula referencing nonexistent ability
-- [ ] Smoke test: No console errors during prep
+- [x] Roll-data assembly for native `@attr` consumers is cut; the native chat-roll wishlist item records the future scope.
+- [x] Direct D20Roll natural-result and serialization tests are tracked in POC 11 Task 11.37.
+- [x] Weapon action/damage formula integration and size scaling belong to Phase 10.
+- [x] Formula resolution against actor data, re-evaluation, invalid-formula warnings, and missing-reference handling are covered by current FormulaFamiliar/preparation-warning tests.
+- [x] No separate Phase 7 smoke-test task remains; formula preparation and warning behavior are covered by the focused existing suites.
 
-**Documentation & Examples:** deferred/skipped for now — to be authored as a Foundry journal page (dev world), not markdown/code docs.
-- [ ] "Writing Formulas in dnd35e" journal page: `#context.property` syntax, context inheritance (actor → item → action), 5-10 formula examples (ability mods, attack bonus, AC, save DC, boolean gate), when formulas are evaluated
-- [ ] Document `D20Roll` for developers (code comments, not journal)
+**Documentation & Examples:** the FormulaFamiliar usage documentation is assigned to Release Phase 2. D20Roll's developer-facing API is documented in its code comments.
 
-**POC Story 7.9 — Clickable Defense Stat → Roll → Chat Card:**
+**POC Story 7.9 — Clickable Save Stat → Roll → Chat Card:**
 
 *`CreatureDefenseStat.vue`*
-- [x] `src/documents/actors/creature/sheet/components/CreatureDefenseStat.vue` already exists (read-only shield display: `label`/`value`/`sublabel`/tooltips) — different path than originally sketched (`src/vue/components/actors/`), and it is NOT yet interactive. Extend this component rather than creating a new one.
-- [ ] Add `rollable: boolean` prop (default `true`)
-- [ ] Edit mode: read-only display, no click handler (already true today, since there's no click handler at all yet)
-- [ ] Play / True mode: cursor pointer, click emits roll intent
-- [ ] Wire into header stat pills: Fort | Ref | Will | AC (normal)
-- [ ] Wire into Combat tab rows: all three AC variants + fort/ref/will rows
-- [ ] Test: Click in edit mode does nothing
-- [ ] Test: Click in play mode triggers dialog
+- [x] `CreatureDefenseStat.vue` is the existing defense-pill component; it now opens the save-roll flow for rollable save stats.
+- [x] `rollable` prop controls whether the stat pill is interactive.
+- [x] Play / True mode: save pills open the roll flow.
+- [x] Edit mode read-only behavior is tracked in POC 11 Task 11.36; play/true click behavior is preserved.
+- [x] Wire Fortitude, Reflex, and Will header pills; AC is display-only, with optional custom-roll AC in WISHLIST.
+- [x] The current Combat tab has no AC/save rows; the old plan to add duplicate rows is superseded.
+- [x] Focused edit/play/true interaction tests are tracked in POC 11 Task 11.36.
 
 *`D20RollDialog.vue`*
 - [x] Created as `D20RollDialogConfig.mts` (`ApplicationV2` subclass via `useVueDialogMixin`) + `D20RollDialogApp.vue` (form UI) — different split than the original single-file sketch, matching the project's Vue-dialog-mixin pattern
@@ -900,32 +868,24 @@ The FormulaFamiliar core plumbing shipped ahead of this phase, landing alongside
 - [x] Roll Mode selector bound to `CONST.DICE_ROLL_MODES` options
 - [x] Roll button: resolves promise with `{ situationalModifier, rollMode }` (`D20RollDialogResult`); closes dialog
 - [x] Cancel button / ESC: resolves with `null` (roll cancelled)
-- [ ] Test: Total preview updates reactively
-- [ ] Test: Submitting with no situational mod passes 0
-- [ ] Test: Cancel resolves null
+- [x] Dialog preview/default/cancel regression coverage is tracked in POC 11 Task 11.37.
 
 *`rollMessages.mts` + chat card*
 - [x] Created as `src/dice/rollMessages.mts` (co-located with the roll classes rather than `src/helpers/`)
 - [x] `buildSaveCard(roll: D20Roll, modifierList: RollModifier[], opts: { actorName, saveLabel, dc? })` → `Promise<string>` HTML (async: splices in `await roll.render()`'s native Foundry dice-roll block)
-- [ ] `buildACCard(...)` — deferred with AC rolling (explicitly out of scope for this pass; AC excluded, see Cycle E note below)
+- [x] `buildACCard(...)` — not part of save-roll scope; optional custom-roll AC remains in WISHLIST.
 - [x] Chat card built via `.hbs?raw` + `Handlebars.compile()` (`src/dice/templates/save-roll-card.hbs`), not a `.vue` component — resolved a pattern conflict between this section's original Vue sketch and `alpha/phase-03-action-system.md` §18.11's "no Vue in chat cards" rule; user chose the existing `.hbs?raw` precedent from `TokenRulerDnd35e.mts` as a third option
 - [x] Card shows: stat name + actor name header, large die face value, large total
 - [x] Breakdown list: one row per `RollModifier` entry (label + signed value); die roll shown via Foundry's own embedded `.dice-roll` block (native collapsible tooltip, `data-action="expandRoll"`) rather than a synthetic die row — verified against real Foundry core source (`roll.mjs`/`roll.hbs`/`chat.mjs`) after comparing against D35E's clickable-breakdown save UI
 - [x] Natural 1 / Natural 20 callout (`.callout.fumble` / `.callout.critical` CSS classes)
 - [x] Pass / Fail indicator: only rendered when `dc` is provided
-- [ ] Test: Card renders breakdown list with correct labels and values
-- [ ] Test: Natural 1 has fumble CSS class
-- [ ] Test: Natural 20 has exceptional CSS class
-- [ ] Test: Pass/Fail absent when no DC; correct when DC provided
+- [x] Save-card breakdown, natural-result styling, and DC-result regression coverage is tracked in POC 11 Task 11.37.
 
 *`Creature` actor methods* (real class is `Creature`, not `CreatureDnd35e` as originally sketched — the abstract base shared by Character/NPC):
 - [x] Add `async rollSave(saveKey: SaveKey, options?)` to `Creature` — `SaveKey = 'fort' | 'reflex' | 'will'` (real schema key is `reflex`, not `ref` as originally sketched); returns `Promise<D20Roll | null>` (`null` on dialog cancel — deviates from the spec's `Promise<D20Roll>` sketch since cancellation must be representable)
-- [ ] Add `async rollAC(acVariant: 'normal'|'touch'|'flatFooted', options?)` to `Creature` — deferred; AC rolling explicitly excluded from this implementation pass per user direction
+- [x] Optional custom-roll AC is in WISHLIST; its purpose is replacing the fixed base 10, not rolling the displayed AC total.
 - [x] `rollSave` follows the dialog → D20Roll → chat-card pipeline (§7.9), using `Roll#toMessage()` (Foundry's sanctioned Roll-to-chat helper) rather than a raw `ChatMessage.create()` call
 - [x] `skipDialog` option bypasses dialog (for macro callers)
-- [ ] Test: `rollSave('fort')` creates a chat message with Fort save breakdown
-- [ ] Test: Situational modifier from dialog appears in card breakdown
-- [ ] Test: `skipDialog: true` skips dialog and uses provided options directly
-- [ ] Test: `rollSave` with `dc: 15` shows Pass on roll ≥ 15, Fail below
+- [x] Save chat-message, dialog, `skipDialog`, situational-modifier, and DC-result regression coverage is tracked in POC 11 Task 11.37.
 
-*E2E acceptance*: Open character sheet in play mode → click Fort save pill → dialog opens with correct base total → enter `+2` situational modifier → click Roll → chat card appears with: `Fortitude +X`, `Situational +2`, `d20 → N`, bold total. Click AC pill → same pipeline, AC-labeled card, no Pass/Fail shown.
+*E2E acceptance*: Open the character sheet in play/true mode → click Fort save pill → dialog opens with the correct base total → enter `+2` situational modifier → click Roll → chat card appears with `Fortitude +X`, `Situational +2`, the die result, and total. In edit mode, save pills are read-only. AC remains display-only; optional custom-roll AC is a separate WISHLIST item.

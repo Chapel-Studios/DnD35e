@@ -112,6 +112,9 @@ Affects: `init` hook registration, new enricher/listener functions, journal/item
 ### Read-only selected base-weapon properties
 Optionally show the configured properties of a weapon's selected base type as read-only information on the weapon sheet. Base-weapon selection, compendium records, and editable action-level properties already exist; this would surface the selected base weapon's properties without duplicating their data or changing the weapon's stored actions.
 
+### Optional custom-roll AC base
+Optionally let a character roll a custom base value in place of AC's usual fixed base 10. This is distinct from rolling or resolving the displayed AC total, and remains separate from the save-roll dialog pipeline.
+
 ---
 
 ### Combat chat-card lifecycle and hydration

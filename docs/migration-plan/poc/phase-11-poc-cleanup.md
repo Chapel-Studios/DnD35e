@@ -438,10 +438,22 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 
 ---
 
+### Task 11.37 — Cover D20Roll serialization and save-roll contracts
+
+**Objective**: Add focused regression tests for D20Roll natural-result/serialization behavior and the save-roll dialog/chat-card pipeline.
+
+**Acceptance criteria**:
+- Test natural 1 and natural 20 detection, and verify `Roll.fromData()` reconstructs a serialized D20Roll.
+- Cover save-dialog preview/default/cancel behavior and save-card modifier breakdown and DC-result rendering.
+- Verify `rollSave` dialog, skip-dialog, and chat-message behavior, including the situational modifier in the resulting card.
+- Keep attack confirmation coverage with Phase 10; its E2E flow already exercises natural-20 confirmation.
+
+---
+
 ## Checklist
 
 ### ✅ Complete
-- [ ] Create cleanup phase stub and register in roadmap tracking.
+- [x] Create cleanup phase stub and register in roadmap tracking.
 
 ### 🔶 In Progress
 - None yet.
@@ -482,6 +494,8 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - [ ] 11.33 Cover Material AE application and stacking integration.
 - [ ] 11.34 Test compendium UUID helpers.
 - [ ] 11.35 Test actor AC contributions.
+- [ ] 11.36 Make save-pill behavior view-mode aware.
+- [ ] 11.37 Cover D20Roll serialization and save-roll contracts.
 - [ ] Add more POC cleanup tasks as they are discovered during final POC work.
 
 ---
