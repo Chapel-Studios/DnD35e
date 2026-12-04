@@ -5,6 +5,9 @@ distributed under the Apache License, Version 2.0. The dnd35e project has
 modified the definitions. See LICENSE in this directory and the repository
 history for the changes.
 
+Production packages do not include the vendored type definitions or their
+license and notice. These files remain in the project source repository.
+
 The six .mjs files in this directory were generated from the corresponding
 vendored .mts definitions.
 

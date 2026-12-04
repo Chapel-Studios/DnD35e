@@ -130,7 +130,10 @@ export function copyStaticFiles (mode: string): Plugin {
           await fs.copy(src, path.join(buildOutDir, file));
         }
       }
-      const licenseFiles = ['LICENSE', 'NOTICE', 'types/foundry/LICENSE', 'types/foundry/NOTICE'];
+      const licenseFiles = ['LICENSE', 'NOTICE'];
+      if (mode === 'development') {
+        licenseFiles.push('types/foundry/LICENSE', 'types/foundry/NOTICE');
+      }
       for (const file of licenseFiles) {
         await fs.copy(path.resolve(__dirname, file), path.join(buildOutDir, file));
       }

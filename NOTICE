@@ -32,9 +32,9 @@ non-code material; their applicable terms are under review. Third-party material
 may have different terms. Earlier license grants may still apply to material
 received under those terms.
 
-types/foundry includes Apache-2.0-licensed PF2e type definitions and
-additional third-party notices. See types/foundry/LICENSE and
-types/foundry/NOTICE.
+The source repository's types/foundry directory includes Apache-2.0-licensed
+PF2e type definitions and additional third-party notices. See
+types/foundry/LICENSE and types/foundry/NOTICE in the source repository.
 
 Art attributions are in src/assets/Attribution.md in the source repository
 and assets/Attribution.md in the packaged system.
