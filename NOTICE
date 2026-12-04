@@ -1,25 +1,40 @@
-This project is licensed under the Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License.
+Project-owned source code in src (excluding assets and non-code data),
+scripts, tests, and root build/tooling files is licensed under the PolyForm
+Noncommercial License 1.0.0 in LICENSE, except where a file identifies different
+terms. The following additional permissions apply only to that project-owned
+code and do not alter any third-party license or grant rights to game data or
+artwork.
 
-Third-party material retains its own license terms. In particular,
-types/foundry includes Apache-2.0-licensed PF2e type definitions; see
-types/foundry/LICENSE and types/foundry/NOTICE. The restrictions below do not
-override rights granted under those third-party licenses.
+Required Notice: This project includes DnD35e code by RevJake.
+Required Notice: Original source: https://github.com/Chapel-Studios/DnD35e
 
-You MAY:
-- Use this system in your own Foundry VTT worlds.
-- Modify it for personal use.
-- Extend it privately.
-- Reference its structure, patterns, or ideas in your own work.
+Additional permissions:
+- Hosting providers may use, copy, and modify official releases of the
+  project-owned code as needed to provide paid Foundry VTT hosting services.
+  Modifications are permitted only as needed for compatibility with the hosting
+  service; modified copies may be made available to customers as part of that
+  service, but not distributed or sold as standalone systems.
+  Configuring the system for a customer does not change this permission.
+- Anyone may use and copy official releases of the project-owned code as needed
+  to develop, test, distribute, run, and host independently authored modules
+  compatible with the system, including commercial modules. Such modules may
+  call system APIs, wrap or extend system classes, and monkey-patch or replace
+  system behavior at runtime. This permission does not authorize distributing
+  copies of project-owned implementation code within those modules.
 
-You MAY NOT:
-- Redistribute this system, in whole or in part.
-- Redistribute modified versions.
-- Publish forks or repackaged versions.
-- Use this system commercially.
+These additional permissions do not authorize distributing or selling modified
+copies of the system as standalone versions. PolyForm defines permitted purposes
+and includes specific permissions for certain organizations regardless of their
+funding.
 
-Attribution Requirement:
-If you create derivative work for personal use or internal use, you must include a link to the original repository:
+The code license does not automatically apply to game data, artwork, or other
+non-code material; their applicable terms are under review. Third-party material
+may have different terms. Earlier license grants may still apply to material
+received under those terms.
 
-https://github.com/Chapel-Studios/DnD35e
+types/foundry includes Apache-2.0-licensed PF2e type definitions and
+additional third-party notices. See types/foundry/LICENSE and
+types/foundry/NOTICE.
 
-This NOTICE file is not a license; it is a clarification of intent.
+Art attributions are in src/assets/Attribution.md in the source repository
+and assets/Attribution.md in the packaged system.

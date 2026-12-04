@@ -278,7 +278,7 @@ The skipped test follow-up is tracked in I.2.
 **Scope**: Project and Foundry types review, SRD/OGL licensing, and asset provenance.
 
 **Working direction**:
-- Use MPL-2.0 for project-owned code, subject to confirming the necessary rights.
+- Use PolyForm Noncommercial 1.0.0 for project-owned code, with additional permission for paid hosting of official releases, including modifications needed for hosting compatibility, and for independently authored commercial modules to call APIs, wrap or extend classes, and monkey-patch or replace behavior at runtime, without distributing project-owned implementation code. The user accepted PolyForm's permissions for specified organizations regardless of funding. The project confirmed authority to relicense its code, including contributions and code imported from the earlier repository.
 - Prefer OGL 1.0a for original game data that the project has the rights to contribute, as well as applicable SRD-derived content. Confirm the boundaries and requirements before applying it.
 - Review art separately by asset and existing license, including Andy's custom assets; do not assume one license applies to all art.
 - Exclude the SRD journal compendium item and its diagrams from the packaged system release pending provenance review. Keep the source in the repository; it will remain in automatically generated source archives and prior releases.
@@ -290,7 +290,7 @@ The skipped test follow-up is tracked in I.2.
 **Objective**: Close the deferred Phase 1 items 1.W and 1.X by resolving the project-license review and determining whether the vendored Foundry type declarations can remain.
 
 **Why now**:
-- The repository metadata is inconsistent: `package.json` declares ISC, while `LICENSE`, `README.md`, and `NOTICE` describe CC BY-NC-ND 4.0.
+- The project code license is PolyForm Noncommercial 1.0.0 with additional permissions described in `NOTICE`. The build copies the license and notices into the packaged system; non-code material retains its applicable terms. Review earlier grants and third-party rights separately.
 - `types/foundry/package.json` identifies the package as Foundry types used by PF2e and declares Apache-2.0. The original local package metadata and `common/utils/bitmask.d.mts` have identical Git blob hashes to [PF2e commit `4f678afabc`](https://github.com/foundryvtt/pf2e/tree/4f678afabc/types/foundry); that commit's repository license is Apache-2.0. Other sampled files differ, so this does not establish the exact import revision or the origin of every declaration.
 - Against [PF2e commit `f82093f9`](https://github.com/foundryvtt/pf2e/tree/f82093f9e8ab35dcb0e6592a38784d27138a5adf/types/foundry), 510 of 639 files in the initial local import match exactly, 122 differ, and 7 are absent upstream. The local repository has since modified 607 of the initially imported files; the exact upstream baseline and changes predating the local import remain unresolved.
 - The declarations include additional attribution and MIT license markers, and may contain Foundry-derived material. `types/foundry/NOTICE` records the referenced PixiJS filters MIT license and robust-predicates Unlicense; other attributions and the MIT marker on `client/canvas/layers/walls.d.mts` still need source review. The wall marker appears in the [original PF2e addition](https://github.com/foundryvtt/pf2e/commit/2691e71b27c726e9e198c5b0fe55003f0e54ac54), but does not identify a copyright holder. The [historical PF2e README](https://github.com/foundryvtt/pf2e/blob/4f678afabc/README.md#licenses) also cites Foundry's limited package-development license; review it separately instead of assuming the PF2e package label resolves every right.
@@ -300,11 +300,11 @@ The skipped test follow-up is tracked in I.2.
 
 **Acceptance criteria**:
 - Inventory source and release content, rights holders, and applicable licenses; verify authority from contributors before applying a new license to their work.
-- Record the project-license decision with appropriate review; align `LICENSE`, `README.md`, `NOTICE`, `package.json`, and `package-lock.json` with the resulting license boundaries.
+- Review the project-license decision and code boundaries recorded in `LICENSE`, `README.md`, `NOTICE`, `package.json`, and `package-lock.json`, including earlier grants and the additional permissions.
 - Trace the `types/foundry` import as far as possible, including applicable upstream and third-party notices and Foundry terms; retain it with required license copies, attribution, preserved notices, and prominent notices in modified files, or replace declarations only if the review requires it.
 - If replacement is required, limit the rewrite to the Foundry API surface used by this system and verify with `npm run typecheck`.
 - Review asset provenance and per-asset permissions separately; preserve existing licenses and obtain permission or remove/replace assets whose redistribution rights cannot be established.
-- Ensure release artifacts include the applicable license texts, notices, attribution, and MPL source-location information; verify the contents of the actual release package.
+- Ensure release artifacts include the applicable license texts, notices, and attribution; verify the contents of the actual release package.
 
 #### E.2 — SRD/OGL licensing
 

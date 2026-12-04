@@ -130,6 +130,10 @@ export function copyStaticFiles (mode: string): Plugin {
           await fs.copy(src, path.join(buildOutDir, file));
         }
       }
+      const licenseFiles = ['LICENSE', 'NOTICE', 'types/foundry/LICENSE', 'types/foundry/NOTICE'];
+      for (const file of licenseFiles) {
+        await fs.copy(path.resolve(__dirname, file), path.join(buildOutDir, file));
+      }
       // Copy src/macros/** → <buildOutDir>/macros/ (dev macro scripts, loaded by fetch+eval)
       const macroFiles = await fg('src/macros/**/*.mjs');
       for (const file of macroFiles) {

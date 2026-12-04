@@ -1,0 +1,38 @@
+import path from 'node:path';
+
+import fs from 'fs-extra';
+import type { Plugin } from 'vite';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const { copyStaticFiles } = await vi.importActual<{
+  copyStaticFiles: (mode: string) => Plugin;
+    }>('../../../vite.config');
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('license packaging', () => {
+  it('copies the code license and notices into the release', async () => {
+    vi.spyOn(fs, 'pathExists').mockImplementation(async () => true);
+    const copy = vi.spyOn(fs, 'copy').mockResolvedValue();
+    const hook = copyStaticFiles('dist').closeBundle;
+    if (typeof hook !== 'function') throw new Error('Expected a closeBundle function');
+    await Reflect.apply(hook, {}, []);
+
+    for (const file of ['LICENSE', 'NOTICE', 'types/foundry/LICENSE', 'types/foundry/NOTICE']) {
+      const call = copy.mock.calls.find(([source]) => String(source) === path.resolve(file));
+      expect(call).toBeDefined();
+      expect(String(call?.[1]).endsWith(path.sep + path.normalize(file))).toBe(true);
+    }
+  });
+
+  it('fails the build if a required license file cannot be copied', async () => {
+    vi.spyOn(fs, 'pathExists').mockImplementation(async () => true);
+    vi.spyOn(fs, 'copy').mockImplementation(async source => {
+      if (String(source) === path.resolve('types/foundry/LICENSE')) throw new Error('missing license');
+    });
+    const hook = copyStaticFiles('dist').closeBundle;
+    if (typeof hook !== 'function') throw new Error('Expected a closeBundle function');
+
+    await expect(Reflect.apply(hook, {}, [])).rejects.toThrow('missing license');
+  });
+});
