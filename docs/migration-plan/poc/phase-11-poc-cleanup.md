@@ -41,6 +41,7 @@
 - [ ] [D.2 / 11.15](#task-1115--configurable-action-availability-enforcement) Add warn/allow and enforce action-availability modes with a GM bypass.
 - [ ] [E.1 / 11.25](#task-1125--resolve-phase-1-licensing-and-foundry-types-provenance) Resolve the Phase 1 project-license review and Foundry type-definition provenance.
 - [ ] [E.2](#e2--srdogl-licensing) Address SRD/OGL licensing.
+- [ ] [E.3](#e3--remove-placeholder-roll-cursor) Remove the unfinished roll cursor until a replacement is ready.
 - [ ] [F.1 / 11.31](#task-1131--verify-compendium-manifest-and-folder-round-trip) Verify production manifest schema, pack exposure, and Foundry loading.
 - [ ] [F.2](#f2--production-pack-builds) Ensure production builds include packs.
 - [ ] [F.3](#f3--release-pack-data-cleanup) Update release pack data, actions, descriptions, and missing fields for the current system.
@@ -298,6 +299,8 @@ The skipped test follow-up is tracked in I.2.
 - [Foundry's package-development license](https://foundryvtt.com/article/license/) restricts when packages may include Foundry software code and requires them to be designed for use with licensed Foundry software. Determine whether and how those terms apply to the vendored declarations and generated stubs; the Apache package label alone is not a determination.
 - An isolated dist build's `main.mjs.map` contained no `types/foundry` sources. Production builds omit the vendored directory, including its license and notice; development builds retain the license and notice. The declarations and generated stubs remain in the public source repository and its source archives; this release-bundle finding does not resolve their source-distribution rights or rule out Foundry-derived material elsewhere.
 - `types/foundry/LICENSE` now includes Apache-2.0 and `types/foundry/NOTICE` records the PF2e attribution and upstream copyright notice. The 607 files changed since the initial local import now carry prominent modification notices. Of the 32 unchanged since import, 26 match one of the two PF2e snapshots above. The other six `.mjs` files match TypeScript's transpilation of their accompanying `.mts` files from the initial local import, ignoring comments and formatting; they are marked as generated adaptations.
+- Production assets include eight image files: two SVGs attributed to Andy Ronding, five SVGs attributed to Game-icons.net or Lorc, and `roll-cursor.png`, which is not listed in `src/assets/Attribution.md`. The project confirmed it has distribution rights to the cursor, but the asset is unfinished and is scheduled for removal under E.3. Review the terms and required attribution for the other images.
+- The `rolling-dices.svg` artwork closely matches [Rolling dice by Delapouite](https://game-icons.net/1x1/delapouite/rolling-dices.html), licensed CC BY 3.0. The local SVG differs in path encoding and styling; its attribution now names the artist, links the original and license, and identifies the visible adaptations. The remaining icon attributions still require individual review.
 - The separate SRD/OGL licensing work in E.2 concerns shipped game content and does not resolve the project-license or type-definition provenance questions.
 
 **Acceptance criteria**:
@@ -327,6 +330,10 @@ The skipped test follow-up is tracked in I.2.
 - Inventory retained game data and verify any text sourced from SRD websites against the actual licensed SRD material; do not assume every page or image on an SRD website is licensed SRD content.
 - Identify Open Game Content and product identity, verify source-specific copyright notices, and include the OGL text and applicable notices with distributed Open Game Content. Do not copy the legacy D35E product declaration or copyright list wholesale without verifying applicability.
 - Resolve how project-authored data is identified and licensed under the preferred OGL direction, subject to confirmed rights and appropriate review.
+
+#### E.3 — Remove placeholder roll cursor
+
+Before release, remove the unfinished `roll-cursor.png` and its stylesheet reference so rollable controls use the normal pointer without requesting a missing asset. Verify the cursor is absent from the production package. A replacement can be added when a suitable asset is ready and its distribution terms are established.
 
 ---
 
