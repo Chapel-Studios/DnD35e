@@ -31,7 +31,7 @@
 
 Stories A→B and A→C are the only hard dependencies; B and C can proceed in parallel once A lands. Story D covers save rolls; it does not use `@` tokens (see §7.2), and optional custom-roll AC is deferred to WISHLIST. §7.7 (Group Change Targets) is filed under Story D for bookkeeping only and has no functional relationship to the roll dialog work.
 
-> **Status note**: FormulaFamiliar, the AE condition gate and sheet UI, and the save-roll dialog/chat-card pipeline are implemented. The remaining mode-specific save-pill behavior and focused D20Roll/save-pipeline regression coverage are tracked in POC 11. DamageRoll and attack-roll confirmation belong to Phase 10. Optional custom-roll AC is in WISHLIST; the structured Condition Builder, native `@attr` chat rolls, and text enrichers are also in WISHLIST.
+> **Status note**: FormulaFamiliar, the AE condition gate and sheet UI, and the save-roll dialog/chat-card pipeline are implemented. Focused D20Roll/save-pipeline regression coverage is tracked in POC 11. DamageRoll and attack-roll confirmation belong to Phase 10. Optional custom-roll AC is in WISHLIST; the structured Condition Builder, native `@attr` chat rolls, and text enrichers are also in WISHLIST.
 
 ---
 
@@ -574,7 +574,7 @@ No new component. The Condition column is a plain `FormulaFormGroup` with `expec
 | Area | Status / owner |
 |------|----------------|
 | FormulaFamiliar, boolean formulas, AE condition gates, FormulaResolver, and multiline editor | Implemented in Phase 7 |
-| D20Roll and save-roll dialog/chat-card pipeline | Implemented; edit-mode save-pill behavior and focused regression tests are tracked in POC 11 Tasks 11.36–11.37 |
+| D20Roll and save-roll dialog/chat-card pipeline | Implemented; focused regression tests are tracked in POC 11 Task 11.37 |
 | DamageRoll, action formulas, and attack confirmation | Phase 10 |
 | Native Foundry `@attr` roll data | Cut from Phase 7; future support is in WISHLIST |
 | Optional custom-roll AC replacing the fixed base 10 | WISHLIST |
@@ -593,7 +593,7 @@ This is Phase 7's proof-of-concept story — the first complete click-to-chat-ca
 
 ### `CreatureDefenseStat.vue`
 
-A defense stat chip used for the Fortitude, Reflex, and Will header pills. It is interactive in play/true mode and read-only in edit mode. The current Combat tab does not contain AC/save rows.
+A defense stat chip used for the Fortitude, Reflex, and Will header pills. It is interactive in edit, play, and true modes. The current Combat tab does not contain AC/save rows.
 
 **Props**:
 - `label` — display string (already localized by caller)
@@ -854,11 +854,9 @@ The FormulaFamiliar core plumbing shipped ahead of this phase, landing alongside
 *`CreatureDefenseStat.vue`*
 - [x] `CreatureDefenseStat.vue` is the existing defense-pill component; it now opens the save-roll flow for rollable save stats.
 - [x] `rollable` prop controls whether the stat pill is interactive.
-- [x] Play / True mode: save pills open the roll flow.
-- [x] Edit mode read-only behavior is tracked in POC 11 Task 11.36; play/true click behavior is preserved.
+- [x] Save pills open the roll flow in edit, play, and true modes.
 - [x] Wire Fortitude, Reflex, and Will header pills; AC is display-only, with optional custom-roll AC in WISHLIST.
 - [x] The current Combat tab has no AC/save rows; the old plan to add duplicate rows is superseded.
-- [x] Focused edit/play/true interaction tests are tracked in POC 11 Task 11.36.
 
 *`D20RollDialog.vue`*
 - [x] Created as `D20RollDialogConfig.mts` (`ApplicationV2` subclass via `useVueDialogMixin`) + `D20RollDialogApp.vue` (form UI) — different split than the original single-file sketch, matching the project's Vue-dialog-mixin pattern
@@ -888,4 +886,4 @@ The FormulaFamiliar core plumbing shipped ahead of this phase, landing alongside
 - [x] `skipDialog` option bypasses dialog (for macro callers)
 - [x] Save chat-message, dialog, `skipDialog`, situational-modifier, and DC-result regression coverage is tracked in POC 11 Task 11.37.
 
-*E2E acceptance*: Open the character sheet in play/true mode → click Fort save pill → dialog opens with the correct base total → enter `+2` situational modifier → click Roll → chat card appears with `Fortitude +X`, `Situational +2`, the die result, and total. In edit mode, save pills are read-only. AC remains display-only; optional custom-roll AC is a separate WISHLIST item.
+*E2E acceptance*: Open the character sheet in play/true mode → click Fort save pill → dialog opens with the correct base total → enter `+2` situational modifier → click Roll → chat card appears with `Fortitude +X`, `Situational +2`, the die result, and total. Save pills are also interactive in edit mode. AC remains display-only; optional custom-roll AC is a separate WISHLIST item.

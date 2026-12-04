@@ -77,6 +77,17 @@ Revisit if this friction proves painful in practice — a hook could push `build
 
 ## Formula System
 
+### Advanced Active Effect change editor
+
+The `EffectChangesList` default variant shows Field/Key, Type, Value, Bonus Type, Condition, and Priority in a wide inline row. Consider a per-row advanced editor to give the formula-driven Field/Key and Value columns more room. No phase is assigned.
+
+- Keep Field/Key and Value visible inline; decide whether Type, Bonus Type, Condition, and Priority belong in the advanced editor.
+- Choose between a dialog, popover, or inline expansion; review whether the already-slim mask variant also needs changes.
+- Reuse existing controls and update paths, and keep validation errors for hidden fields visible or reachable from the row.
+- Update the grid and headers, and cover opening the editor and round-tripping an edit.
+
+Affects: [`EffectChangesList.vue`](../../../src/documents/activeEffects/baseActiveEffect/sheet/components/EffectChangesList.vue) and its existing component tests.
+
 ### Structured Condition Builder & Conditional Values rule-list editor
 Phase 7 (poc.7) Story C originally planned a full structured editor for formula fields: a **Condition Builder** row (aspect picker + operator dropdown, filtered by the picked aspect's type, + a literal-or-aspect value + AND/OR clause chaining + an "Edit as text" escape hatch), used two ways:
 - **Standalone**, as the advanced-editor target for boolean-typed fields (e.g. the AE Condition column)
