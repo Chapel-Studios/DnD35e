@@ -133,7 +133,7 @@ All FormGroup wrapper components (`NumberFormGroup`, `SelectFormGroup`, `TextFor
   - [x] Standardized on `dnd35e.*` namespace (not `DND35E.*` or `D35E.*`)
   - [x] `LOCALIZATION_PLAN.md` documents full key hierarchy and conventions
 
-### ❌ Remaining Tasks
+### Deliverable Status & Follow-Ups
 
 Phase 3 Completion decomposed into three parallel tracks:
 
@@ -179,8 +179,8 @@ Phase 3 Completion decomposed into three parallel tracks:
 | **3.2: Sheet UI text audit — section headers, tabs, group labels** | Jr dev (lead review) | 3.4 | ✅ Complete. 8 raw label props + 3 inline strings identified and documented. |
 | **3.3: Button labels & action messages audit** | Jr dev | 3.4 | ✅ Complete. 2 raw button/aria strings found; deprecated LandingPad deferred. |
 | **3.4: Add localization keys to lang files** | Jr dev or flexible | 3.5 | ✅ Complete. Added `equippedSlotIds` to EQUIPPABLE.FIELDS, `IsInfinite` to quantity, `dnd35e.UI.EditField` and `dnd35e.UI.Content` to common.json. |
-| **3.5: Wire localization into components** | Jr dev (lead reviews) | 3.6 | ✅ Complete. Removed 8 raw label props (auto-derive from schema), fixed 3 inline strings, fixed 2 button/aria strings. Build clean. |
-| **3.6: Verify user-visible localization exhaustively** | Lead dev | None | Run dev build. Manually test all sheets (items, weapons, effects, materials). Check: section headers, tabs, buttons, dropdowns, tooltips all show localized text. Switch language in settings (test with another language if available). Success: Zero hardcoded English text visible in UI. |
+| **3.5: Wire localization into components** | Jr dev (lead reviews) | None | ✅ Complete. Removed 8 raw label props (auto-derive from schema), fixed 3 inline strings, fixed 2 button/aria strings. Build clean. |
+| **3.6: Verify user-visible localization exhaustively** | POC 11, [Task 11.29](phase-11-poc-cleanup.md) | None | Final manual verification of current item, weapon, effect, and material sheets is tracked in POC cleanup; it does not gate Phase 3 completion. |
 
 ---
 
@@ -217,13 +217,13 @@ Phase 3 Completion decomposed into three parallel tracks:
 5. **Wave 5** (final):
    - Task 3.5 (Wire localization)
 
-6. **Final Gate**:
-   - Task 3.6 (Exhaustive verification)
+6. **Follow-Up**:
+   - Task 3.6's manual localization smoke pass is tracked in POC Phase 11, Task 11.29.
 
 ### Deferred to Other Phases
 
 - **Additional Language Files** (`abilities.json`, `actors.json`, `ui.json`, etc.) — created as cross-cuts when each domain phase needs them (e.g., abilities.json when Phase 5 actor foundation is built)
-- **Testing & Validation** — deferred until testing infrastructure is in place (Phase 14)
+- **Testing & Validation** — automated test infrastructure and selected POC 1–3 test backfill were established in POC Phase 4; the remaining manual localization smoke pass is tracked in POC Phase 11, Task 11.29.
 - **Contributor Documentation** (`TRANSLATION.md`, translator guide) — deferred to Community Hardening (`release/phase-07-community-hardening.md`)
 - **Localization Team Workflow for Item Content** — deferred to Community Hardening (Phase 31) as a separate workflow where localization contributors can localize item content; explicitly out of Phase 3 implementation scope.
 

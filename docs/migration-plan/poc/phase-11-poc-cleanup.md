@@ -359,6 +359,18 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 
 ---
 
+### Task 11.29 — Verify localization across current UI
+
+**Objective**: Complete the deferred Phase 3 manual verification of user-facing localization on currently implemented sheets.
+
+**Acceptance criteria**:
+- Build the system and inspect current item, weapon, effect, and material sheets.
+- Verify section headers, tabs, buttons, dropdowns, tooltips, and schema-derived labels use localized text.
+- Switch to another system language and verify translated values when an additional locale is available.
+- Record and resolve concrete localization defects; route findings already assigned to a later phase there rather than duplicating them.
+
+---
+
 ## Checklist
 
 ### ✅ Complete
@@ -396,6 +408,7 @@ Current shape is intentionally light-weight (rough sketch). We will keep appendi
 - [ ] 11.26 Verify Material AE UX in the dev world.
 - [ ] 11.27 Test compendium transfer of embedded Secret AEs.
 - [ ] 11.28 Remove stale Player Edit Secrets when Reveal All is used.
+- [ ] 11.29 Verify localization across current UI.
 - [ ] Add more POC cleanup tasks as they are discovered during final POC work.
 
 ---
