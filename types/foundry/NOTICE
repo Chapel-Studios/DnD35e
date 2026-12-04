@@ -5,6 +5,9 @@ distributed under the Apache License, Version 2.0. The dnd35e project has
 modified the definitions. See LICENSE in this directory and the repository
 history for the changes.
 
+The six .mjs files in this directory were generated from the corresponding
+vendored .mts definitions.
+
 The upstream repository's license appendix includes:
 Copyright 2019 Hooking
 
@@ -12,3 +15,34 @@ Upstream: https://github.com/foundryvtt/pf2e/tree/f82093f9e8ab35dcb0e6592a38784d
 
 Some declarations contain additional third-party attribution or license
 notices; those notices are retained in the relevant files.
+
+The glow and outline filter declarations cite PixiJS filters as inspiration
+and carry MIT license markers. The referenced project provides the following
+license:
+https://github.com/pixijs/filters/blob/8883b9364a578685168d60db554f71d6bb8bd6ff/LICENSE
+
+The MIT License
+
+Copyright (c) 2013-2025 Mathew Groves, Chad Engler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+The geometry declarations cite robust-predicates as an adaptation source.
+That project is distributed under the Unlicense:
+https://github.com/mourner/robust-predicates/blob/5f104142d05709c1d29a68491cb1d3c0873c2504/LICENSE
