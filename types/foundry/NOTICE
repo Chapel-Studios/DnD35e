@@ -25,6 +25,11 @@ marks this method MIT:
 https://foundryvtt.com/api/v12/classes/client.WallsLayer.html#identifyInteriorArea
 The method's copyright holder and any additional applicable notice have not
 been identified; the marker alone does not establish those details.
+Foundry's issue records the method as part of its wall-to-region feature:
+https://github.com/foundryvtt/foundryvtt/issues/10710
+The independent Foundry VTT Types project also notes that Foundry marked the
+method MIT, but does not identify a copyright holder:
+https://github.com/League-of-Foundry-Developers/foundry-vtt-types/commit/b9cc8502330b34e8af7066846d0734e3131faf8f
 
 The glow and outline filter declarations cite PixiJS filters as inspiration
 and carry MIT license markers. The referenced project provides the following

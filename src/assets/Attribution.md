@@ -1,15 +1,11 @@
 Andy 'Izual989' Ronding
 equip_silhouette.svg
 shield.svg
+roll-cursor.png
 
 The project has permission to distribute these contributions as part of the
 project. Separate terms for modifications or reuse outside the project have
 not been specified.
-
---------------
-roll-cursor.png
-The project has permission to distribute this unfinished asset. It is scheduled
-for removal until a replacement is ready; no separate reuse terms are specified.
 
 --------------
 Skoll (game-icons.net)
