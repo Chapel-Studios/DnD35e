@@ -56,3 +56,18 @@ THE SOFTWARE.
 The geometry declarations cite robust-predicates as an adaptation source.
 That project is distributed under the Unlicense:
 https://github.com/mourner/robust-predicates/blob/5f104142d05709c1d29a68491cb1d3c0873c2504/LICENSE
+
+Other declaration comments reference sources for underlying algorithms:
+- common/utils/geometry.d.mts cites Paul Bourke's line-intersection material:
+  https://paulbourke.net/geometry/pointlineplane/
+- common/utils/helpers.d.mts and common/utils/color.d.mts cite Wikipedia's
+  HSV color-space conversion formulas:
+  https://en.wikipedia.org/wiki/HSL_and_HSV
+- client/canvas/geometry/clockwise-sweep.d.mts refers to Clipper's
+  CleanPolygon function, without identifying a version or source URL.
+- client/canvas/placeables/drawing.d.mts cites Rob Spencer's spline article:
+  https://scaledinnovation.com/analytics/splines/aboutSplines.html
+
+These are references preserved in declarations, not confirmation that the
+referenced implementation code or article text is included in this directory.
+The references alone do not establish the terms applicable to each source.
