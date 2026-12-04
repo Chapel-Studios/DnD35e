@@ -2,14 +2,16 @@
 
 A Foundry VTT journal that contains the full 3.5 System Reference Document as presented on d20srd.org. Its pages are linked to each other and to the D35E system's compendiums.
 
-Originally built for **Foundry VTT v14** and **D35E 3.1.0**; packaged here as a source document in dnd35e's `documentation` compendium pack (`packs/_source/documentation/`), where it compiles automatically with the rest of the system build.
+Originally built for **Foundry VTT v14** and **D35E 3.1.0**; retained here as a source document in dnd35e's development-only `documentation` compendium pack (`packs/_source/documentation/`).
+
+**Release exclusion:** The journal and its diagrams are excluded from production and dist builds pending separate verification of the text and image rights. The source remains in this repository.
 
 ## What's included
 
 | File | Purpose |
 |---|---|
 | `fvtt-JournalEntry-3.5-SRD-Cross-Linked-Reference.json` | The journal (one entry, 47 pages) |
-| `../../../../src/assets/srd-journal/images/` | 19 rules diagrams used by the Variant Adventuring page, shipped via the system's generic `src/assets` → build output copy step |
+| `../../../../src/assets/srd-journal/images/` | 19 rules diagrams used by the Variant Adventuring page, copied only in development builds |
 
 ## Contents
 
@@ -50,7 +52,7 @@ The trap actors were originally built for inclusion in D35E, and they're offered
 
 ## Installation
 
-This journal is first-party pack content — it compiles automatically into dnd35e's `documentation` compendium as part of the normal system build (`npm run build:dev` / `build:dist`). No manual import is required; the diagram images ship from `src/assets/srd-journal/images/` into the build output and resolve at `systems/dnd35e/assets/srd-journal/images/`.
+The journal compiles into dnd35e's `documentation` compendium in development builds (`npm run build:dev`), and its diagram images resolve at `systems/dnd35e/assets/srd-journal/images/`. Production and dist builds exclude both the compendium and the images.
 
 The journal is set to Observer for all players. Each page follows the journal's permission.
 
@@ -63,4 +65,4 @@ The journal is set to Observer for all players. Each page follows the journal's 
 
 ## License
 
-The rules text is Open Game Content from the System Reference Document, used under the Open Game License v1.0a. The license text is already included with the D35E system.
+The source describes the rules text as Open Game Content under the Open Game License v1.0a. The individual text and image sources and their redistribution rights have not yet been verified for dnd35e.

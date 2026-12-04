@@ -103,13 +103,18 @@ export function cleanOutputDir (mode: string): Plugin {
 }
 
 // Copy static files to build output after Vite clears the directory
-function copyStaticFiles (): Plugin {
+export function copyStaticFiles (mode: string): Plugin {
+  const assetFiles = () => fg('src/assets/**/*.*', {
+    ignore: mode === 'development'
+      ? []
+      : ['src/assets/srd-journal/**'],
+  });
+
   return {
     name: 'copy-static-files',
     apply: 'build',
     async buildStart () {
-      const assetFiles = await fg('src/assets/**/*.*');
-      for (const file of assetFiles) {
+      for (const file of await assetFiles()) {
         this.addWatchFile(path.resolve(__dirname, file));
       }
       const macroFiles = await fg('src/macros/**/*.mjs');
@@ -132,8 +137,7 @@ function copyStaticFiles (): Plugin {
         await fs.copy(path.resolve(__dirname, file), path.join(buildOutDir, rel));
       }
       // Copy Assets (e.g. icons, styles) to <buildOutDir>/assets/ for direct import in code and use in sheets.
-      const assetFiles = await fg('src/assets/**/*.*');
-      for (const file of assetFiles) {
+      for (const file of await assetFiles()) {
         const rel = path.relative('src', file); // e.g. "assets/shield.svg"
         await fs.copy(path.resolve(__dirname, file), path.join(buildOutDir, rel));
       }
@@ -265,7 +269,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       tsconfigPaths(),
       cleanOutputDir(mode),
-      copyStaticFiles(),
+      copyStaticFiles(mode),
       // copyHbsFiles(),
       bundleLangFiles(),
       compilePacks({

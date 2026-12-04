@@ -45,7 +45,8 @@
     {
       "name": "documentation",
       "label": "dnd35e.COMPENDIUM.PACK.Documentation",
-      "type": "JournalEntry"
+      "type": "JournalEntry",
+      "_dev": true
     },
     {
       "name": "weapons",
