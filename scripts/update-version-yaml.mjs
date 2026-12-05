@@ -34,7 +34,7 @@ function readCurrentMilestoneFromYaml() {
 
 async function fetchAllMilestones() {
   const headers = {
-    "User-Agent": "dnd35e-version-updater",
+    "User-Agent": "srd35e-version-updater",
     "Accept": "application/vnd.github+json",
   };
 

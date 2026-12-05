@@ -76,7 +76,7 @@ describe('FormulaFormGroup — hideContextHint error suppression', () => {
     // onMounted validates synchronously but the re-render reflecting it is scheduled — flush it.
     await nextTick();
     const hint = wrapper.find('.fg-stub').attributes('data-hint');
-    expect(hint).toBe('dnd35e.Formula.Errors.notANumber');
+    expect(hint).toBe('srd35e.Formula.Errors.notANumber');
   });
 
   it('suppresses the type-mismatch error from its own hint when hideContextHint is true', async () => {
@@ -96,6 +96,6 @@ describe('FormulaFormGroup — hideContextHint error suppression', () => {
     const emitted = wrapper.emitted('update:error');
     expect(emitted).toBeTruthy();
     const lastError = emitted?.[emitted.length - 1]?.[0];
-    expect(lastError).toBe('dnd35e.Formula.Errors.notANumber');
+    expect(lastError).toBe('srd35e.Formula.Errors.notANumber');
   });
 });

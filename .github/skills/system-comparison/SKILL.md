@@ -1,6 +1,6 @@
 ---
 name: system-comparison
-description: 'Compare D35E (legacy Foundry system), dnd5e, and PF2e implementations side-by-side. Use when deciding data structure for a new item type, comparing buff/AE/RuleElement approaches, checking HP/saves/BAB/AC paths across systems, reviewing condition implementations, or understanding why dnd35e chose a particular design over the D35E approach.'
+description: 'Compare D35E (legacy Foundry system), dnd5e, and PF2e implementations side-by-side. Use when deciding data structure for a new item type, comparing buff/AE/RuleElement approaches, checking HP/saves/BAB/AC paths across systems, reviewing condition implementations, or understanding why srd35e chose a particular design over the D35E approach.'
 ---
 
 # System Comparison Skill
@@ -16,7 +16,7 @@ Ask questions like:
 
 This skill helps you:
 - **Compare Foundry system implementations** across D35E (legacy), dnd5e, and PF2e
-- **Understand migration targets** — what D35E did and how dnd35e (our new system) improves on it
+- **Understand migration targets** — what D35E did and how srd35e (our new system) improves on it
 - **Port mechanics** between Foundry system paradigms
 
 > **Local source availability**: D35E and dnd5e are typically installed locally as sibling systems under the Foundry systems directory (see `/d35e-reference` and `silversmith`'s "Other Foundry Systems" section for lookup instructions) — verify claims against that real source when possible. **PF2e is not available on Foundry v14 at the time of this writing** (not yet ported/compatible), so it cannot be checked locally. Use the `web` tool to check the real PF2e source on GitHub (`foundryvtt/pf2e`) instead of relying on unverified recall, and clearly disclose when a PF2e claim is unverified general knowledge vs. confirmed against fetched source.
@@ -27,7 +27,7 @@ This skill helps you:
 > - **D35E** = the legacy Foundry VTT system (system ID `D35E`, last known version ~2.4.3) we are rebuilding from
 > - **dnd5e** = the official Foundry D&D 5e system by Atropos et al.
 > - **PF2e** = the official Foundry Pathfinder 2e system
-> - **dnd35e** = our new system (what we are building)
+> - **srd35e** = our new system (what we are building)
 
 > **For raw 3.5e rule lookups** use `/srd-lookup`.
 > **For detailed D35E schema reference** use `/d35e-reference`.
@@ -235,11 +235,11 @@ D35E has 40+ individual skills; dnd5e has 18; PF2e has 16 core + lore skills.
 
 | Pack type | D35E | dnd5e | PF2e |
 |-----------|------|-------|------|
-| Spells | `dnd35e.spells` | `dnd5e.spells` | `pf2e.spells` |
-| Feats | `dnd35e.feats` | `dnd5e.feats` | `pf2e.feats` |
+| Spells | `srd35e.spells` | `dnd5e.spells` | `pf2e.spells` |
+| Feats | `srd35e.feats` | `dnd5e.feats` | `pf2e.feats` |
 | Conditions | (Not Implemented AE yet) | `dnd5e.rules` | `pf2e.conditionitems` |
-| Monsters | `dnd35e.monsters` | `dnd5e.monsters` | `pf2e.monstercore` |
-| Classes | `dnd35e.classes` | `dnd5e.classes` | `pf2e.classes` |
+| Monsters | `srd35e.monsters` | `dnd5e.monsters` | `pf2e.monstercore` |
+| Classes | `srd35e.classes` | `dnd5e.classes` | `pf2e.classes` |
 
 ---
 
@@ -248,7 +248,7 @@ D35E has 40+ individual skills; dnd5e has 18; PF2e has 16 core + lore skills.
 **Use this skill when**:
 - Implementing a mechanic and need to see how other Foundry systems approached it
 - Deciding data structure for a new item type or field
-- Reviewing how D35E stored something before designing dnd35e's version
+- Reviewing how D35E stored something before designing srd35e's version
 - Checking if a pattern from dnd5e or PF2e applies to our 3.5e rebuild
 
 **Use `/d35e-reference` instead when**:
@@ -279,4 +279,4 @@ D35E has 40+ individual skills; dnd5e has 18; PF2e has 16 core + lore skills.
 - **`/d35e-reference`**: Detailed old D35E schema field reference for migration
 - **`/srd-lookup`**: Raw 3.5e SRD rules lookup (online + local journal)
 - **`/foundry-reference`**: Foundry VTT v14 API for implementing mechanics in code
-- **`/implementation-guide`**: Step-by-step for adding a mechanic to dnd35e
+- **`/implementation-guide`**: Step-by-step for adding a mechanic to srd35e

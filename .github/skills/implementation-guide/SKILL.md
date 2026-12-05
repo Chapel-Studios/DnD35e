@@ -171,7 +171,7 @@ const item = await Item.create({
 });
 
 // Add to compendium pack
-await game.packs.get('dnd35e.items-special-weapons').importDocument(item);
+await game.packs.get('srd35e.items-special-weapons').importDocument(item);
 ```
 
 **Checklist**:
@@ -358,7 +358,7 @@ const entries = [
 
 for (const entry of entries) {
   const doc = await Item.create(entry);
-  await game.packs.get('dnd35e.weapons').importDocument(doc);
+  await game.packs.get('srd35e.weapons').importDocument(doc);
 }
 ```
 

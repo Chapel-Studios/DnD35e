@@ -31,12 +31,12 @@ describe('readDamageType — reads the damage-type field out of the shared marke
   });
 
   it('drops a value in the list that is not a real damage type, keeping the rest', () => {
-    const marker = buildMarkerBag({ [DAMAGE_TYPE_MARKER_KEY]: `${DAMAGE_TYPE_FIRE},dnd35e.DAMAGE_TYPES.Bogus` });
+    const marker = buildMarkerBag({ [DAMAGE_TYPE_MARKER_KEY]: `${DAMAGE_TYPE_FIRE},srd35e.DAMAGE_TYPES.Bogus` });
     expect(readDamageType(marker)).toEqual([DAMAGE_TYPE_FIRE]);
   });
 
   it('returns an empty array for a bag whose damage-type value is entirely not a real damage type', () => {
-    expect(readDamageType(buildMarkerBag({ [DAMAGE_TYPE_MARKER_KEY]: 'dnd35e.DAMAGE_TYPES.Bogus' }))).toEqual([]);
+    expect(readDamageType(buildMarkerBag({ [DAMAGE_TYPE_MARKER_KEY]: 'srd35e.DAMAGE_TYPES.Bogus' }))).toEqual([]);
   });
 });
 

@@ -39,7 +39,7 @@ describe('Creature notes editors', () => {
     const wrapper = mount(SessionNotes);
     expect(wrapper.getComponent(RichTextEditorFormGroup).props()).toMatchObject({
       fieldPath: 'system.bio.notes',
-      placeholder: 'dnd35e.CREATURE.FIELDS.bio.notes.placeholder',
+      placeholder: 'srd35e.CREATURE.FIELDS.bio.notes.placeholder',
     });
     wrapper.unmount();
   });
@@ -49,7 +49,7 @@ describe('Creature notes editors', () => {
     const wrapper = mount(GmNotes);
     expect(wrapper.getComponent(RichTextEditorFormGroup).props()).toMatchObject({
       fieldPath: 'system.bio.gmNotes',
-      placeholder: 'dnd35e.CREATURE.FIELDS.bio.gmNotes.placeholder',
+      placeholder: 'srd35e.CREATURE.FIELDS.bio.gmNotes.placeholder',
     });
     wrapper.unmount();
   });

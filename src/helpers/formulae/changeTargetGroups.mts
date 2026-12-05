@@ -1,14 +1,14 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import { EFFECT_CHANGE_TARGET } from '@effects/baseActiveEffect/data/constants.mjs';
 import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 
 import { getPathBasedFamiliarAliases, getPathBasedFamiliarLabel, getPathBasedLabel, normalizeLabel } from './schemaWalker.mjs';
 import type { AspectGroup, FamiliarContext, FieldAspect } from './types.mjs';
 import { isFieldAspect } from './types.mjs';
 
 /** Any document a Group Change Target can expand against — actor-scoped groups take the actor, item-scoped groups take the item. */
-type ChangeTargetGroupHost = ActorDnd35e | ItemDnd35e;
+type ChangeTargetGroupHost = ActorSrd35e | ItemSrd35e;
 
 /**
  * Map of context name → live document, the same name-keyed convention `FormulaData.resolve()`
@@ -121,8 +121,8 @@ function getChangeTargetGroupLabel(key: string): string | undefined {
  * Expand any Group Change Target keys within `changes` into one entry per concrete
  * field path — e.g. a change with key "#actor.saves.all" becomes three cloned changes,
  * one per `system.saves.*` field. Non-group keys pass through unchanged (single-element
- * result). Called from both `ActorDnd35e.applyActiveEffects()` (actor-scoped groups) and
- * `ItemDnd35e.applyActiveEffects()` (item-scoped groups) between sorting and stacking, so
+ * result). Called from both `ActorSrd35e.applyActiveEffects()` (actor-scoped groups) and
+ * `ItemSrd35e.applyActiveEffects()` (item-scoped groups) between sorting and stacking, so
  * each expanded field then becomes an independent stacking candidate. Extracted as its own
  * function (rather than inlined) so it can be unit-tested without a full Actor/Item document.
  */
@@ -202,8 +202,8 @@ function withChangeTargetGroups(context: FamiliarContext, contextName: string): 
 registerChangeTargetGroup({
   contextName: EFFECT_CHANGE_TARGET.ACTOR,
   treePath: ['saves', 'all'],
-  localizationPrefixes: ['dnd35e.CREATURE'],
-  category: 'dnd35e.Formula.ChangeGroups.category',
+  localizationPrefixes: ['srd35e.CREATURE'],
+  category: 'srd35e.Formula.ChangeGroups.category',
   expand: () => ['system.saves.fort', 'system.saves.reflex', 'system.saves.will'],
 });
 
@@ -250,15 +250,15 @@ for (const { prop, suffix } of WEAPON_ATTACK_GROUP_PROPS) {
   registerChangeTargetGroup({
     contextName: EFFECT_CHANGE_TARGET.ITEM,
     treePath: ['meleeWeaponAttacks', prop],
-    localizationPrefixes: ['dnd35e.WEAPON'],
-    category: 'dnd35e.Formula.ChangeGroups.category',
+    localizationPrefixes: ['srd35e.WEAPON'],
+    category: 'srd35e.Formula.ChangeGroups.category',
     expand: (host) => expandWeaponAttackActionGroup(host, ACTION_TYPE.MELEE, suffix),
   });
   registerChangeTargetGroup({
     contextName: EFFECT_CHANGE_TARGET.ITEM,
     treePath: ['rangedWeaponAttacks', prop],
-    localizationPrefixes: ['dnd35e.WEAPON'],
-    category: 'dnd35e.Formula.ChangeGroups.category',
+    localizationPrefixes: ['srd35e.WEAPON'],
+    category: 'srd35e.Formula.ChangeGroups.category',
     expand: (host) => expandWeaponAttackActionGroup(host, ACTION_TYPE.PROJECTILE, suffix),
   });
 }

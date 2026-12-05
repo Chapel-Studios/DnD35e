@@ -31,7 +31,7 @@ class TestWeapon extends Weapon {
 
 const makeWeapon = () => {
   const weapon = Object.create(TestWeapon.prototype) as TestWeapon;
-  Object.defineProperty(weapon, 'pack', { value: 'dnd35e.weapons' });
+  Object.defineProperty(weapon, 'pack', { value: 'srd35e.weapons' });
   weapon.system = { isBaseWeaponType: true } as Weapon['system'];
   return weapon;
 };

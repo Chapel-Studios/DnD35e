@@ -1,6 +1,6 @@
 <template>
   <FormGroupSection
-    label="dnd35e.CREATURE.FIELDS.abilities.label"
+    label="srd35e.CREATURE.FIELDS.abilities.label"
     field-path="system.abilities"
     :default-visibility="ownerPlusVisibility"
     :default-editability="gmOnlyEditability"
@@ -13,7 +13,7 @@
         </div>
         <div class="ability-card-base">
           <NumberFormGroup
-            :label="`dnd35e.ABILITY.${ability.key}.abbr`"
+            :label="`srd35e.ABILITY.${ability.key}.abbr`"
             :value="ability.score"
             :field-path="`system.abilities.${ability.key}.score`"
             class="ability-base-input contents"
@@ -53,7 +53,7 @@
           positive: modValue >= 0,
           negative: modValue < 0,
         },
-        abbr: localize(`dnd35e.ABILITY.${key}.abbr`),
+        abbr: localize(`srd35e.ABILITY.${key}.abbr`),
       });
     })
   );

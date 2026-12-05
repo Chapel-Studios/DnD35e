@@ -10,7 +10,7 @@ import { getSystemSetting, setSystemSetting } from './helpers/setSystemSetting.m
  * End-to-end coverage for the shared-vision-scope wiring (`sharedVisionPool.mts` /
  * `sharedVisionScope.mts`) that the pure-logic unit tests (`sharedVisionScope.test.mts`)
  * can't reach: a real player session, with nothing controlled, actually gets a `partyMembers`
- * -scoped observed actor's token counted as a vision source (`TokenDnd35e#_isVisionSource`),
+ * -scoped observed actor's token counted as a vision source (`TokenSrd35e#_isVisionSource`),
  * while a per-actor `sharedVisionScope: 'none'` override blocks pooling even though the actor
  * would otherwise qualify under the same world scope.
  */
@@ -62,7 +62,7 @@ test.describe('Shared vision scope', () => {
       name: 'Solo NPC',
       system: { settings: { isPartyMember: true } },
       ownership: { default: 0, [playerId]: 2 }, // OBSERVER
-      flags: { dnd35e: { sharedVisionScope: 'none' } },
+      flags: { srd35e: { sharedVisionScope: 'none' } },
     });
 
     const partyTokenId = await placeToken(page, partyActorUuid, { x: 200, y: 200 });

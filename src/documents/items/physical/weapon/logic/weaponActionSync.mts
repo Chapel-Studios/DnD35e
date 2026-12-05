@@ -49,7 +49,7 @@ async function syncWeaponActions (weapon: Weapon): Promise<void> {
     const newAction: Record<string, unknown> = {
       _id: foundry.utils.randomID(),
       type,
-      name: { formula: game.i18n.localize('dnd35e.WEAPON.ACTIONS.DefaultName'), resolvedValue: null, expectedType: 'string' },
+      name: { formula: game.i18n.localize('srd35e.WEAPON.ACTIONS.DefaultName'), resolvedValue: null, expectedType: 'string' },
       isSystemCreated: true,
       isTopLevel: true,
     };

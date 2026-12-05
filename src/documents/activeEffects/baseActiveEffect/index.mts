@@ -1,17 +1,17 @@
 import type {
   ActiveEffectFlags,
-} from './ActiveEffectDnd35e.mjs';
+} from './ActiveEffectSrd35e.mjs';
 import {
-  ActiveEffectDnd35e,
-  ActiveEffectProxyDnd35e,
-} from './ActiveEffectDnd35e.mjs';
+  ActiveEffectProxySrd35e,
+  ActiveEffectSrd35e,
+} from './ActiveEffectSrd35e.mjs';
 import type {
   ActiveEffectSystemData,
-  ActiveEffectSystemSourceDnd35e,
+  ActiveEffectSystemSourceSrd35e,
   ActiveEffectTarget,
   ActiveEffectTargetLocalizationValues,
   ChangeType,
-  EffectChangeDataDnd35e,
+  EffectChangeDataSrd35e,
   EffectChangePhase,
   EffectChangeTarget,
   EffectChangeType,
@@ -35,7 +35,7 @@ import type {
   ActiveEffectConfigStoreDocumentGetters,
 } from './sheet/index.mjs';
 import {
-  ActiveEffectConfigDnd35e,
+  ActiveEffectConfigSrd35e,
   EffectChanges,
   effectChangesTab,
   EffectChangeValue,
@@ -53,11 +53,11 @@ export type {
   ActiveEffectConfigStoreDocumentGetters,
   ActiveEffectFlags,
   ActiveEffectSystemData,
-  ActiveEffectSystemSourceDnd35e,
+  ActiveEffectSystemSourceSrd35e,
   ActiveEffectTarget,
   ActiveEffectTargetLocalizationValues,
   ChangeType,
-  EffectChangeDataDnd35e,
+  EffectChangeDataSrd35e,
   EffectChangePhase,
   EffectChangeTarget,
   EffectChangeType,
@@ -65,9 +65,9 @@ export type {
 
 export {
   ACTIVE_EFFECT_TARGETS,
-  ActiveEffectConfigDnd35e,
-  ActiveEffectDnd35e,
-  ActiveEffectProxyDnd35e,
+  ActiveEffectConfigSrd35e,
+  ActiveEffectProxySrd35e,
+  ActiveEffectSrd35e,
   ActiveEffectSystemModel,
   ALL_CHANGE_TYPES,
   EFFECT_CHANGE_PHASES,

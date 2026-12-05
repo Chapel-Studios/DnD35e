@@ -5,7 +5,7 @@ import type { IMeleeWeaponAction } from '@items/physical/weapon/actions/WeaponAt
 import { getMeleeReachResult, getThreatenedSquares, type MeleeReach } from './meleeThreat.mjs';
 import type { SquareFootprint } from './squareFootprint.mjs';
 
-const THREAT_HIGHLIGHT_LAYER = 'dnd35e-threat';
+const THREAT_HIGHLIGHT_LAYER = 'srd35e-threat';
 const THREAT_COLOR = 0xff9900;
 const AVAILABLE_AOO_COLOR = 0xff3333;
 

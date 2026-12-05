@@ -1,13 +1,13 @@
-# dnd35e Localization Architecture Plan
+# srd35e Localization Architecture Plan
 
 ## Executive Summary
 
-This document defines the localization patterns for the dnd35e system, informed by a thorough review of:
+This document defines the localization patterns for the srd35e system, informed by a thorough review of:
 
 - **Foundry v14 core** localization architecture (`Localization.localizeSchema()`, `LOCALIZATION_PREFIXES`, field auto-localization)
 - **dnd5e** system patterns (extensive `LOCALIZATION_PREFIXES` usage, `{PREFIX}.FIELDS` structure, prefix inheritance)
 - **pf2e** system patterns (massive deeply nested `PF2E.*` hierarchy, flat trait keys, deeply nested actor/item structures)
-- **Current dnd35e** state (mixed patterns, no `LOCALIZATION_PREFIXES`, flat key structure, inconsistent label sources)
+- **Current srd35e** state (mixed patterns, no `LOCALIZATION_PREFIXES`, flat key structure, inconsistent label sources)
 
 ---
 
@@ -18,24 +18,24 @@ This document defines the localization patterns for the dnd35e system, informed 
 **Why:** This is the canonical Foundry v14 mechanism. At startup, Foundry calls `Localization.localizeSchema()` which walks every DataModel's schema and **mutates** each field's `.label`, `.hint`, and `.placeholder` from the language file. This happens once, automatically—no manual `game.i18n.localize()` calls needed for field labels.
 
 **How it works:**
-1. Your DataModel declares `static LOCALIZATION_PREFIXES = ["dnd35e.WEAPON"]`
-2. Your language file has a `dnd35e.WEAPON.FIELDS` section with nested objects matching field paths
+1. Your DataModel declares `static LOCALIZATION_PREFIXES = ["srd35e.WEAPON"]`
+2. Your language file has a `srd35e.WEAPON.FIELDS` section with nested objects matching field paths
 3. Foundry walks the schema, matches field paths to FIELDS entries, and sets `field.label` / `field.hint`
 4. When rendering forms, `field.toFormGroup()` automatically uses the localized label/hint
 
-### 2. Standardize on `dnd35e` Namespace
+### 2. Standardize on `srd35e` Namespace
 
-**Decision:** All system keys use the `dnd35e` prefix. Drop the inconsistent `DND35E.` and bare `SETTINGS.` prefixes from the old system.
+**Decision:** All system keys use the `srd35e` prefix. Drop the inconsistent `SRD35E.` and bare `SETTINGS.` prefixes from the old system.
 
 **Reasoning:**
-- `dnd35e`: Matches the system ID, clean and distinctive
-- Old `D35E.*` keys: Legacy — migrate to `dnd35e.*`
-- Old `DND35E.*` keys: Inconsistent variant — migrate to `dnd35e.*`
-- Old `SETTINGS.D35E*` keys: Non-standard — migrate to `dnd35e.SETTINGS.*`
+- `srd35e`: Matches the system ID, clean and distinctive
+- Old `D35E.*` keys: Legacy — migrate to `srd35e.*`
+- Old `SRD35E.*` keys: Inconsistent variant — migrate to `srd35e.*`
+- Old `SETTINGS.D35E*` keys: Non-standard — migrate to `srd35e.SETTINGS.*`
 
 ### 3. Nested Hierarchical Language Files (Not Flat)
 
-**Decision:** Switch from flat keys (`"D35E.IsMasterwork": "Is Masterwork"`) to nested objects (`dnd35e.WEAPON.FIELDS.isMasterwork.label`).
+**Decision:** Switch from flat keys (`"D35E.IsMasterwork": "Is Masterwork"`) to nested objects (`srd35e.WEAPON.FIELDS.isMasterwork.label`).
 
 **Why:**
 - Required for `LOCALIZATION_PREFIXES` / `FIELDS` auto-localization
@@ -47,7 +47,7 @@ This document defines the localization patterns for the dnd35e system, informed 
 
 **Decision:** Keep the `src/lang/en/*.json` split-file approach (it's great for development), but upgrade the vite plugin to do **deep merge** instead of shallow spread.
 
-**Why:** Nested FIELDS objects would be clobbered by shallow spread if multiple files contributed to the same top-level key. Deep merge lets `weapons.json` contribute `dnd35e.WEAPON.FIELDS.*` while `common.json` contributes `dnd35e.COMMON.*` without conflict.
+**Why:** Nested FIELDS objects would be clobbered by shallow spread if multiple files contributed to the same top-level key. Deep merge lets `weapons.json` contribute `srd35e.WEAPON.FIELDS.*` while `common.json` contributes `srd35e.COMMON.*` without conflict.
 
 ### 5. Remove Labels/Hints from Schema Definitions
 
@@ -79,7 +79,7 @@ schema.weaponType = new StringField({
 ### Key Hierarchy Convention
 
 ```
-dnd35e
+srd35e
 ├── COMMON          — Shared UI strings (Yes, No, Save, Cancel, etc.)
 ├── SETTINGS        — System settings (names & hints)
 ├── ITEM            — Base item model fields
@@ -105,7 +105,7 @@ dnd35e
 
 ```json
 {
-  "dnd35e": {
+  "srd35e": {
     "WEAPON": {
       "FIELDS": {
         "isMasterwork": {
@@ -213,7 +213,7 @@ dnd35e
       "material": "Material"
     }
   },
-  "dnd35e": {
+  "srd35e": {
     "ITEM": {
       "FIELDS": {
         "origin": {
@@ -309,8 +309,8 @@ dnd35e
 
 ```typescript
 // Base item model - all items inherit these labels
-class ItemSystemModelBase extends Dnd35eDocumentSystemModel {
-  static LOCALIZATION_PREFIXES = ["dnd35e.ITEM"];
+class ItemSystemModelBase extends Srd35eDocumentSystemModel {
+  static LOCALIZATION_PREFIXES = ["srd35e.ITEM"];
 
   static defineSchema() {
     const schema = super.defineSchema();
@@ -328,27 +328,27 @@ class ItemSystemModelBase extends Dnd35eDocumentSystemModel {
 class PhysicalItemSystemModel extends ItemSystemModelBase {
   static LOCALIZATION_PREFIXES = [
     ...super.LOCALIZATION_PREFIXES,
-    "dnd35e.PHYSICAL_ITEM"
+    "srd35e.PHYSICAL_ITEM"
   ];
-  // fields localized from dnd35e.PHYSICAL_ITEM.FIELDS.*
+  // fields localized from srd35e.PHYSICAL_ITEM.FIELDS.*
 }
 
 // Equippable items extend physical, ADD their own prefix
 class EquippableItemSystemModel extends PhysicalItemSystemModel {
   static LOCALIZATION_PREFIXES = [
     ...super.LOCALIZATION_PREFIXES,
-    "dnd35e.EQUIPPABLE"
+    "srd35e.EQUIPPABLE"
   ];
-  // fields localized from dnd35e.EQUIPPABLE.FIELDS.*
+  // fields localized from srd35e.EQUIPPABLE.FIELDS.*
 }
 
 // Weapon is the final layer
 class WeaponSystemModel extends EquippableItemSystemModel {
   static LOCALIZATION_PREFIXES = [
     ...super.LOCALIZATION_PREFIXES,
-    "dnd35e.WEAPON"
+    "srd35e.WEAPON"
   ];
-  // fields localized from dnd35e.WEAPON.FIELDS.*
+  // fields localized from srd35e.WEAPON.FIELDS.*
 }
 ```
 
@@ -399,7 +399,7 @@ Not everything is a DataModel field. UI chrome, button labels, messages, enum di
 
 ```json
 {
-  "dnd35e": {
+  "srd35e": {
     "WEAPON": {
       "Type": {
         "simple": "Simple",
@@ -413,7 +413,7 @@ Not everything is a DataModel field. UI chrome, button labels, messages, enum di
 
 **Usage in code:**
 ```typescript
-game.i18n.localize(`dnd35e.WEAPON.Type.${weaponType}`);
+game.i18n.localize(`srd35e.WEAPON.Type.${weaponType}`);
 ```
 
 ### 2. UI Chrome in Vue Components
@@ -422,27 +422,27 @@ Use `createLocalizedComputed` for reactive labels:
 
 ```typescript
 const { _storeUtils: { createLocalizedComputed } } = inject(DocumentSheetStoreSymbol);
-const title = createLocalizedComputed('dnd35e.WEAPON.Property.reach');
+const title = createLocalizedComputed('srd35e.WEAPON.Property.reach');
 ```
 
 For template-only usage, use a simple localize helper or Foundry's built-in localize:
 
 ```vue
-<h3>{{ game.i18n.localize('dnd35e.COMMON.Details') }}</h3>
+<h3>{{ game.i18n.localize('srd35e.COMMON.Details') }}</h3>
 ```
 
 ### 3. Notification/Chat Messages
 
 ```typescript
-ui.notifications.info(game.i18n.format('dnd35e.COMMON.ChangesSaved', { name: item.name }));
+ui.notifications.info(game.i18n.format('srd35e.COMMON.ChangesSaved', { name: item.name }));
 ```
 
 ### 4. Settings
 
 ```typescript
-game.settings.register('dnd35e', 'diagonalMovement', {
-  name: 'dnd35e.SETTINGS.DiagonalMovement.Name',
-  hint: 'dnd35e.SETTINGS.DiagonalMovement.Hint',
+game.settings.register('srd35e', 'diagonalMovement', {
+  name: 'srd35e.SETTINGS.DiagonalMovement.Name',
+  hint: 'srd35e.SETTINGS.DiagonalMovement.Hint',
   // Foundry auto-localizes setting name/hint
 });
 ```
@@ -487,14 +487,14 @@ function deepMerge(target: any, source: any): any {
 
 ```
 src/lang/en/
-├── common.json        — dnd35e.COMMON.*, general UI strings
-├── items.json         — dnd35e.ITEM.FIELDS.*, dnd35e.PHYSICAL_ITEM.FIELDS.*, TYPES.*
-├── equippable.json    — dnd35e.EQUIPPABLE.FIELDS.*
-├── weapons.json       — dnd35e.WEAPON.FIELDS.*, dnd35e.WEAPON.Type.*, dnd35e.WEAPON.Property.*
-├── attacks.json       — dnd35e.ATTACK.*, damage types
-├── effects.json       — dnd35e.EFFECT.FIELDS.*, effect UI
-├── settings.json      — dnd35e.SETTINGS.*
-├── sizes.json         — dnd35e.SIZE.*
+├── common.json        — srd35e.COMMON.*, general UI strings
+├── items.json         — srd35e.ITEM.FIELDS.*, srd35e.PHYSICAL_ITEM.FIELDS.*, TYPES.*
+├── equippable.json    — srd35e.EQUIPPABLE.FIELDS.*
+├── weapons.json       — srd35e.WEAPON.FIELDS.*, srd35e.WEAPON.Type.*, srd35e.WEAPON.Property.*
+├── attacks.json       — srd35e.ATTACK.*, damage types
+├── effects.json       — srd35e.EFFECT.FIELDS.*, effect UI
+├── settings.json      — srd35e.SETTINGS.*
+├── sizes.json         — srd35e.SIZE.*
 └── (future files as domains are added: spells.json, feats.json, classes.json, etc.)
 ```
 
@@ -508,23 +508,23 @@ Each file contributes its own branch of the nested tree. The deep merge combines
 
 - [ ] Upgrade vite lang merge to deep merge
 - [ ] Switch lang file type from `Record<string, string>` to `Record<string, any>`
-- [ ] Add `LOCALIZATION_PREFIXES` to base `Dnd35eDocumentSystemModel` (if it has localizable fields)
+- [ ] Add `LOCALIZATION_PREFIXES` to base `Srd35eDocumentSystemModel` (if it has localizable fields)
 
 ### Phase 2: Restructure Language Files
 
-- [ ] Convert `items.json` from flat keys to nested `dnd35e.ITEM.FIELDS` structure
-- [ ] Convert `weapons.json` from flat keys to nested `dnd35e.WEAPON.FIELDS` + enum sections
-- [ ] Convert `common.json` to nested `dnd35e.COMMON` structure
-- [ ] Convert `effects.json` to nested `dnd35e.EFFECT.FIELDS` structure
-- [ ] Convert `settings.json` — settings name/hint keys use `dnd35e.SETTINGS`
-- [ ] Convert `attacks.json` to nested `dnd35e.ATTACK` structure
+- [ ] Convert `items.json` from flat keys to nested `srd35e.ITEM.FIELDS` structure
+- [ ] Convert `weapons.json` from flat keys to nested `srd35e.WEAPON.FIELDS` + enum sections
+- [ ] Convert `common.json` to nested `srd35e.COMMON` structure
+- [ ] Convert `effects.json` to nested `srd35e.EFFECT.FIELDS` structure
+- [ ] Convert `settings.json` — settings name/hint keys use `srd35e.SETTINGS`
+- [ ] Convert `attacks.json` to nested `srd35e.ATTACK` structure
 
 ### Phase 3: Update DataModels
 
-- [ ] Add `static LOCALIZATION_PREFIXES` to `ItemSystemModelBase` → `["dnd35e.ITEM"]`
-- [ ] Add to `PhysicalItemSystemModel` → `[...super, "dnd35e.PHYSICAL_ITEM"]`
-- [ ] Add to `EquippableItemSystemModel` → `[...super, "dnd35e.EQUIPPABLE"]`
-- [ ] Add to `WeaponSystemModel` → `[...super, "dnd35e.WEAPON"]`
+- [ ] Add `static LOCALIZATION_PREFIXES` to `ItemSystemModelBase` → `["srd35e.ITEM"]`
+- [ ] Add to `PhysicalItemSystemModel` → `[...super, "srd35e.PHYSICAL_ITEM"]`
+- [ ] Add to `EquippableItemSystemModel` → `[...super, "srd35e.EQUIPPABLE"]`
+- [ ] Add to `WeaponSystemModel` → `[...super, "srd35e.WEAPON"]`
 - [ ] Remove label/hint from field builder calls for auto-localized fields
 - [ ] Update `fieldBuilders.mts` — make label/hint optional (they were required params)
 
@@ -532,12 +532,12 @@ Each file contributes its own branch of the nested tree. The deep merge combines
 
 - [ ] Replace `createLocalizedComputed('D35E.IsMasterwork')` with field's auto-localized `.label`
 - [ ] Update any template `{{ localize('D35E.flat.key') }}` to new nested paths
-- [ ] For enum display, use `game.i18n.localize('dnd35e.WEAPON.Type.simple')` pattern
+- [ ] For enum display, use `game.i18n.localize('srd35e.WEAPON.Type.simple')` pattern
 
 ### Phase 5: Clean Up
 
 - [ ] Remove old flat keys from lang files that are now in FIELDS sections
-- [ ] Standardize all remaining `D35E.*` / `DND35E.*` / `SETTINGS.D35E*` keys to `dnd35e.*`
+- [ ] Standardize all remaining `D35E.*` / `SRD35E.*` / `SETTINGS.D35E*` keys to `srd35e.*`
 - [ ] Validate: build, load game, verify all labels appear correctly
 - [ ] Verify FormGroup rendering uses auto-localized labels
 
@@ -564,11 +564,11 @@ Each file contributes its own branch of the nested tree. The deep merge combines
 
 ### What We're Avoiding ✗
 - **pf2e's monolithic file** — too large (~100K+ lines), we keep split files
-- **pf2e's flat trait keys** (`TraitSlashing`, `TraitReach`) — we use nested (`dnd35e.WEAPON.Property.reach`)
+- **pf2e's flat trait keys** (`TraitSlashing`, `TraitReach`) — we use nested (`srd35e.WEAPON.Property.reach`)
 - **dnd5e's single file** — manageable for them but we benefit from domain splitting
 - **Old flat pattern** (`D35E.IsMasterwork`) — doesn't work with auto-localization
 - **Hardcoded English labels** in field definitions — breaks i18n entirely
-- **Mixed namespace prefixes** (`D35E` vs `DND35E` vs `SETTINGS`) — one namespace: `dnd35e`
+- **Mixed namespace prefixes** (`D35E` vs `SRD35E` vs `SETTINGS`) — one namespace: `srd35e`
 
 ---
 
@@ -582,22 +582,22 @@ Need to localize something?
 │     (DO NOT put label/hint in code)
 │
 ├─ Enum/choice display value?
-│  └─ Put under the relevant prefix namespace: dnd35e.WEAPON.Type.simple
+│  └─ Put under the relevant prefix namespace: srd35e.WEAPON.Type.simple
 │     Use game.i18n.localize() at render time
 │
 ├─ UI chrome (headings, buttons, section titles)?
-│  └─ Put under dnd35e.COMMON or relevant domain prefix
+│  └─ Put under srd35e.COMMON or relevant domain prefix
 │     Use createLocalizedComputed() in Vue components
 │
 ├─ System setting name/hint?
-│  └─ Put under dnd35e.SETTINGS.{settingId}.Name / .Hint
+│  └─ Put under srd35e.SETTINGS.{settingId}.Name / .Hint
 │     Foundry auto-localizes settings
 │
 ├─ Notification/chat message?
-│  └─ Put under dnd35e.MESSAGES or relevant domain
+│  └─ Put under srd35e.MESSAGES or relevant domain
 │     Use game.i18n.format() for interpolation
 │
 └─ Tab labels?
    └─ Either use labelPrefix on tab group config
-      OR put under dnd35e.TABS.{tabId}
+      OR put under srd35e.TABS.{tabId}
 ```

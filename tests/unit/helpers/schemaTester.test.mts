@@ -5,7 +5,7 @@ import { createSchemaTester } from '../../helpers/schemaTester.mjs';
 /**
  * Self-test for the reusable schema tester. Uses synthetic schemas built
  * directly from the global field-class stubs so the assertions exercise
- * the walker, not any specific dnd35e model.
+ * the walker, not any specific srd35e model.
  */
 
 const { NumberField, StringField, BooleanField, SchemaField } = (globalThis as any).foundry.data.fields;

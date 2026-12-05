@@ -1,4 +1,4 @@
-import { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { DocumentConstructionContext } from '@common/_types.mjs';
 import type { RollMode } from '@common/constants.mjs';
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
@@ -15,12 +15,12 @@ import { DOCUMENT_UPDATE_TYPES } from '@constants/documentUpdateTypes.mjs';
 import type { SaveKey } from '@constants/saves.mjs';
 import { SAVE_ABILITY_MAP, SAVE_KEYS, SAVE_KEYS_LOCALIZED } from '@constants/saves.mjs';
 import { SIZE_MODIFIERS } from '@constants/sizes.mjs';
-import type { ACTORS_DND35E, CREATURE_ACTORS } from '@documents/actors/actorTypes.mjs';
-import type { DocumentUpdateMetadata, DocumentUpdateOptions } from '@documents/document/DocumentDnd35e.mjs';
+import type { ACTORS_SRD35E, CREATURE_ACTORS } from '@documents/actors/actorTypes.mjs';
+import type { DocumentUpdateMetadata, DocumentUpdateOptions } from '@documents/document/DocumentSrd35e.mjs';
 import { getDocumentMasks } from '@documents/document/sheet/maskMap.mjs';
 import { getTokenGmViewMode } from '@documents/token/logic/gmViewMode.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/index.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/index.mjs';
 import {
   EFFECT_CHANGE_TYPE,
   FINAL_EFFECT_CHANGE_PHASE,
@@ -35,7 +35,7 @@ import { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeAttack/Me
 import { ProjectileAttack } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackDataModel.mjs';
 import { WeaponAttackDataModel } from '@items/physical/weapon/actions/WeaponAttack/WeaponAttackDataModel.mjs';
 import type { Weapon } from '@items/physical/weapon/index.mjs';
-import type { TokenDocumentDnd35e } from '@scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { TokenDocumentSrd35e } from '@scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import {
   buildInitiativeCard,
   buildOverridesModifierList,
@@ -78,7 +78,7 @@ interface HpAdjustmentMetadata extends DocumentUpdateMetadata {
  * alignment, size, bio, speed) and the lifecycle event surface that all
  * creatures share.
  */
-abstract class Creature extends ActorDnd35e {
+abstract class Creature extends ActorSrd35e {
   constructor(data: PreCreate<CreatureSource>, context?: DocumentConstructionContext<null>) {
     super(data, context);
     
@@ -115,7 +115,7 @@ abstract class Creature extends ActorDnd35e {
     skipDialog?: boolean;
   } = {}): Promise<D20Roll | null> {
     const saveLabel = game.i18n.localize(SAVE_KEYS_LOCALIZED[saveKey]);
-    const actor = this as unknown as ACTORS_DND35E;
+    const actor = this as unknown as ACTORS_SRD35E;
 
     const situationalModifier = String(options.situationalModifier ?? '');
     // `core.rollMode` is deprecated since v14 (removed v16) in favor of `core.messageMode`,
@@ -136,7 +136,7 @@ abstract class Creature extends ActorDnd35e {
     const formulaContexts = FormulaData.buildFamiliarSchema(formulaContext);
     if (!options.skipDialog) {
       const result = await SavingThrowRollDialogConfig.roll({
-        title: game.i18n.format('dnd35e.ROLL.RollSaveTitle', { save: saveLabel }),
+        title: game.i18n.format('srd35e.ROLL.RollSaveTitle', { save: saveLabel }),
         savingThrow: {
           immutableModifiers: modifierList,
           situationalModifier,
@@ -152,7 +152,7 @@ abstract class Creature extends ActorDnd35e {
       modifierList.push(
         ...buildSituationalModifierEntry(
           resolveFormulaString(situationalModifier, formulaContext, formulaContexts),
-          game.i18n.localize('dnd35e.ROLL.SituationalModifier')
+          game.i18n.localize('srd35e.ROLL.SituationalModifier')
         )
       );
     }
@@ -208,7 +208,7 @@ abstract class Creature extends ActorDnd35e {
    * Named `rollInitiativeCheck` (not `rollInitiative`) to avoid colliding with Foundry's
    * own `Actor#rollInitiative({createCombatants, rerollInitiative, initiativeOptions})`,
    * which has an incompatible signature and different purpose (creates a combatant and
-   * delegates to `Combat#rollInitiative()` — the method we override in `CombatDnd35e`).
+   * delegates to `Combat#rollInitiative()` — the method we override in `CombatSrd35e`).
    */
   async rollInitiativeCheck(options: {
     situationalModifier?: number | string;
@@ -221,22 +221,22 @@ abstract class Creature extends ActorDnd35e {
      * tracker row/combatant knows exactly which placed token is rolling. Without this,
      * every linked actor's preview-mode check (`getTokenGmViewMode()`) silently always
      * took the "no token -> GM sees true" branch, regardless of which token (if any) had
-     * actually been toggled into Play preview. `CombatDnd35e.rollInitiative()` passes
+     * actually been toggled into Play preview. `CombatSrd35e.rollInitiative()` passes
      * `combatant.token` (the real per-combatant token, correct for both link states);
      * other callers (e.g. the sheet's own "Roll Initiative" button) fall back to
      * `this.token`, same as before this option existed.
      */
-    token?: TokenDocumentDnd35e | null;
+    token?: TokenDocumentSrd35e | null;
   } = {}): Promise<D20Roll | null> {
-    const initiativeLabel = game.i18n.localize('dnd35e.ROLL.Initiative');
-    const actor = this as unknown as ACTORS_DND35E;
+    const initiativeLabel = game.i18n.localize('srd35e.ROLL.Initiative');
+    const actor = this as unknown as ACTORS_SRD35E;
     const actingToken = options.token ?? this.token;
     const combatant = game.combat?.combatants.find(candidate => actingToken
       ? candidate.token?.uuid === actingToken.uuid
       : candidate.actor?.uuid === this.uuid);
 
     const situationalModifier = String(options.situationalModifier ?? '');
-    const situationalLabel = game.i18n.localize('dnd35e.ROLL.SituationalModifier');
+    const situationalLabel = game.i18n.localize('srd35e.ROLL.SituationalModifier');
     let rollMode = options.rollMode
       ?? game.settings.get('core', 'messageMode') as RollMode;
 
@@ -266,7 +266,7 @@ abstract class Creature extends ActorDnd35e {
     
     if (!options.skipDialog) {
       const result = await InitiativeRollDialogConfig.roll({
-        title: game.i18n.localize('dnd35e.ROLL.RollInitiativeTitle' ),
+        title: game.i18n.localize('srd35e.ROLL.RollInitiativeTitle' ),
         initRoll: {
           label: initiativeLabel,
           immutableModifiers: modifiersList,
@@ -347,8 +347,8 @@ abstract class Creature extends ActorDnd35e {
   async useAction(
     itemId: string,
     actionId: string,
-    targetTokens?: TokenDnd35e[],
-    options: { free?: boolean; actorToken?: TokenDnd35e; asAoO?: boolean } = {}
+    targetTokens?: TokenSrd35e[],
+    options: { free?: boolean; actorToken?: TokenSrd35e; asAoO?: boolean } = {}
   ): Promise<ActionResult> {
     const defaultResult = {
       cancelled: true,
@@ -431,16 +431,16 @@ abstract class Creature extends ActorDnd35e {
     return this.system.encumbrance.tier === 1 ? 3 : 1;
   }
 
-  protected _buildEncumberedChanges(): EffectChangeDataDnd35e[] {
+  protected _buildEncumberedChanges(): EffectChangeDataSrd35e[] {
     // Tier 0 (light) has no penalty at all. Tier 1 (medium) gets the moderate penalty;
     // tier 2+ (heavy and beyond) gets the severe penalty - SRD does not further intensify
     // max Dex/check penalty past heavy, only speed keeps degrading (see getEncumberedSpeed).
     const maxDexBonus = this._encumbranceMaxDexBonus;
     if (maxDexBonus === null) return [];
 
-    const results: EffectChangeDataDnd35e[] = [];
+    const results: EffectChangeDataSrd35e[] = [];
     const encumbranceTier = this.system.encumbrance.tier;
-    const effectLabel = game.i18n.localize(`dnd35e.CREATURE.FIELDS.encumbrance.tier.${encumbranceTier}`);
+    const effectLabel = game.i18n.localize(`srd35e.CREATURE.FIELDS.encumbrance.tier.${encumbranceTier}`);
 
     const pushChange = (key: string, value: number, hideFromEffectsTab = false): void => {
       results.push({
@@ -457,7 +457,7 @@ abstract class Creature extends ActorDnd35e {
     };
 
     // `this.system.speed.land` is safe to read directly here: `getSelfContributedChanges()`
-    // runs from `ActorDnd35e.applyActiveEffects('final')`, which fires after
+    // runs from `ActorSrd35e.applyActiveEffects('final')`, which fires after
     // `prepareDerivedData()` has fully settled and before this pass applies its own
     // downgrade - so the value is always fresh, never a stale downgrade from a prior pass.
     const landSpeed = this.system.speed.land;
@@ -493,8 +493,8 @@ abstract class Creature extends ActorDnd35e {
    * item classes — since item contributions land in the earlier 'initial' phase, they're
    * already settled well before this 'post'-phase method reads them.
    */
-  protected _buildDefenseChanges(): EffectChangeDataDnd35e[] {
-    const results: EffectChangeDataDnd35e[] = [];
+  protected _buildDefenseChanges(): EffectChangeDataSrd35e[] {
+    const results: EffectChangeDataSrd35e[] = [];
 
     const pushChange = (
       key: string,
@@ -520,13 +520,13 @@ abstract class Creature extends ActorDnd35e {
       });
     };
 
-    const baseLabel = game.i18n.localize('dnd35e.CREATURE.FIELDS.defense.base.label');
-    const dexLabel = game.i18n.localize('dnd35e.ABILITY.dex.label');
-    const sizeLabel = game.i18n.localize(`dnd35e.SIZE.${this.system.size}`);
-    const armorLabel = game.i18n.localize('dnd35e.CREATURE.FIELDS.defense.armorBonus.label');
-    const shieldLabel = game.i18n.localize('dnd35e.CREATURE.FIELDS.defense.shieldBonus.label');
-    const naturalLabel = game.i18n.localize('dnd35e.CREATURE.FIELDS.defense.naturalArmor.label');
-    const flatFootedLabel = game.i18n.localize('dnd35e.COMBAT.CombatModifiers.FlatFooted.Label');
+    const baseLabel = game.i18n.localize('srd35e.CREATURE.FIELDS.defense.base.label');
+    const dexLabel = game.i18n.localize('srd35e.ABILITY.dex.label');
+    const sizeLabel = game.i18n.localize(`srd35e.SIZE.${this.system.size}`);
+    const armorLabel = game.i18n.localize('srd35e.CREATURE.FIELDS.defense.armorBonus.label');
+    const shieldLabel = game.i18n.localize('srd35e.CREATURE.FIELDS.defense.shieldBonus.label');
+    const naturalLabel = game.i18n.localize('srd35e.CREATURE.FIELDS.defense.naturalArmor.label');
+    const flatFootedLabel = game.i18n.localize('srd35e.COMBAT.CombatModifiers.FlatFooted.Label');
 
     const dexMod = this.system.abilities.dex.mod;
     const sizeMod = SIZE_MODIFIERS[this.system.size] ?? 0;
@@ -558,7 +558,7 @@ abstract class Creature extends ActorDnd35e {
     return results;
   }
 
-  protected _buildCombatStateChanges(): EffectChangeDataDnd35e[] {
+  protected _buildCombatStateChanges(): EffectChangeDataSrd35e[] {
     return [{
       key: 'system.init',
       target: 'actor',
@@ -568,20 +568,20 @@ abstract class Creature extends ActorDnd35e {
       bonusType: BONUS_TYPE_UNTYPED,
       priority: 20,
       phase: POST_EFFECT_CHANGE_PHASE,
-      label: game.i18n.localize('dnd35e.ABILITY.dex.label'),
+      label: game.i18n.localize('srd35e.ABILITY.dex.label'),
       hideFromEffectsTab: true,
     }];
   }
 
   /**
    * Live, actor-targeted encumbrance-penalty, save-ability-mod, and AC changes - see
-   * `ActorDnd35e.getSelfContributedChanges()`. Recomputed fresh from this actor's
+   * `ActorSrd35e.getSelfContributedChanges()`. Recomputed fresh from this actor's
    * current state on every call; never persisted, so there is no AE document to
    * seed, toggle, or race against. Merges in the base class's prototype-token sync
    * changes (`super.getSelfContributedChanges()`) - Creature fully replaces the base
    * return value rather than extending it, so this must call super explicitly.
    */
-  override getSelfContributedChanges(phase: string): EffectChangeDataDnd35e[] {
+  override getSelfContributedChanges(phase: string): EffectChangeDataSrd35e[] {
     return [
       ...super.getSelfContributedChanges(phase),
       ...this._buildEncumberedChanges(),
@@ -602,11 +602,11 @@ abstract class Creature extends ActorDnd35e {
    * one (and future class-save-progression AEs) can add onto it without compounding
    * across passes.
    */
-  protected _buildSaveAbilityChanges(): EffectChangeDataDnd35e[] {
+  protected _buildSaveAbilityChanges(): EffectChangeDataSrd35e[] {
     const labels = {
-      dex: game.i18n.localize('dnd35e.ABILITY.dex.label'),
-      con: game.i18n.localize('dnd35e.ABILITY.con.label'),
-      wis: game.i18n.localize('dnd35e.ABILITY.wis.label'),
+      dex: game.i18n.localize('srd35e.ABILITY.dex.label'),
+      con: game.i18n.localize('srd35e.ABILITY.con.label'),
+      wis: game.i18n.localize('srd35e.ABILITY.wis.label'),
     };
 
     return SAVE_KEYS.map((saveKey) => ({
@@ -679,7 +679,7 @@ abstract class Creature extends ActorDnd35e {
 
 registerCreatureEvents();
 
-type CreatureLike = ActorDnd35e & Creature;
+type CreatureLike = ActorSrd35e & Creature;
 
 export { Creature };
 export type {

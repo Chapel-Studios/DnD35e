@@ -7,7 +7,7 @@ const preLocalizationRegistrations: Record<string, PreLocalizationRegistration> 
 /**
  * Register a CONFIG path for pre-localization at i18n initialization time.
  *
- * Paths are resolved relative to CONFIG.dnd35e and should point to enum-like
+ * Paths are resolved relative to CONFIG.srd35e and should point to enum-like
  * maps where each entry is either:
  * - a localization key string, or
  * - an object containing localization-key properties such as `label`.

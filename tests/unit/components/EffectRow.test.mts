@@ -6,7 +6,7 @@ vi.mock('@documents/document/index.mjs', () => ({
 }));
 
 import { DocumentSheetStoreSymbol } from '@documents/document/index.mjs';
-import type { ActiveEffectDnd35e } from '@effects/index.mjs';
+import type { ActiveEffectSrd35e } from '@effects/index.mjs';
 import EffectRow from '@vc/effects/EffectRow.vue';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,14 +21,14 @@ import { computed } from 'vue';
  * mutation control regardless of `canEdit`/`showVisibilityToggle`/GM status.
  */
 
-const mkEffect = (overrides: Partial<ActiveEffectDnd35e> = {}): ActiveEffectDnd35e => ({
+const mkEffect = (overrides: Partial<ActiveEffectSrd35e> = {}): ActiveEffectSrd35e => ({
   id: 'effect-1',
   name: 'Test Effect',
   img: 'icons/svg/aura.svg',
   disabled: false,
   system: { isHidden: false },
   ...overrides,
-} as unknown as ActiveEffectDnd35e);
+} as unknown as ActiveEffectSrd35e);
 
 // `game.user.isGM` is a readonly getter in the ambient Foundry types; tests still need
 // to flip it since EffectRow reads `game.user.isGM` directly (not via an injected store).
@@ -123,7 +123,7 @@ describe('EffectRow — expandable changes', () => {
             { key: 'system.abilities.dex.mod', type: 'downgrade', value: 3 },
           ],
         },
-      } as unknown as Partial<ActiveEffectDnd35e>),
+      } as unknown as Partial<ActiveEffectSrd35e>),
     });
 
     const expandBtn = wrapper.find('.effect-expand');

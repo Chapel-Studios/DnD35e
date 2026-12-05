@@ -1,6 +1,6 @@
 <template>
   <FormGroupSection
-    label="dnd35e.PHYSICAL_ITEM.FIELDS.hp.label"
+    label="srd35e.PHYSICAL_ITEM.FIELDS.hp.label"
     field-path="system.hp"
     :default-visibility="ownerPlusVisibility"
     :default-editability="gmOnlyEditability"

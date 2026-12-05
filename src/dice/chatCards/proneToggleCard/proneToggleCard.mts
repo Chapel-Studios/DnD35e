@@ -2,20 +2,20 @@
  * Drop Prone / Stand Up chat card — a compact toggle announcement distinct from
  * `moveActionCard.mts`'s distance/budget card (neither toggle is real movement, so a
  * "cost / budget" line would be meaningless here). Stand Up spends a move action
- * (`TokenHudDnd35e#onMovementAction`) and shows it via `spentLabels`, same convention as
+ * (`TokenHudSrd35e#onMovementAction`) and shows it via `spentLabels`, same convention as
  * `actionSpentCard.mts`; Drop Prone is always free and renders no spent tiers.
  *
  * @module
  */
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
 import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
 import { requestBonusCardUndo, runBonusCardUndo } from '@documents/combat/bonusRoundCardUndo.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { refundAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
-import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
+import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { applyProneToggle } from '@documents/token/logic/proneToggle.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
@@ -25,11 +25,11 @@ const proneToggleCardTemplate = Handlebars.compile(proneToggleCardTemplateSource
 
 /** Localized labels for the action-economy tiers standing up can spend — mirrors `move-action-card.hbs`'s own tier labels (only `move`/`standard` are ever reachable here, `standard` only when `move` was already spent elsewhere this turn). */
 const PRONE_TOGGLE_TIER_LABEL_KEYS: Partial<Record<ActionEconomyType, string>> = {
-  move: 'dnd35e.ROLL.MOVE_ACTION_CARD.MoveAction',
-  standard: 'dnd35e.ROLL.MOVE_ACTION_CARD.StandardAction',
+  move: 'srd35e.ROLL.MOVE_ACTION_CARD.MoveAction',
+  standard: 'srd35e.ROLL.MOVE_ACTION_CARD.StandardAction',
 };
 
-/** Persisted in `message.flags.dnd35e.proneToggleCard` — everything needed to re-render the card, or revert the Prone condition, after the Undo button is clicked. */
+/** Persisted in `message.flags.srd35e.proneToggleCard` — everything needed to re-render the card, or revert the Prone condition, after the Undo button is clicked. */
 interface ProneToggleCardFlags {
   combatantId: string;
   combatUuid: string;
@@ -50,7 +50,7 @@ function buildProneToggleCardContent(combatantName: string, flags: ProneToggleCa
   return proneToggleCardTemplate({
     combatantName,
     label: game.i18n.localize(
-      flags.droppedProne ? 'dnd35e.ROLL.PRONE_TOGGLE_CARD.DroppedProne' : 'dnd35e.ROLL.PRONE_TOGGLE_CARD.StoodUp'
+      flags.droppedProne ? 'srd35e.ROLL.PRONE_TOGGLE_CARD.DroppedProne' : 'srd35e.ROLL.PRONE_TOGGLE_CARD.StoodUp'
     ),
     spentLabels: flags.spentTiers.map((tier) => game.i18n.localize(PRONE_TOGGLE_TIER_LABEL_KEYS[tier] ?? tier)),
     undone: flags.undone,
@@ -59,8 +59,8 @@ function buildProneToggleCardContent(combatantName: string, flags: ProneToggleCa
 
 /** Posts the compact Drop Prone/Stand Up card. */
 async function buildProneToggleCard(
-  combatant: CombatantDnd35e,
-  actor: ActorDnd35e,
+  combatant: CombatantSrd35e,
+  actor: ActorSrd35e,
   droppedProne: boolean,
   priorActive: boolean,
   spentTiers: ActionEconomyType[] = [],
@@ -81,17 +81,17 @@ async function buildProneToggleCard(
   const message = await ChatMessage.create({
     content: buildProneToggleCardContent(combatant.name, flags),
     speaker: ChatMessage.getSpeaker({ actor }),
-    flags: { dnd35e: { proneToggleCard: flags } },
+    flags: { srd35e: { proneToggleCard: flags } },
   } as unknown as ChatMessageSource);
   return message?.id ?? null;
 }
 
 /** Reverts the Prone condition/movement action directly (no movement operation to undo anymore), refunds any action economy the original toggle spent, and marks the card undone in place. */
-async function onUndoProneToggle(message: ChatMessage, flags: ProneToggleCardFlags, combatant: CombatantDnd35e): Promise<void> {
+async function onUndoProneToggle(message: ChatMessage, flags: ProneToggleCardFlags, combatant: CombatantSrd35e): Promise<void> {
   if (flags.undone) return;
 
-  const actor = combatant.actor as ActorDnd35e | null;
-  const token = combatant.token as TokenDocumentDnd35e | null;
+  const actor = combatant.actor as ActorSrd35e | null;
+  const token = combatant.token as TokenDocumentSrd35e | null;
   if (!actor || !token) throw new Error('Cannot undo a prone action without its original actor and token.');
   if (flags.bonusRoundId !== undefined) getBonusRoundBudget(combatant, flags.bonusRoundId);
   await applyProneToggle(actor, token, flags.priorActive);
@@ -100,7 +100,7 @@ async function onUndoProneToggle(message: ChatMessage, flags: ProneToggleCardFla
   const updatedFlags: ProneToggleCardFlags = { ...flags, undone: true, ...(flags.bonusRoundId ? { undoPending: false } : {}) };
   await message.update({
     content: buildProneToggleCardContent(combatant.name, updatedFlags),
-    'flags.dnd35e.proneToggleCard': updatedFlags,
+    'flags.srd35e.proneToggleCard': updatedFlags,
   });
 }
 
@@ -114,8 +114,8 @@ function wireProneToggleCardButton(message: ChatMessage, html: HTMLElement): voi
   if (!undoProneButton) return;
 
   const flags = message.getFlag(SYSTEM_ID, 'proneToggleCard') as ProneToggleCardFlags | undefined;
-  const combat = flags?.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(flags.combatUuid) : null;
-  const combatant = flags ? (combat?.combatants.get(flags.combatantId) as CombatantDnd35e | undefined) : undefined;
+  const combat = flags?.combatUuid ? foundry.utils.fromUuidSync<CombatSrd35e>(flags.combatUuid) : null;
+  const combatant = flags ? (combat?.combatants.get(flags.combatantId) as CombatantSrd35e | undefined) : undefined;
   if (!flags || !combatant || !(game.user?.isGM || combatant.isOwner)) {
     undoProneButton.remove();
     return;
@@ -125,10 +125,10 @@ function wireProneToggleCardButton(message: ChatMessage, html: HTMLElement): voi
     if (pending) return;
     const current = message.getFlag(SYSTEM_ID, 'proneToggleCard') as ProneToggleCardFlags | undefined;
     if (!current || current.undone) return;
-    const currentCombat = current.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(current.combatUuid) : null;
-    const currentCombatant = currentCombat?.combatants.get(current.combatantId) as CombatantDnd35e | undefined;
+    const currentCombat = current.combatUuid ? foundry.utils.fromUuidSync<CombatSrd35e>(current.combatUuid) : null;
+    const currentCombatant = currentCombat?.combatants.get(current.combatantId) as CombatantSrd35e | undefined;
     if (!currentCombatant || !(game.user?.isGM || currentCombatant.isOwner)) {
-      ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.UndoBudgetUnavailable', { localize: true });
+      ui.notifications.error('srd35e.COMBAT.BONUS_ROUND.UndoBudgetUnavailable', { localize: true });
       return;
     }
     pending = true;
@@ -136,8 +136,8 @@ function wireProneToggleCardButton(message: ChatMessage, html: HTMLElement): voi
       ? requestBonusCardUndo('prone', message, undoBonusProneToggle)
       : onUndoProneToggle(message, current, currentCombatant);
     void operation.catch((error: unknown) => {
-      console.error('dnd35e | Could not undo prone action', error);
-      ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.UndoBudgetUnavailable', { localize: true });
+      console.error('srd35e | Could not undo prone action', error);
+      ui.notifications.error('srd35e.COMBAT.BONUS_ROUND.UndoBudgetUnavailable', { localize: true });
     }).finally(() => { pending = false; });
   });
 }

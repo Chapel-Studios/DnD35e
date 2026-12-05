@@ -216,4 +216,4 @@ All conditions: `https://www.d20srd.org/indexes/conditions.htm`
 - **`/system-comparison`**: How D35E, dnd5e, and PF2e Foundry systems implement a mechanic
 - **`/d35e-reference`**: Old D35E system schema and data paths for a mechanic
 - **`/foundry-reference`**: Foundry v14 API for implementing the rule in code
-- **`/implementation-guide`**: Step-by-step workflow for adding a rule to dnd35e
+- **`/implementation-guide`**: Step-by-step workflow for adding a rule to srd35e

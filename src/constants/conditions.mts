@@ -15,7 +15,7 @@
  *
  * Prone is a special case: it has no stat-modifying `changes` here (AC/attack penalties
  * still deferred), but drives real movement-action gating (crawl/standUp/dropProne) —
- * see `movementActionGating.mts` and `TokenDocumentDnd35e#_onUpdateMovement`.
+ * see `movementActionGating.mts` and `TokenDocumentSrd35e#_onUpdateMovement`.
  *
  * @module
  */
@@ -23,7 +23,7 @@
 import type { StatusEffectConfig } from '@client/config.mjs';
 import { DEX, STR } from '@constants/abilities.mjs';
 import { BONUS_TYPE_UNTYPED } from '@constants/bonusTypes.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import { EFFECT_CHANGE_TARGET, EFFECT_CHANGE_TYPE, FINAL_EFFECT_CHANGE_PHASE, INITIAL_EFFECT_CHANGE_PHASE } from '@effects/baseActiveEffect/data/constants.mjs';
 import { GENERAL_EFFECT_TYPE } from '@effects/effectTypes.mjs';
 
@@ -48,7 +48,7 @@ const DEFENSIVE_FIGHTING_CONDITION_ID = 'defensiveFighting';
 /** `CONFIG.statusEffects[].id` for the Total Defense combat state (poc.10 Story E, §10.7) — same native-duration pattern as `CHARGED_CONDITION_ID`, +4 AC dodge bonus (SRD: full-round action, no attacks). */
 const TOTAL_DEFENSE_CONDITION_ID = 'totalDefense';
 
-const setFieldOverride = (key: string, value: unknown): EffectChangeDataDnd35e => ({
+const setFieldOverride = (key: string, value: unknown): EffectChangeDataSrd35e => ({
   key,
   type: EFFECT_CHANGE_TYPE.OVERRIDE,
   value,
@@ -60,7 +60,7 @@ const setFieldOverride = (key: string, value: unknown): EffectChangeDataDnd35e =
 });
 
 /** Builds an ability-score penalty change (ADD, untyped — stacks with other conditions' penalties per SRD "no type" rule). */
-const abilityPenalty = (ability: string, value: number): EffectChangeDataDnd35e => ({
+const abilityPenalty = (ability: string, value: number): EffectChangeDataSrd35e => ({
   key: `system.abilities.${ability}.score`,
   type: EFFECT_CHANGE_TYPE.ADD,
   value,
@@ -76,7 +76,7 @@ const abilityPenalty = (ability: string, value: number): EffectChangeDataDnd35e 
  * multiplicatively via Foundry's native MULTIPLY handler rather than being summed by
  * the stacking engine, which only sums numeric bonusType'd changes).
  */
-const halveLandSpeed = (): EffectChangeDataDnd35e => ({
+const halveLandSpeed = (): EffectChangeDataSrd35e => ({
   key: 'system.speed.land',
   type: EFFECT_CHANGE_TYPE.MULTIPLY,
   value: 0.5,
@@ -93,7 +93,7 @@ const halveLandSpeed = (): EffectChangeDataDnd35e => ({
  * speed or other active speed penalties, per SRD). No bonus type, same as
  * `halveLandSpeed` — bypasses stacking summation and applies directly via priority order.
  */
-const capLandSpeed = (squares: number): EffectChangeDataDnd35e =>
+const capLandSpeed = (squares: number): EffectChangeDataSrd35e =>
   setFieldOverride('system.speed.land', squares);
 
 /**
@@ -103,7 +103,7 @@ const capLandSpeed = (squares: number): EffectChangeDataDnd35e =>
  * bonus. A future Uncanny Dodge feat overrides this back to false with a
  * higher-priority change.
  */
-const denyDexToAC = (): EffectChangeDataDnd35e => ({
+const denyDexToAC = (): EffectChangeDataSrd35e => ({
   key: 'system.defense.denyDexToAC',
   type: EFFECT_CHANGE_TYPE.OVERRIDE,
   value: true,
@@ -115,7 +115,7 @@ const denyDexToAC = (): EffectChangeDataDnd35e => ({
 });
 
 /** Builds a flat AC adjustment (ADD, untyped) against both normal and touch AC — used by Charge (-2) and Defensive Fighting (+2). */
-const acAdjustment = (value: number): EffectChangeDataDnd35e[] => [
+const acAdjustment = (value: number): EffectChangeDataSrd35e[] => [
   { key: 'system.defense.armorClass', type: EFFECT_CHANGE_TYPE.ADD, value, priority: 10, phase: INITIAL_EFFECT_CHANGE_PHASE, target: EFFECT_CHANGE_TARGET.ACTOR, isSystem: true, bonusType: BONUS_TYPE_UNTYPED },
   { key: 'system.defense.touchAC', type: EFFECT_CHANGE_TYPE.ADD, value, priority: 10, phase: INITIAL_EFFECT_CHANGE_PHASE, target: EFFECT_CHANGE_TARGET.ACTOR, isSystem: true, bonusType: BONUS_TYPE_UNTYPED },
 ];
@@ -131,7 +131,7 @@ interface ConditionDefinition {
    * Real AE changes for conditions with a working mechanical hook today. Empty for
    * conditions whose SRD effects have no live consumer yet (see module doc comment).
    */
-  changes: EffectChangeDataDnd35e[];
+  changes: EffectChangeDataSrd35e[];
   /**
    * Native Foundry AE duration (poc.10 Story E) — set only on the short-lived combat-state
    * conditions (Charged/Defensive Fighting/Total Defense) that must expire "until your next
@@ -150,37 +150,37 @@ interface ConditionDefinition {
 const CONDITIONS: Record<string, ConditionDefinition> = {
   blinded: {
     id: BLINDED_CONDITION_ID,
-    label: 'dnd35e.CONDITIONS.blinded.label',
+    label: 'srd35e.CONDITIONS.blinded.label',
     icon: 'icons/svg/blind.svg',
     changes: [],
   },
   cowering: {
     id: 'cowering',
-    label: 'dnd35e.CONDITIONS.cowering.label',
+    label: 'srd35e.CONDITIONS.cowering.label',
     icon: 'icons/svg/cowled.svg',
     changes: [],
   },
   dazed: {
     id: 'dazed',
-    label: 'dnd35e.CONDITIONS.dazed.label',
+    label: 'srd35e.CONDITIONS.dazed.label',
     icon: 'icons/svg/daze.svg',
     changes: [],
   },
   dazzled: {
     id: 'dazzled',
-    label: 'dnd35e.CONDITIONS.dazzled.label',
+    label: 'srd35e.CONDITIONS.dazzled.label',
     icon: 'icons/svg/light.svg',
     changes: [],
   },
   deafened: {
     id: 'deafened',
-    label: 'dnd35e.CONDITIONS.deafened.label',
+    label: 'srd35e.CONDITIONS.deafened.label',
     icon: 'icons/svg/deaf.svg',
     changes: [],
   },
   entangled: {
     id: 'entangled',
-    label: 'dnd35e.CONDITIONS.entangled.label',
+    label: 'srd35e.CONDITIONS.entangled.label',
     icon: 'icons/svg/net.svg',
     changes: [
       abilityPenalty(DEX, -4),
@@ -189,7 +189,7 @@ const CONDITIONS: Record<string, ConditionDefinition> = {
   },
   exhausted: {
     id: 'exhausted',
-    label: 'dnd35e.CONDITIONS.exhausted.label',
+    label: 'srd35e.CONDITIONS.exhausted.label',
     icon: 'icons/svg/degen.svg',
     changes: [
       abilityPenalty(STR, -6),
@@ -199,7 +199,7 @@ const CONDITIONS: Record<string, ConditionDefinition> = {
   },
   fatigued: {
     id: 'fatigued',
-    label: 'dnd35e.CONDITIONS.fatigued.label',
+    label: 'srd35e.CONDITIONS.fatigued.label',
     icon: 'icons/svg/downgrade.svg',
     changes: [
       abilityPenalty(STR, -2),
@@ -208,7 +208,7 @@ const CONDITIONS: Record<string, ConditionDefinition> = {
   },
   flatFooted: {
     id: FLAT_FOOTED_CONDITION_ID,
-    label: 'dnd35e.CONDITIONS.flatFooted.label',
+    label: 'srd35e.CONDITIONS.flatFooted.label',
     icon: 'icons/svg/shield.svg',
     changes: [
       denyDexToAC(),
@@ -217,61 +217,61 @@ const CONDITIONS: Record<string, ConditionDefinition> = {
   },
   frightened: {
     id: 'frightened',
-    label: 'dnd35e.CONDITIONS.frightened.label',
+    label: 'srd35e.CONDITIONS.frightened.label',
     icon: 'icons/svg/terror.svg',
     changes: [],
   },
   grappled: {
     id: 'grappled',
-    label: 'dnd35e.CONDITIONS.grappled.label',
+    label: 'srd35e.CONDITIONS.grappled.label',
     icon: 'icons/svg/anchor.svg',
     changes: [],
   },
   helpless: {
     id: 'helpless',
-    label: 'dnd35e.CONDITIONS.helpless.label',
+    label: 'srd35e.CONDITIONS.helpless.label',
     icon: 'icons/svg/padlock.svg',
     changes: [],
   },
   invisible: {
     id: 'invisible',
-    label: 'dnd35e.CONDITIONS.invisible.label',
+    label: 'srd35e.CONDITIONS.invisible.label',
     icon: 'icons/svg/invisible.svg',
     changes: [],
   },
   nauseated: {
     id: 'nauseated',
-    label: 'dnd35e.CONDITIONS.nauseated.label',
+    label: 'srd35e.CONDITIONS.nauseated.label',
     icon: 'icons/svg/biohazard.svg',
     changes: [],
   },
   panicked: {
     id: 'panicked',
-    label: 'dnd35e.CONDITIONS.panicked.label',
+    label: 'srd35e.CONDITIONS.panicked.label',
     icon: 'icons/svg/explosion.svg',
     changes: [],
   },
   paralyzed: {
     id: 'paralyzed',
-    label: 'dnd35e.CONDITIONS.paralyzed.label',
+    label: 'srd35e.CONDITIONS.paralyzed.label',
     icon: 'icons/svg/paralysis.svg',
     changes: [],
   },
   petrified: {
     id: 'petrified',
-    label: 'dnd35e.CONDITIONS.petrified.label',
+    label: 'srd35e.CONDITIONS.petrified.label',
     icon: 'icons/svg/stoned.svg',
     changes: [],
   },
   pinned: {
     id: 'pinned',
-    label: 'dnd35e.CONDITIONS.pinned.label',
+    label: 'srd35e.CONDITIONS.pinned.label',
     icon: 'icons/svg/net.svg',
     changes: [],
   },
   prone: {
     id: PRONE_CONDITION_ID,
-    label: 'dnd35e.CONDITIONS.prone.label',
+    label: 'srd35e.CONDITIONS.prone.label',
     icon: 'icons/svg/falling.svg',
     // AC/attack penalties still deferred (see module doc comment), but land speed is
     // capped at a flat 5 ft. while prone (SRD: crawling) — a real, visible change,
@@ -281,43 +281,43 @@ const CONDITIONS: Record<string, ConditionDefinition> = {
   },
   shaken: {
     id: 'shaken',
-    label: 'dnd35e.CONDITIONS.shaken.label',
+    label: 'srd35e.CONDITIONS.shaken.label',
     icon: 'icons/svg/terror.svg',
     changes: [],
   },
   sickened: {
     id: 'sickened',
-    label: 'dnd35e.CONDITIONS.sickened.label',
+    label: 'srd35e.CONDITIONS.sickened.label',
     icon: 'icons/svg/pill.svg',
     changes: [],
   },
   squeezing: {
     id: SQUEEZING_CONDITION_ID,
-    label: 'dnd35e.CONDITIONS.squeezing.label',
+    label: 'srd35e.CONDITIONS.squeezing.label',
     icon: 'icons/svg/net.svg',
     changes: [],
   },
   staggered: {
     id: 'staggered',
-    label: 'dnd35e.CONDITIONS.staggered.label',
+    label: 'srd35e.CONDITIONS.staggered.label',
     icon: 'icons/svg/down.svg',
     changes: [],
   },
   stunned: {
     id: 'stunned',
-    label: 'dnd35e.CONDITIONS.stunned.label',
+    label: 'srd35e.CONDITIONS.stunned.label',
     icon: 'icons/svg/daze.svg',
     changes: [],
   },
   unconscious: {
     id: 'unconscious',
-    label: 'dnd35e.CONDITIONS.unconscious.label',
+    label: 'srd35e.CONDITIONS.unconscious.label',
     icon: 'icons/svg/unconscious.svg',
     changes: [],
   },
   charged: {
     id: CHARGED_CONDITION_ID,
-    label: 'dnd35e.CONDITIONS.charged.label',
+    label: 'srd35e.CONDITIONS.charged.label',
     icon: 'icons/svg/wing.svg',
     // SRD: charging grants +2 to the attack roll (folded into the dialog's situationalModifier
     // directly, not an AE - there's no persistent "attack roll" field) but -2 AC until your next turn.
@@ -326,7 +326,7 @@ const CONDITIONS: Record<string, ConditionDefinition> = {
   },
   defensiveFighting: {
     id: DEFENSIVE_FIGHTING_CONDITION_ID,
-    label: 'dnd35e.CONDITIONS.defensiveFighting.label',
+    label: 'srd35e.CONDITIONS.defensiveFighting.label',
     icon: 'icons/svg/aura.svg',
     // SRD: fighting defensively is -4 to the attack roll (folded into situationalModifier
     // directly) but +2 AC (dodge) until your next turn.
@@ -335,7 +335,7 @@ const CONDITIONS: Record<string, ConditionDefinition> = {
   },
   totalDefense: {
     id: TOTAL_DEFENSE_CONDITION_ID,
-    label: 'dnd35e.CONDITIONS.totalDefense.label',
+    label: 'srd35e.CONDITIONS.totalDefense.label',
     icon: 'icons/svg/shield.svg',
     // SRD: total defense is a standard action granting +4 AC (dodge) until your next turn.
     changes: acAdjustment(4),
@@ -348,7 +348,7 @@ const CONDITIONS: Record<string, ConditionDefinition> = {
  * the actor init hook (`registration.mts`). `type: 'general'` + `system.target: 'actor'`
  * ensures the AE created by `Actor#toggleStatusEffect()` validates against our custom
  * `ActiveEffectSystemModel` schema (changes live in `system.changes`, not core's
- * top-level `changes` — see `ActorDnd35e.applyActiveEffects()`).
+ * top-level `changes` — see `ActorSrd35e.applyActiveEffects()`).
  */
 const buildConditionStatusEffects = (): StatusEffectConfig[] =>
   Object.values(CONDITIONS).map(condition => ({
@@ -358,7 +358,7 @@ const buildConditionStatusEffects = (): StatusEffectConfig[] =>
     type: GENERAL_EFFECT_TYPE,
     ...(condition.duration ? { duration: condition.duration } : {}),
     flags: {
-      dnd35e: {
+      srd35e: {
         isCondition: true,
       },
     },

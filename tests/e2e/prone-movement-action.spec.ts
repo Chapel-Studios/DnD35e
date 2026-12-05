@@ -20,7 +20,7 @@ import { clickMovementAction, openTokenHud, selectMovementAction } from './helpe
  * movement.actions` entries (see `movementActionGating.mts`), driven entirely through
  * the real Token HUD — no `page.evaluate` shortcuts for the interactions under test.
  *
- * `dropProne`/`standUp` are instant clicks (`TokenHudDnd35e#onMovementAction` intercepts
+ * `dropProne`/`standUp` are instant clicks (`TokenHudSrd35e#onMovementAction` intercepts
  * and calls `applyProneToggle()` directly, see `proneToggle.mts`) — no confirming drag,
  * no snap-back. `crawl` is ordinary movement and still requires a real canvas drag.
  */

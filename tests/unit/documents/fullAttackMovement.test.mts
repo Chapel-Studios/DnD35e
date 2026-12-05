@@ -1,4 +1,4 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { Creature } from '@actors/creature/index.mjs';
 import type { TokenMovementOperation } from '@client/documents/_types.mjs';
 import type { DatabaseUpdateOperation } from '@common/abstract/_types.mjs';
@@ -6,10 +6,10 @@ import { MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT, type WieldedHand } from '@co
 import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
 import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { canUseHandAttack, getActionEconomy, refundAttackAction, resetActionEconomy, setActionEconomy, spendAction, spendAttackAction, spendHandBab } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { getMovementSession, setMovementSession } from '@documents/combat/combatant/movementSession.mjs';
-import type { SceneDnd35e } from '@scene/SceneDnd35e.mjs';
-import { TokenDocumentDnd35e } from '@scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { SceneSrd35e } from '@scene/SceneSrd35e.mjs';
+import { TokenDocumentSrd35e } from '@scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { upsertMoveActionCard } from '@source/dice/index.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -25,10 +25,10 @@ vi.mock('@source/dice/index.mjs', () => ({
   upsertMoveActionCard: vi.fn().mockResolvedValue('movement-card'),
 }));
 
-class TestTokenDocument extends TokenDocumentDnd35e {
+class TestTokenDocument extends TokenDocumentSrd35e {
   recordedIds: string[] = [];
   completeMovement(action: string, cost: number, isUndo = false, movementId = 'movement'): void {
-    const operation: Partial<DatabaseUpdateOperation<SceneDnd35e | null>> & { isUndo: boolean } = { isUndo };
+    const operation: Partial<DatabaseUpdateOperation<SceneSrd35e | null>> & { isUndo: boolean } = { isUndo };
     const recorded = this.recordedIds.map(id => ({ movementId: id }));
     if (!isUndo && !this.recordedIds.includes(movementId)) this.recordedIds.push(movementId);
     this._onUpdateMovement({
@@ -56,9 +56,9 @@ async function buildTurn(bab = 11) {
   const combatant = {
     getFlag: (_scope: string, key: string) => flags[key],
     setFlag: async (_scope: string, key: string, value: unknown) => { flags[key] = value; },
-  } as unknown as CombatantDnd35e;
+  } as unknown as CombatantSrd35e;
   const token = new TestTokenDocument();
-  Object.assign(token, { id: 'attacker', actor: actor as ActorDnd35e, movementHistory: [] });
+  Object.assign(token, { id: 'attacker', actor: actor as ActorSrd35e, movementHistory: [] });
   vi.stubGlobal('game', { ...game, combat: { started: true, getFlag: () => undefined, getCombatantsByToken: () => [combatant] } });
   await resetActionEconomy(combatant, actor);
 
@@ -109,7 +109,7 @@ describe('automatic five-foot steps', () => {
       });
       const token = new TestTokenDocument();
       Object.assign(token, { id: 'attacker', uuid: 'Scene.scene.Token.attacker', actor, movementHistory: [] });
-      const combatant = { id: 'combatant', token, actor, ...nestedFlag(flags) } as unknown as CombatantDnd35e;
+      const combatant = { id: 'combatant', token, actor, ...nestedFlag(flags) } as unknown as CombatantSrd35e;
       const round: BonusRound = {
         id: 'first', status: 'active', currentRound: 0, currentIndex: 0, revision: 0,
         roundIds: ['first', 'second'],
@@ -149,10 +149,10 @@ describe('automatic five-foot steps', () => {
       await initializeBonusRoundBudget(combatant, 'first', ['aoo'], 3);
       round.participants[0].grants = ['aoo'];
       token.completeMovement('walk', 10);
-      await vi.waitFor(() => expect(ui.notifications.warn).toHaveBeenCalledWith('dnd35e.COMBAT.BONUS_ROUND.NoMovementGrant'));
+      await vi.waitFor(() => expect(ui.notifications.warn).toHaveBeenCalledWith('srd35e.COMBAT.BONUS_ROUND.NoMovementGrant'));
       round.currentIndex = null;
       token.completeMovement('walk', 10);
-      await vi.waitFor(() => expect(ui.notifications.warn).toHaveBeenCalledWith('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
+      await vi.waitFor(() => expect(ui.notifications.warn).toHaveBeenCalledWith('srd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
       expect(getActionEconomy(combatant).actions.move).toBe(1);
       expect(getMovementSession(combatant, 'first').cumulativeCost).toBe(0);
     });

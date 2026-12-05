@@ -1,9 +1,9 @@
 import type { DatabaseCreateCallbackOptions, DatabaseDeleteCallbackOptions } from '@common/abstract/_types.mjs';
 import type { EquipSlot } from '@constants/equipmentSlots.mjs';
 import { MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT } from '@constants/equipmentSlots.mjs';
-import type { DocumentUpdateCallbackOptions } from '@documents/document/DocumentDnd35e.mjs';
+import type { DocumentUpdateCallbackOptions } from '@documents/document/DocumentSrd35e.mjs';
 import { EFFECT_CHANGE_PHASE } from '@effects/baseActiveEffect/data/constants.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/index.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/index.mjs';
 import type { WeaponItemType } from '@items/itemTypes.mjs';
 import { EquippableItem } from '@items/physical/equippableItem/index.mjs';
 
@@ -68,13 +68,13 @@ class Weapon extends EquippableItem {
    * filtered out here rather than emitting a change that would fail actor-side schema
    * validation; a later `prepareData()` pass picks it up once the uuid is known.
    */
-  override getContributedActorChanges(phase: string): EffectChangeDataDnd35e[] {
+  override getContributedActorChanges(phase: string): EffectChangeDataSrd35e[] {
     const changes = super.getContributedActorChanges(phase);
     if (phase !== EFFECT_CHANGE_PHASE.FINAL) return changes;
 
     const actionChanges = this.system.actions
       .map((action) => action.createActionChange())
-      .filter((change): change is EffectChangeDataDnd35e => change !== null);
+      .filter((change): change is EffectChangeDataSrd35e => change !== null);
 
     return [...changes, ...actionChanges];
   }

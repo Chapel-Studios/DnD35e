@@ -5,7 +5,7 @@ import { extractFlatModifier } from '@source/dice/d20Formula.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Regression for PR #102 (second review wave, item #9): a flat `$typed(fire, 3)` component
-// resolves to a flavored numeric term (e.g. `3[__dnd35e_marker__type=...__]`), which
+// resolves to a flavored numeric term (e.g. `3[__srd35e_marker__type=...__]`), which
 // extractFlatModifier() used to hand straight to Roll.safeEval() as "arithmetic" — not valid
 // JS, so a weapon with a flat typed component could crash the attack dialog entirely instead
 // of just rolling. This stub's safeEval throws on anything non-numeric, mirroring that real

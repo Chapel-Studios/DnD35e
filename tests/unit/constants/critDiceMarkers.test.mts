@@ -9,7 +9,7 @@ describe('readCritOverride — reads the crit-override field out of the shared m
   });
 
   it('reads the crit override alongside another field in the same bag (composability)', () => {
-    const marker = buildMarkerBag({ [CRIT_MARKER_KEY]: CRIT_OVERRIDE_MULTIPLY, type: 'dnd35e.DAMAGE_TYPES.Fire' });
+    const marker = buildMarkerBag({ [CRIT_MARKER_KEY]: CRIT_OVERRIDE_MULTIPLY, type: 'srd35e.DAMAGE_TYPES.Fire' });
     expect(readCritOverride(marker)).toBe(CRIT_OVERRIDE_MULTIPLY);
   });
 
@@ -19,7 +19,7 @@ describe('readCritOverride — reads the crit-override field out of the shared m
   });
 
   it('returns null for a well-formed bag with no crit-override field', () => {
-    expect(readCritOverride(buildMarkerBag({ type: 'dnd35e.DAMAGE_TYPES.Fire' }))).toBeNull();
+    expect(readCritOverride(buildMarkerBag({ type: 'srd35e.DAMAGE_TYPES.Fire' }))).toBeNull();
   });
 
   it('returns null for a bag whose crit-override value is not a real override token', () => {

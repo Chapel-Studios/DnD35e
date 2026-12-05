@@ -46,7 +46,7 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
     const newSubAction = {
       _id: newSubActionId,
       type: subActionType,
-      // name: game.i18n.localize('dnd35e.WEAPON.ACTIONS.NewSubActionName'),
+      // name: game.i18n.localize('srd35e.WEAPON.ACTIONS.NewSubActionName'),
       isSystemCreated: false,
       isTopLevel: false,
     };
@@ -127,7 +127,7 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
 
   const actionEditorStoreParams: ActionEditorStoreCreatorParams<WeaponAction> = {
     actions: computed(() => document.value.system.actions),
-    // `Weapon#_source` is typed via the generic `ItemDnd35e` base (lacks `.actions`); cast
+    // `Weapon#_source` is typed via the generic `ItemSrd35e` base (lacks `.actions`); cast
     // through the real `WeaponSource` shape — see `ActionEditorStoreParams.sourceAction` doc.
     sourceActions: computed(() => ((document.value._source as unknown as WeaponSource).system.actions ?? []) as unknown as Record<string, unknown>[]),
     actionTypeOptions: WeaponActionTypeSelectOptions,
@@ -150,7 +150,7 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
   };
 
   if (options.registerGlobally ?? true) {
-    game.dnd35e.stores[document.value.documentName][context.document.uuid] = store;
+    game.srd35e.stores[document.value.documentName][context.document.uuid] = store;
   }
 
   return store;

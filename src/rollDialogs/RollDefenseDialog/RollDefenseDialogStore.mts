@@ -24,8 +24,8 @@ function useRollDefenseDialogStore(context: RollDialogContext<RollDefenseDialogD
   const isBaked = (id: string) => BAKED_AC_CONDITION_IDS.some(condition => condition === id);
   const checked = (id: string) => toggles.find(mod => mod.id === id)?.checked ?? false;
   const acLabel = computed(() => game.i18n.localize(data.checkMode === 'touch'
-    ? 'dnd35e.CREATURE.FIELDS.defense.touchAC.label'
-    : 'dnd35e.CREATURE.FIELDS.defense.armorClass.label'));
+    ? 'srd35e.CREATURE.FIELDS.defense.touchAC.label'
+    : 'srd35e.CREATURE.FIELDS.defense.armorClass.label'));
   const preparedAc = computed<RollModifier[]>(() => {
     if (data.checkMode === 'noCheck') return [];
     const immutableModifiers = data.defenseRollByMode[data.checkMode].immutableModifiers;
@@ -55,7 +55,7 @@ function useRollDefenseDialogStore(context: RollDialogContext<RollDefenseDialogD
         .map(mod => ({ id: mod.id, label: mod.label, value: mod.value })),
       ...(cover ? [{
         id: 'cover',
-        label: game.i18n.localize(data.covered === IMPROVED_COVER ? 'dnd35e.COMBAT.Covered.improvedCover' : 'dnd35e.COMBAT.Covered.covered'),
+        label: game.i18n.localize(data.covered === IMPROVED_COVER ? 'srd35e.COMBAT.Covered.improvedCover' : 'srd35e.COMBAT.Covered.covered'),
         value: cover,
       }] : []),
     ];
@@ -67,9 +67,9 @@ function useRollDefenseDialogStore(context: RollDialogContext<RollDefenseDialogD
   const damageModifierList = computed<RollModifier[]>(() => [
     ...data.damageModifierList,
     ...(checked('applyHalfDamage') ? [{
-      label: game.i18n.localize('dnd35e.COMBAT.CombatModifiers.ApplyHalfDamage.Label'),
+      label: game.i18n.localize('srd35e.COMBAT.CombatModifiers.ApplyHalfDamage.Label'),
       value: 0,
-      formula: game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.HalfDamage'),
+      formula: game.i18n.localize('srd35e.ROLL.RESOLUTION_CARD.HalfDamage'),
     }] : []),
   ]);
   return {
@@ -85,7 +85,7 @@ function useRollDefenseDialogStore(context: RollDialogContext<RollDefenseDialogD
       image: computed(() => data.attacker.img ?? ''),
       name: computed(() => canUserSeeActorName(data.attacker, game.user, data.attackerToken?.document)
         ? data.attackerToken?.name ?? data.attacker.token?.name ?? data.attacker.name
-        : game.i18n.localize('dnd35e.ROLL.HiddenName')),
+        : game.i18n.localize('srd35e.ROLL.HiddenName')),
     },
     defense: {
       combatModifierToggles: computed(() => toggles),

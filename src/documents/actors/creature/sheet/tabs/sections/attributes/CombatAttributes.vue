@@ -1,6 +1,6 @@
 <template>
   <SheetSection
-    header="dnd35e.ACTOR.section.c-attributes"
+    header="srd35e.ACTOR.section.c-attributes"
     class="traits-section"
   >
     <template #list>

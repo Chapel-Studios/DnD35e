@@ -1,7 +1,7 @@
 <template>
   <WeaponAttackRollDialog>
     <div v-if="ammoOptions.length" class="form-group subgrid">
-      <label for="ammo-select">{{ localize('dnd35e.COMBAT.Ammo') }}</label>
+      <label for="ammo-select">{{ localize('srd35e.COMBAT.Ammo') }}</label>
       <select id="ammo-select" v-model="ammo">
         <option v-for="opt in ammoOptions" :key="opt.itemUuid" :value="opt.itemUuid">
           {{ opt.name }}

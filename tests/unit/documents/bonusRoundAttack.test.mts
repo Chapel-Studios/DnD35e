@@ -8,8 +8,8 @@ import { replayAttack, reserveBonusAttack, settleBonusAttack } from '@documents/
 import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
 import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, resetActionEconomy, spendAoO } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { WEAPON_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import { ACTION_CHAIN_ID_SEPARATOR } from '@source/dice/chatCards/attackRollCard/actionChainSteps.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
@@ -66,7 +66,7 @@ function setup() {
     id: 'one', actor, token,
     getFlag: (_scope: string, key: string) => foundry.utils.getProperty(stored, key),
     setFlag: async (_scope: string, key: string, value: unknown) => foundry.utils.setProperty(stored, key, structuredClone(value)),
-  } as unknown as CombatantDnd35e;
+  } as unknown as CombatantSrd35e;
   const turnSnapshot = { round: 1, turn: 0, activeCombatantId: 'one' };
   const round = {
     id: 'sequence', status: 'active', currentRound: 0, currentIndex: 0, revision: 3,
@@ -99,7 +99,7 @@ function setup() {
   const message = {
     id: 'card', author: { id: 'owner' }, getFlag: () => flags,
     update: vi.fn(async (data: Record<string, unknown>) => {
-      for (const [path, value] of Object.entries(data)) foundry.utils.setProperty(flags, path.replace('flags.dnd35e.attackCard.', ''), value);
+      for (const [path, value] of Object.entries(data)) foundry.utils.setProperty(flags, path.replace('flags.srd35e.attackCard.', ''), value);
     }),
   };
   const gm = { id: 'gm', isGM: true };
@@ -126,7 +126,7 @@ async function setupDetectedAoO() {
   const scene = { id: 'one', grid: { type: 1, size: 100, distance: 5, units: 'ft' } };
   Object.assign(token, { parent: scene, disposition: -1, actor, x: 0, y: 0, width: 1, height: 1, elevation: 0 });
   Object.assign(targetToken, { parent: scene, disposition: 1, x: 1000, y: 0, width: 1, height: 1, elevation: 0 });
-  combat.combatants.set('provoker', { id: 'provoker', token: targetToken } as unknown as CombatantDnd35e);
+  combat.combatants.set('provoker', { id: 'provoker', token: targetToken } as unknown as CombatantSrd35e);
   round.aoo = { provocationId: 'movement', optedIn: ['one'] };
   const record: AoOProvocation = {
     id: 'movement', kind: 'movement', round: 1, state: 'pending', provokerCombatantId: 'provoker',
@@ -165,7 +165,7 @@ async function setupDetectedAoO() {
     actionChainId: flags.actionChainId, targetTokenUuid: targetToken.uuid, aooProvocationId: record.id,
   };
   Reflect.deleteProperty(combatFlags.bonusAttackReceipts as object, 'card');
-  return { ...fixture, record, reservation, typedCombat: combat as unknown as CombatDnd35e };
+  return { ...fixture, record, reservation, typedCombat: combat as unknown as CombatSrd35e };
 }
 
 describe('GM-authoritative bonus attack settlement', () => {
@@ -247,7 +247,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     const { reservation, typedCombat, combatant, record } = await setupDetectedAoO();
     await reserveBonusAttack(reservation, 'owner');
     const receipt = getBonusAttackReceipt(typedCombat, 'card')!;
-    await typedCombat.setFlag('dnd35e', 'bonusAttackReceipts.card', { ...receipt, status: 'refunded' });
+    await typedCombat.setFlag('srd35e', 'bonusAttackReceipts.card', { ...receipt, status: 'refunded' });
     expect(hasAoOAttack(typedCombat, combatant.id, 'different-budget', record.id)).toBe(true);
     await expect(reserveBonusAttack({ ...reservation, messageId: 'second' }, 'owner')).rejects.toThrow();
   });
@@ -285,7 +285,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     };
     const message = {
       id: 'resolution', rolls: [], getFlag: () => data,
-      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.srd35e.resolutionCard'])),
     };
     (game.messages as unknown as Map<string, unknown>).set(message.id, message);
     const source = flags as unknown as AttackCardFlags;
@@ -327,7 +327,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     };
     const resolution = {
       id: 'resolution', rolls: [], getFlag: () => data,
-      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.srd35e.resolutionCard'])),
     };
     (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);
     const source = flags as unknown as AttackCardFlags;
@@ -339,7 +339,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     const originalUpdate = message.update.getMockImplementation()!;
     message.update.mockImplementation(async changes => {
       await originalUpdate(changes);
-      if (changes['flags.dnd35e.attackCard.replayStatus'] === 'processing') combat.round = 2;
+      if (changes['flags.srd35e.attackCard.replayStatus'] === 'processing') combat.round = 2;
     });
     await expect(replayAttack('card', 'targetOwner', target.uuid)).rejects.toThrow();
     expect(getActionEconomy(combatant).actions.aoo).toBe(2);
@@ -358,7 +358,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     };
     const resolution = {
       id: 'resolution', rolls: [], getFlag: () => data,
-      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.srd35e.resolutionCard'])),
     };
     (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);
     const source = flags as unknown as AttackCardFlags;
@@ -406,7 +406,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     };
     const resolution = {
       id: 'resolution', rolls: [], getFlag: () => data,
-      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.srd35e.resolutionCard'])),
     };
     (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);
     const source = flags as unknown as AttackCardFlags;
@@ -422,9 +422,9 @@ describe('GM-authoritative bonus attack settlement', () => {
     vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, randomID: () => 'newAttempt' } });
     vi.stubGlobal('game', { ...game, settings: { get: () => true } });
     const receipt = getBonusAttackReceipt(typedCombat, 'card')!;
-    await typedCombat.setFlag('dnd35e', 'bonusAttackReceipts.card', { ...receipt, status: 'settled' });
+    await typedCombat.setFlag('srd35e', 'bonusAttackReceipts.card', { ...receipt, status: 'settled' });
     await expect(replayAttack('card', 'targetOwner', target.uuid)).rejects.toThrow();
-    await typedCombat.setFlag('dnd35e', 'bonusAttackReceipts.card', receipt);
+    await typedCombat.setFlag('srd35e', 'bonusAttackReceipts.card', receipt);
     await spendAoO(combatant);
     await spendAoO(combatant);
     await expect(replayAttack('card', 'targetOwner', target.uuid)).rejects.toThrow();
@@ -483,7 +483,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     };
     const message = {
       id: 'resolution', rolls: [], getFlag: () => data,
-      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.srd35e.resolutionCard'])),
     };
     (game.messages as unknown as Map<string, unknown>).set(message.id, message);
     const source = flags as unknown as AttackCardFlags;
@@ -495,7 +495,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     vi.stubGlobal('game', { ...game, settings: { get: () => true } });
     await replayAttack('card', 'targetOwner', target.uuid);
     expect(getActionEconomy(combatant, 'budget').actions.standard).toBe(0);
-    expect(getBonusAttackReceipt(combat as unknown as CombatDnd35e, 'card')).toMatchObject({
+    expect(getBonusAttackReceipt(combat as unknown as CombatSrd35e, 'card')).toMatchObject({
       status: 'settled', attemptId: 'newAttempt',
     });
   });
@@ -509,7 +509,7 @@ describe('GM-authoritative bonus attack settlement', () => {
       if (change === 'cancelled') record.state = 'cancelled';
       if (change === 'index') Reflect.deleteProperty(actor.system.actions, 'weapon_attack');
       if (change === 'reach') actor.system.actions.weapon_attack.meleeReach.hasReach = true;
-      if (change === 'pool') await combatant.setFlag('dnd35e', 'actionEconomy.actions.aoo', 0);
+      if (change === 'pool') await combatant.setFlag('srd35e', 'actionEconomy.actions.aoo', 0);
       if (change === 'count') actor.system.aooCount = 0;
       if (change === 'defense') actor.statuses.add('totalDefense');
       if (change === 'position') record.opportunities[0].reactorPosition.elevation++;
@@ -569,7 +569,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     await expect(reserveBonusAttack({ ...reservation, messageId: 'attack3' }, 'owner'))
       .rejects.toThrow('ActionNotAuthorized');
 
-    const receipts = combat.getFlag('dnd35e', 'bonusAttackReceipts') as Record<string, { status: string }>;
+    const receipts = combat.getFlag('srd35e', 'bonusAttackReceipts') as Record<string, { status: string }>;
     expect(receipts.attack2.status).toBe('reserved');
     expect(receipts.attack3).toBeUndefined();
   });
@@ -644,7 +644,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     const makeMessage = (id: string) => ({
       id, author: { id: 'owner' }, getFlag: () => flags,
       update: async (data: Record<string, unknown>) => {
-        for (const [path, value] of Object.entries(data)) foundry.utils.setProperty(flags, path.replace('flags.dnd35e.attackCard.', ''), value);
+        for (const [path, value] of Object.entries(data)) foundry.utils.setProperty(flags, path.replace('flags.srd35e.attackCard.', ''), value);
       },
     });
     (game.messages as unknown as Map<string, unknown>).set('second', makeMessage('second'));
@@ -673,7 +673,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     await initializeBonusRoundBudget(combatant, 'budget', ['standard'], 6);
     const update = message.update.getMockImplementation()!;
     message.update.mockImplementation(async data => {
-      if (data['flags.dnd35e.attackCard.bonusSettlement.status'] === 'settled') throw new Error('card update failed');
+      if (data['flags.srd35e.attackCard.bonusSettlement.status'] === 'settled') throw new Error('card update failed');
       await update(data);
     });
 
@@ -719,7 +719,7 @@ describe('GM-authoritative bonus attack settlement', () => {
       return {
         id, rolls: [], getFlag: () => data,
         update: vi.fn(async (update: Record<string, unknown>) => {
-          Object.assign(data, update['flags.dnd35e.resolutionCard']);
+          Object.assign(data, update['flags.srd35e.resolutionCard']);
         }),
       };
     }
@@ -781,7 +781,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     };
     const message = {
       id: 'resolution', rolls: [], getFlag: () => data,
-      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.srd35e.resolutionCard'])),
     };
     (game.messages as unknown as Map<string, unknown>).set(message.id, message);
     (flags as unknown as AttackCardFlags).targets[0].resolutionMessageId = message.id;
@@ -808,7 +808,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     };
     const message = {
       id: 'resolution', rolls: [], getFlag: () => data,
-      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.dnd35e.resolutionCard'])),
+      update: vi.fn(async (changes: Record<string, unknown>) => Object.assign(data, changes['flags.srd35e.resolutionCard'])),
     };
     (game.messages as unknown as Map<string, unknown>).set(message.id, message);
     (flags as unknown as AttackCardFlags).targets[0].resolutionMessageId = message.id;
@@ -849,7 +849,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     const resolution = {
       id: 'resolution', rolls: [], getFlag: () => data,
       update: vi.fn(async (update: Record<string, unknown>) => {
-        Object.assign(data, update['flags.dnd35e.resolutionCard']);
+        Object.assign(data, update['flags.srd35e.resolutionCard']);
       }),
     };
     (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);
@@ -890,14 +890,14 @@ describe('GM-authoritative bonus attack settlement', () => {
     const resolution = {
       id: 'resolution-old-turn', rolls: [], getFlag: () => data,
       update: vi.fn(async (update: Record<string, unknown>) => {
-        Object.assign(data, update['flags.dnd35e.resolutionCard']);
+        Object.assign(data, update['flags.srd35e.resolutionCard']);
       }),
     };
     (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);
     const sourceFlags = flags as unknown as AttackCardFlags;
     sourceFlags.targets[0].resolutionMessageId = resolution.id;
     sourceFlags.lastResolutionMessageId = resolution.id;
-    combat.turns.push({ id: 'other' } as unknown as CombatantDnd35e);
+    combat.turns.push({ id: 'other' } as unknown as CombatantSrd35e);
     combat.turn = 1;
     const before = getActionEconomy(combatant, 'budget');
 
@@ -938,7 +938,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     const resolution = {
       id: 'resolution-aoo', rolls: [], getFlag: () => data,
       update: vi.fn(async (update: Record<string, unknown>) => {
-        Object.assign(data, update['flags.dnd35e.resolutionCard']);
+        Object.assign(data, update['flags.srd35e.resolutionCard']);
       }),
     };
     (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);

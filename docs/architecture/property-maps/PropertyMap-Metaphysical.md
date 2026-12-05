@@ -205,7 +205,7 @@ Spells and psionic powers.
 | `powerPointsCost` | number | 16 🔲 | Stored | `powerPointsCost` | PP cost for psionics |
 
 ### Buff ⛔ Removed as Item Type
-Buff is **no longer an item type** in dnd35e. It will be migrated to a **Buff Active Effect type** — a custom AE subtype with timeline/duration tracking, damage pools, and shapechange data built into the AE schema. See AE PropertyMap for the Buff AE type design.
+Buff is **no longer an item type** in srd35e. It will be migrated to a **Buff Active Effect type** — a custom AE subtype with timeline/duration tracking, damage pools, and shapechange data built into the AE schema. See AE PropertyMap for the Buff AE type design.
 
 > **Migration**: D35E `buff` items will be converted to Buff AEs during data migration (Phase 27). The buff's changes, timeline, and activation state all map directly to AE fields.
 
@@ -264,7 +264,7 @@ Several major class/race design decisions have been made. Remaining open topics 
 
 #### Decided
 - **Grant schedule**: Classes and races own a grant schedule — a flat array of `{at, type, ...}` entries on the item. `at` can be a single number or an array of numbers for repeated grants (e.g., Fighter bonus feats at `[1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20]`). Each entry specifies a level threshold and what happens: auto-grant, choice-from-list, or choice-from-filter.
-  - **Auto-grant**: `{ at: 1, type: "grant", uuid: "compendium.dnd35e.class-features.trapfinding" }` — instantiates the compendium item on the actor at the specified level.
+  - **Auto-grant**: `{ at: 1, type: "grant", uuid: "compendium.srd35e.class-features.trapfinding" }` — instantiates the compendium item on the actor at the specified level.
   - **Choice from list**: `{ at: 1, type: "choice", from: [uuid1, uuid2, uuid3] }` — presents the player with a specific list of options (e.g., Monk bonus feats).
   - **Choice from filter**: `{ at: 2, type: "choice", filter: { type: "feat", featType: "combat" } }` — opens a filtered compendium browser (e.g., Fighter "any combat feat").
   - **Unfiltered choice**: `{ at: 1, type: "choice", filter: { type: "feat" } }` — any feat (e.g., Human bonus feat).

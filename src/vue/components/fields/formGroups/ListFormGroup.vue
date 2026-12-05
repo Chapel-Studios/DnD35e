@@ -68,7 +68,7 @@
   import type { ListFormGroupProps } from './types.mts';
 
   const props = withDefaults(defineProps<ListFormGroupProps<TItem>>(), {
-    emptyLabel: 'dnd35e.form.emptyList',
+    emptyLabel: 'srd35e.form.emptyList',
   });
 
   const slots = useSlots();

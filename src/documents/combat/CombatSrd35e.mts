@@ -1,5 +1,5 @@
 /**
- * CombatDnd35e — client-side Combat document subclass.
+ * CombatSrd35e — client-side Combat document subclass.
  *
  * poc.10 Story A:
  * - `_onStartRound()` auto-applies Flat-Footed to every combatant's actor on combat's
@@ -34,11 +34,11 @@ import { FLAT_FOOTED_CONDITION_ID } from '@constants/conditions.mjs';
 import { requestBonusTurn } from './bonusRoundRequests.mjs';
 import { advanceActiveBonusRound, getActiveBonusRound, rewindActiveBonusRound } from './bonusRoundStore.mjs';
 import { resetActionEconomy } from './combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from './combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from './combatant/CombatantSrd35e.mjs';
 import { resetMovementSession } from './combatant/movementSession.mjs';
 
-class CombatDnd35e extends foundry.documents.Combat {
-  declare readonly combatants: EmbeddedCollection<CombatantDnd35e<this>>;
+class CombatSrd35e extends foundry.documents.Combat {
+  declare readonly combatants: EmbeddedCollection<CombatantSrd35e<this>>;
 
   private async navigateBonusRound(direction: 'next' | 'previous' | 'nextRound' | 'previousRound'): Promise<boolean> {
     const active = getActiveBonusRound(this);
@@ -47,28 +47,28 @@ class CombatDnd35e extends foundry.documents.Combat {
       try {
         await requestBonusTurn(this, active);
       } catch (error) {
-        console.error('dnd35e | Could not advance bonus turn', error);
+        console.error('srd35e | Could not advance bonus turn', error);
         ui.notifications.error(error instanceof Error ? error.message : String(error));
       }
       return true;
     }
     if (!game.user?.isGM || game.users?.activeGM?.id !== game.user.id) {
-      ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ActiveGmOnly', { localize: true });
+      ui.notifications.warn('srd35e.COMBAT.BONUS_ROUND.ActiveGmOnly', { localize: true });
       return true;
     }
     if (direction === 'next' || direction === 'nextRound') {
       if (active.currentIndex === null) {
-        ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.AwaitingEnd', { localize: true });
+        ui.notifications.warn('srd35e.COMBAT.BONUS_ROUND.AwaitingEnd', { localize: true });
         return true;
       }
       await advanceActiveBonusRound(this, active.id, direction === 'nextRound', direction === 'nextRound');
     } else {
       if (direction === 'previousRound' && active.currentRound === 0) {
-        ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.FirstRound', { localize: true });
+        ui.notifications.warn('srd35e.COMBAT.BONUS_ROUND.FirstRound', { localize: true });
         return true;
       }
       if (active.currentRound === 0 && active.currentIndex === 0) {
-        ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.FirstTurn', { localize: true });
+        ui.notifications.warn('srd35e.COMBAT.BONUS_ROUND.FirstTurn', { localize: true });
         return true;
       }
       await rewindActiveBonusRound(this, active.id, direction === 'previousRound');
@@ -98,7 +98,7 @@ class CombatDnd35e extends foundry.documents.Combat {
 
   override async endCombat(): Promise<this> {
     if (getActiveBonusRound(this)) {
-      ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ResolveBeforeEnding', { localize: true });
+      ui.notifications.warn('srd35e.COMBAT.BONUS_ROUND.ResolveBeforeEnding', { localize: true });
       return this;
     }
     return super.endCombat();
@@ -109,7 +109,7 @@ class CombatDnd35e extends foundry.documents.Combat {
     user: foundry.documents.BaseUser
   ): Promise<boolean | void> {
     if (getActiveBonusRound(this)) {
-      ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ResolveBeforeEnding', { localize: true });
+      ui.notifications.warn('srd35e.COMBAT.BONUS_ROUND.ResolveBeforeEnding', { localize: true });
       return false;
     }
     return super._preDelete(options, user);
@@ -124,7 +124,7 @@ class CombatDnd35e extends foundry.documents.Combat {
     await Promise.all(applications);
   }
 
-  protected override async _onStartTurn(combatant: CombatantDnd35e<this>, context: CombatTurnEventContext): Promise<void> {
+  protected override async _onStartTurn(combatant: CombatantSrd35e<this>, context: CombatTurnEventContext): Promise<void> {
     await super._onStartTurn(combatant, context);
     const actor = combatant.actor;
     if (context.round === 1) await actor?.toggleStatusEffect(FLAT_FOOTED_CONDITION_ID, { active: false }); // Flat-Footed ends at the start of the first turn of combat
@@ -154,4 +154,4 @@ class CombatDnd35e extends foundry.documents.Combat {
   }
 }
 
-export { CombatDnd35e };
+export { CombatSrd35e };

@@ -2,7 +2,7 @@ import { EFFECT_CHANGE_TARGET, INITIAL_EFFECT_CHANGE_PHASE, SYSTEM_CHANGE_TYPE }
 import { secretEffectType } from '@effects/secret/secretEffectType.mjs';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@actors/baseActor/ActorDnd35e.mjs', () => ({}));
+vi.mock('@actors/baseActor/ActorSrd35e.mjs', () => ({}));
 vi.mock('@effects/secret/data/SecretSystemModel.mjs', () => ({
   PLAYER_EDIT_MASK_PRIORITY: 3001,
 }));

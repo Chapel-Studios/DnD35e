@@ -1,7 +1,7 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { requestGm } from '@helpers/gmRequests.mjs';
 import { weaponItemType } from '@items/itemTypes.mjs';
 import type { PhysicalItem } from '@items/physical/physicalItem/index.mjs';
@@ -53,7 +53,7 @@ function isBonusItemRequest(value: unknown): value is BonusItemRequest {
 }
 
 async function reserveBonusItemAction(data: BonusItemRequest, userId: string): Promise<void> {
-  const combat = game.combats.get(data.combatId) as CombatDnd35e | undefined;
+  const combat = game.combats.get(data.combatId) as CombatSrd35e | undefined;
   if (!combat) throw new Error('Bonus item action combat is unavailable.');
   await runBonusRoundTask(combat, async () => {
     const { actor, budgetId } = requireBonusTurnParticipant(
@@ -87,7 +87,7 @@ async function reserveBonusItemAction(data: BonusItemRequest, userId: string): P
 
 async function settleBonusItemAction(combatId: string, actionId: string, userId: string): Promise<void> {
   if (!/^[a-zA-Z0-9]+$/.test(actionId)) throw new Error('Invalid bonus item action ID.');
-  const combat = game.combats.get(combatId) as CombatDnd35e | undefined;
+  const combat = game.combats.get(combatId) as CombatSrd35e | undefined;
   if (!combat) throw new Error('Bonus item action combat is unavailable.');
   await runBonusRoundTask(combat, async () => {
     const path = `bonusItemReceipts.${actionId}`;
@@ -123,8 +123,8 @@ async function settleBonusItemAction(combatId: string, actionId: string, userId:
         const action = change.kind === 'equip'
           ? (isApplying ? 'InsufficientMoveEquip' : 'InsufficientMoveUnequip')
           : (isApplying ? 'InsufficientMoveStow' : 'InsufficientMoveRetrieve');
-        await buildActionEconomyWarningCard(combatant, actor as ActorDnd35e,
-          game.i18n.format(`dnd35e.ROLL.ACTION_WARNING_CARD.${action}`, { name: combatant.name, item: item.name }));
+        await buildActionEconomyWarningCard(combatant, actor as ActorSrd35e,
+          game.i18n.format(`srd35e.ROLL.ACTION_WARNING_CARD.${action}`, { name: combatant.name, item: item.name }));
       } else {
         const action = change.kind === 'equip'
           ? (isApplying ? 'Equipped' : 'Unequipped')
@@ -132,13 +132,13 @@ async function settleBonusItemAction(combatId: string, actionId: string, userId:
         const revert = change.kind === 'equip'
           ? { kind: 'equip' as const, priorSlotIds: change.priorSlotIds }
           : { kind: 'stow' as const, priorContainerUuid: change.priorContainerUuid };
-        await buildItemActionSpentCard(combatant, actor as ActorDnd35e,
-          game.i18n.format(`dnd35e.ROLL.ITEM_ACTION_SPENT_CARD.${action}`, { item: item.name }), spent,
+        await buildItemActionSpentCard(combatant, actor as ActorSrd35e,
+          game.i18n.format(`srd35e.ROLL.ITEM_ACTION_SPENT_CARD.${action}`, { item: item.name }), spent,
           { itemUuid: item.uuid, revert, bonusRoundId: budgetId });
       }
       await combat.setFlag(SYSTEM_ID, path, { ...receipt, status: 'settled' });
     } catch (error) {
-      ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ItemActionRecoveryRequired'));
+      ui.notifications.error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ItemActionRecoveryRequired'));
       throw error;
     }
   });
@@ -163,7 +163,7 @@ async function requestBonusItemSettlement(combatId: string, actionId: string): P
     if (game.user.isGM && game.users.activeGM?.id === game.user.id) await settleBonusItemAction(combatId, actionId, game.user.id);
     else await requestGm(BONUS_ITEM_ACTION_REQUEST, { combatId, actionId });
   } catch (error) {
-    ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ItemActionRecoveryRequired'));
+    ui.notifications.error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ItemActionRecoveryRequired'));
     throw error;
   }
 }

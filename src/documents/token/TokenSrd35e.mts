@@ -3,13 +3,13 @@ import { getActiveLowLightMultiplier, isSharedVisionSource } from '@canvas/visio
 import type TokenLayer from '@client/canvas/layers/tokens.mjs';
 import type { LightSourceData } from '@client/canvas/sources/base-light-source.mjs';
 import type { Point } from '@common/_types.mjs';
-import type { TokenDocumentDnd35e } from '@scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { TokenDocumentSrd35e } from '@scene/tokenDocument/TokenDocumentSrd35e.mjs';
 
 import { CHARGE_MOVEMENT_ACTION, RUN_MOVEMENT_ACTION } from './logic/movementActionGating.mjs';
 
 declare const ui: typeof foundry.ui;
 
-class TokenDnd35e<TDocument extends TokenDocumentDnd35e = TokenDocumentDnd35e>
+class TokenSrd35e<TDocument extends TokenDocumentSrd35e = TokenDocumentSrd35e>
   extends foundry.canvas.placeables.Token<TDocument>
 {
   declare readonly layer: TokenLayer<this>;
@@ -22,11 +22,11 @@ class TokenDnd35e<TDocument extends TokenDocumentDnd35e = TokenDocumentDnd35e>
    */
   protected override _addDragWaypoint(point: Point, options?: { snap?: boolean }): void {
     if (this.document.movementAction === RUN_MOVEMENT_ACTION) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.TOKEN.MOVEMENT.RunNoWaypoints'));
+      ui.notifications.warn(game.i18n.localize('srd35e.TOKEN.MOVEMENT.RunNoWaypoints'));
       return;
     }
     if (this.document.movementAction === CHARGE_MOVEMENT_ACTION) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.TOKEN.MOVEMENT.ChargeNoWaypoints'));
+      ui.notifications.warn(game.i18n.localize('srd35e.TOKEN.MOVEMENT.ChargeNoWaypoints'));
       return;
     }
     super._addDragWaypoint(point, options);
@@ -44,7 +44,7 @@ class TokenDnd35e<TDocument extends TokenDocumentDnd35e = TokenDocumentDnd35e>
 
   /**
    * Extends Foundry's stock vision-source rule (controlled token(s) always win; otherwise, an
-   * observed token with sight only contributes while nothing else is controlled) with dnd35e's
+   * observed token with sight only contributes while nothing else is controlled) with srd35e's
    * shared-vision scope/mode (D35E `VisionPermissionSheet` parity - see poc/phase-09-basic-tokens.md "Vision System"
    * and the `sharedVisionScope`/`sharedVisionMode` settings). Note: overriding the public
    * `observer` getter has no effect on vision-source selection - Foundry doesn't consult it for
@@ -55,4 +55,4 @@ class TokenDnd35e<TDocument extends TokenDocumentDnd35e = TokenDocumentDnd35e>
   }
 }
 
-export { TokenDnd35e };
+export { TokenSrd35e };

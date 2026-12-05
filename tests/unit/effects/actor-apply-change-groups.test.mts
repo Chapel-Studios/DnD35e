@@ -6,13 +6,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Regression tests for poc §7.7's Group Change Target expansion (`expandChangeTargetGroups`,
- * `src/helpers/formulae/changeTargetGroups.mts`) wired into `ActorDnd35e.applyActiveEffects()`
+ * `src/helpers/formulae/changeTargetGroups.mts`) wired into `ActorSrd35e.applyActiveEffects()`
  * between the priority sort and the shared stacking call. An AE change whose `key` is a
  * registered group (e.g. "#actor.saves.all") must expand into one independent stacking
  * candidate per concrete field path (`system.saves.fort`/`.reflex`/`.will`).
  *
  * Exercised here directly against `expandChangeTargetGroups` + the real
- * `applyStackedActiveEffectChanges` shared engine — not through a live `ActorDnd35e`
+ * `applyStackedActiveEffectChanges` shared engine — not through a live `ActorSrd35e`
  * instance — since importing the real class pulls in the full actor/Creature module
  * graph (unrelated circular-import ordering concerns) for no additional coverage:
  * `expandChangeTargetGroups` only needs an actor-shaped value to pass through to a

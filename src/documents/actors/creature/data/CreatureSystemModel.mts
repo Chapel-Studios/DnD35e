@@ -14,7 +14,7 @@ import {
   derivedNumberField,
   requiredNumberField,
   requiredStringField,
-  useDnd35eField,
+  useSrd35eField,
   withFamiliar,
 } from '@fields/fieldBuilders.mjs';
 import { NullableCapNumberField } from '@fields/NullableCapNumberField.mjs';
@@ -32,22 +32,22 @@ const {
 } = foundry.data.fields;
 
 const ammoOption = () => new SchemaField({
-  itemUuid: useDnd35eField(requiredStringField()),
-  name: useDnd35eField(requiredStringField()),
-  ammoType: useDnd35eField(requiredStringField()),
-  quantity: useDnd35eField(requiredNumberField()),
+  itemUuid: useSrd35eField(requiredStringField()),
+  name: useSrd35eField(requiredStringField()),
+  ammoType: useSrd35eField(requiredStringField()),
+  quantity: useSrd35eField(requiredNumberField()),
 });
 
 const abilityEntry = () => new SchemaField({
-  score: useDnd35eField(requiredNumberField(10), { familiar: { aliases: ['score'] } }),
-  mod:   useDnd35eField(derivedNumberField(0),   { familiar: { aliases: ['modifier'] } }),
+  score: useSrd35eField(requiredNumberField(10), { familiar: { aliases: ['score'] } }),
+  mod:   useSrd35eField(derivedNumberField(0),   { familiar: { aliases: ['modifier'] } }),
 });
 
 const nullableBioField = () =>
-  useDnd35eField(new StringField({ required: true, nullable: true, initial: null }));
+  useSrd35eField(new StringField({ required: true, nullable: true, initial: null }));
 
 abstract class CreatureSystemModel extends ActorSystemModel {
-  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.CREATURE'];
+  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.CREATURE'];
 
   /**
    * Reset derived (`persisted: false`) fields to their baseline before `applyActiveEffects('initial')`
@@ -157,36 +157,36 @@ abstract class CreatureSystemModel extends ActorSystemModel {
     });
 
     schema.hp = new SchemaField({
-      max:       useDnd35eField(derivedNumberField(0)),
-      current:   useDnd35eField(requiredNumberField(0), { maskedEditStrategy: MASKED_EDIT_STRATEGY.DELTA_MIRROR }),
-      temp:      useDnd35eField(requiredNumberField(0), { maskedEditStrategy: MASKED_EDIT_STRATEGY.DELTA_MIRROR }),
-      nonlethal: useDnd35eField(requiredNumberField(0), { maskedEditStrategy: MASKED_EDIT_STRATEGY.DELTA_MIRROR }),
-      regeneration: useDnd35eField(derivedNumberField(0)),
-      fastHealing: useDnd35eField(derivedNumberField(0)),
+      max:       useSrd35eField(derivedNumberField(0)),
+      current:   useSrd35eField(requiredNumberField(0), { maskedEditStrategy: MASKED_EDIT_STRATEGY.DELTA_MIRROR }),
+      temp:      useSrd35eField(requiredNumberField(0), { maskedEditStrategy: MASKED_EDIT_STRATEGY.DELTA_MIRROR }),
+      nonlethal: useSrd35eField(requiredNumberField(0), { maskedEditStrategy: MASKED_EDIT_STRATEGY.DELTA_MIRROR }),
+      regeneration: useSrd35eField(derivedNumberField(0)),
+      fastHealing: useSrd35eField(derivedNumberField(0)),
     });
 
-    schema.bab = useDnd35eField(derivedNumberField(0), { familiar: { aliases: ['baseAttackBonus'] } });
-    schema.aooCount = useDnd35eField(derivedNumberField(1), { familiar: { aliases: ['attacksOfOpportunity'] } });
+    schema.bab = useSrd35eField(derivedNumberField(0), { familiar: { aliases: ['baseAttackBonus'] } });
+    schema.aooCount = useSrd35eField(derivedNumberField(1), { familiar: { aliases: ['attacksOfOpportunity'] } });
 
     schema.defense = new SchemaField({
-      armorClass:     useDnd35eField(derivedNumberField(0)),
-      touchAC:      useDnd35eField(derivedNumberField(0)),
+      armorClass:     useSrd35eField(derivedNumberField(0)),
+      touchAC:      useSrd35eField(derivedNumberField(0)),
       // Set by the Flat-Footed condition (see CONDITIONS in constants/conditions.mts); gates
       // the Dex term out of both armorClass and touchAC in Creature._buildDefenseChanges().
       // A future Uncanny Dodge feat overrides this back to false.
-      denyDexToAC: useDnd35eField(derivedBooleanField(false)),
+      denyDexToAC: useSrd35eField(derivedBooleanField(false)),
       // Set by fortification/construct-type immunities (poc.10 Story E); read by
       // evaluateDefense() to auto-check "Ignore Critical Hit" in the Roll Defense Dialog.
-      criticalImmune: useDnd35eField(derivedBooleanField(false)),
-      armorBonus:      useDnd35eField(derivedNumberField(0)),
-      shieldBonus:     useDnd35eField(derivedNumberField(0)),
-      naturalArmor:    useDnd35eField(derivedNumberField(0)),
-      fortification: useDnd35eField(derivedNumberField(0)),
+      criticalImmune: useSrd35eField(derivedBooleanField(false)),
+      armorBonus:      useSrd35eField(derivedNumberField(0)),
+      shieldBonus:     useSrd35eField(derivedNumberField(0)),
+      naturalArmor:    useSrd35eField(derivedNumberField(0)),
+      fortification: useSrd35eField(derivedNumberField(0)),
       // Persisted (unlike its defense.* siblings) — a manually-set/HUD-set baseline the GM/
       // owner can edit directly; AEs (e.g. a Blur buff) still layer on top during data prep the
-      // same as any other field. Reset to 0 on token placement, see TokenDocumentDnd35e#_preCreate.
-      concealment: useDnd35eField(requiredNumberField(0, 0, 100)),
-      spellResistance: useDnd35eField(new FormulaField({
+      // same as any other field. Reset to 0 on token placement, see TokenDocumentSrd35e#_preCreate.
+      concealment: useSrd35eField(requiredNumberField(0, 0, 100)),
+      spellResistance: useSrd35eField(new FormulaField({
         expectedType: 'number',
         nullable: true,
         required: false,
@@ -201,46 +201,46 @@ abstract class CreatureSystemModel extends ActorSystemModel {
     });
 
     schema.saves = new SchemaField({
-      fort:   useDnd35eField(derivedNumberField(0)),
-      reflex: useDnd35eField(derivedNumberField(0)),
-      will:   useDnd35eField(derivedNumberField(0)),
+      fort:   useSrd35eField(derivedNumberField(0)),
+      reflex: useSrd35eField(derivedNumberField(0)),
+      will:   useSrd35eField(derivedNumberField(0)),
     });
 
-    schema.init = useDnd35eField(derivedNumberField(0), { familiar: { aliases: ['initiative'] } });
+    schema.init = useSrd35eField(derivedNumberField(0), { familiar: { aliases: ['initiative'] } });
 
     schema.bio = new SchemaField({
-      notes: useDnd35eField(new HTMLField({ required: false, nullable: false, blank: true, initial: '' })),
-      gmNotes: useDnd35eField(new HTMLField({ required: false, nullable: false, blank: true, initial: '' }), {
+      notes: useSrd35eField(new HTMLField({ required: false, nullable: false, blank: true, initial: '' })),
+      gmNotes: useSrd35eField(new HTMLField({ required: false, nullable: false, blank: true, initial: '' }), {
         defaultVisibility: 'gmOnly',
         defaultEditability: 'gmOnly',
       }),
-      gender: useDnd35eField(nullableBioField()),
-      deity:  useDnd35eField(nullableBioField()),
-      age:    useDnd35eField(nullableBioField()),
-      height: useDnd35eField(nullableBioField()),
-      weight: useDnd35eField(nullableBioField()),
+      gender: useSrd35eField(nullableBioField()),
+      deity:  useSrd35eField(nullableBioField()),
+      age:    useSrd35eField(nullableBioField()),
+      height: useSrd35eField(nullableBioField()),
+      weight: useSrd35eField(nullableBioField()),
       alignment: new SchemaField({
-        law:   useDnd35eField(new StringField({ nullable: true, required: true, initial: null, choices: [...LAW_AXES] })),
-        moral: useDnd35eField(new StringField({ nullable: true, required: true, initial: null, choices: [...MORAL_AXES] })),
+        law:   useSrd35eField(new StringField({ nullable: true, required: true, initial: null, choices: [...LAW_AXES] })),
+        moral: useSrd35eField(new StringField({ nullable: true, required: true, initial: null, choices: [...MORAL_AXES] })),
       }),
       languages: new ArrayField(new StringField({ required: true, blank: false }), { initial: [] }),
     });
 
-    schema.level = useDnd35eField(derivedNumberField(1), { familiar: { aliases: ['lvl'] } });
+    schema.level = useSrd35eField(derivedNumberField(1), { familiar: { aliases: ['lvl'] } });
 
     schema.settings = new SchemaField({
       isPartyMember: new BooleanField({ initial: false }),
     });
 
-    schema.currency = useDnd35eField(new CurrencyField({ required: true }));
+    schema.currency = useSrd35eField(new CurrencyField({ required: true }));
 
     schema.attacks = new SchemaField({
-      toHitBonus: useDnd35eField(derivedNumberField(0)),
-      meleeToHitBonus: useDnd35eField(derivedNumberField(0)),
-      rangedToHitBonus: useDnd35eField(derivedNumberField(0)),
-      rangedTouchToHitBonus: useDnd35eField(derivedNumberField(0)),
-      twoWeaponFightingModifierMainHand: useDnd35eField(derivedNumberField(0)),
-      twoWeaponFightingModifierOffHand: useDnd35eField(derivedNumberField(0)),
+      toHitBonus: useSrd35eField(derivedNumberField(0)),
+      meleeToHitBonus: useSrd35eField(derivedNumberField(0)),
+      rangedToHitBonus: useSrd35eField(derivedNumberField(0)),
+      rangedTouchToHitBonus: useSrd35eField(derivedNumberField(0)),
+      twoWeaponFightingModifierMainHand: useSrd35eField(derivedNumberField(0)),
+      twoWeaponFightingModifierOffHand: useSrd35eField(derivedNumberField(0)),
       ammoOptions: new ArrayField(ammoOption(), { initial: [], persisted: false }),
       finesseTypes: new ArrayField(new StringField({ required: true, blank: false }), { initial: [], persisted: false }),
       proficiencies: new ArrayField(new StringField({ required: true, blank: false }), { initial: [], persisted: false }),
@@ -279,23 +279,23 @@ abstract class CreatureSystemModel extends ActorSystemModel {
     schema.actions = withFamiliar(actionsField, { formulaVisible: false });
 
     schema.encumbrance = new SchemaField({
-      carriedWeight:   useDnd35eField(derivedNumberField(0), { measurementUnit: 'weight' }),
-      light:           useDnd35eField(derivedNumberField(0), { measurementUnit: 'weight' }),
-      medium:          useDnd35eField(derivedNumberField(0), { measurementUnit: 'weight' }),
-      heavy:           useDnd35eField(derivedNumberField(0), { measurementUnit: 'weight' }),
-      maxLift:         useDnd35eField(derivedNumberField(0), { measurementUnit: 'weight' }),
-      drag:            useDnd35eField(derivedNumberField(0), { measurementUnit: 'weight' }),
-      tier:            useDnd35eField(derivedNumberField(0)),
-      carryBonus:      useDnd35eField(derivedNumberField(0)),
-      carryMultiplier: useDnd35eField(derivedNumberField(1)),
-      maxDexBonus:     useDnd35eField(new NullableCapNumberField({ required: true, nullable: true, initial: null, persisted: false })),
-      armorCheckPenalty: useDnd35eField(derivedNumberField(0)),
+      carriedWeight:   useSrd35eField(derivedNumberField(0), { measurementUnit: 'weight' }),
+      light:           useSrd35eField(derivedNumberField(0), { measurementUnit: 'weight' }),
+      medium:          useSrd35eField(derivedNumberField(0), { measurementUnit: 'weight' }),
+      heavy:           useSrd35eField(derivedNumberField(0), { measurementUnit: 'weight' }),
+      maxLift:         useSrd35eField(derivedNumberField(0), { measurementUnit: 'weight' }),
+      drag:            useSrd35eField(derivedNumberField(0), { measurementUnit: 'weight' }),
+      tier:            useSrd35eField(derivedNumberField(0)),
+      carryBonus:      useSrd35eField(derivedNumberField(0)),
+      carryMultiplier: useSrd35eField(derivedNumberField(1)),
+      maxDexBonus:     useSrd35eField(new NullableCapNumberField({ required: true, nullable: true, initial: null, persisted: false })),
+      armorCheckPenalty: useSrd35eField(derivedNumberField(0)),
     });
 
-    schema.isIncorporeal = useDnd35eField(derivedBooleanField(false), { familiar: { aliases: ['incorporeal'] } });
-    schema.isQuadruped = useDnd35eField(derivedBooleanField(false), { familiar: { aliases: ['quadraped'] } });
+    schema.isIncorporeal = useSrd35eField(derivedBooleanField(false), { familiar: { aliases: ['incorporeal'] } });
+    schema.isQuadruped = useSrd35eField(derivedBooleanField(false), { familiar: { aliases: ['quadraped'] } });
 
-    schema.creatureType = useDnd35eField(derivedNullableOptionalStringField(null));
+    schema.creatureType = useSrd35eField(derivedNullableOptionalStringField(null));
 
     return schema;
   }

@@ -3,7 +3,7 @@
  * `world.json.template`.
  *
  * Mirrors `build-system-json.mjs`. The pristine Playwright snapshot lives at
- * `tests/e2e/fixtures/test-world/dnd35e-e2e/` and its manifest must track the
+ * `tests/e2e/fixtures/test-world/srd35e-e2e/` and its manifest must track the
  * system version we're testing against. We template the version so a
  * `version.yaml` bump doesn't require hand-editing the snapshot manifest.
  *
@@ -54,6 +54,6 @@ try {
 }
 
 // --- Write world.json into the world directory ---
-const outputPath = path.join(testWorldDir, 'dnd35e-e2e', 'world.json');
+const outputPath = path.join(testWorldDir, 'srd35e-e2e', 'world.json');
 fs.writeFileSync(outputPath, content);
 console.log(`✅ Generated test-world world.json (version: ${version})`);

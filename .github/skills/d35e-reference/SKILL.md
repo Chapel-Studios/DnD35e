@@ -1,6 +1,6 @@
 ---
 name: d35e-reference
-description: 'Look up how the legacy D35E Foundry system stores mechanics. Use when writing migration scripts, designing dnd35e field equivalents, checking actor data paths (abilities, HP, saves, BAB, AC, skills), item type schemas (weapon, buff, spell, class, equipment), or understanding the changes[] modification template. System ID is D35E (all caps).'
+description: 'Look up how the legacy D35E Foundry system stores mechanics. Use when writing migration scripts, designing srd35e field equivalents, checking actor data paths (abilities, HP, saves, BAB, AC, skills), item type schemas (weapon, buff, spell, class, equipment), or understanding the changes[] modification template. System ID is D35E (all caps).'
 argument-hint: 'Optional: specific mechanic, item type, or actor field to look up (e.g. "weapon schema", "buff changes", "skill ranks")'
 ---
 
@@ -17,10 +17,10 @@ Ask questions like:
 - "What does a D35E equipment item's schema look like?"
 
 This skill helps you:
-- **Find D35E data paths** before designing the dnd35e equivalent
+- **Find D35E data paths** before designing the srd35e equivalent
 - **Write migration scripts** that read old D35E world data
 - **Understand what we are replacing** and how we improved it
-- **Compare a D35E field to its dnd35e counterpart**
+- **Compare a D35E field to its srd35e counterpart**
 
 > **For raw 3.5e rules** use `/srd-lookup`.
 > **For cross-system comparisons** (D35E vs dnd5e vs PF2e) use `/system-comparison`.
@@ -301,7 +301,7 @@ system.activation          — { type: "standard" | "move" | "swift" | "immediat
 - **`changes[]`**: Apply numeric bonuses to actor stats at data preparation time. Always active when the item is active/equipped.
 - **`contextNotes[]`**: Show descriptive text in roll dialogs (e.g. "+2 on saves vs. fear"), but do **not** apply automatically — they are informational only and require manual interpretation by the player.
 
-This distinction is important for migration: contextNotes are typically not converted to AEs in dnd35e; they become tooltip text or condition descriptions.
+This distinction is important for migration: contextNotes are typically not converted to AEs in srd35e; they become tooltip text or condition descriptions.
 
 ---
 
@@ -330,7 +330,7 @@ The `migration notes/` folder contains UI screenshots from the D35E system showi
 | `migration notes/equipment/` | Equipment sheet: description, details, changes/flags config (3 views) |
 | `migration notes/effects/` | 5e AE UI screenshots (reference for comparison, not D35E native) |
 
-Use these to visually confirm what D35E surfaced in its UI vs. what fields we need to support in dnd35e.
+Use these to visually confirm what D35E surfaced in its UI vs. what fields we need to support in srd35e.
 
 ---
 
@@ -353,4 +353,4 @@ Use these to visually confirm what D35E surfaced in its UI vs. what fields we ne
 - **`/srd-lookup`**: Raw 3.5e rules text — spells, feats, conditions
 - **`/system-comparison`**: Side-by-side comparison of D35E, dnd5e, and PF2e implementations
 - **`/foundry-reference`**: Foundry v14 API for implementing things in code
-- **`/implementation-guide`**: Step-by-step workflow for adding a feature to dnd35e
+- **`/implementation-guide`**: Step-by-step workflow for adding a feature to srd35e

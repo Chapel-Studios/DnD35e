@@ -16,7 +16,7 @@ const getItemAllowedMsg = (
     allowedItemTypes?.size
     && !allowedItemTypes.has(item.type)
   ) {
-    return game.i18n.format('dnd35e.CONTAINER.warnings.notAllowed', {
+    return game.i18n.format('srd35e.CONTAINER.warnings.notAllowed', {
       type: itemTypeLabel,
     });
   }
@@ -44,7 +44,7 @@ const getItemAllowedMsg = (
     subtype !== null
     && !itemSubtypes.has(subtype)
   ) {
-    return game.i18n.format('dnd35e.CONTAINER.warnings.notAllowedSubtype', {
+    return game.i18n.format('srd35e.CONTAINER.warnings.notAllowedSubtype', {
       type: itemTypeLabel,
       subtype,
     });

@@ -56,32 +56,32 @@ export const DISPLAY_MENU = 'displayConfig';
  * Unit choices
  */
 export const UNIT_CHOICES = {
-  imperial: 'dnd35e.SETTINGS.Units.Imperial',
-  metric: 'dnd35e.SETTINGS.Units.Metric',
+  imperial: 'srd35e.SETTINGS.Units.Imperial',
+  metric: 'srd35e.SETTINGS.Units.Metric',
 } as const;
 
 /**
  * Party HUD choices
  */
 export const PARTY_HUD_CHOICES = {
-  full: 'dnd35e.SETTINGS.PartyHud.Full',
-  narrow: 'dnd35e.SETTINGS.PartyHud.Narrow',
-  none: 'dnd35e.SETTINGS.PartyHud.None',
+  full: 'srd35e.SETTINGS.PartyHud.Full',
+  narrow: 'srd35e.SETTINGS.PartyHud.Narrow',
+  none: 'srd35e.SETTINGS.PartyHud.None',
 } as const;
 
 /**
  * Shared vision scope choices — who the shared-vision pool draws from (see
  * `canvas/vision/sharedVisionPool.mts`). Used for both the world default and the per-actor
- * `flags.dnd35e.sharedVisionScope` override:
+ * `flags.srd35e.sharedVisionScope` override:
  * - `none`: never contributes to the shared-vision pool.
  * - `owned` (default): contributes to the pool for users who own the actor.
  * - `partyMembers`: contributes to the pool for any observing user, when the actor is flagged
  *   `system.settings.isPartyMember`.
  */
 export const SHARED_VISION_SCOPE_CHOICES = {
-  none: 'dnd35e.SETTINGS.SharedVisionScope.None',
-  owned: 'dnd35e.SETTINGS.SharedVisionScope.Owned',
-  partyMembers: 'dnd35e.SETTINGS.SharedVisionScope.PartyMembers',
+  none: 'srd35e.SETTINGS.SharedVisionScope.None',
+  owned: 'srd35e.SETTINGS.SharedVisionScope.Owned',
+  partyMembers: 'srd35e.SETTINGS.SharedVisionScope.PartyMembers',
 } as const;
 
 /**
@@ -93,6 +93,6 @@ export const SHARED_VISION_SCOPE_CHOICES = {
  * - `alwaysShared`: the shared pool always applies, additively, even while something's selected.
  */
 export const SHARED_VISION_MODE_CHOICES = {
-  passiveWhenUnselected: 'dnd35e.SETTINGS.SharedVision.PassiveWhenUnselected',
-  alwaysShared: 'dnd35e.SETTINGS.SharedVision.AlwaysShared',
+  passiveWhenUnselected: 'srd35e.SETTINGS.SharedVision.PassiveWhenUnselected',
+  alwaysShared: 'srd35e.SETTINGS.SharedVision.AlwaysShared',
 } as const;

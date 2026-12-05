@@ -6,8 +6,8 @@ import ActorInventoryTab from './ActorInventoryTab.vue';
 
 const actorDescriptionTab: SheetTab = {
   id: 'notes',
-  label: 'dnd35e.ACTOR.tab.Notes',
-  tooltip: 'dnd35e.ACTOR.tab.Notes',
+  label: 'srd35e.ACTOR.tab.Notes',
+  tooltip: 'srd35e.ACTOR.tab.Notes',
   component: ActorDescriptionTab,
   order: 80,
   icon: 'fas fa-book-open',
@@ -15,8 +15,8 @@ const actorDescriptionTab: SheetTab = {
 
 const actorEffectsTab: SheetTab = {
   id: 'effects',
-  label: 'dnd35e.ACTOR.tab.Effects',
-  tooltip: 'dnd35e.ACTOR.tab.Effects',
+  label: 'srd35e.ACTOR.tab.Effects',
+  tooltip: 'srd35e.ACTOR.tab.Effects',
   component: ActorEffectsTab,
   order: 40,
   icon: 'fas fa-bolt',
@@ -24,8 +24,8 @@ const actorEffectsTab: SheetTab = {
 
 const actorInventoryTab: SheetTab = {
   id: 'inventory',
-  label: 'dnd35e.ACTOR.tab.Inventory',
-  tooltip: 'dnd35e.ACTOR.tab.Inventory',
+  label: 'srd35e.ACTOR.tab.Inventory',
+  tooltip: 'srd35e.ACTOR.tab.Inventory',
   component: ActorInventoryTab,
   order: 30,
   icon: 'fas fa-backpack',

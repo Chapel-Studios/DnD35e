@@ -5,9 +5,9 @@ import { persistAoOProvocations, reconcileStandingProvocations, respondToAoOCard
 import { activateBonusRound, advanceActiveBonusRound, createPendingBonusRound, editPendingBonusRound, endActiveBonusRound, getActiveBonusBudgetId, getActiveBonusRound, getBonusRounds, rewindActiveBonusRound, runBonusRoundTask, skipActiveBonusTurn } from '@documents/combat/bonusRoundStore.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { getMovementSession, setMovementSession } from '@documents/combat/combatant/movementSession.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@source/dice/chatCards/aooCard/aooCard.mjs', () => ({ createAoOCard: vi.fn(async () => {}) }));
@@ -16,7 +16,7 @@ function setup() {
   const scene = { id: 'scene' };
   const flags: Record<string, unknown> = {};
   const pools = { first: 1, second: 1, mover: 1 };
-  const combatants = new Map<string, CombatantDnd35e>();
+  const combatants = new Map<string, CombatantSrd35e>();
   const combat = {
     id: 'combat', started: true, scene,
     combatants,
@@ -24,10 +24,10 @@ function setup() {
     setFlag: async (_scope: string, key: string, value: unknown) => { foundry.utils.setProperty(flags, key, structuredClone(value)); },
     update: async (changes: Record<string, unknown>) => {
       for (const [path, value] of Object.entries(changes)) {
-        foundry.utils.setProperty(flags, path.replace('flags.dnd35e.', ''), structuredClone(value));
+        foundry.utils.setProperty(flags, path.replace('flags.srd35e.', ''), structuredClone(value));
       }
     },
-  } as unknown as CombatDnd35e;
+  } as unknown as CombatSrd35e;
   for (const id of ['first', 'second', 'mover'] as const) {
     const actor = Object.defineProperties(Object.create(Creature.prototype), {
       system: { value: { bab: 4, aooCount: 1, actions: { attack: { isTopLevel: true, canBeUsedAsAoO: true } } } },
@@ -38,7 +38,7 @@ function setup() {
       token: { uuid: `Scene.scene.Token.${id}`, parent: scene, disposition: id === 'mover' ? 1 : -1 },
       testUserPermission: (user: { id: string }) => user.id === id,
       getFlag: () => ({ actions: { aoo: pools[id] } }),
-    } as unknown as CombatantDnd35e);
+    } as unknown as CombatantSrd35e);
   }
   const position = { x: 0, y: 0, elevation: 0, width: 1, height: 1 };
   const record: AoOProvocation = {
@@ -107,7 +107,7 @@ describe('AoO invitation rounds', () => {
     await expect(respondToAoOCard('card', null, false, 'gm')).rejects.toThrow('no longer available');
     await runBonusRoundTask(combat, () => reconcileStandingProvocations(combat));
     await runBonusRoundTask(combat, () => reconcileStandingProvocations(combat));
-    expect(combat.getFlag('dnd35e', 'aooProvocations')).toMatchObject([{ id: record.id, state: 'cancelled' }]);
+    expect(combat.getFlag('srd35e', 'aooProvocations')).toMatchObject([{ id: record.id, state: 'cancelled' }]);
     expect(getBonusRounds(combat)[0]).toMatchObject({ status: 'pending', aoo: { optedIn: ['first'] } });
   });
 
@@ -157,7 +157,7 @@ describe('AoO invitation rounds', () => {
     await expect(endActiveBonusRound(combat, parentId)).rejects.toThrow('ActionTurnChanged');
     await expect(editPendingBonusRound(combat, parentId, parent.revision, [{ combatantId: 'mover', grants: ['standard'] }], 1))
       .rejects.toThrow('changed');
-    await combat.setFlag('dnd35e', 'bonusRounds', structuredClone(getBonusRounds(combat)));
+    await combat.setFlag('srd35e', 'bonusRounds', structuredClone(getBonusRounds(combat)));
     const childRevision = getActiveBonusRound(combat)!.revision;
     const results = await Promise.allSettled([
       endActiveBonusRound(combat, child.id, childRevision), endActiveBonusRound(combat, child.id, childRevision),
@@ -180,12 +180,12 @@ describe('AoO invitation rounds', () => {
     await expect(respondToAoOCard('card', null, false, 'gm')).rejects.toThrow('UnrelatedReaction');
     record.bonusBudgetId = parentId;
     await persist();
-    await combat.setFlag('dnd35e', 'bonusMovementReceipts.move', { budgetId: parentId, status: 'processing' });
+    await combat.setFlag('srd35e', 'bonusMovementReceipts.move', { budgetId: parentId, status: 'processing' });
     await expect(respondToAoOCard('card', null, false, 'gm')).rejects.toThrow('PendingActions');
     expect(getActiveBonusRound(combat)?.id).toBe(parentId);
     expect(getBonusRounds(combat).find(round => round.aoo)?.status).toBe('pending');
-    expect(combat.getFlag('dnd35e', `bonusRoundBudgets.first.${identity.roundId}`)).toBeUndefined();
-    await combat.setFlag('dnd35e', 'bonusMovementReceipts.move.status', 'settled');
+    expect(combat.getFlag('srd35e', `bonusRoundBudgets.first.${identity.roundId}`)).toBeUndefined();
+    await combat.setFlag('srd35e', 'bonusMovementReceipts.move.status', 'settled');
     await respondToAoOCard('card', null, false, 'gm');
     expect(getActiveBonusRound(combat)?.parentId).toBe(parentId);
   });
@@ -224,7 +224,7 @@ describe('AoO invitation rounds', () => {
     await runBonusRoundTask(combat, () => persistAoOProvocations(combat, [cancelled, later]));
     expect(getBonusRounds(combat)).toHaveLength(2);
     expect(isAoOOpportunityAvailable(combat, later, later.opportunities[0])).toBe(true);
-    await combat.setFlag('dnd35e', 'bonusAttackReceipts', {
+    await combat.setFlag('srd35e', 'bonusAttackReceipts', {
       attack: { isAoO: true, combatantId: 'second', status: 'settled', aoo: { provocationId: record.id } },
     });
     expect(isAoOOpportunityAvailable(combat, later, later.opportunities[0])).toBe(false);

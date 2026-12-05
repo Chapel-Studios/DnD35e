@@ -34,10 +34,10 @@
   // be circular, since SecretStore.mts itself imports this tab via tabs/index.mts.
   const store = inject(DocumentSheetStoreSymbol) as ActiveEffectConfigStore;
 
-  const masksLabel = game.i18n.localize('dnd35e.EFFECT.Secret.Masks');
-  const addMaskLabel = game.i18n.localize('dnd35e.EFFECT.Secret.AddMask');
-  const emptyLabel = game.i18n.localize('dnd35e.EFFECT.Secret.EmptyMasks');
-  const fieldPlaceholder = game.i18n.localize('dnd35e.EFFECT.Secret.FieldPlaceholder');
+  const masksLabel = game.i18n.localize('srd35e.EFFECT.Secret.Masks');
+  const addMaskLabel = game.i18n.localize('srd35e.EFFECT.Secret.AddMask');
+  const emptyLabel = game.i18n.localize('srd35e.EFFECT.Secret.EmptyMasks');
+  const fieldPlaceholder = game.i18n.localize('srd35e.EFFECT.Secret.FieldPlaceholder');
   // A Secret AE's parent may be an Item (existing use: unidentified items) or an Actor
   // (new: Secrets as a Character capability, poc.10 Story I) - new mask rows must default
   // to whichever target the effect is actually embedded on, not always 'item'.

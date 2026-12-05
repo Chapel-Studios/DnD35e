@@ -139,18 +139,18 @@ interface SchemaFieldMeta {
 }
 
 /**
- * Attach dnd35e field metadata to any DataField's options bag.
- * Replaces the old `new Dnd35eField(InnerClass, innerOpts, wrapperOpts)` pattern.
+ * Attach srd35e field metadata to any DataField's options bag.
+ * Replaces the old `new Srd35eField(InnerClass, innerOpts, wrapperOpts)` pattern.
  *
  * @example
  * ```ts
- * schema.hardness = useDnd35eField(requiredNumberField(0), {
+ * schema.hardness = useSrd35eField(requiredNumberField(0), {
  *   defaultVisibility: 'ownerPlus',
  *   familiar: { aliases: ['hp'] },
  * });
  * ```
  */
-function useDnd35eField<T extends foundry.data.fields.DataField>(
+function useSrd35eField<T extends foundry.data.fields.DataField>(
   field: T,
   meta: SchemaFieldMeta = {}
 ): T {
@@ -186,6 +186,6 @@ export {
   requiredNumberField,
   requiredStringField,
   requiredTypedStringField,
-  useDnd35eField,
+  useSrd35eField,
   withFamiliar,
 };

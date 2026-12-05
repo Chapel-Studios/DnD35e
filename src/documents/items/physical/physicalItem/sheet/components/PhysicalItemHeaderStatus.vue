@@ -28,8 +28,8 @@
       : 'fas fa-box'));
   const carriedLabel = computed(() => 
     props.labelOverride ?? (isCarried.value
-      ? game.i18n.localize('dnd35e.PHYSICAL_ITEM.FIELDS.isCarried.label')
-      : game.i18n.localize('dnd35e.PHYSICAL_ITEM.FIELDS.isCarried.antilabel')));
+      ? game.i18n.localize('srd35e.PHYSICAL_ITEM.FIELDS.isCarried.label')
+      : game.i18n.localize('srd35e.PHYSICAL_ITEM.FIELDS.isCarried.antilabel')));
 </script>
 
 <style scoped lang="scss">

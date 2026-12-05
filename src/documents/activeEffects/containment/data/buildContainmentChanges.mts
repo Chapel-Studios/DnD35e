@@ -1,8 +1,8 @@
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/index.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/index.mjs';
 import type { CurrencyData } from '@fields/index.mjs';
 
 type BuildContainmentChangesInput = {
-  existingChanges: EffectChangeDataDnd35e[];
+  existingChanges: EffectChangeDataSrd35e[];
   contributedWeight: number;
   contributedPrice?: CurrencyData;
   contributedCount: number;
@@ -12,7 +12,7 @@ const buildChange = (
   key: string,
   value: number,
   condition?: string
-): EffectChangeDataDnd35e => ({
+): EffectChangeDataSrd35e => ({
   key,
   type: 'add',
   value,
@@ -28,8 +28,8 @@ const buildContainmentChanges = ({
   contributedWeight,
   contributedPrice,
   contributedCount,
-}: BuildContainmentChangesInput): EffectChangeDataDnd35e[] => {
-  const changes: EffectChangeDataDnd35e[] = [
+}: BuildContainmentChangesInput): EffectChangeDataSrd35e[] => {
+  const changes: EffectChangeDataSrd35e[] = [
     ...existingChanges.filter(c => !c.isSystem),
   ];
   changes.push(buildChange(

@@ -48,7 +48,7 @@ function prepareBonusRoundTurns(
     if (participant.active) css.push('active');
     return {
       id: participant.id,
-      name: turn?.name ?? participant.name ?? game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.UnavailableCombatant'),
+      name: turn?.name ?? participant.name ?? game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.UnavailableCombatant'),
       img: turn?.img ?? '',
       css: css.join(' '),
       hidden: turn?.hidden ?? false,

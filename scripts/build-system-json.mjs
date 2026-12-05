@@ -5,8 +5,8 @@
  *   { "foundrySystemDir": "C:/path/to/Foundry/Data/systems" }
  *
  * foundrySystemDir should point to the Foundry Data/systems directory
- * (not the dnd35e subfolder — the script appends that automatically).
- * If the path ends with /dnd35e, it is normalized to the parent.
+ * (not the srd35e subfolder — the script appends that automatically).
+ * If the path ends with /srd35e, it is normalized to the parent.
  *
  * Substitutes {{VERSION}} from version.yaml.
  *
@@ -17,7 +17,7 @@
  *   - The _dev key itself is always removed before writing (it is not
  *     part of Foundry's PackageCompendiumData schema).
  *   - path defaults to "packs/{name}" when absent.
- *   - system defaults to "dnd35e" when absent.
+ *   - system defaults to "srd35e" when absent.
  *   - packFolders[].packs[] entries that reference stripped (dev-only)
  *     packs are filtered out; remaining entries must reference a known
  *     pack or the build fails.
@@ -54,9 +54,9 @@ if (fs.existsSync(localConfigPath)) {
   console.warn('⚠️  local.config.json not found — generating system.json in-repo only (CI mode).');
 }
 
-// Normalize: strip trailing /dnd35e if the developer included it
+// Normalize: strip trailing /srd35e if the developer included it
 let foundrySystemDir = localConfig.foundrySystemDir;
-if (foundrySystemDir && path.basename(foundrySystemDir) === 'dnd35e') {
+if (foundrySystemDir && path.basename(foundrySystemDir) === 'srd35e') {
   foundrySystemDir = path.dirname(foundrySystemDir);
 }
 if (foundrySystemDir && !fs.existsSync(foundrySystemDir)) {
@@ -107,7 +107,7 @@ if (Array.isArray(manifest.packs)) {
     // Drop the _dev key (not part of Foundry's schema) before emitting.
     const { _dev, ...rest } = pack;
     if (!rest.path) rest.path = `packs/${rest.name}`;
-    if (!rest.system) rest.system = 'dnd35e';
+    if (!rest.system) rest.system = 'srd35e';
     expanded.push(rest);
   }
   manifest.packs = expanded;
@@ -142,7 +142,7 @@ console.log(`✅ Generated system.json (version: ${version}, mode: ${isDev ? 'de
 
 // --- Copy to Foundry system directory (skip in CI when foundrySystemDir is absent) ---
 if (foundrySystemDir) {
-  const systemDir = path.join(foundrySystemDir, 'dnd35e');
+  const systemDir = path.join(foundrySystemDir, 'srd35e');
   if (!fs.existsSync(systemDir)) {
     fs.mkdirSync(systemDir, { recursive: true });
   }

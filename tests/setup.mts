@@ -54,6 +54,8 @@ function setProperty (obj: any, path: string, value: unknown): boolean {
   return true;
 }
 
+let randomId = 0;
+
 function mergeObject<T extends Record<string, any>> (
   target: T | undefined,
   source: Partial<T> = {}
@@ -77,7 +79,7 @@ function mergeObject<T extends Record<string, any>> (
 
 // Shared between the bare `ActiveEffect` global (used by e.g. EffectChangesList.vue's
 // `ActiveEffect.CHANGE_TYPES`) and `foundry.documents.ActiveEffect` (used by
-// ActorDnd35e.mts's `foundry.documents.ActiveEffect.CHANGE_PHASES`) — real Foundry exposes
+// ActorSrd35e.mts's `foundry.documents.ActiveEffect.CHANGE_PHASES`) — real Foundry exposes
 // both as the same class, so the stub must too, to keep them consistent.
 class ActiveEffectStub {
   static metadata = {};
@@ -114,6 +116,7 @@ class ActiveEffectStub {
     getProperty,
     hasProperty,
     setProperty,
+    randomID: () => `test${++randomId}`,
     mergeObject,
     deepClone: <T,>(v: T): T => structuredClone(v),
     duplicate: <T,>(v: T): T => JSON.parse(JSON.stringify(v)),

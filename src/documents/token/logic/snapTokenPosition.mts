@@ -3,7 +3,7 @@
  * `action: 'displace'` (cost-free, unmeasured, no wall-blocking, no ruler/animation) instead
  * of a plain field update. A plain `{x, y, elevation}` update still runs through the movement
  * pipeline and gets mistaken for a fresh, chargeable move by
- * `TokenDocumentDnd35e#_onUpdateMovement()` — this is the same snap-back trick that module
+ * `TokenDocumentSrd35e#_onUpdateMovement()` — this is the same snap-back trick that module
  * already used inline for the Drop Prone/Stand Up toggle; both call sites now share it.
  *
  * @module

@@ -1,5 +1,5 @@
 import { ActiveEffectSystemModel } from '@effects/baseActiveEffect/data/ActiveEffectSystemModel.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/index.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/index.mjs';
 import { CurrencyField } from '@fields/currency/CurrencyField.mjs';
 import { requiredNumberField } from '@fields/fieldBuilders.mjs';
 import type { FormulaField } from '@helpers/formulae/FormulaField.mjs';
@@ -16,7 +16,7 @@ const { fields: { StringField } } = foundry.data;
  * and contentsCount without polling items on every cycle.
  */
 class ContainmentSystemModel extends ActiveEffectSystemModel {
-  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.CONTAINMENT'];
+  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.CONTAINMENT'];
 
   static override defineSchema (): Record<string, any> {
     const schema = super.defineSchema();
@@ -39,7 +39,7 @@ class ContainmentSystemModel extends ActiveEffectSystemModel {
     this.changes = this.buildChanges();
   }
   
-  buildChanges(): EffectChangeDataDnd35e[] {
+  buildChanges(): EffectChangeDataSrd35e[] {
     return buildContainmentChanges({
       existingChanges: this.changes,
       contributedWeight: this.contributedWeight,

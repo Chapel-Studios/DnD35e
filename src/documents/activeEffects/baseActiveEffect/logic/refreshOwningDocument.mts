@@ -1,5 +1,5 @@
 import { syncOpenSheetTitle } from '@helpers/syncOpenSheetTitle.mjs';
-import type { ItemDnd35e } from '@items/baseItem/ItemDnd35e.mjs';
+import type { ItemSrd35e } from '@items/baseItem/ItemSrd35e.mjs';
 import type { ItemSheetStore } from '@items/baseItem/sheet/index.mjs';
 
 const refreshOwningDocument = (document: unknown): void => {
@@ -11,9 +11,9 @@ const refreshOwningDocument = (document: unknown): void => {
   // name/img) recomputes from the current set of effects.
   (parent as { prepareData?: () => void }).prepareData?.();
 
-  const stores = game.dnd35e?.stores as unknown as Record<string, Record<string, ItemSheetStore<any>>> | undefined;
+  const stores = game.srd35e?.stores as unknown as Record<string, Record<string, ItemSheetStore<any>>> | undefined;
   const store = stores?.[parent.documentName]?.[parent.uuid];
-  store?._storeUtils.refreshDocument?.(parent as unknown as ItemDnd35e);
+  store?._storeUtils.refreshDocument?.(parent as unknown as ItemSrd35e);
 
   // Sync the open sheet's window title (secret-driven name changes etc.)
   // TODO: Revisit secret hook refresh coverage for masked top-level fields like img.

@@ -5,7 +5,7 @@ import { SYSTEM_ID } from '@settings/shared.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 
 import { runBonusRoundTask } from './bonusRoundStore.mjs';
-import type { CombatDnd35e } from './CombatDnd35e.mjs';
+import type { CombatSrd35e } from './CombatSrd35e.mjs';
 
 const ATTACK_RESOLUTION_LOCK_REQUEST = 'attackResolutionLock';
 const pending = new Map<string, Promise<void>>();
@@ -40,7 +40,7 @@ async function runTask(messageId: string, task: () => Promise<void>): Promise<vo
     const flags = game.messages.get(messageId)?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
     if (!flags) throw new Error('Attack card is unavailable.');
     const combatUuid = flags.actionEconomySpent?.combatUuid ?? flags.bonusSettlement?.combatUuid;
-    const combat = combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(combatUuid) : null;
+    const combat = combatUuid ? foundry.utils.fromUuidSync<CombatSrd35e>(combatUuid) : null;
     if (combatUuid && !combat) throw new Error('Attack combat is unavailable.');
     return combat ? runBonusRoundTask(combat, task) : task();
   });
@@ -67,7 +67,7 @@ async function changeResolutionClaim(
         throw new Error('Attack resolution claim is stale.');
       }
       if (flags.replayStatus === 'processing') throw new Error('Attack replay requires GM recovery.');
-      await message.update({ 'flags.dnd35e.attackCard.resolutionClaim': null });
+      await message.update({ 'flags.srd35e.attackCard.resolutionClaim': null });
       activeClaims.delete(messageId);
       return;
     }
@@ -82,7 +82,7 @@ async function changeResolutionClaim(
         ? game.messages.get(row.resolutionMessageId)?.getFlag(SYSTEM_ID, 'resolutionCard') as { undone?: boolean; attackAttemptId?: string } | undefined
         : undefined;
       if (!flags.replayAvailable || !previous?.undone || previous.attackAttemptId !== flags.attackAttemptId) {
-        throw new Error(game.i18n.localize('dnd35e.ROLL.ATTACK_CARD.UndoFirst'));
+        throw new Error(game.i18n.localize('srd35e.ROLL.ATTACK_CARD.UndoFirst'));
       }
     }
     if (flags.replayAvailable && flags.targets.filter(candidate => candidate.resolved).length > 1) {
@@ -90,7 +90,7 @@ async function changeResolutionClaim(
     }
     const newClaim: ResolutionClaim = { id: claimId, userId, targetUuid, attemptId: flags.attackAttemptId };
     activeClaims.set(messageId, newClaim);
-    await message.update({ 'flags.dnd35e.attackCard.resolutionClaim': newClaim });
+    await message.update({ 'flags.srd35e.attackCard.resolutionClaim': newClaim });
   });
 }
 

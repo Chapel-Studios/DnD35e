@@ -30,7 +30,7 @@ class ActiveEffectSystemModel extends DocumentSystemModel<foundry.documents.Acti
    * Override in subclasses to declare specific subtypes.
    */
   static targetContexts: TargetContexts = {};
-  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.EFFECT'];
+  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.EFFECT'];
 
   static override defineSchema(): Record<string, any> {
     const superSchema = super.defineSchema();
@@ -46,7 +46,7 @@ class ActiveEffectSystemModel extends DocumentSystemModel<foundry.documents.Acti
       // duration expired, rather than just sitting inert with `duration.expired: true` (core's
       // default). Currently opted into by conditions only (see `conditions.mts`); the general
       // Buff AE system (alpha.9+) will likely relocate this under `system.duration` once that
-      // schema exists — see `ActiveEffectDnd35e#_onUpdate()`.
+      // schema exists — see `ActiveEffectSrd35e#_onUpdate()`.
       deleteOnExpiry: requiredBooleanField(false),
       // ─── Future: triggers ──────────────────────────────────────────────────
       // AEs will be able to subscribe to document lifecycle events on their

@@ -1,11 +1,11 @@
 import { useSettingsStore } from '@settings/index.mjs';
 
-import type { TokenDnd35e } from '../TokenDnd35e.mjs';
+import type { TokenSrd35e } from '../TokenSrd35e.mjs';
 import { getClosestSquareOffsets } from './squareFootprint.mjs';
 
 const getRangeIncrement = (
-  attacker: TokenDnd35e,
-  target: TokenDnd35e,
+  attacker: TokenSrd35e,
+  target: TokenSrd35e,
   stepSize: number
 ): number => {
   if (!attacker || !target || stepSize === 0) return 0;

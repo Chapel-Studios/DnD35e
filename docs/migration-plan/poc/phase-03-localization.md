@@ -15,20 +15,20 @@
 At startup, Foundry's `Localization.localizeDataModel()` walks every DataModel's schema and **mutates** each field's `.label`, `.hint`, and `.placeholder` from the language file. This is the canonical Foundry v14 mechanism — no manual `game.i18n.localize()` calls needed for DataModel field labels.
 
 **How it works:**
-1. Each DataModel declares `static LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, "dnd35e.MODEL_NAME"]`
-2. The language file has a `dnd35e.MODEL_NAME.FIELDS` section with nested objects matching field paths
+1. Each DataModel declares `static LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, "srd35e.MODEL_NAME"]`
+2. The language file has a `srd35e.MODEL_NAME.FIELDS` section with nested objects matching field paths
 3. Foundry walks the schema, matches field paths to FIELDS entries, and sets `field.options.label` / `field.options.hint` as **pre-localized text**
 4. FormGroup components read the pre-localized text directly — no `localize()` call needed
 
 ### Namespace Convention
 
-All keys use the `dnd35e` namespace prefix with nested hierarchical structure:
+All keys use the `srd35e` namespace prefix with nested hierarchical structure:
 ```
-dnd35e.MODEL_NAME.FIELDS.fieldName.label   — auto-localized field labels
-dnd35e.MODEL_NAME.FIELDS.fieldName.hint    — auto-localized field hints
-dnd35e.MODEL_NAME.EnumName.value           — enum display values (manual localize)
-dnd35e.COMMON.*                            — shared UI strings (manual localize)
-dnd35e.SETTINGS.*                          — system settings (Foundry auto-localizes)
+srd35e.MODEL_NAME.FIELDS.fieldName.label   — auto-localized field labels
+srd35e.MODEL_NAME.FIELDS.fieldName.hint    — auto-localized field hints
+srd35e.MODEL_NAME.EnumName.value           — enum display values (manual localize)
+srd35e.COMMON.*                            — shared UI strings (manual localize)
+srd35e.SETTINGS.*                          — system settings (Foundry auto-localizes)
 ```
 
 ### FormGroup Auto-Label Derivation
@@ -53,14 +53,14 @@ All DataModels have `LOCALIZATION_PREFIXES` with additive cascade:
 
 | Model | Prefix | Fields Localized |
 |-------|--------|-----------------|
-| `Dnd35eDocumentSystemModel` | `dnd35e.DOCUMENT` | version, slug, derivedName, nameFormula, description |
-| `ItemSystemModelBase` | `dnd35e.ITEM` | origin, isPsionic, isEpic |
-| `IdentifiableItemSystemModel` | `dnd35e.IDENTIFIABLE` | isIdentifiable, isIdentified |
-| `PhysicalItemSystemModel` | `dnd35e.PHYSICAL_ITEM` | hp, hardness, quantity, weight, price, size, etc. |
-| `EquippableItemSystemModel` | `dnd35e.EQUIPPABLE` | isEquipped, isMelded, designedForSize, etc. |
-| `WeaponSystemModel` | `dnd35e.WEAPON` | isMasterwork, weaponType, weaponSubtype, weaponDamage, etc. |
-| `ActiveEffectSystemModelBase` | `dnd35e.EFFECT` | (effect fields) |
-| `MaterialSystemModel` | `dnd35e.MATERIAL` | bonusHp, magicEquivalency, etc. |
+| `Srd35eDocumentSystemModel` | `srd35e.DOCUMENT` | version, slug, derivedName, nameFormula, description |
+| `ItemSystemModelBase` | `srd35e.ITEM` | origin, isPsionic, isEpic |
+| `IdentifiableItemSystemModel` | `srd35e.IDENTIFIABLE` | isIdentifiable, isIdentified |
+| `PhysicalItemSystemModel` | `srd35e.PHYSICAL_ITEM` | hp, hardness, quantity, weight, price, size, etc. |
+| `EquippableItemSystemModel` | `srd35e.EQUIPPABLE` | isEquipped, isMelded, designedForSize, etc. |
+| `WeaponSystemModel` | `srd35e.WEAPON` | isMasterwork, weaponType, weaponSubtype, weaponDamage, etc. |
+| `ActiveEffectSystemModelBase` | `srd35e.EFFECT` | (effect fields) |
+| `MaterialSystemModel` | `srd35e.MATERIAL` | bonusHp, magicEquivalency, etc. |
 
 Prefix resolution is left-to-right; later prefixes override earlier ones for the same field path.
 
@@ -70,12 +70,12 @@ Current split files under `src/lang/en/`:
 
 | File | Namespace | Content |
 |------|-----------|---------|
-| `common.json` | `dnd35e.COMMON` | Shared UI strings |
-| `items.json` | `TYPES.Item.*`, `dnd35e.ITEM`, `dnd35e.PHYSICAL_ITEM`, `dnd35e.EQUIPPABLE` | Item type labels + field labels/hints |
-| `weapons.json` | `dnd35e.WEAPON` | Weapon field labels/hints + enum values (Type, Subtype, Property) |
-| `attacks.json` | `dnd35e.ATTACK` | Damage types, DR types |
-| `effects.json` | `dnd35e.EFFECT`, `dnd35e.MATERIAL` | Effect + material field labels/hints |
-| `settings.json` | `dnd35e.SETTINGS` | System settings names/hints |
+| `common.json` | `srd35e.COMMON` | Shared UI strings |
+| `items.json` | `TYPES.Item.*`, `srd35e.ITEM`, `srd35e.PHYSICAL_ITEM`, `srd35e.EQUIPPABLE` | Item type labels + field labels/hints |
+| `weapons.json` | `srd35e.WEAPON` | Weapon field labels/hints + enum values (Type, Subtype, Property) |
+| `attacks.json` | `srd35e.ATTACK` | Damage types, DR types |
+| `effects.json` | `srd35e.EFFECT`, `srd35e.MATERIAL` | Effect + material field labels/hints |
+| `settings.json` | `srd35e.SETTINGS` | System settings names/hints |
 
 ## 3.3 FormGroup Consumers (Current Status)
 
@@ -109,13 +109,13 @@ All FormGroup wrapper components (`NumberFormGroup`, `SelectFormGroup`, `TextFor
 
 - [x] **Nested Language Files (Deep Merge)**:
   - [x] Vite lang merge plugin upgraded to deep merge (uses `deepmerge` library)
-  - [x] All lang files converted from flat keys to nested `dnd35e.*` hierarchy
-  - [x] `common.json` — `dnd35e.COMMON.*`
-  - [x] `items.json` — `TYPES.Item.*`, `dnd35e.ITEM.FIELDS.*`, `dnd35e.PHYSICAL_ITEM.FIELDS.*`, `dnd35e.EQUIPPABLE.FIELDS.*`
-  - [x] `weapons.json` — `dnd35e.WEAPON.FIELDS.*`, `dnd35e.WEAPON.Type.*`, `dnd35e.WEAPON.Property.*`
-  - [x] `attacks.json` — `dnd35e.ATTACK.*`
-  - [x] `effects.json` — `dnd35e.EFFECT.FIELDS.*`, `dnd35e.MATERIAL.FIELDS.*`
-  - [x] `settings.json` — `dnd35e.SETTINGS.*`
+  - [x] All lang files converted from flat keys to nested `srd35e.*` hierarchy
+  - [x] `common.json` — `srd35e.COMMON.*`
+  - [x] `items.json` — `TYPES.Item.*`, `srd35e.ITEM.FIELDS.*`, `srd35e.PHYSICAL_ITEM.FIELDS.*`, `srd35e.EQUIPPABLE.FIELDS.*`
+  - [x] `weapons.json` — `srd35e.WEAPON.FIELDS.*`, `srd35e.WEAPON.Type.*`, `srd35e.WEAPON.Property.*`
+  - [x] `attacks.json` — `srd35e.ATTACK.*`
+  - [x] `effects.json` — `srd35e.EFFECT.FIELDS.*`, `srd35e.MATERIAL.FIELDS.*`
+  - [x] `settings.json` — `srd35e.SETTINGS.*`
   - [x] UTF-8 BOM removed from all lang JSON files
 
 - [x] **FormGroup Auto-Label Derivation**:
@@ -130,7 +130,7 @@ All FormGroup wrapper components (`NumberFormGroup`, `SelectFormGroup`, `TextFor
   - [x] Removed `decodeFieldPath` export from `fieldPermissions.mts` (only consumer was deleted file)
 
 - [x] **Naming Convention**:
-  - [x] Standardized on `dnd35e.*` namespace (not `DND35E.*` or `D35E.*`)
+  - [x] Standardized on `srd35e.*` namespace (not `SRD35E.*` or `D35E.*`)
   - [x] `LOCALIZATION_PLAN.md` documents full key hierarchy and conventions
 
 ### Deliverable Status & Follow-Ups
@@ -141,7 +141,7 @@ Phase 3 Completion decomposed into three parallel tracks:
 
 ## Deliverable 1: CONFIG Pre-Localization
 
-**Goal**: All CONFIG.DND35E enums are pre-localized at `i18nInit` hook, enabling downstream code to reference pre-localized display names.
+**Goal**: All CONFIG.SRD35E enums are pre-localized at `i18nInit` hook, enabling downstream code to reference pre-localized display names.
 
 | Task | Routing | Blocking | Details |
 |------|---------|----------|---------|
@@ -175,10 +175,10 @@ Phase 3 Completion decomposed into three parallel tracks:
 
 | Task | Routing | Blocking | Details |
 |------|---------|----------|---------|
-| **3.1: Formula Familiar dropdown — prop names → localized labels** | Lead dev | 3.4 | ✅ Complete. Full locale-transparent formula system implemented: (1) `gatherAspectsFromSchema` uses `ModelClass.schema.fields` (cached, localized via `LOCALIZATION_PREFIXES`) — `field.label` carries pre-localized text. `AspectGroup` keys remain canonical schema field names; `FieldAspect.display` carries the localized label. (2) `normalizeLabel()` converts display labels to PascalCase identifiers for use in `localizeFormula`/`canonicalizeFormula` — never used for tree keys. (3) `VARIABLE_REGEX` updated to `[\p{L}\p{N}_]+` (Unicode-aware) so Polish/Czech/etc names are recognized in stored formulas. (4) `localizeFormula(stored, schema)` translates `#self.hardness` → `#Self.Hardness` (en) / `#Siebie.Twardość` (pl) for display. (5) `canonicalizeFormula(display, schema)` reverses this: `#Siebie.Twardość` → `#self.hardness` for storage. (6) `FormulaFormGroup` and `AspectPicker` wired: display uses `localizeFormula`, save uses `canonicalizeFormula`. Autocomplete matches and inserts localized names; `fullPath` is the localized insertion text. (7) `buildDocumentFamiliar` derives localized context display names (`dnd35e.Formula.Context.Self`) and stores them in `FamiliarContext.display`. Result: stored formula is always canonical (`#self.hardness`); user sees and types localized form (`#Self.Hardness` / `#Siebie.Twardość`). |
+| **3.1: Formula Familiar dropdown — prop names → localized labels** | Lead dev | 3.4 | ✅ Complete. Full locale-transparent formula system implemented: (1) `gatherAspectsFromSchema` uses `ModelClass.schema.fields` (cached, localized via `LOCALIZATION_PREFIXES`) — `field.label` carries pre-localized text. `AspectGroup` keys remain canonical schema field names; `FieldAspect.display` carries the localized label. (2) `normalizeLabel()` converts display labels to PascalCase identifiers for use in `localizeFormula`/`canonicalizeFormula` — never used for tree keys. (3) `VARIABLE_REGEX` updated to `[\p{L}\p{N}_]+` (Unicode-aware) so Polish/Czech/etc names are recognized in stored formulas. (4) `localizeFormula(stored, schema)` translates `#self.hardness` → `#Self.Hardness` (en) / `#Siebie.Twardość` (pl) for display. (5) `canonicalizeFormula(display, schema)` reverses this: `#Siebie.Twardość` → `#self.hardness` for storage. (6) `FormulaFormGroup` and `AspectPicker` wired: display uses `localizeFormula`, save uses `canonicalizeFormula`. Autocomplete matches and inserts localized names; `fullPath` is the localized insertion text. (7) `buildDocumentFamiliar` derives localized context display names (`srd35e.Formula.Context.Self`) and stores them in `FamiliarContext.display`. Result: stored formula is always canonical (`#self.hardness`); user sees and types localized form (`#Self.Hardness` / `#Siebie.Twardość`). |
 | **3.2: Sheet UI text audit — section headers, tabs, group labels** | Jr dev (lead review) | 3.4 | ✅ Complete. 8 raw label props + 3 inline strings identified and documented. |
 | **3.3: Button labels & action messages audit** | Jr dev | 3.4 | ✅ Complete. 2 raw button/aria strings found; deprecated LandingPad deferred. |
-| **3.4: Add localization keys to lang files** | Jr dev or flexible | 3.5 | ✅ Complete. Added `equippedSlotIds` to EQUIPPABLE.FIELDS, `IsInfinite` to quantity, `dnd35e.UI.EditField` and `dnd35e.UI.Content` to common.json. |
+| **3.4: Add localization keys to lang files** | Jr dev or flexible | 3.5 | ✅ Complete. Added `equippedSlotIds` to EQUIPPABLE.FIELDS, `IsInfinite` to quantity, `srd35e.UI.EditField` and `srd35e.UI.Content` to common.json. |
 | **3.5: Wire localization into components** | Jr dev (lead reviews) | None | ✅ Complete. Removed 8 raw label props (auto-derive from schema), fixed 3 inline strings, fixed 2 button/aria strings. Build clean. |
 | **3.6: Verify user-visible localization exhaustively** | POC 11, [Task 11.29](phase-11-poc-cleanup.md) | None | Final manual verification of current item, weapon, effect, and material sheets is tracked in POC cleanup; it does not gate Phase 3 completion. |
 

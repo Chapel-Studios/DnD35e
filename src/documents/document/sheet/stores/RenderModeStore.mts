@@ -81,19 +81,19 @@ const useRenderModeStore = (
     {
       mode: PLAY,
       icon: 'fa-solid fa-dice-d20',
-      tooltipKey: 'dnd35e.COMMON.SheetModePlay',
+      tooltipKey: 'srd35e.COMMON.SheetModePlay',
       visible: () => true,
     },
     {
       mode: TRUE,
       icon: 'fa-solid fa-eye',
-      tooltipKey: 'dnd35e.COMMON.SheetModeTrue',
+      tooltipKey: 'srd35e.COMMON.SheetModeTrue',
       visible: () => state.hasSecrets && game.user.isGM,
     },
     {
       mode: EDIT,
       icon: 'fa-solid fa-pen-to-square',
-      tooltipKey: 'dnd35e.COMMON.SheetModeEdit',
+      tooltipKey: 'srd35e.COMMON.SheetModeEdit',
       visible: () => state.isSheetEditable,
     },
   ];

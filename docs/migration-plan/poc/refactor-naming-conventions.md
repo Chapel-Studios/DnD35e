@@ -4,20 +4,20 @@
 **Type**: Cross-cutting refactor (mini-phase)
 **Branch**: `poc/refactor-naming-conventions` (off `origin/dev`)
 **Dependencies**: None (pure rename / relocation / re-export work, no runtime behavior change)
-**Goal**: Establish one consistent naming-and-layout rule set across the *entire* `src/` tree — Foundry-aligned vocabulary, suffix-only `Dnd35e` decoration, file-name = primary export, community-standard PascalCase/camelCase/lowercase split — *before* Phase 6 multiplies these patterns across the actor side.
+**Goal**: Establish one consistent naming-and-layout rule set across the *entire* `src/` tree — Foundry-aligned vocabulary, suffix-only `Srd35e` decoration, file-name = primary export, community-standard PascalCase/camelCase/lowercase split — *before* Phase 6 multiplies these patterns across the actor side.
 
 ---
 
 ## R.1 Rationale
 
-Foundry's own vocabulary calls these things **documents**: `Document` is the root abstract class, and `Item` / `Actor` / `ActiveEffect` / `Scene` / `TokenDocument` / `RegionDocument` are concrete documents. Our system extends them. The current `entities/` folder name, the inconsistent `Dnd35e` prefix/suffix application, and several smaller drift items obscure the parent-child relationship and make new contributors guess at where things live. This refactor settles those rules across **all of `src/`** in one pass.
+Foundry's own vocabulary calls these things **documents**: `Document` is the root abstract class, and `Item` / `Actor` / `ActiveEffect` / `Scene` / `TokenDocument` / `RegionDocument` are concrete documents. Our system extends them. The current `entities/` folder name, the inconsistent `Srd35e` prefix/suffix application, and several smaller drift items obscure the parent-child relationship and make new contributors guess at where things live. This refactor settles those rules across **all of `src/`** in one pass.
 
 ### Problems being fixed
 
 1. **Foundry alignment**. `src/entities/` → `src/documents/`; `src/scene/` collapses into `src/documents/scene/` (Scene and TokenDocument are Foundry documents); cross-document mixins become top-level peers of `items/`, `actors/`, `activeEffects/`, `scene/`.
-2. **Suffix consistency**. `Dnd35e` is a suffix, applied only when the bare name collides with a Foundry class. No more mixed prefix/suffix usage, anywhere in `src/`.
+2. **Suffix consistency**. `Srd35e` is a suffix, applied only when the bare name collides with a Foundry class. No more mixed prefix/suffix usage, anywhere in `src/`.
 3. **File name = primary export**, with intentional exceptions for files that group related helpers.
-4. **Drop the `Base` marker** where it only restates `abstract class`. Keep it when it's the most accurate descriptor *and* avoids a `Dnd35e` collision suffix.
+4. **Drop the `Base` marker** where it only restates `abstract class`. Keep it when it's the most accurate descriptor *and* avoids a `Srd35e` collision suffix.
 5. **File-name casing rule** (PascalCase / camelCase / lowercase) aligned with JS/TS community standards, applied repo-wide.
 6. **Folder-name casing**: camelCase when the folder groups multiple files (`baseItem/`, `formGroups/`); PascalCase only when the folder is dedicated to a single same-named export (`TabDivider/TabDivider.vue`). Full file-casing rule lives in §R.2.9.
 7. **Co-locate code with its purpose**, not its incidental neighbours. Custom `DataField` subclasses (`CurrencyField`, `CurrencyData`, `SectionField`) live in top-level `src/fields/` — they're schema primitives, not utility helpers. Settings-only files live under `settings/<category>/`.
@@ -28,11 +28,11 @@ Foundry's own vocabulary calls these things **documents**: `Document` is the roo
 Several cleanup threads are part of this refactor but are sequenced as later execution waves so the main document-hierarchy work lands first and the diff stays reviewable. None are deferred out of the refactor effort itself, but the work **will ship as several focused PRs** (likely one per group, or small group clusters) to keep diffs reviewable — a single mega-PR for the whole refactor would be unreviewable. PR boundaries are decided per-group as we go; each PR must independently leave `npm run build` clean and the unit suite green.
 
 - **Folder casing inside `documents/`**. After the directory move, normalize `BaseActiveEffect/` and similar PascalCase folder remnants to camelCase peers of `baseItem/`, `baseActor/`. Sequenced as Group 7.
-- **`documents/items/components/` folder name**. The `components/` folder currently holds two abstract physical-item layers (`Physical/`, `Equippable/`) plus three vestigial files (`Alignment.mts`, `Changes.mts`, `CursableItem.mts`) with zero imports anywhere in `src/`. Group item documents under `physical/` and `metaphysical/` buckets, move the two abstract layers into `physical/` alongside their concretes, delete the three dead files, and relocate the `Dnd35eBuff/` placeholder to `documents/activeEffects/buff/` as parked reference material for alpha.9 Buff AE Core (Buff is an AE subtype in dnd35e, not an item type). (Follow-up: the relocated `buff/` folder and its 8-line commented stub were deleted post-refactor in PR #67; alpha.9 will create a fresh file when implementation begins.) Field-bundle types like `WeaponStats`/`ArmorStats` live inside their primary concrete type's `*SystemData.mts` and need no folder. The `Item` suffix still distinguishes abstract layers (`physicalItem/`, `equippableItem/`) from bare-noun concretes (`weapon/`) inside each bucket. Sequenced as Group 8.
-- **Helper-type prefix audit**. Apply the same suffix rule to non-class symbols still carrying `Dnd35e` (`Dnd35eFieldMeta`, `Dnd35eParentDoc`, `Dnd35eEffectChangeData`, `Dnd35eOverrideOptions`, `Dnd35eSystemConfig`, `Dnd35eBaseFlags`, `Dnd35eChangeType`, `DND35E_CHANGE_TYPE`). Strip the prefix where bare names don't collide; restore as suffix where they do. Note: `EffectChangeData` *does* collide (verified against `types/foundry/`) — so `Dnd35eEffectChangeData` → `EffectChangeDataDnd35e`. Sequenced as Group 9.
-- **Non-`entities/` casing & file-name fixes**. `class tokenDnd35e` (camelCase class!) → `TokenDnd35e`; `logHelper.mts` (exports `class LogHelper`) → `LogHelper.mts`. Sequenced as Group 5e.
+- **`documents/items/components/` folder name**. The `components/` folder currently holds two abstract physical-item layers (`Physical/`, `Equippable/`) plus three vestigial files (`Alignment.mts`, `Changes.mts`, `CursableItem.mts`) with zero imports anywhere in `src/`. Group item documents under `physical/` and `metaphysical/` buckets, move the two abstract layers into `physical/` alongside their concretes, delete the three dead files, and relocate the `Srd35eBuff/` placeholder to `documents/activeEffects/buff/` as parked reference material for alpha.9 Buff AE Core (Buff is an AE subtype in srd35e, not an item type). (Follow-up: the relocated `buff/` folder and its 8-line commented stub were deleted post-refactor in PR #67; alpha.9 will create a fresh file when implementation begins.) Field-bundle types like `WeaponStats`/`ArmorStats` live inside their primary concrete type's `*SystemData.mts` and need no folder. The `Item` suffix still distinguishes abstract layers (`physicalItem/`, `equippableItem/`) from bare-noun concretes (`weapon/`) inside each bucket. Sequenced as Group 8.
+- **Helper-type prefix audit**. Apply the same suffix rule to non-class symbols still carrying `Srd35e` (`Srd35eFieldMeta`, `Srd35eParentDoc`, `Srd35eEffectChangeData`, `Srd35eOverrideOptions`, `Srd35eSystemConfig`, `Srd35eBaseFlags`, `Srd35eChangeType`, `SRD35E_CHANGE_TYPE`). Strip the prefix where bare names don't collide; restore as suffix where they do. Note: `EffectChangeData` *does* collide (verified against `types/foundry/`) — so `Srd35eEffectChangeData` → `EffectChangeDataSrd35e`. Sequenced as Group 9.
+- **Non-`entities/` casing & file-name fixes**. `class tokenSrd35e` (camelCase class!) → `TokenSrd35e`; `logHelper.mts` (exports `class LogHelper`) → `LogHelper.mts`. Sequenced as Group 5e.
 - **Settings structural cleanup**. Delete the `settings/constants/` and `settings/_types.mts` backwards-compat aggregators (consumers re-point to category modules); flatten `settings/core/` to hidden settings only (orchestration moves to `settings/index.mts`, menu registration inlines into each category's `registration.mts`); fold `settings/core/settings/unitOfMeasure.mts` into `settings/display/` (it's a display-format setting). Sequenced as Group 5f. A broader settings reorg is planned post-poc — some looseness in category fit is acceptable for now; this group only resolves the structural problems (overloaded `core/`, dead aggregators).
-- **`fields/` hoist + relocations**. Create top-level `src/fields/` as a peer of `helpers/` and `constants/` — custom `DataField` subclasses are schema primitives, not utility helpers (dnd5e and pf2e both keep DataFields out of `helpers/`). Move `helpers/fieldBuilders.mts`, `settings/currency/PriceField.mts`, `settings/currency/PriceData.mts`, and the existing `helpers/fields/Dnd35eSectionField.mts` into `src/fields/`. Sequenced as Group 5g.
+- **`fields/` hoist + relocations**. Create top-level `src/fields/` as a peer of `helpers/` and `constants/` — custom `DataField` subclasses are schema primitives, not utility helpers (dnd5e and pf2e both keep DataFields out of `helpers/`). Move `helpers/fieldBuilders.mts`, `settings/currency/PriceField.mts`, `settings/currency/PriceData.mts`, and the existing `helpers/fields/Srd35eSectionField.mts` into `src/fields/`. Sequenced as Group 5g.
 - **`_types.mts` → `types.mts` repo-wide**. The leading-underscore convention is borrowed from Python and is not standard in JS/TS; dnd5e and pf2e both use plain `types.ts`. Sequenced as Group 5h.
 - **`scene/` move into `documents/`**. Scene, TokenDocument, RegionDocument, and RegionBehavior are Foundry documents and belong under `documents/scene/`. Also normalize kebab-case sub-folder names to camelCase (`region-document/` → `regionDocument/`, `token-document/` → `tokenDocument/`). The `behaviour/` folder keeps its spelling. Sequenced as Group 6b.
 
@@ -61,7 +61,7 @@ These rules are the target state. The checklist in §R.5 enforces them.
 ```
 src/
   canvas/                ← runtime placeables (Canvas, Token, Region — NOT documents)
-  constants/             ← system-wide constants and CONFIG.dnd35e shape
+  constants/             ← system-wide constants and CONFIG.srd35e shape
   fields/                ← custom DataField subclasses + factories (CurrencyField, SectionField, fieldBuilders)
   documents/             ← all Foundry documents (was entities/ + scene/)
     document/            ← cross-document base (was entities/components/CoreMixin/)
@@ -125,18 +125,18 @@ Note the top-level `entities/components/` ambiguity disappears entirely: cross-d
 
 ### R.2.3 Class-name suffix rule
 
-**Rule**: `Dnd35e` is a suffix, applied **only when the bare name collides with a Foundry built-in**. If we can drop it, we drop it. When it does apply, it is the **terminal token** of the name — nothing follows it. Never prefix. Never insert it in the middle.
+**Rule**: `Srd35e` is a suffix, applied **only when the bare name collides with a Foundry built-in**. If we can drop it, we drop it. When it does apply, it is the **terminal token** of the name — nothing follows it. Never prefix. Never insert it in the middle.
 
 | Foundry class | Our class | Note |
 | ------------- | --------- | ---- |
-| `Document` | `DocumentDnd35e` | Was `Dnd35eDocument` (prefix → suffix) |
-| `Item` | `ItemDnd35e` | Already correct |
-| `Actor` | `ActorDnd35e` | Already correct |
-| `ActiveEffect` | `ActiveEffectDnd35e` | Was `Dnd35eActiveEffect` (prefix → suffix) |
-| `ActiveEffectConfig` | `ActiveEffectConfigDnd35e` | Was `Dnd35eActiveEffectConfig` (prefix → suffix) |
-| `TokenDocument` | `TokenDocumentDnd35e` | Already correct |
+| `Document` | `DocumentSrd35e` | Was `Srd35eDocument` (prefix → suffix) |
+| `Item` | `ItemSrd35e` | Already correct |
+| `Actor` | `ActorSrd35e` | Already correct |
+| `ActiveEffect` | `ActiveEffectSrd35e` | Was `Srd35eActiveEffect` (prefix → suffix) |
+| `ActiveEffectConfig` | `ActiveEffectConfigSrd35e` | Was `Srd35eActiveEffectConfig` (prefix → suffix) |
+| `TokenDocument` | `TokenDocumentSrd35e` | Already correct |
 
-**Verified Foundry collisions** (confirmed by grep against `types/foundry/` — these **must** carry the `Dnd35e` suffix):
+**Verified Foundry collisions** (confirmed by grep against `types/foundry/` — these **must** carry the `Srd35e` suffix):
 
 | Name | Found at |
 | ---- | -------- |
@@ -149,21 +149,21 @@ Note the top-level `entities/components/` ambiguity disappears entirely: cross-d
 
 | Concept | Target name | Old name |
 | ------- | ----------- | -------- |
-| Flags type for our Document | `DocumentFlagsDnd35e` | `Dnd35eDocumentFlags` |
-| Source type for our ActiveEffect | `ActiveEffectSourceDnd35e` | `Dnd35eActiveEffectSource` |
-| System source type for our ActiveEffect | `ActiveEffectSystemSourceDnd35e` | `Dnd35eActiveEffectSystemSource` |
+| Flags type for our Document | `DocumentFlagsSrd35e` | `Srd35eDocumentFlags` |
+| Source type for our ActiveEffect | `ActiveEffectSourceSrd35e` | `Srd35eActiveEffectSource` |
+| System source type for our ActiveEffect | `ActiveEffectSystemSourceSrd35e` | `Srd35eActiveEffectSystemSource` |
 
 (Full bare-name companion list is in §R.3.2.)
 
-**Resolution principle when an unforeseen escalation is needed**: if `npm run build` errors on a name collision the grep missed, append `Dnd35e` to that specific name. Do not pre-emptively keep the suffix "just in case."
+**Resolution principle when an unforeseen escalation is needed**: if `npm run build` errors on a name collision the grep missed, append `Srd35e` to that specific name. Do not pre-emptively keep the suffix "just in case."
 
-**Bare classes** (no Foundry collision, no `Dnd35e` decoration): `Weapon`, `PhysicalItem`, `EquippableItem`, `Material`, `Secret`, `General`, `IdentifiableDocument`, `SectionField` (verified no collision — see §R.3.2). (`Buff` was renamed from `Dnd35eBuff` in Group 8 but the placeholder file was deleted post-refactor in PR #67; alpha.9 will reintroduce the bare `Buff` name when Buff AE Core lands.)
+**Bare classes** (no Foundry collision, no `Srd35e` decoration): `Weapon`, `PhysicalItem`, `EquippableItem`, `Material`, `Secret`, `General`, `IdentifiableDocument`, `SectionField` (verified no collision — see §R.3.2). (`Buff` was renamed from `Srd35eBuff` in Group 8 but the placeholder file was deleted post-refactor in PR #67; alpha.9 will reintroduce the bare `Buff` name when Buff AE Core lands.)
 
-Helper types/interfaces/constants under `src/helpers/`, `src/entities/components/CoreMixin/types.mts`, etc. (e.g. `Dnd35eFieldMeta`, `Dnd35eParentDoc`, `Dnd35eEffectChangeData`, `Dnd35eOverrideOptions`) follow the **same rule** and are renamed in Group 9 of the checklist (see §R.3.3 for targets).
+Helper types/interfaces/constants under `src/helpers/`, `src/entities/components/CoreMixin/types.mts`, etc. (e.g. `Srd35eFieldMeta`, `Srd35eParentDoc`, `Srd35eEffectChangeData`, `Srd35eOverrideOptions`) follow the **same rule** and are renamed in Group 9 of the checklist (see §R.3.3 for targets).
 
-### R.2.4 `Dnd35e` capitalization
+### R.2.4 `Srd35e` capitalization
 
-`DnD` → `Dnd` consistently. After this refactor the only acceptable casing is the lowercase-bridge `Dnd35e` token. Class names always start uppercase (so `class tokenDnd35e` is wrong — see Group 5e).
+`DnD` → `Dnd` consistently. After this refactor the only acceptable casing is the lowercase-bridge `Srd35e` token. Class names always start uppercase (so `class tokenSrd35e` is wrong — see Group 5e).
 
 ### R.2.5 File name = primary export
 
@@ -171,7 +171,7 @@ A `.mts` file whose primary export is a class, mixin factory, Vue component, or 
 
 Canonical violations being fixed:
 - `logHelper.mts` exports `class LogHelper` → file renamed to `LogHelper.mts` (Group 5e).
-- `tokenDnd35e.mts` exports `class tokenDnd35e` → both file and class renamed to `TokenDnd35e` (Group 5e).
+- `tokenSrd35e.mts` exports `class tokenSrd35e` → both file and class renamed to `TokenSrd35e` (Group 5e).
 
 ### R.2.6 SystemModel / SystemData naming
 
@@ -240,7 +240,7 @@ Three-way rule, matching JS/TS community conventions:
 
 | Pattern | When | Examples |
 | ------- | ---- | -------- |
-| `PascalCase.ext` | File's primary export is a **class**, **Vue/React component**, or a **single named type/interface** the file is named after | `LogHelper.mts`, `SectionField.mts`, `ItemDnd35e.mts`, `WeaponSystemModel.mts`, `HasSystem.mts`, `Button.vue` |
+| `PascalCase.ext` | File's primary export is a **class**, **Vue/React component**, or a **single named type/interface** the file is named after | `LogHelper.mts`, `SectionField.mts`, `ItemSrd35e.mts`, `WeaponSystemModel.mts`, `HasSystem.mts`, `Button.vue` |
 | `camelCase.mts` | Multiple loose helpers / functions / constants / composables; no single primary export | `fieldBuilders.mts`, `stringHelpers.mts`, `typeHelpers.mts`, `stacking.mts`, `useFamiliar.mts`, `bonusTypes.mts`, `damageTypes.mts` |
 | `lowercase.mts` | Generic role files | `index.mts`, `types.mts`, `utils.mts`, `helpers.mts` |
 
@@ -257,7 +257,7 @@ This refactor renames **module-surface symbols** and rewires **imports**. It doe
 - **In scope**: file names, directory names, exported classes/functions/types/consts, top-level file bindings, import paths, path aliases, barrel re-exports, JSDoc references that grep flags as broken.
 - **In scope for `.vue` files**: `<script setup>` imports, exports, and template-referenced top-level bindings (because `<script setup>` exposes every top-level binding to the template). The compiled component's `name` follows the file name.
 - **Out of scope**: method bodies, function bodies, control flow, runtime behavior, purely-internal locals inside a function/method.
-- **Out of scope (string-typed surface)**: CSS class names, `data-*` attributes, HTML `id`s, localization keys (`dnd35e.EFFECT.*` — Phase 3 owns those), Foundry hook names, event names, document type strings (`'weapon'`, `'character'`). Even when these textually contain old names they stay as-is.
+- **Out of scope (string-typed surface)**: CSS class names, `data-*` attributes, HTML `id`s, localization keys (`srd35e.EFFECT.*` — Phase 3 owns those), Foundry hook names, event names, document type strings (`'weapon'`, `'character'`). Even when these textually contain old names they stay as-is.
 - **No backward-compat shims**: when a symbol is renamed, the old name disappears in the same PR. No `export { OldName as NewName }` aliases, no transitional re-exports. Each PR is a clean break.
 
 ---
@@ -286,39 +286,39 @@ One row per rename unit. "Symbols" lists all in-file symbol renames; "—" means
 
 | Old file (post-move) | New file | Symbols (old → new) | Note |
 | -------------------- | -------- | -------------------- | ---- |
-| `document/Dnd35eDocument.mts` | `document/DocumentDnd35e.mts` | `Dnd35eDocument` → `DocumentDnd35e`; `Dnd35eDocumentMixin` → `DocumentMixin`; `Dnd35eDocumentProperties` → `DocumentProperties`; `Dnd35eDocumentConstructor` → `DocumentConstructor` | escalate Constructor to `DocumentConstructorDnd35e` if build collision surfaces |
-| `document/data/Dnd35eDocumentSystemModel.mts` | `document/data/DocumentSystemModel.mts` | `Dnd35eDocumentSystemModel` → `DocumentSystemModel` | |
-| `document/data/BaseDnd35eSystemData.mts` | `document/data/DocumentSystemData.mts` | `BaseDnd35eSystemData` → `DocumentSystemData`; `BaseDnd35eSystemSource` → `DocumentSystemSource` | |
-| `document/data/Dnd35eDocumentFlags.mts` | `document/data/DocumentFlagsDnd35e.mts` | `Dnd35eDocumentFlags` → `DocumentFlagsDnd35e` | **verified collision** with Foundry `DocumentFlags` |
+| `document/Srd35eDocument.mts` | `document/DocumentSrd35e.mts` | `Srd35eDocument` → `DocumentSrd35e`; `Srd35eDocumentMixin` → `DocumentMixin`; `Srd35eDocumentProperties` → `DocumentProperties`; `Srd35eDocumentConstructor` → `DocumentConstructor` | escalate Constructor to `DocumentConstructorSrd35e` if build collision surfaces |
+| `document/data/Srd35eDocumentSystemModel.mts` | `document/data/DocumentSystemModel.mts` | `Srd35eDocumentSystemModel` → `DocumentSystemModel` | |
+| `document/data/BaseSrd35eSystemData.mts` | `document/data/DocumentSystemData.mts` | `BaseSrd35eSystemData` → `DocumentSystemData`; `BaseSrd35eSystemSource` → `DocumentSystemSource` | |
+| `document/data/Srd35eDocumentFlags.mts` | `document/data/DocumentFlagsSrd35e.mts` | `Srd35eDocumentFlags` → `DocumentFlagsSrd35e` | **verified collision** with Foundry `DocumentFlags` |
 | `identifiable/IdentifiableItem.mts` | `identifiable/IdentifiableDocument.mts` | — | class already named `IdentifiableDocument` |
 | `identifiable/data/applyIdentifiableSchema.mts` | `identifiable/data/IdentifiableSchemaMixin.mts` | — | file-only |
 | `items/baseItem/data/ItemSystemModelBase.mts` | `items/baseItem/data/ItemSystemModel.mts` | `ItemSystemModelBase` → `ItemSystemModel` | |
-| `items/baseItem/sheet/BaseItemSheet.mts` | `items/baseItem/sheet/ItemSheetDnd35e.mts` | — | class already named `ItemSheetDnd35e` |
+| `items/baseItem/sheet/BaseItemSheet.mts` | `items/baseItem/sheet/ItemSheetSrd35e.mts` | — | class already named `ItemSheetSrd35e` |
 | `items/baseItem/sheet/tabs/Effects.vue` | `items/baseItem/sheet/tabs/ItemEffects.vue` | — | tab naming parity |
-| `items/components/Physical/PhysicalItemDnd35e.mts` | `items/physical/physicalItem/PhysicalItem.mts` | — | class already `PhysicalItem`; folder relocated in Group 8 |
+| `items/components/Physical/PhysicalItemSrd35e.mts` | `items/physical/physicalItem/PhysicalItem.mts` | — | class already `PhysicalItem`; folder relocated in Group 8 |
 | `items/components/Physical/data/PhysicalSystemData.mts` | `items/physical/physicalItem/data/PhysicalItemSystemData.mts` | — | folder relocated in Group 8 |
 | `actors/baseActor/data/ActorSystemModelBase.mts` | `actors/baseActor/data/ActorSystemModel.mts` | `ActorSystemModelBase` → `ActorSystemModel` (and `interface ActorSystemModelBase` mirror) | |
-| `activeEffects/BaseActiveEffect/DnD35eActiveEffect.mts` | `activeEffects/BaseActiveEffect/ActiveEffectDnd35e.mts` | `DnD35eActiveEffect` → `ActiveEffectDnd35e`; `DnD35eActiveEffectFlags` → `ActiveEffectFlags`; `DnD35eActiveEffectBase` → `ActiveEffectBase`; `Dnd35eActiveEffectSource` → `ActiveEffectSourceDnd35e`; `Dnd35eActiveEffectSystemSource` → `ActiveEffectSystemSourceDnd35e` | Source/SystemSource are **verified collisions** |
-| `activeEffects/BaseActiveEffect/sheet/Dnd35eActiveEffectConfig.mts` | `activeEffects/BaseActiveEffect/sheet/ActiveEffectConfigDnd35e.mts` | `Dnd35eActiveEffectConfig` → `ActiveEffectConfigDnd35e` | |
+| `activeEffects/BaseActiveEffect/DnD35eActiveEffect.mts` | `activeEffects/BaseActiveEffect/ActiveEffectSrd35e.mts` | `DnD35eActiveEffect` → `ActiveEffectSrd35e`; `DnD35eActiveEffectFlags` → `ActiveEffectFlags`; `DnD35eActiveEffectBase` → `ActiveEffectBase`; `Srd35eActiveEffectSource` → `ActiveEffectSourceSrd35e`; `Srd35eActiveEffectSystemSource` → `ActiveEffectSystemSourceSrd35e` | Source/SystemSource are **verified collisions** |
+| `activeEffects/BaseActiveEffect/sheet/Srd35eActiveEffectConfig.mts` | `activeEffects/BaseActiveEffect/sheet/ActiveEffectConfigSrd35e.mts` | `Srd35eActiveEffectConfig` → `ActiveEffectConfigSrd35e` | |
 | `activeEffects/BaseActiveEffect/data/ActiveEffectSystemModelBase.mts` | `activeEffects/BaseActiveEffect/data/ActiveEffectSystemModel.mts` | `ActiveEffectSystemModelBase` → `ActiveEffectSystemModel` | |
-| `canvas/token/tokenDnd35e.mts` | `canvas/token/TokenDnd35e.mts` | `tokenDnd35e` (class) → `TokenDnd35e` | R.2.5 + R.2.9 violation: lowercase file + lowercase class |
+| `canvas/token/tokenSrd35e.mts` | `canvas/token/TokenSrd35e.mts` | `tokenSrd35e` (class) → `TokenSrd35e` | R.2.5 + R.2.9 violation: lowercase file + lowercase class |
 | `helpers/logHelper.mts` | `helpers/LogHelper.mts` | — | R.2.5: file = class `LogHelper` |
-| `helpers/fields/Dnd35eSectionField.mts` | `fields/SectionField.mts` | `Dnd35eSectionField` → `SectionField` | verified no Foundry collision (subagent check against types/ and Foundry v14 source); relocated to top-level `fields/` in Group 5g |
+| `helpers/fields/Srd35eSectionField.mts` | `fields/SectionField.mts` | `Srd35eSectionField` → `SectionField` | verified no Foundry collision (subagent check against types/ and Foundry v14 source); relocated to top-level `fields/` in Group 5g |
 
 ### R.3.3 Helper-type symbol renames (Group 9)
 
 | Old | New | Note |
 | --- | --- | ---- |
-| `Dnd35eParentDoc` | `ParentDoc` | no collision |
-| `Dnd35eFieldMeta` | `SchemaFieldMeta` | collision with `FieldOverridesStore.FieldMeta` discovered during PR 15; suffix-form `FieldMeta` already exists as the sheet-store runtime-resolved meta, so the schema-definition meta took the descriptive `SchemaFieldMeta` name |
-| `Dnd35eOverrideOptions` | `OverrideOptions` | no collision |
-| `Dnd35eSystemConfig` | `SystemConfig` | verify; escalate to `SystemConfigDnd35e` if needed |
-| `Dnd35eBaseFlags` | `BaseFlags` | `Base` prefix is the accurate descriptor |
-| `Dnd35eEffectChangeData` | `EffectChangeDataDnd35e` | **verified collision** with Foundry `EffectChangeData` |
-| `Dnd35eChangeType` | `ChangeType` | verify |
-| `DND35E_CHANGE_TYPE` | `CHANGE_TYPE` | verify |
+| `Srd35eParentDoc` | `ParentDoc` | no collision |
+| `Srd35eFieldMeta` | `SchemaFieldMeta` | collision with `FieldOverridesStore.FieldMeta` discovered during PR 15; suffix-form `FieldMeta` already exists as the sheet-store runtime-resolved meta, so the schema-definition meta took the descriptive `SchemaFieldMeta` name |
+| `Srd35eOverrideOptions` | `OverrideOptions` | no collision |
+| `Srd35eSystemConfig` | `SystemConfig` | verify; escalate to `SystemConfigSrd35e` if needed |
+| `Srd35eBaseFlags` | `BaseFlags` | `Base` prefix is the accurate descriptor |
+| `Srd35eEffectChangeData` | `EffectChangeDataSrd35e` | **verified collision** with Foundry `EffectChangeData` |
+| `Srd35eChangeType` | `ChangeType` | verify |
+| `SRD35E_CHANGE_TYPE` | `CHANGE_TYPE` | verify |
 
-(`Dnd35eSectionField` was promoted to §R.3.2 once verified no-collision.)
+(`Srd35eSectionField` was promoted to §R.3.2 once verified no-collision.)
 
 ### R.3.4 Path-alias updates (`tsconfig.json`)
 
@@ -335,7 +335,7 @@ File relocations that change owning folder (not just casing/name):
 | From | To | Reason |
 | ---- | -- | ------ |
 | `src/helpers/fieldBuilders.mts` | `src/fields/fieldBuilders.mts` | Field factory; co-locate with field types |
-| `src/helpers/fields/Dnd35eSectionField.mts` | `src/fields/SectionField.mts` | Hoist out of `helpers/` (schema primitive, not utility helper) |
+| `src/helpers/fields/Srd35eSectionField.mts` | `src/fields/SectionField.mts` | Hoist out of `helpers/` (schema primitive, not utility helper) |
 | `src/settings/currency/PriceField.mts` | `src/fields/PriceField.mts` | Schema field type, not a setting; reused by merchants/treasure |
 | `src/settings/currency/PriceData.mts` | `src/fields/PriceData.mts` | Companion data class of PriceField |
 | `src/settings/core/settings/unitOfMeasure.mts` | `src/settings/display/unitOfMeasure.mts` | Fold orphan setting into `display/` (broader settings reorg post-poc) |
@@ -365,13 +365,13 @@ Settings structural cleanup (Group 5f):
 | Risk | Mitigation |
 | ---- | ---------- |
 | Missed reference outside `src/` (tests, docs, e2e helpers, system.json, planning docs) | After each group: workspace-wide `grep_search` for the old symbol/path. Planning docs (`docs/migration-plan/**`) are allowed to retain historical references; production code must be clean. |
-| Git case-only file rename on Windows | `DnD35eActiveEffect.mts` → `Dnd35eActiveEffect.mts` is one such case (then group 4c renames it again). Use a two-step `git mv` through a temp filename when needed. |
+| Git case-only file rename on Windows | `DnD35eActiveEffect.mts` → `Srd35eActiveEffect.mts` is one such case (then group 4c renames it again). Use a two-step `git mv` through a temp filename when needed. |
 | Foundry world data | World data persists *type strings* (`'weapon'`, `'character'`, etc.) and document IDs — neither is touched. No data-migration needed. |
 | ESLint import sort breakage after each rename | `npx eslint --fix <touched files>` after each group; the auto-fixer handles it. |
 | E2E selectors | CSS selectors don't reference TS class names; the only risk is in helpers that import from `@ec/` or `@entities/`. Full E2E suite runs **per-PR** as part of pre-submission gating (see R.7); FV.4 is a final post-merge sanity pass. |
 | Vitest / playwright / eslint configs referencing old aliases | After group 6a, grep configs for `@ec` and `@entities`. |
 | Re-export barrels (`index.mts`) | Each group's checklist explicitly includes the sibling `index.mts` update. |
-| Two-pass renames where a symbol AND its file both change (e.g. `DnD35eActiveEffect.mts` → `Dnd35eActiveEffect.mts` in group 2, then → `ActiveEffectDnd35e.mts` in group 4c) | Plan keeps the two changes in separate groups so each commit is reviewable. |
+| Two-pass renames where a symbol AND its file both change (e.g. `DnD35eActiveEffect.mts` → `Srd35eActiveEffect.mts` in group 2, then → `ActiveEffectSrd35e.mts` in group 4c) | Plan keeps the two changes in separate groups so each commit is reviewable. |
 | Windows case-insensitive FS during `scene/` move and folder casing fixes (`region-document/` → `regionDocument/`, `BaseActiveEffect/` → `baseActiveEffect/`) | Two-step `git mv` through a temp name, same approach as Group 2. |
 | Cross-tree relocations (PriceField, fieldBuilders, unitOfMeasure) breaking grep audits | Each relocation group ends with `grep_search` for old import paths workspace-wide; expected zero matches in `src/` and `tests/`. |
 | Settings consumers relying on `settings/_types.mts` or `settings/constants/index.mts` aggregator re-exports | Group 5f deletes the aggregators after rewriting every importer to point at the owning category module; build verifies. |
@@ -389,18 +389,18 @@ Every numbered task ends with `npm run build` exit 0. Failures block the next ta
 - [x] G1.4 — `npm run build` clean; commit
 
 ### Group 2: `DnD` → `Dnd` casing
-- [x] G2.1 — Rename file `DnD35eActiveEffect.mts` → `Dnd35eActiveEffect.mts` (use temp-name two-step on Windows)
-- [x] G2.2 — Rename class `DnD35eActiveEffect` → `Dnd35eActiveEffect`
-- [x] G2.3 — Rename type `DnD35eActiveEffectFlags` → `Dnd35eActiveEffectFlags`
-- [x] G2.4 — Rename local const `DnD35eActiveEffectBase` → `Dnd35eActiveEffectBase`
-- [x] G2.5 — Replace `DnD35e` → `Dnd35e` across production-code paths (case-sensitive; e.g. `src/`, `tests/`, and related type/runtime files), not attribution/docs-only references
+- [x] G2.1 — Rename file `DnD35eActiveEffect.mts` → `Srd35eActiveEffect.mts` (use temp-name two-step on Windows)
+- [x] G2.2 — Rename class `DnD35eActiveEffect` → `Srd35eActiveEffect`
+- [x] G2.3 — Rename type `DnD35eActiveEffectFlags` → `Srd35eActiveEffectFlags`
+- [x] G2.4 — Rename local const `DnD35eActiveEffectBase` → `Srd35eActiveEffectBase`
+- [x] G2.5 — Replace `DnD35e` → `Srd35e` across production-code paths (case-sensitive; e.g. `src/`, `tests/`, and related type/runtime files), not attribution/docs-only references
 - [x] G2.6 — Re-run eslint --fix on touched files
 - [x] G2.7 — Run `grep_search` for `DnD35e` from the workspace root; expect zero matches in `src/` and `tests/` (non-code references such as README/docs/scripts may remain intentionally)
 - [x] G2.8 — `npm run build` clean; commit
 
-### Group 3a: `BaseDnd35eSystemData` → `DocumentSystemData`
-- [x] G3a.1 — Rename file `BaseDnd35eSystemData.mts` → `DocumentSystemData.mts`
-- [x] G3a.2 — Rename symbols: `BaseDnd35eSystemData` → `DocumentSystemData`, `BaseDnd35eSystemSource` → `DocumentSystemSource`
+### Group 3a: `BaseSrd35eSystemData` → `DocumentSystemData`
+- [x] G3a.1 — Rename file `BaseSrd35eSystemData.mts` → `DocumentSystemData.mts`
+- [x] G3a.2 — Rename symbols: `BaseSrd35eSystemData` → `DocumentSystemData`, `BaseSrd35eSystemSource` → `DocumentSystemSource`
 - [x] G3a.3 — Update all imports
 - [x] G3a.4 — `npm run build` clean; commit
 
@@ -427,36 +427,36 @@ Every numbered task ends with `npm run build` exit 0. Failures block the next ta
 - [x] G3e.3 — Update imports
 - [x] G3e.4 — `npm run build` clean; commit
 
-### Group 4a: `Dnd35eDocument` (mixin + types) → `DocumentDnd35e`
-- [x] G4a.1 — Rename file `Dnd35eDocument.mts` → `DocumentDnd35e.mts`
-- [x] G4a.2 — Rename: `Dnd35eDocument` → `DocumentDnd35e`, `Dnd35eDocumentMixin` → `DocumentMixin`, `Dnd35eDocumentProperties` → `DocumentProperties`, `Dnd35eDocumentConstructor` → `DocumentConstructor` (no Foundry collision)
-- [x] G4a.3 — Rename file `Dnd35eDocumentFlags.mts` → `DocumentFlagsDnd35e.mts`; rename type `Dnd35eDocumentFlags` → `DocumentFlagsDnd35e` (**verified collision** with Foundry `DocumentFlags`)
+### Group 4a: `Srd35eDocument` (mixin + types) → `DocumentSrd35e`
+- [x] G4a.1 — Rename file `Srd35eDocument.mts` → `DocumentSrd35e.mts`
+- [x] G4a.2 — Rename: `Srd35eDocument` → `DocumentSrd35e`, `Srd35eDocumentMixin` → `DocumentMixin`, `Srd35eDocumentProperties` → `DocumentProperties`, `Srd35eDocumentConstructor` → `DocumentConstructor` (no Foundry collision)
+- [x] G4a.3 — Rename file `Srd35eDocumentFlags.mts` → `DocumentFlagsSrd35e.mts`; rename type `Srd35eDocumentFlags` → `DocumentFlagsSrd35e` (**verified collision** with Foundry `DocumentFlags`)
 - [x] G4a.4 — Update all imports / re-export barrels
 - [x] G4a.5 — `npm run build` clean; commit
 
-### Group 4b: `Dnd35eDocumentSystemModel` → `DocumentSystemModel`
-- [x] G4b.1 — Rename file `Dnd35eDocumentSystemModel.mts` → `DocumentSystemModel.mts`
+### Group 4b: `Srd35eDocumentSystemModel` → `DocumentSystemModel`
+- [x] G4b.1 — Rename file `Srd35eDocumentSystemModel.mts` → `DocumentSystemModel.mts`
 - [x] G4b.2 — Rename class symbol
 - [x] G4b.3 — Update imports
 - [x] G4b.4 — `npm run build` clean; commit
 
-### Group 4c: `Dnd35eActiveEffect` → `ActiveEffectDnd35e`
-- [x] G4c.1 — Rename file `Dnd35eActiveEffect.mts` → `ActiveEffectDnd35e.mts`
-- [x] G4c.2 — Rename: `Dnd35eActiveEffect` (class) → `ActiveEffectDnd35e`, `Dnd35eActiveEffectFlags` → `ActiveEffectFlags`, `Dnd35eActiveEffectBase` (const) → `ActiveEffectBase`, `Dnd35eActiveEffectSource` → `ActiveEffectSourceDnd35e` (**verified collision**), `Dnd35eActiveEffectSystemSource` → `ActiveEffectSystemSourceDnd35e` (**verified collision**)
-- [x] G4c.3 — `ActiveEffectProxyDnd35e` already in suffix form — verify, no rename
+### Group 4c: `Srd35eActiveEffect` → `ActiveEffectSrd35e`
+- [x] G4c.1 — Rename file `Srd35eActiveEffect.mts` → `ActiveEffectSrd35e.mts`
+- [x] G4c.2 — Rename: `Srd35eActiveEffect` (class) → `ActiveEffectSrd35e`, `Srd35eActiveEffectFlags` → `ActiveEffectFlags`, `Srd35eActiveEffectBase` (const) → `ActiveEffectBase`, `Srd35eActiveEffectSource` → `ActiveEffectSourceSrd35e` (**verified collision**), `Srd35eActiveEffectSystemSource` → `ActiveEffectSystemSourceSrd35e` (**verified collision**)
+- [x] G4c.3 — `ActiveEffectProxySrd35e` already in suffix form — verify, no rename
 - [x] G4c.4 — Update all imports / re-export barrels
 - [x] G4c.5 — `npm run build` clean; commit
 
-### Group 4d: `Dnd35eActiveEffectConfig` → `ActiveEffectConfigDnd35e`
+### Group 4d: `Srd35eActiveEffectConfig` → `ActiveEffectConfigSrd35e`
 - [x] G4d.1 — Rename file
 - [x] G4d.2 — Rename class symbol
 - [x] G4d.3 — Update imports / re-export barrels (Secret, Material, General sheets all extend this)
 - [x] G4d.4 — `npm run build` clean; commit
 
-### Group 5a: `PhysicalItemDnd35e.mts` → `PhysicalItem.mts`
+### Group 5a: `PhysicalItemSrd35e.mts` → `PhysicalItem.mts`
 - [x] G5a.1 — Rename file (class already named `PhysicalItem`)
 - [x] G5a.2 — Update sibling `index.mts`
-- [x] G5a.3 — `grep_search` for `PhysicalItemDnd35e` workspace-wide
+- [x] G5a.3 — `grep_search` for `PhysicalItemSrd35e` workspace-wide
 - [x] G5a.4 — `npm run build` clean; commit
 
 ### Group 5b: `IdentifiableItem.mts` → `IdentifiableDocument.mts`
@@ -470,15 +470,15 @@ Every numbered task ends with `npm run build` exit 0. Failures block the next ta
 - [x] G5c.2 — Update sibling `index.mts`
 - [x] G5c.3 — `npm run build` clean; commit
 
-### Group 5d: `BaseItemSheet.mts` → `ItemSheetDnd35e.mts`
-- [x] G5d.1 — Rename file (class already named `ItemSheetDnd35e`)
+### Group 5d: `BaseItemSheet.mts` → `ItemSheetSrd35e.mts`
+- [x] G5d.1 — Rename file (class already named `ItemSheetSrd35e`)
 - [x] G5d.2 — Update sibling `index.mts`
 - [x] G5d.3 — `grep_search` for `BaseItemSheet`
 - [x] G5d.4 — `npm run build` clean; commit
 
 ### Group 5e: Non-`entities/` casing & file-name fixes
-- [x] G5e.1 — Rename file `src/canvas/token/tokenDnd35e.mts` → `TokenDnd35e.mts` (two-step on Windows)
-- [x] G5e.2 — Rename class `tokenDnd35e` → `TokenDnd35e`; update sibling `index.mts`; workspace `grep_search` for `tokenDnd35e` lowercase
+- [x] G5e.1 — Rename file `src/canvas/token/tokenSrd35e.mts` → `TokenSrd35e.mts` (two-step on Windows)
+- [x] G5e.2 — Rename class `tokenSrd35e` → `TokenSrd35e`; update sibling `index.mts`; workspace `grep_search` for `tokenSrd35e` lowercase
 - [x] G5e.3 — Rename file `src/helpers/logHelper.mts` → `LogHelper.mts` (two-step on Windows); update sibling `index.mts` and all importers
 - [x] G5e.4 — `npm run build` clean; commit
 
@@ -496,7 +496,7 @@ Every numbered task ends with `npm run build` exit 0. Failures block the next ta
 ### Group 5g: `helpers/` relocations (field-related files)
 - [x] G5g.1 — Create `src/fields/` directory + `src/fields/index.mts` (empty barrel)
 - [x] G5g.2 — Add `@fields/*` → `./src/fields/*` to `tsconfig.json`, `vite.config.ts`, `vitest.config.ts` (all three configs)
-- [x] G5g.3 — `git mv src/helpers/fields/Dnd35eSectionField.mts src/fields/SectionField.mts`; rename symbol `Dnd35eSectionField` → `SectionField` (this is the R.3.2 promotion); update importers
+- [x] G5g.3 — `git mv src/helpers/fields/Srd35eSectionField.mts src/fields/SectionField.mts`; rename symbol `Srd35eSectionField` → `SectionField` (this is the R.3.2 promotion); update importers
 - [x] G5g.4 — `git mv src/helpers/fieldBuilders.mts src/fields/fieldBuilders.mts`; update importers
 - [x] G5g.5 — `git mv src/settings/currency/PriceField.mts src/fields/PriceField.mts`; update importers; workspace `grep_search` for `@settings/currency/PriceField`
 - [x] G5g.6 — `git mv src/settings/currency/PriceData.mts src/fields/PriceData.mts`; update importers; workspace `grep_search` for `@settings/currency/PriceData`
@@ -565,27 +565,27 @@ Every numbered task ends with `npm run build` exit 0. Failures block the next ta
 - [x] G8.4 — `git mv src/documents/items/components/Physical src/documents/items/physical/physicalItem` (two-step on Windows if case-only collision risk).
 - [x] G8.5 — `git mv src/documents/items/components/Equippable src/documents/items/physical/equippableItem`.
 - [x] G8.6 — `git mv src/documents/items/weapon src/documents/items/physical/weapon`.
-- [x] G8.7 — `git mv src/documents/items/Dnd35eBuff src/documents/activeEffects/buff` (folder cased lowercase as part of the move). Rename file `Dnd35eBuff.mts` → `Buff.mts`. Prepend a header comment marking the file as **parked work-in-progress reference — not registered, not used, retained for alpha.9 Buff AE Core (and expansion in beta.3); see `docs/architecture/property-maps/PropertyMap-ActiveEffects.md` §5**. The single commented-out class line stays as-is. *(Post-refactor follow-up: `Buff.mts` and the `buff/` folder were deleted in PR #67. The 8-line commented stub was carrying no information that wouldn't be re-derived when alpha.9 begins; alpha.9 will create a fresh file at the same path.)*
+- [x] G8.7 — `git mv src/documents/items/Srd35eBuff src/documents/activeEffects/buff` (folder cased lowercase as part of the move). Rename file `Srd35eBuff.mts` → `Buff.mts`. Prepend a header comment marking the file as **parked work-in-progress reference — not registered, not used, retained for alpha.9 Buff AE Core (and expansion in beta.3); see `docs/architecture/property-maps/PropertyMap-ActiveEffects.md` §5**. The single commented-out class line stays as-is. *(Post-refactor follow-up: `Buff.mts` and the `buff/` folder were deleted in PR #67. The 8-line commented stub was carrying no information that wouldn't be re-derived when alpha.9 begins; alpha.9 will create a fresh file at the same path.)*
 - [x] G8.8 — Remove the now-empty `src/documents/items/components/` directory.
-- [x] G8.9 — Workspace replace of import paths: `@items/components/Physical/` → `@items/physical/physicalItem/`, `@items/components/Equippable/` → `@items/physical/equippableItem/`, `@items/weapon/` → `@items/physical/weapon/`. `@items/Dnd35eBuff/` has zero imports (verified — the placeholder class line is commented out) so no path replacement needed. *(Post-refactor: PR #67 deleted the relocated `@effects/buff/` placeholder entirely; if alpha.9 reintroduces the path when Buff AE Core lands, any straggler reference would repoint there at that time.)*
+- [x] G8.9 — Workspace replace of import paths: `@items/components/Physical/` → `@items/physical/physicalItem/`, `@items/components/Equippable/` → `@items/physical/equippableItem/`, `@items/weapon/` → `@items/physical/weapon/`. `@items/Srd35eBuff/` has zero imports (verified — the placeholder class line is commented out) so no path replacement needed. *(Post-refactor: PR #67 deleted the relocated `@effects/buff/` placeholder entirely; if alpha.9 reintroduces the path when Buff AE Core lands, any straggler reference would repoint there at that time.)*
 - [x] G8.10 — eslint --fix on touched files.
 - [x] G8.11 — `grep_search` workspace-wide for `items/components` — zero matches expected in production code.
 - [x] G8.12 — `npm run build` clean; commit.
 
 ### Group 9: Helper-type prefix sweep
-- [x] G9.1 — Verified-collision rename first: `Dnd35eEffectChangeData` → `EffectChangeDataDnd35e` (file + symbol + imports).
-- [x] G9.2 — Bare renames: `Dnd35eParentDoc` → `ParentDoc`, `Dnd35eFieldMeta` → `SchemaFieldMeta` (collision with `FieldOverridesStore.FieldMeta` — see R.3.3), `Dnd35eOverrideOptions` → `OverrideOptions`, `Dnd35eSectionField` → `SectionField`, `Dnd35eBaseFlags` → `BaseFlags`, `Dnd35eChangeType` → `ChangeType`, `DND35E_CHANGE_TYPE` → `CHANGE_TYPE`.
-- [x] G9.3 — Verify-during-execution: confirm `Dnd35eSystemConfig` → `SystemConfig` does not collide with Foundry; if it does, use `SystemConfigDnd35e`.
+- [x] G9.1 — Verified-collision rename first: `Srd35eEffectChangeData` → `EffectChangeDataSrd35e` (file + symbol + imports).
+- [x] G9.2 — Bare renames: `Srd35eParentDoc` → `ParentDoc`, `Srd35eFieldMeta` → `SchemaFieldMeta` (collision with `FieldOverridesStore.FieldMeta` — see R.3.3), `Srd35eOverrideOptions` → `OverrideOptions`, `Srd35eSectionField` → `SectionField`, `Srd35eBaseFlags` → `BaseFlags`, `Srd35eChangeType` → `ChangeType`, `SRD35E_CHANGE_TYPE` → `CHANGE_TYPE`.
+- [x] G9.3 — Verify-during-execution: confirm `Srd35eSystemConfig` → `SystemConfig` does not collide with Foundry; if it does, use `SystemConfigSrd35e`.
 - [x] G9.4 — Update all imports / barrels; eslint --fix.
-- [x] G9.5 — `grep_search` workspace-wide for `Dnd35e` — remaining matches should be only the verified colliding names (`*Dnd35e` suffix form) plus planning docs.
+- [x] G9.5 — `grep_search` workspace-wide for `Srd35e` — remaining matches should be only the verified colliding names (`*Srd35e` suffix form) plus planning docs.
 - [x] G9.6 — `npm run build` clean; commit.
 
 ### Final validation
-- [x] FV.1 — Workspace `grep_search` for old prefix forms (`DnD35e`, `BaseDnd35eSystemData`, `BaseDnd35eSystemSource`, `ItemSystemModelBase`, `ActorSystemModelBase`, `ActiveEffectSystemModelBase`, `PhysicalSystemData.mjs`, `PhysicalItemDnd35e`, `BaseItemSheet`, `applyIdentifiableSchema.mjs`, `Dnd35eDocument` class, `Dnd35eDocumentMixin`, `Dnd35eDocumentSystemModel`, `Dnd35eDocumentFlags`, `Dnd35eDocumentProperties`, `Dnd35eDocumentConstructor`, `Dnd35eActiveEffect` class, `Dnd35eActiveEffectFlags`, `Dnd35eActiveEffectConfig`, `Dnd35eActiveEffectSystemSource`, `Dnd35eActiveEffectSource`, `Dnd35eParentDoc`, `Dnd35eFieldMeta`, `Dnd35eOverrideOptions`, `Dnd35eSectionField`, `Dnd35eSystemConfig`, `Dnd35eBaseFlags`, `Dnd35eEffectChangeData`, `Dnd35eChangeType`, `DND35E_CHANGE_TYPE`, `tokenDnd35e` (lowercase class form), `logHelper.mjs`, `src/scene/`, `region-document`, `token-document`, `region-behaviour`, `@settings/_types`, `@settings/constants`, `_types.mjs`, `_types.mts`, `@ec/`, `@entities/`, `src/entities/`, inline `getSchemaField` definitions, inline `syncOpenSheetTitle` definitions, top-level `BaseActiveEffect/resolveChangeValue.mjs`). Production code must show zero matches; planning docs / changelog allowed.
+- [x] FV.1 — Workspace `grep_search` for old prefix forms (`DnD35e`, `BaseSrd35eSystemData`, `BaseSrd35eSystemSource`, `ItemSystemModelBase`, `ActorSystemModelBase`, `ActiveEffectSystemModelBase`, `PhysicalSystemData.mjs`, `PhysicalItemSrd35e`, `BaseItemSheet`, `applyIdentifiableSchema.mjs`, `Srd35eDocument` class, `Srd35eDocumentMixin`, `Srd35eDocumentSystemModel`, `Srd35eDocumentFlags`, `Srd35eDocumentProperties`, `Srd35eDocumentConstructor`, `Srd35eActiveEffect` class, `Srd35eActiveEffectFlags`, `Srd35eActiveEffectConfig`, `Srd35eActiveEffectSystemSource`, `Srd35eActiveEffectSource`, `Srd35eParentDoc`, `Srd35eFieldMeta`, `Srd35eOverrideOptions`, `Srd35eSectionField`, `Srd35eSystemConfig`, `Srd35eBaseFlags`, `Srd35eEffectChangeData`, `Srd35eChangeType`, `SRD35E_CHANGE_TYPE`, `tokenSrd35e` (lowercase class form), `logHelper.mjs`, `src/scene/`, `region-document`, `token-document`, `region-behaviour`, `@settings/_types`, `@settings/constants`, `_types.mjs`, `_types.mts`, `@ec/`, `@entities/`, `src/entities/`, inline `getSchemaField` definitions, inline `syncOpenSheetTitle` definitions, top-level `BaseActiveEffect/resolveChangeValue.mjs`). Production code must show zero matches; planning docs / changelog allowed.
 - [x] FV.2 — `npm run build` clean
 - [x] FV.3 — `npx vitest run` green
 - [x] FV.4 — **Full Playwright E2E suite** (`npx playwright test`) green on the final merged `dev` tree (one last sanity pass; each PR already ran E2E pre-merge).
-- [x] FV.5 — `.github/copilot-instructions.md` and `.github/instructions/dnd35e-patterns.instructions.md` updated to reflect the new `documents/` vocabulary, the suffix rule (with verified-collision exceptions), the `Base`-over-`Dnd35e` preference, the file-name-vs-grouped-helpers exception, the R.2.9 file-casing rule, and the R.2.10 `types.mts` convention.
+- [x] FV.5 — `.github/copilot-instructions.md` and `.github/instructions/srd35e-patterns.instructions.md` updated to reflect the new `documents/` vocabulary, the suffix rule (with verified-collision exceptions), the `Base`-over-`Srd35e` preference, the file-name-vs-grouped-helpers exception, the R.2.9 file-casing rule, and the R.2.10 `types.mts` convention.
 - [x] FV.6 — Mark this phase doc Complete (no roadmap row needed — see R.7).
 
 ---
@@ -627,11 +627,11 @@ The refactor ships as a sequence of focused PRs, **not** one mega-PR. Each PR mu
 | PR | Groups | Theme | Size profile |
 | -- | ------ | ----- | ------------ |
 | 1  | Doc + G1 | Land this planning doc on `dev` + Effects tab rename | Tiny; doc-only commit + one-file rename |
-| 2  | G2 | `DnD35e` → `Dnd35e` casing sweep | Mechanical sweep; warm-up code PR |
+| 2  | G2 | `DnD35e` → `Srd35e` casing sweep | Mechanical sweep; warm-up code PR |
 | 3  | G3a–e | Drop `Base` marker from SystemModel/SystemData | Mechanical sweep; five same-pattern renames bundled |
-| 4  | G4a + G4b | `Dnd35eDocument` → `DocumentDnd35e` + system model | Architectural rename of cross-document base |
-| 5  | G4c + G4d | `Dnd35eActiveEffect` + Config rename | Architectural rename of AE base |
-| 6  | G5a–G5e | Misc file renames (PhysicalItem, IdentifiableDocument, IdentifiableSchemaMixin, ItemSheetDnd35e) + Token/LogHelper casing | Mechanical sweep; small |
+| 4  | G4a + G4b | `Srd35eDocument` → `DocumentSrd35e` + system model | Architectural rename of cross-document base |
+| 5  | G4c + G4d | `Srd35eActiveEffect` + Config rename | Architectural rename of AE base |
+| 6  | G5a–G5e | Misc file renames (PhysicalItem, IdentifiableDocument, IdentifiableSchemaMixin, ItemSheetSrd35e) + Token/LogHelper casing | Mechanical sweep; small |
 | 7  | G5f | Settings cleanup (`core/` flattening + aggregator deletions) | Architectural; reviewer needs settings-domain context |
 | 8  | G5g + G5h + G5i | Cross-tree relocations (`fields/` hoist, `_types.mts`→`types.mts`, method rehoming) | Mechanical sweep |
 | 9  | G6 | `entities/` → `documents/` directory move | Largest PR; the centerpiece move |

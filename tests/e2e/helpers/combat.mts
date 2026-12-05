@@ -47,7 +47,7 @@ export async function nextCombatTurn (page: Page): Promise<void> {
   });
 }
 
-/** Reads a combatant's current `flags.dnd35e.actionEconomy`, applying the same defaults `getActionEconomy()` would. */
+/** Reads a combatant's current `flags.srd35e.actionEconomy`, applying the same defaults `getActionEconomy()` would. */
 export async function getCombatantActionEconomy (page: Page, combatId: string, combatantId: string): Promise<{
   actions: { standard: number; move: number; swift: number; aoo: number };
   bab: { main: number; off: number };
@@ -57,7 +57,7 @@ export async function getCombatantActionEconomy (page: Page, combatId: string, c
     const combat = (globalThis as any).game.combats.get(combatId);
     const combatant = combat?.combatants.get(combatantId);
     if (!combatant) throw new Error(`getCombatantActionEconomy: no combatant ${combatantId} on combat ${combatId}`);
-    const stored = combatant.getFlag('dnd35e', 'actionEconomy') ?? {};
+    const stored = combatant.getFlag('srd35e', 'actionEconomy') ?? {};
     return {
       actions: { standard: 1, move: 1, swift: 1, aoo: 0, ...stored.actions },
       bab: { main: 0, off: 0, ...stored.bab },
@@ -109,13 +109,13 @@ export async function deleteCombat (page: Page, combatId: string): Promise<void>
   }, combatId);
 }
 
-/** Reads a combatant's current `flags.dnd35e.movementSession` category — `null` once the session is reset (e.g. after an Undo). */
+/** Reads a combatant's current `flags.srd35e.movementSession` category — `null` once the session is reset (e.g. after an Undo). */
 export async function getCombatantMovementSessionCategory (page: Page, combatId: string, combatantId: string): Promise<string | null> {
   return page.evaluate(({ combatId, combatantId }) => {
     const combat = (globalThis as any).game.combats.get(combatId);
     const combatant = combat?.combatants.get(combatantId);
     if (!combatant) throw new Error(`getCombatantMovementSessionCategory: no combatant ${combatantId} on combat ${combatId}`);
-    const stored = combatant.getFlag('dnd35e', 'movementSession');
+    const stored = combatant.getFlag('srd35e', 'movementSession');
     return stored?.category ?? null;
   }, { combatId, combatantId });
 }

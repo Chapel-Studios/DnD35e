@@ -1,9 +1,9 @@
 <template>
-  <RollDialog actor-header-label="dnd35e.ROLL.Attacker">
+  <RollDialog actor-header-label="srd35e.ROLL.Attacker">
     <template #header>
       <ActorRollHeader
         v-if="targetName"
-        :header="localize('dnd35e.ROLL.Defender')"
+        :header="localize('srd35e.ROLL.Defender')"
         :image="targetImage"
         :name="targetName"
         orientation="right"
@@ -15,7 +15,7 @@
         class="to-hit-box"
         type="multi"
         input-id="attack-situational-modifier"
-        situational-label="dnd35e.ROLL.AttackSituationalModifier"
+        situational-label="srd35e.ROLL.AttackSituationalModifier"
         v-bind="attackRoll"
         :schema="familiarSchema"
       />
@@ -25,7 +25,7 @@
         type="multi"
         :show-sign="false"
         input-id="damage-situational-modifier"
-        situational-label="dnd35e.ROLL.DamageSituationalModifier"
+        situational-label="srd35e.ROLL.DamageSituationalModifier"
         v-bind="damageRoll"
         :schema="familiarSchema"
       />
@@ -35,19 +35,19 @@
       <ModifierToggleList
         :updateHandler="updateToggle"
         :modifiers="attackTypeModifiers"
-        label="dnd35e.COMBAT.CombatModifiers.AttackType"
+        label="srd35e.COMBAT.CombatModifiers.AttackType"
       />
       <ModifierToggleList
         :updateHandler="updateToggle"
         :modifiers="combatStatusModifiers"
-        label="dnd35e.COMBAT.CombatModifiers.CombatStatus"
+        label="srd35e.COMBAT.CombatModifiers.CombatStatus"
       />
     </div>
     
     <slot />
 
     <div class="form-group subgrid">
-      <label>{{ localize('dnd35e.COMBAT.WieldMode.Label') }}</label>
+      <label>{{ localize('srd35e.COMBAT.WieldMode.Label') }}</label>
       <MultiOptionToggle
         :options="wieldModeOptions"
         :value="wieldMode"
@@ -98,7 +98,7 @@
   // no-op once it no longer matches a translation key (see SelectFormGroup's same idiom).
   const wieldModeOptions = computed<SelectOption<WieldedHand>[]>(() => WIELD_HANDS.map(option => ({
     value: option,
-    label: `${localize(`dnd35e.COMBAT.WieldMode.${option}`)} (${formatBonus(handBab.value[option])})`,
+    label: `${localize(`srd35e.COMBAT.WieldMode.${option}`)} (${formatBonus(handBab.value[option])})`,
   })));
   
   function onWieldModeUpdate(value: WieldedHand): void {

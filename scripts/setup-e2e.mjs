@@ -4,8 +4,8 @@
  * Reads `local.config.json` for Foundry app path, license key, and target data
  * dir. Writes a minimal Config/options.json and Config/license.json so Foundry
  * boots straight past the setup/license screens. Symlinks the built system into
- * `Data/systems/dnd35e/` and copies the pristine snapshot world into
- * `Data/worlds/dnd35e-e2e/`.
+ * `Data/systems/srd35e/` and copies the pristine snapshot world into
+ * `Data/worlds/srd35e-e2e/`.
  *
  * This is the equivalent of D35E's `dev-setup.js` / `e2e:setup`, adapted to
  * our `local.config.json` convention and our committed test-world snapshot.
@@ -74,7 +74,7 @@ const dataDir = config.foundryE2EDataDir
 const distDir = path.join(REPO_ROOT, 'dist');
 const systemSourceDir = existsSync(distDir)
   ? distDir
-  : (foundrySystemDir ? path.join(foundrySystemDir, 'dnd35e') : distDir);
+  : (foundrySystemDir ? path.join(foundrySystemDir, 'srd35e') : distDir);
 
 if (!foundryAppPath) {
   console.error('[setup-e2e] foundryRootPath missing in local.config.json.');
@@ -85,7 +85,7 @@ if (!existsSync(systemSourceDir)) {
   process.exit(1);
 }
 
-const snapshotDir = path.join(REPO_ROOT, 'tests', 'e2e', 'fixtures', 'test-world', 'dnd35e-e2e');
+const snapshotDir = path.join(REPO_ROOT, 'tests', 'e2e', 'fixtures', 'test-world', 'srd35e-e2e');
 if (!existsSync(snapshotDir) || !existsSync(path.join(snapshotDir, 'world.json'))) {
   console.error(`[setup-e2e] Snapshot or world.json missing at ${snapshotDir}. Run "npm run build:test-world-json" first.`);
   process.exit(1);
@@ -151,7 +151,7 @@ const options = {
   updateChannel: 'stable',
   upnp: false,
   fullscreen: false,
-  world: 'dnd35e-e2e',
+  world: 'srd35e-e2e',
 };
 writeFileSync(
   path.join(dataDir, 'Config/options.json'),
@@ -168,14 +168,14 @@ if (licenseContents) {
 }
 
 // --- 4. Symlink system source ---------------------------------------------
-const systemLink = path.join(dataDir, 'Data/systems/dnd35e');
+const systemLink = path.join(dataDir, 'Data/systems/srd35e');
 const linkType = platform() === 'win32' ? 'junction' : 'dir';
 symlinkSync(systemSourceDir, systemLink, linkType);
-console.log(`[setup-e2e] Linked Data/systems/dnd35e → ${systemSourceDir}`);
+console.log(`[setup-e2e] Linked Data/systems/srd35e → ${systemSourceDir}`);
 
 // --- 5. Copy world snapshot -----------------------------------------------
-const worldDest = path.join(dataDir, 'Data/worlds/dnd35e-e2e');
+const worldDest = path.join(dataDir, 'Data/worlds/srd35e-e2e');
 cpSync(snapshotDir, worldDest, { recursive: true });
-console.log(`[setup-e2e] Copied snapshot → Data/worlds/dnd35e-e2e`);
+console.log(`[setup-e2e] Copied snapshot → Data/worlds/srd35e-e2e`);
 
 console.log('[setup-e2e] ✅ Ready. Playwright will spawn Foundry on next test:e2e.');

@@ -1,43 +1,43 @@
-# Dnd35e Naming Convention — Suffix-Only on Foundry Collision
+# Srd35e Naming Convention — Suffix-Only on Foundry Collision
 
 **Verified**: PR sweep 1–16 (refactor/naming-conventions, May 2026 — closed by PR #66)
-**Pattern**: `Dnd35e` is a **suffix**, applied **only** when the bare name collides with a Foundry class or type. No prefix anywhere in `src/`.
+**Pattern**: `Srd35e` is a **suffix**, applied **only** when the bare name collides with a Foundry class or type. No prefix anywhere in `src/`.
 **Applies to**: All exported classes, types, interfaces, constants in `src/` (and `tests/` references)
 
-> **Supersedes the old "use `Dnd35e` prefix" rule.** Phase 2 introduced
-> `Dnd35eChangeType`/`DND35E_CHANGE_TYPE`-style prefixes; the refactor sweep
+> **Supersedes the old "use `Srd35e` prefix" rule.** Phase 2 introduced
+> `Srd35eChangeType`/`SRD35E_CHANGE_TYPE`-style prefixes; the refactor sweep
 > reversed this. The canonical rule below is the post-refactor target state.
 
 ## The Rule
 
 1. **Default**: use the bare, descriptive name. `ChangeType`, `OverrideOptions`, `ParentDoc`, `SystemConfig`, `BaseFlags`, `FieldMeta` — no decoration when no Foundry export claims the name.
-2. **On collision with a Foundry export**: append `Dnd35e` as a **suffix**. The suffix marks "this is our version of the otherwise-Foundry-named thing." `EffectChangeData` is a Foundry type, so our extended interface is `EffectChangeDataDnd35e`.
+2. **On collision with a Foundry export**: append `Srd35e` as a **suffix**. The suffix marks "this is our version of the otherwise-Foundry-named thing." `EffectChangeData` is a Foundry type, so our extended interface is `EffectChangeDataSrd35e`.
 3. **`System` is reserved for Foundry's `system` data concept** (the `Document.system` DataModel slot). Never use `System` for arbitrary "this is the game system" decoration.
-4. **Constant naming**: bare `SCREAMING_SNAKE` for our consts when there's no collision (`CHANGE_TYPE`, not `DND35E_CHANGE_TYPE`). Only suffix on collision.
+4. **Constant naming**: bare `SCREAMING_SNAKE` for our consts when there's no collision (`CHANGE_TYPE`, not `SRD35E_CHANGE_TYPE`). Only suffix on collision.
 
 | Bare name collides? | Form to use | Example |
 |---------------------|-------------|---------|
 | No | bare | `ChangeType`, `OverrideOptions`, `ParentDoc`, `SystemConfig`, `BaseFlags`, `CHANGE_TYPE` |
-| Yes (Foundry has same name) | `<Name>Dnd35e` | `ItemDnd35e`, `ActiveEffectConfigDnd35e`, `TokenDnd35e`, `EffectChangeDataDnd35e` |
+| Yes (Foundry has same name) | `<Name>Srd35e` | `ItemSrd35e`, `ActiveEffectConfigSrd35e`, `TokenSrd35e`, `EffectChangeDataSrd35e` |
 
 Verified collisions (require suffix): `Item`, `Actor`, `ActiveEffect`, `ActiveEffectConfig`, `Token`, `Scene`, `RegionDocument`, `EffectChangeData`.
 
 ## Schema Meta vs Sheet Meta — the FieldMeta example
 
-A single bare name can be claimed by two different layers. When the second layer arrives, **the more descriptive name moves** — both keep `Dnd35e` off.
+A single bare name can be claimed by two different layers. When the second layer arrives, **the more descriptive name moves** — both keep `Srd35e` off.
 
 - `FieldMeta` (in `src/documents/document/sheet/stores/FieldOverridesStore.mts`) — runtime-resolved meta on the document-sheet store, claimed first.
 - `SchemaFieldMeta` (in `src/fields/fieldBuilders.mts`) — meta attached at schema-definition time, renamed during PR 15 fixup to avoid collision with the sheet-store `FieldMeta`.
 
-**Rule**: prefer a more-descriptive bare name over a `Dnd35e` suffix when both options are available within our codebase. Reserve the suffix for genuine Foundry collisions.
+**Rule**: prefer a more-descriptive bare name over a `Srd35e` suffix when both options are available within our codebase. Reserve the suffix for genuine Foundry collisions.
 
 ## Naming Sub-Rules from the Refactor
 
-- **`Base` marker**: drop it from class names where it only restates `abstract class`. After the refactor, no `src/` class is named `Base*`; the marker survives only on **folder names** that hold the foundation layer of a composition chain (`baseItem/`, `baseActiveEffect/`, `baseActor/`). Class names inside those folders still follow the suffix rule (`ItemDnd35e`, `ActiveEffectDnd35e`, `ActorDnd35e`).
+- **`Base` marker**: drop it from class names where it only restates `abstract class`. After the refactor, no `src/` class is named `Base*`; the marker survives only on **folder names** that hold the foundation layer of a composition chain (`baseItem/`, `baseActiveEffect/`, `baseActor/`). Class names inside those folders still follow the suffix rule (`ItemSrd35e`, `ActiveEffectSrd35e`, `ActorSrd35e`).
 - **`types.mts`** (no leading underscore) is the file-aggregation convention; `_types.mts` is non-standard JS/TS.
 - **`fieldBuilders.mts`** is the canonical exception for grouped-helper filenames: camelCase plural when the file groups related factory helpers, not a single exported class.
 - **`documents/`**, not `entities/`. Foundry calls them documents; we follow.
-- **File casing**: PascalCase filename matches the primary exported class (`ItemDnd35e.mts` exports `class ItemDnd35e`). camelCase for grouped-helper files. R.2.9 single-component-folder exception allows `TabDivider/TabDivider.vue` PascalCase folder when the folder is dedicated to a single same-named export.
+- **File casing**: PascalCase filename matches the primary exported class (`ItemSrd35e.mts` exports `class ItemSrd35e`). camelCase for grouped-helper files. R.2.9 single-component-folder exception allows `TabDivider/TabDivider.vue` PascalCase folder when the folder is dedicated to a single same-named export.
 
 ## Migration Aliases vs Semantic Re-Exports
 

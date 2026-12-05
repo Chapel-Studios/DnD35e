@@ -5,7 +5,7 @@
  *
  * Used for grouping fields (e.g. `system.hp`) where a FormGroupSection
  * needs schema-level defaults that participate in the override cascade,
- * even though the SchemaField itself is not a Dnd35eField.
+ * even though the SchemaField itself is not a Srd35eField.
  *
  * @module
  */

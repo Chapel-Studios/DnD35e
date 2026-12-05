@@ -1,6 +1,6 @@
 import type EmbeddedCollection from '@common/abstract/embedded-collection.mjs';
 import { computeItemContribution, findAllContainmentAe, findContainmentAeByItemUuid } from '@effects/containment/logic/containmentAe.mjs';
-import type { ACTIVE_EFFECTS_DND35E } from '@effects/effectTypes.mjs';
+import type { ACTIVE_EFFECTS_SRD35E } from '@effects/effectTypes.mjs';
 import { CurrencyData } from '@fields/index.mjs';
 import type { ContainerItemType, PHYSICAL_ITEMS } from '@items/itemTypes.mjs';
 
@@ -30,7 +30,7 @@ type ContainerSource = Omit<foundry.documents.ItemSource, 'system'>
 class Container extends PhysicalItem {
   declare system: ContainerSystemData;
   declare type: ContainerItemType;
-  declare effects: EmbeddedCollection<ACTIVE_EFFECTS_DND35E>;
+  declare effects: EmbeddedCollection<ACTIVE_EFFECTS_SRD35E>;
 
   static override readonly LifeCycle = {
     ...super.LifeCycle,
@@ -99,7 +99,7 @@ class Container extends PhysicalItem {
    */
   canAddItemToContents (item: PhysicalItemLike): boolean {
     if (this.system.containerType === CONTAINER_TYPE.PURSE) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.CONTAINER.warnings.noItemsInPurse'));
+      ui.notifications.warn(game.i18n.localize('srd35e.CONTAINER.warnings.noItemsInPurse'));
       return false;
     }
 
@@ -117,7 +117,7 @@ class Container extends PhysicalItem {
       || expectedNewWeight <= this.system.maxContentWeight
     );
     if (!result) {
-      ui.notifications.warn(game.i18n.format('dnd35e.CONTAINER.warnings.tooHeavy', {
+      ui.notifications.warn(game.i18n.format('srd35e.CONTAINER.warnings.tooHeavy', {
         limit: this.system.maxContentWeight,
       }));
     }

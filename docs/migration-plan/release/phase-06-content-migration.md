@@ -1,6 +1,6 @@
 # Release Phase 6: Content Migration
 
-**Status**: 📖 Rough Sketch (300+ item checklist, D35E→dnd35e migration, world transformer)
+**Status**: 📖 Rough Sketch (300+ item checklist, D35E→srd35e migration, world transformer)
 
 > **Milestone**: Release  
 > **Dependencies**: Phase 26 (Compendium Browser)  
@@ -9,7 +9,7 @@
 ---
 ## Critical Context: Non-Destructive User-Facing Migration
 
-**Key Technical Constraint**: Users **cannot** open existing D35E worlds in the new dnd35e system directly. The data models are fundamentally different (item names, field structures, effect representation, compendium organization). This is a **one-way migration** from old system to new, not an in-place upgrade.
+**Key Technical Constraint**: Users **cannot** open existing D35E worlds in the new srd35e system directly. The data models are fundamentally different (item names, field structures, effect representation, compendium organization). This is a **one-way migration** from old system to new, not an in-place upgrade.
 
 ### High-Level User Migration Workflow
 
@@ -26,11 +26,11 @@ Users will follow this workflow to migrate their D35E worlds:
    - Points tool at the `.zip` backup file from D35E world
    - Tool extracts data from backup, validates it, shows preview of transform results
    - Example preview: "300 items found → 280 items will transform (weapon, spell, feat, etc.), 15 will be custom, 5 skipped"
-   - Tool generates dnd35e-compatible JSON output file (dnd35e-world-import.json)
+   - Tool generates srd35e-compatible JSON output file (srd35e-world-import.json)
    - User can review transformations, make corrections if needed (JSON editor optional)
 
-3. **Import into New World** (dnd35e system)
-   - User creates a new blank world using dnd35e system
+3. **Import into New World** (srd35e system)
+   - User creates a new blank world using srd35e system
    - User opens the import UI, selects their transformed JSON file
    - System imports actors, items, scenes into the new world
    - User reviews results in-game, makes any manual adjustments
@@ -83,22 +83,22 @@ Users will follow this workflow to migrate their D35E worlds:
 
 **High-level transformation tasks** (implementation details deferred until final item models exist):
 - Validate source data (check for null fields, truncated docs, etc.)
-- Map item types (D35E item types → dnd35e item types, assign to loot/ignored where needed)
-- Transform field names (D35E: `system.weaponType` → dnd35e: `system.weaponCategory`, etc.)
+- Map item types (D35E item types → srd35e item types, assign to loot/ignored where needed)
+- Transform field names (D35E: `system.weaponType` → srd35e: `system.weaponCategory`, etc.)
 - Convert buff/enhancement/material items → Active Effects (most complex step)
-- Normalize bonus types (D35E system structures → dnd35e stacking engine)
+- Normalize bonus types (D35E system structures → srd35e stacking engine)
 - Update compendium references (old pack UUIDs → new pack UUIDs where SRD matches)
 - Flag ambiguous data for manual review (custom item types, unsupported features)
 
 **Transformation does NOT include** (deferred to Phase 28 or later):
 - Full D35E content SRD matching (e.g., matching "my custom Fireball to the Fireball from SRD compendium")
 - Character art/portrait migration (art references not portable)
-- Macros & script fragments (d35e-specific D&D formulas won't work in dnd35e)
+- Macros & script fragments (d35e-specific D&D formulas won't work in srd35e)
 - Spell animations, special Foundry extensions (system-specific)
 
 ### Migration Import (Phase 27.1c - Foundry Integration)
 
-**User-facing import interface** (in-Foundry UI running on dnd35e system):
+**User-facing import interface** (in-Foundry UI running on srd35e system):
 - UI shows transformed JSON file selection
 - Preview of what will be imported (actor count, item count, scenes, etc.)
 - Import progress (with rollback if critical error)
@@ -109,7 +109,7 @@ Users will follow this workflow to migrate their D35E worlds:
 
 ## 27.2 Data Transform Map
 
-| D35E Source | dnd35e Target | Notes |
+| D35E Source | srd35e Target | Notes |
 |-------------|---------------|-------|
 | Weapon item | Weapon item | Field renames. WeaponStats mixin fields. |
 | Equipment item (`equipmentType: 'armor'`) | **Armor item** | Split from Equipment. ArmorStats mixin. |
@@ -156,8 +156,8 @@ migrateWorld()
 | Action | Path |
 |--------|------|
 | Create | `src/migration/backup/BackupExtractor.mts` — extract & validate Foundry backup ZIP files |
-| Create | `src/migration/transform/D35ETransformer.mts` — transform extracted backup data to dnd35e format |
-| Create | `src/migration/import/Dnd35eImporter.mts` — import dnd35e-world-import.json into world |
+| Create | `src/migration/transform/D35ETransformer.mts` — transform extracted backup data to srd35e format |
+| Create | `src/migration/import/Srd35eImporter.mts` — import srd35e-world-import.json into world |
 | Create | `src/apps/MigrationTransformDialog.vue` — transform UI (select backup, preview, run transform) |
 | Create | `src/apps/MigrationImportDialog.vue` — import UI (select JSON, preview, run import) |
 | Create | `src/migration/d35eToJson.mts` — transformer pipeline (detailed implementation) |
@@ -165,7 +165,7 @@ migrateWorld()
 | Create | `src/migration/compendiums/CompendiumMigrator.mts` — pack transform |
 | Use | `src/apps/CompendiumBrowser.mts` (from Phase 26) |
 | Create | `docs/MIGRATION_GUIDE.md` — user-facing step-by-step guide |
-| Create | `docs/MIGRATION_MAP.md` — D35E → dnd35e type/field reference |
+| Create | `docs/MIGRATION_MAP.md` — D35E → srd35e type/field reference |
 
 ---
 
@@ -221,15 +221,15 @@ migrateWorld()
     - Items created as custom (list of names for review)
     - Items skipped (list + reason)
     - Any errors with error details
-  - Output file: Save dnd35e-world-import.json to user's downloads or Foundry data folder
+  - Output file: Save srd35e-world-import.json to user's downloads or Foundry data folder
   - Option to review/edit output JSON if desired
-- [ ] Implement D35E → dnd35e transformation runner
+- [ ] Implement D35E → srd35e transformation runner
   - Load extracted backup data
   - For each actor: apply actor transform logic
   - For each item: apply item type transform + field mappings
   - For each scene/token: preserve or adapt scene data as needed
-  - Compile output to dnd35e-compatible JSON
-  - Save to dnd35e-world-import.json
+  - Compile output to srd35e-compatible JSON
+  - Save to srd35e-world-import.json
   - Generate transformation report
 - [ ] Error handling & recovery
   - Catch and log transformation errors without stopping whole process
@@ -239,19 +239,19 @@ migrateWorld()
 - [ ] Data validation:
   - Check all items have required fields post-transform
   - Verify compendium UUID format where applicable
-  - Check schema compliance (all items match dnd35e schemas)
+  - Check schema compliance (all items match srd35e schemas)
   - Generate warnings/errors if validation fails
 - [ ] Testing:
   - Transform extracted backup successfully
-  - Output JSON is dnd35e schema-compliant
+  - Output JSON is srd35e schema-compliant
   - Error handling works on corrupt data
   - Performance acceptable (100-item transform < 10 seconds)
 
 **User-Facing Migration Import Tool (Phase 27.1c - Foundry Integration):**
-- [ ] Create in-Foundry import UI (imported by dnd35e system)
+- [ ] Create in-Foundry import UI (imported by srd35e system)
   - New world option: "Import from D35E Migration" (alongside blank world)
-  - Or menu option in new/existing dnd35e world: "Import... → D35E World Migration"
-  - File selector: User points to dnd35e-world-import.json from previous step
+  - Or menu option in new/existing srd35e world: "Import... → D35E World Migration"
+  - File selector: User points to srd35e-world-import.json from previous step
   - Preview:
     - Actor count to import
     - Item count to import
@@ -266,7 +266,7 @@ migrateWorld()
     - Any import errors with item name & reason
     - "Migration Complete" success message
 - [ ] Implement import logic
-  - Parse dnd35e-world-import.json
+  - Parse srd35e-world-import.json
   - For each actor: create Foundry actor document
   - For each item: create Foundry item document (owned or world)
   - For each scene: create scene with tokens
@@ -283,7 +283,7 @@ migrateWorld()
   - Manual linking of custom items to compendium sources
   - Tools for replacing custom items with compendium equivalents
 - [ ] Testing:
-  - Import test JSON into empty dnd35e world successfully
+  - Import test JSON into empty srd35e world successfully
   - All actors, items, scenes created
   - Versions updated to current
   - No console errors during import
@@ -294,7 +294,7 @@ migrateWorld()
   - Step 1: Create backup of D35E world using Foundry's backup system (screenshot showing how)
   - Step 2: Run migration transform tool, select backup ZIP file (with screenshots)
   - Step 3: Review transform preview, approve transformation (with screenshots)
-  - Step 4: Import transformed JSON into dnd35e system (with screenshots)
+  - Step 4: Import transformed JSON into srd35e system (with screenshots)
   - Troubleshooting: Common issues & solutions
   - FAQ: What data is preserved? What's lost? What becomes custom?
   - FAQ: Where do I find my backup file?
@@ -317,7 +317,7 @@ migrateWorld()
   - Feat changes → Active Effect changes
   - Custom fields → Custom properties or dropped (documented per type)
 - [ ] Migration map reference document
-  - D35E item type → dnd35e item type mapping table
+  - D35E item type → srd35e item type mapping table
   - Field-by-field mapping for common item types
   - Examples of transformed items
   - Decision flow: "Is my item X supported?"
@@ -327,76 +327,76 @@ migrateWorld()
   - Error messages helpful and translated
 
 **D35E Item Type Transform Map (Authorization):**
-- [ ] Define transform map: D35E item type → dnd35e item type
-  - D35E.weapon → dnd35e.weapon (direct)
-  - D35E.loot → dnd35e.loot (direct)
-  - D35E.feat → dnd35e.feat (direct)
-  - D35E.spell → dnd35e.spell (direct) + spellbook entry
-  - D35E.class → dnd35e.class (specific classes only, not custom)
-  - D35E.race → dnd35e.race (specific, curated selection)
-  - D35E.equipment → dnd35e.equipment (direct)
-  - D35E.consumable → dnd35e.consumable (direct)
-  - D35E.backpack → dnd35e.container (container subtype)
-  - D35E.buff → dnd35e.buff (direct)
-  - D35E.condition → dnd35e.condition (direct)
-  - D35E.material → dnd35e.material (direct)
+- [ ] Define transform map: D35E item type → srd35e item type
+  - D35E.weapon → srd35e.weapon (direct)
+  - D35E.loot → srd35e.loot (direct)
+  - D35E.feat → srd35e.feat (direct)
+  - D35E.spell → srd35e.spell (direct) + spellbook entry
+  - D35E.class → srd35e.class (specific classes only, not custom)
+  - D35E.race → srd35e.race (specific, curated selection)
+  - D35E.equipment → srd35e.equipment (direct)
+  - D35E.consumable → srd35e.consumable (direct)
+  - D35E.backpack → srd35e.container (container subtype)
+  - D35E.buff → srd35e.buff (direct)
+  - D35E.condition → srd35e.condition (direct)
+  - D35E.material → srd35e.material (direct)
   - D35E.skill → *skip* (D&D 3.5e skills are handled in class/feat)
   - D35E.language → *skip* (races handle languages)
-  - D35E.trait → dnd35e.trait (if system supports)
-  - D35E.customItem → dnd35e.loot (fallback)
+  - D35E.trait → srd35e.trait (if system supports)
+  - D35E.customItem → srd35e.loot (fallback)
 - [ ] Document map: create file `docs/MIGRATION_MAP.md` for reference
 
 **Data Field Transform Matrix (Per Item Type):**
 - [ ] Weapon transform:
-  - D35E: name → dnd35e: name
-  - D35E: system.damage.type → dnd35e: system.damage.type (normalize if needed)
-  - D35E: system.price → dnd35e: system.price (convert gp values)
-  - D35E: system.weight → dnd35e: system.weight
-  - D35E: system.quantity → dnd35e: system.quantity
-  - D35E: system.description → dnd35e: system.description
-  - D35E: system.damageBonus → *create* dnd35e: system.bonuses.weapon (consolidate with other bonuses)
-  - Map D35E custom fields → dnd35e compendium entries if available
+  - D35E: name → srd35e: name
+  - D35E: system.damage.type → srd35e: system.damage.type (normalize if needed)
+  - D35E: system.price → srd35e: system.price (convert gp values)
+  - D35E: system.weight → srd35e: system.weight
+  - D35E: system.quantity → srd35e: system.quantity
+  - D35E: system.description → srd35e: system.description
+  - D35E: system.damageBonus → *create* srd35e: system.bonuses.weapon (consolidate with other bonuses)
+  - Map D35E custom fields → srd35e compendium entries if available
 - [ ] Armor transform:
-  - D35E: name → dnd35e: name
-  - D35E: system.ac → dnd35e: system.ac
-  - D35E: system.maxDex → dnd35e: system.maxDex
-  - D35E: system.price → dnd35e: system.price
-  - D35E: system.weight → dnd35e: system.weight
-  - D35E: system.enchantment → dnd35e: *create linked item* (material or enhancement)
+  - D35E: name → srd35e: name
+  - D35E: system.ac → srd35e: system.ac
+  - D35E: system.maxDex → srd35e: system.maxDex
+  - D35E: system.price → srd35e: system.price
+  - D35E: system.weight → srd35e: system.weight
+  - D35E: system.enchantment → srd35e: *create linked item* (material or enhancement)
 - [ ] Feat transform:
-  - D35E: name → dnd35e: name
-  - D35E: system.featType → dnd35e: system.featType (preserve)
-  - D35E: system.description → dnd35e: system.description
-  - D35E: system.prerequisites → dnd35e: system.prerequisites (normalize format)
-  - D35E: system.customTag → *map to* dnd35e compendium feat if exists (otherwise custom)
+  - D35E: name → srd35e: name
+  - D35E: system.featType → srd35e: system.featType (preserve)
+  - D35E: system.description → srd35e: system.description
+  - D35E: system.prerequisites → srd35e: system.prerequisites (normalize format)
+  - D35E: system.customTag → *map to* srd35e compendium feat if exists (otherwise custom)
 - [ ] Spell transform:
-  - D35E: name → dnd35e: name
-  - D35E: system.level → dnd35e: system.level
-  - D35E: system.school → dnd35e: system.school
-  - D35E: system.components → dnd35e: system.components (normalize V/S/M)
-  - D35E: system.description → dnd35e: system.description
-  - D35E: system.castingTime → dnd35e: system.castingTime
+  - D35E: name → srd35e: name
+  - D35E: system.level → srd35e: system.level
+  - D35E: system.school → srd35e: system.school
+  - D35E: system.components → srd35e: system.components (normalize V/S/M)
+  - D35E: system.description → srd35e: system.description
+  - D35E: system.castingTime → srd35e: system.castingTime
   - *create* spellbook entry (add to actor's spellbook of matching caster type)
 - [ ] Consumable transform:
-  - D35E: name → dnd35e: name
-  - D35E: system.consumableType → dnd35e: system.subtype (potion/scroll/wand/etc.)
-  - D35E: system.price → dnd35e: system.price
-  - D35E: system.quantity → dnd35e: system.quantity
+  - D35E: name → srd35e: name
+  - D35E: system.consumableType → srd35e: system.subtype (potion/scroll/wand/etc.)
+  - D35E: system.price → srd35e: system.price
+  - D35E: system.quantity → srd35e: system.quantity
   - D35E: system.effect → *map to* action chain script (if structured effect data)
 - [ ] Race/Class transform (if applicable):
   - D35E: system.data → *extract relevant* (size, speed, languages, traits)
-  - *skip* outdated/custom classes not in dnd35e
+  - *skip* outdated/custom classes not in srd35e
 - [ ] Buff/Condition transform:
-  - D35E: name → dnd35e: name
-  - D35E: system.bonusType → dnd35e: system.bonusType (align with Phase 20 27-type enum)
-  - D35E: system.condition → dnd35e: system.conditionType (align with Phase 20 conditions)
+  - D35E: name → srd35e: name
+  - D35E: system.bonusType → srd35e: system.bonusType (align with Phase 20 27-type enum)
+  - D35E: system.condition → srd35e: system.conditionType (align with Phase 20 conditions)
 
-**D35E → dnd35e Data Transformer Pipeline (Core):**
+**D35E → srd35e Data Transformer Pipeline (Core):**
 - [ ] Create `src/migration/d35eToJson.mts`
 - [ ] Implement `class D35ETransformer`:
   - Constructor: `new D35ETransformer(sourceDoc, systemVersion)`
   - Property: sourceDoc (D35E item/actor)
-  - Property: targetVersion (what version of dnd35e to target, e.g., "14.1.0")
+  - Property: targetVersion (what version of srd35e to target, e.g., "14.1.0")
   - Property: logs (list of warnings/info during transform)
 - [ ] Implement `transform()` async method:
   - Step 1: Determine item type (use transform map)
@@ -405,15 +405,15 @@ migrateWorld()
   - Step 4: Validate result schema
   - Step 5: Return transformed object
 - [ ] Implement per-type transformers:
-  - `transformWeapon(sourceWeapon)` → dnd35e weapon object
-  - `transformArmor(sourceArmor)` → dnd35e armor object
-  - `transformFeat(sourceFeat)` → dnd35e feat object
-  - `transformSpell(sourceSpell, actor?)` → dnd35e spell object + spellbook entry
-  - `transformConsumable(sourceConsumable)` → dnd35e consumable object
-  - `transformBuff(sourceBuff)` → dnd35e buff object
-  - `transformCondition(sourceCondition)` → dnd35e condition object
-  - `transformClass(sourceClass)` → dnd35e class object (if recognized)
-  - `transformRace(sourceRace)` → dnd35e race object (if recognized)
+  - `transformWeapon(sourceWeapon)` → srd35e weapon object
+  - `transformArmor(sourceArmor)` → srd35e armor object
+  - `transformFeat(sourceFeat)` → srd35e feat object
+  - `transformSpell(sourceSpell, actor?)` → srd35e spell object + spellbook entry
+  - `transformConsumable(sourceConsumable)` → srd35e consumable object
+  - `transformBuff(sourceBuff)` → srd35e buff object
+  - `transformCondition(sourceCondition)` → srd35e condition object
+  - `transformClass(sourceClass)` → srd35e class object (if recognized)
+  - `transformRace(sourceRace)` → srd35e race object (if recognized)
 - [ ] Test: Transformer instantiation
 
 **Field Normalization Functions:**
@@ -425,10 +425,10 @@ migrateWorld()
   - Determine system unit preference (Phase 1 setting)
   - Return number
 - [ ] Implement `normalizeDamageType(d35eDmgType)`:
-  - Map D35E damage types (bludgeoning, piercing, slashing, cold, fire, etc.) → dnd35e equivalents
+  - Map D35E damage types (bludgeoning, piercing, slashing, cold, fire, etc.) → srd35e equivalents
   - Return normalized type string
 - [ ] Implement `normalizeBonusType(d35eBonusType)`:
-  - Map D35E bonus types → dnd35e enum (from Phase 20: 27 types)
+  - Map D35E bonus types → srd35e enum (from Phase 20: 27 types)
   - Return enum value
 - [ ] Implement `normalizeComponents(d35eComponents)`:
   - Normalize spell components (V, S, M, F, XP)
@@ -440,7 +440,7 @@ migrateWorld()
 
 **Compendium Lookup & Fallback:**
 - [ ] Implement `lookupInCompendium(sourceItemName, itemType)`:
-  - Search dnd35e compendium packs for matching item
+  - Search srd35e compendium packs for matching item
   - Match on name (exact or fuzzy)
   - Return foundry CompendiumDocument or null if not found
 - [ ] If found: return compendium UUID (use source pack item, avoid duplicate data)
@@ -483,7 +483,7 @@ migrateWorld()
 
 **Actor Data Field Transform:**
 - [ ] Actor name: preserve
-- [ ] Actor type: D35E actor type (character/npc) → dnd35e equivalent
+- [ ] Actor type: D35E actor type (character/npc) → srd35e equivalent
 - [ ] Actor portrait/token:
   - Preserve image paths
   - Check paths exist in new system
@@ -504,7 +504,7 @@ migrateWorld()
   - Property: targetVersion
   - Property: migrationLog
 - [ ] Implement `migrateCompendiums(packs)` async method:
-  - Parameter: packs (list of compendium pack names to migrate, e.g., ['dnd35e.weapons', 'dnd35e.feats'])
+  - Parameter: packs (list of compendium pack names to migrate, e.g., ['srd35e.weapons', 'srd35e.feats'])
   - For each pack:
     - Create backup pack: `[pack-name]-backup-[timestamp]`
     - Migrate all items in pack
@@ -530,7 +530,7 @@ migrateWorld()
 
 **Error Handling & Recovery:**
 - [ ] Validate transformed documents before saving:
-  - Check schema matches dnd35e schema
+  - Check schema matches srd35e schema
   - Check required fields present
   - Check no circular references
 - [ ] On validation error:
@@ -571,7 +571,7 @@ migrateWorld()
   - Result (success, skipped, custom)
   - Any warnings/errors
 - [ ] Save migration log:
-  - Option 1: World flag (world.flags.dnd35e.migration.log)
+  - Option 1: World flag (world.flags.srd35e.migration.log)
   - Option 2: Local database table
   - Option 3: Export as .json file download
 - [ ] UI: GMs can review migration log
@@ -609,7 +609,7 @@ migrateWorld()
       "scope": "world",
       "type": Boolean,
       "default": true,
-      "label": "Auto-lookup items in dnd35e compendiums during migration"
+      "label": "Auto-lookup items in srd35e compendiums during migration"
     },
     {
       "key": "migration.createCustomOnMiss",
@@ -660,14 +660,14 @@ migrateWorld()
 - [ ] Update en.json
 
 **Comprehensive Testing:**
-- [ ] Unit test: D35ETransformer weapon → dnd35e weapon
-- [ ] Unit test: D35ETransformer spell → dnd35e spell
+- [ ] Unit test: D35ETransformer weapon → srd35e weapon
+- [ ] Unit test: D35ETransformer spell → srd35e spell
 - [ ] Unit test: Normalization functions (price, weight, damage type, etc.)
 - [ ] Unit test: Compendium lookup for existing item
 - [ ] Unit test: Compendium lookup miss (fallback to custom)
 - [ ] Integration test: Migrate single actor (all items)
   - Actor items transform correctly
-  - Items match dnd35e schema
+  - Items match srd35e schema
   - Actor version updated
 - [ ] Integration test: Migrate world (all actors)
   - All actors processed
@@ -705,4 +705,4 @@ migrateWorld()
 - [ ] Document custom item follow-up: how to find/replace custom items
 - [ ] Document backup/restore: how to restore from backup if needed
 - [ ] Document troubleshooting: common migration errors and fixes
-- [ ] Migration map reference: D35E → dnd35e type mappings
+- [ ] Migration map reference: D35E → srd35e type mappings

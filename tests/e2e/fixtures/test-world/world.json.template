@@ -1,8 +1,8 @@
 {
-  "title": "dnd35e E2E Test World",
-  "system": "dnd35e",
+  "title": "srd35e E2E Test World",
+  "system": "srd35e",
   "description": "Pristine snapshot for Playwright E2E tests. Do not edit in-place.",
-  "id": "dnd35e-e2e",
+  "id": "srd35e-e2e",
   "coreVersion": "14.359",
   "compatibility": {
     "minimum": "14",

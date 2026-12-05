@@ -3,7 +3,7 @@
     <RichTextEditorFormGroup
       field-path="system.bio.gmNotes"
       class="gm-notes-editor"
-      placeholder="dnd35e.CREATURE.FIELDS.bio.gmNotes.placeholder"
+      placeholder="srd35e.CREATURE.FIELDS.bio.gmNotes.placeholder"
     />
   </DmControl>
 </template>

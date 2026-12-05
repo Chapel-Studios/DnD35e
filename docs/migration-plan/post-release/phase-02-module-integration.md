@@ -4,7 +4,7 @@
 
 > **Milestone**: Post-Release  
 > **Dependencies**: Phase 27 (Content Migration)  
-> **Goal**: Ensure the dnd35e system works seamlessly with popular community modules. Test compatibility, identify breaking points, and provide integration guidance or patches for module authors. Build a module compatibility matrix and best-practices guide.
+> **Goal**: Ensure the srd35e system works seamlessly with popular community modules. Test compatibility, identify breaking points, and provide integration guidance or patches for module authors. Build a module compatibility matrix and best-practices guide.
 
 ---
 
@@ -108,7 +108,7 @@ history.forEach(fieldHistory => {
 ```
 
 #### 2. **Active Effect Compatibility**
-- Active effects use `Dnd35eEffectChangeData` with `bonusType` field
+- Active effects use `Srd35eEffectChangeData` with `bonusType` field
 - `buildChanges()` is called during prep — effects must not break this
 - History tracking must be preserved; don't mutate `system._stackingHistory` directly
 
@@ -130,8 +130,8 @@ Phases where modules can safely hook:
 Document:
 - **Known Compatible Modules** — list with versions tested
 - **Known Incompatible Modules** — list with explanations + workarounds
-- **Integration Patterns** — best practices for extending dnd35e via modules
-- **Hook Reference** — all Foundry hooks that dnd35e respects
+- **Integration Patterns** — best practices for extending srd35e via modules
+- **Hook Reference** — all Foundry hooks that srd35e respects
 - **Common Pitfalls** — what NOT to do (e.g., "don't mutate item.system directly during prep")
 
 ---
@@ -142,12 +142,12 @@ Create `src/modules/moduleIntegration.mts` with utilities for module authors:
 
 ```typescript
 // For modules that need to read/extend stacking
-export function getStackingHistory(item: Dnd35eItem, field: string) {
+export function getStackingHistory(item: Srd35eItem, field: string) {
   return item.system._stackingHistory?.find(h => h.field === field);
 }
 
 // For modules that need to inspect AE changes safely
-export function inspectActiveEffectChanges(effect: Dnd35eActiveEffect) {
+export function inspectActiveEffectChanges(effect: Srd35eActiveEffect) {
   if (effect.system.buildChanges) {
     return effect.system.buildChanges();
   }
@@ -160,7 +160,7 @@ export async function resolveCompendiumItem(uuid: string) {
 }
 ```
 
-Export these as `game.dnd35e.modules.*` so modules can access safely.
+Export these as `game.srd35e.modules.*` so modules can access safely.
 
 ---
 
@@ -302,7 +302,7 @@ Export these as `game.dnd35e.modules.*` so modules can access safely.
   - Conflict: Module mutates ActiveEffect data unsafely
   - Symptom: AE bonuses don't apply, stacking lost
   - Resolution: Provide safe AE mutation API
-  - Action: Create Dnd35eActiveEffect wrapper helpers
+  - Action: Create Srd35eActiveEffect wrapper helpers
 - [ ] **Chat Card Rendering Conflicts** (affects: Chat enhancements modules)
   - Conflict: Module overrides chat template, loses bonus display
   - Symptom: Stacking history not shown, just final result
@@ -338,11 +338,11 @@ Export these as `game.dnd35e.modules.*` so modules can access safely.
 
 **Stacking History Access:**
 ```typescript
-export function getStackingHistory(item: Dnd35eItem, fieldName: string) {
+export function getStackingHistory(item: Srd35eItem, fieldName: string) {
   return item.system._stackingHistory?.find(h => h.field === fieldName);
 }
 
-export function formatStackingHistory(item: Dnd35eItem, fieldName: string): string {
+export function formatStackingHistory(item: Srd35eItem, fieldName: string): string {
   // Returns formatted string: "+2 (BAB +1, Feat +1)"
   const history = getStackingHistory(item, fieldName);
   if (!history) return "";
@@ -352,7 +352,7 @@ export function formatStackingHistory(item: Dnd35eItem, fieldName: string): stri
 
 **Active Effect Inspection:**
 ```typescript
-export function getActiveEffectChanges(effect: Dnd35eActiveEffect) {
+export function getActiveEffectChanges(effect: Srd35eActiveEffect) {
   if (effect.system.buildChanges) {
     return effect.system.buildChanges();
   }
@@ -372,23 +372,23 @@ export async function resolveCompendiumItem(uuid: string) {
 }
 
 export function getSourceCompendia(itemType: string): Compendium[] {
-  // Return all dnd35e official packs of type
+  // Return all srd35e official packs of type
   return game.packs.filter(p => 
-    p.metadata.system === 'dnd35e' && p.metadata.type === itemType
+    p.metadata.system === 'srd35e' && p.metadata.type === itemType
   );
 }
 ```
 
 **Item Preparation Safety:**
 ```typescript
-export function onItemPrepareData(item: Dnd35eItem, callback: () => void) {
+export function onItemPrepareData(item: Srd35eItem, callback: () => void) {
   // Call callback AFTER prepareDerivedData completes
   // Ensures stacking history is ready
-  Hooks.on('dnd35e.itemPrepared', (item) => callback());
+  Hooks.on('srd35e.itemPrepared', (item) => callback());
 }
 ```
 
-- [ ] Export all as `game.dnd35e.modules.*`
+- [ ] Export all as `game.srd35e.modules.*`
 - [ ] Add TypeScript definitions (see below)
 - [ ] Test: All helpers functional
 
@@ -415,7 +415,7 @@ export function onItemPrepareData(item: Dnd35eItem, callback: () => void) {
   ```
 - [ ] Define module helpers namespace:
   ```typescript
-  namespace game.dnd35e.modules {
+  namespace game.srd35e.modules {
     function getStackingHistory(item, fieldName): StackingHistoryEntry;
     function getActiveEffectChanges(effect): EffectChangeData[];
     ...
@@ -464,7 +464,7 @@ export function onItemPrepareData(item: Dnd35eItem, callback: () => void) {
     - Show example code to display stacking
     - Link to helpers
   - **Active Effect Extension** section:
-    - Explain `Dnd35eEffectChangeData`
+    - Explain `Srd35eEffectChangeData`
     - Show how to safely add/modify AE
     - Link to helpers
   - **Sheet Hook Safety** section:
@@ -480,7 +480,7 @@ export function onItemPrepareData(item: Dnd35eItem, callback: () => void) {
     - "Don't override prepareEmbeddedDocuments" (can break system hooks)
     - "Don't assume Phase 0 has completed" (don't rely on calculations in prep)
   - **API Reference** section:
-    - Full list of game.dnd35e.modules.* helpers
+    - Full list of game.srd35e.modules.* helpers
     - TypeScript definitions
     - Examples of using each helper
   - **Request Integration**: "Is your module breaking? File an issue with [repo]"
@@ -499,7 +499,7 @@ export function onItemPrepareData(item: Dnd35eItem, callback: () => void) {
     | Better Rolls | 1.3.2 | ⚠️ | Requires patch for stacking display |
     | Tidy5e Sheets | 0.6.1 | ⚠️ | Use 0.6.0 recommended |
     ```
-  - **System Requirements** section: Foundry version, dnd35e version
+  - **System Requirements** section: Foundry version, srd35e version
   - **Installation Instructions**: How to install/enable modules safely
   - **Recommended Modules** list: Best modules for D&D 3.5e
   - **Known Incompatibilities** section: What NOT to use
@@ -526,7 +526,7 @@ export function onItemPrepareData(item: Dnd35eItem, callback: () => void) {
 
 **Module Author Communication:**
 - [ ] Contact top 10 module authors preemptively:
-  - "We're releasing dnd35e system. Your module might benefit from updates."
+  - "We're releasing srd35e system. Your module might benefit from updates."
   - Share integration guide
   - Ask: "Would you test compatibility?"
   - Offer: "We can help identify issues"
@@ -635,4 +635,4 @@ export function onItemPrepareData(item: Dnd35eItem, callback: () => void) {
 
 - **Automated compatibility checker** — a tool that scans modules for red flags
 - **Module conflict resolver UI** — in-app visualization of conflicts + suggestions
-- **Forge module hosting** — distribute dnd35e-compatible modules alongside system
+- **Forge module hosting** — distribute srd35e-compatible modules alongside system

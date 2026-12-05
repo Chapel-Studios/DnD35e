@@ -5,14 +5,14 @@ import ContainerInventory from './ContainerInventory.vue';
 
 const containerDetailsTab: SheetTab = {
   id: 'details',
-  label: 'dnd35e.CONTAINER.Tabs.details',
+  label: 'srd35e.CONTAINER.Tabs.details',
   component: ContainerDetails,
   order: 40,
 };
 
 const containerInventoryTab: SheetTab = {
   id: 'inventory',
-  label: 'dnd35e.CONTAINER.Tabs.inventory',
+  label: 'srd35e.CONTAINER.Tabs.inventory',
   component: ContainerInventory,
   order: 50,
 };

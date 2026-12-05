@@ -6,8 +6,8 @@
 import { DEFENSIVE_FIGHTING_CONDITION_ID, SQUEEZING_CONDITION_ID } from '@constants/conditions.mjs';
 import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
 import { getTwoWeaponFightingChoice } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { participantActor, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import type { WeaponAttackModifierToggle } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
@@ -15,11 +15,11 @@ import type { WeaponAttackModifierToggle } from '@source/rollDialogs/WeaponAttac
 import { getTwoWeaponFightingPenalty, isWieldingTwoWeapons } from '../../logic/twoWeaponFighting.mjs';
 import type { Weapon } from '../../Weapon.mjs';
 
-const localize = (key: string) => game.i18n.localize(`dnd35e.COMBAT.CombatModifiers.${key}`);
+const localize = (key: string) => game.i18n.localize(`srd35e.COMBAT.CombatModifiers.${key}`);
 
 const createWeaponCombatModifiers = (
   attacker: ActionParticipant,
-  _targetToken: TokenDnd35e | undefined,
+  _targetToken: TokenSrd35e | undefined,
   weaponNonLethalDefault: boolean,
   nonLethalNoPenalty: boolean = false,
   weapon?: Weapon
@@ -27,7 +27,7 @@ const createWeaponCombatModifiers = (
   const actor = participantActor(attacker);
   const actorToken = participantToken(attacker) ?? undefined;
   const actorCombatant = actorToken
-    ? game.combat?.getCombatantsByToken(actorToken.id)[0] as CombatantDnd35e | undefined
+    ? game.combat?.getCombatantsByToken(actorToken.id)[0] as CombatantSrd35e | undefined
     : undefined;
   const budgetId = actorCombatant && game.combat
     ? getActiveBonusBudgetId(game.combat, actorCombatant.id)
@@ -54,13 +54,13 @@ const createWeaponCombatModifiers = (
     {
       id: 'twoWeaponFighting',
       group: 'attackType',
-      label: game.i18n.localize('dnd35e.COMBAT.TwoWeaponFighting'),
+      label: game.i18n.localize('srd35e.COMBAT.TwoWeaponFighting'),
       tooltip: localize('TwoWeaponFighting.Tooltip'),
       checked: (actorCombatant && budgetId !== null && getTwoWeaponFightingChoice(actorCombatant, budgetId)) ?? isWieldingTwoWeapons(actor),
       wasAutoDetected: true,
       createRollModifiers: (checked, hand) => ({
         attackModifiers: checked && weapon
-          ? [{ id: 'twoWeaponFighting', label: game.i18n.localize('dnd35e.COMBAT.TwoWeaponFighting'), value: getTwoWeaponFightingPenalty(weapon, hand, actor) }]
+          ? [{ id: 'twoWeaponFighting', label: game.i18n.localize('srd35e.COMBAT.TwoWeaponFighting'), value: getTwoWeaponFightingPenalty(weapon, hand, actor) }]
           : [],
         damageModifiers: [],
       }),

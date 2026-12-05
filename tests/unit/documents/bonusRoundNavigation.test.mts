@@ -22,7 +22,7 @@ class CombatStub {
 }
 
 vi.stubGlobal('foundry', { ...foundry, documents: { ...foundry.documents, Combat: CombatStub } });
-const { CombatDnd35e } = await import('@documents/combat/CombatDnd35e.mjs');
+const { CombatSrd35e } = await import('@documents/combat/CombatSrd35e.mjs');
 const { endActiveBonusRound, getBonusRounds } = await import('@documents/combat/bonusRoundStore.mjs');
 
 function activeRound(id: string) {
@@ -39,14 +39,14 @@ beforeEach(() => {
 
 describe('combat navigation during bonus rounds', () => {
   it('blocks ending or deleting the encounter until the nested stack is ended', async () => {
-    const combat = new CombatDnd35e();
+    const combat = new CombatSrd35e();
     let rounds = createBonusRound(activeRound('parent'), 'child', [{ combatantId: 'b', grants: ['aoo'] }]);
     rounds[1].aoo = { provocationId: 'move', optedIn: ['b'] };
     rounds = startBonusRound(rounds, 'child');
-    await combat.setFlag('dnd35e', 'bonusRounds', rounds);
+    await combat.setFlag('srd35e', 'bonusRounds', rounds);
     await combat.endCombat();
     expect(combat.round).toBe(4);
-    const preDelete = CombatDnd35e.prototype['_preDelete'];
+    const preDelete = CombatSrd35e.prototype['_preDelete'];
     expect(await preDelete.call(combat, {}, {} as foundry.documents.BaseUser)).toBe(false);
     await endActiveBonusRound(combat, 'child');
     await combat.endCombat();
@@ -58,8 +58,8 @@ describe('combat navigation during bonus rounds', () => {
   });
 
   it('uses native navigation when no bonus round is active', async () => {
-    const combat = new CombatDnd35e();
-    await combat.setFlag('dnd35e', 'bonusRounds', createBonusRound([], 'pending', [
+    const combat = new CombatSrd35e();
+    await combat.setFlag('srd35e', 'bonusRounds', createBonusRound([], 'pending', [
       { combatantId: 'a', grants: ['standard'] },
     ]));
     await combat.nextTurn();
@@ -73,9 +73,9 @@ describe('combat navigation during bonus rounds', () => {
   });
 
   it('advances bonus participants without changing the normal turn or its state', async () => {
-    const combat = new CombatDnd35e();
-    await combat.setFlag('dnd35e', 'bonusRounds', activeRound('one'));
-    await combat.setFlag('dnd35e', 'normalState', { movement: 15, remaining: 0 });
+    const combat = new CombatSrd35e();
+    await combat.setFlag('srd35e', 'bonusRounds', activeRound('one'));
+    await combat.setFlag('srd35e', 'normalState', { movement: 15, remaining: 0 });
 
     await combat.nextTurn();
     expect(getBonusRounds(combat)[0]).toMatchObject({
@@ -84,7 +84,7 @@ describe('combat navigation during bonus rounds', () => {
     await combat.nextRound();
     expect(getBonusRounds(combat)[0]).toMatchObject({ status: 'active', currentIndex: null });
     expect([combat.round, combat.turn]).toEqual([4, 2]);
-    expect(combat.getFlag('dnd35e', 'normalState')).toEqual({ movement: 15, remaining: 0 });
+    expect(combat.getFlag('srd35e', 'normalState')).toEqual({ movement: 15, remaining: 0 });
     await combat.nextTurn();
     expect([combat.round, combat.turn]).toEqual([4, 2]);
     await endActiveBonusRound(combat, 'one');
@@ -93,8 +93,8 @@ describe('combat navigation during bonus rounds', () => {
   });
 
   it('rewinds bonus participants without changing normal combat', async () => {
-    const combat = new CombatDnd35e();
-    await combat.setFlag('dnd35e', 'bonusRounds', activeRound('one'));
+    const combat = new CombatSrd35e();
+    await combat.setFlag('srd35e', 'bonusRounds', activeRound('one'));
     await combat.nextTurn();
     await combat.previousTurn();
     expect(getBonusRounds(combat)[0]).toMatchObject({
@@ -106,12 +106,12 @@ describe('combat navigation during bonus rounds', () => {
   });
 
   it('round controls jump rounds without touching the normal turn', async () => {
-    const combat = new CombatDnd35e();
+    const combat = new CombatSrd35e();
     const active = startBonusRound(createBonusRound([], 'one', [
       { combatantId: 'a', grants: ['standard'] },
       { combatantId: 'b', grants: ['move'] },
     ], ['r1', 'r2', 'r3']), 'one');
-    await combat.setFlag('dnd35e', 'bonusRounds', active);
+    await combat.setFlag('srd35e', 'bonusRounds', active);
     await combat.nextRound();
     expect(getBonusRounds(combat)[0]).toMatchObject({
       currentRound: 1, currentIndex: 0, participants: [{ statuses: ['skipped', 'pending', 'pending'] }, { statuses: ['skipped', 'pending', 'pending'] }],
@@ -122,8 +122,8 @@ describe('combat navigation during bonus rounds', () => {
   });
 
   it('reports an unavailable GM and warns when another GM tries to advance', async () => {
-    const combat = new CombatDnd35e();
-    await combat.setFlag('dnd35e', 'bonusRounds', activeRound('one'));
+    const combat = new CombatSrd35e();
+    await combat.setFlag('srd35e', 'bonusRounds', activeRound('one'));
     vi.stubGlobal('game', {
       user: { id: 'player', isGM: false }, users: { activeGM: null },
       i18n: { localize: (key: string) => key },
@@ -135,13 +135,13 @@ describe('combat navigation during bonus rounds', () => {
     expect(getBonusRounds(combat)[0]).toMatchObject({ status: 'active', currentIndex: 0 });
     expect([combat.round, combat.turn]).toEqual([4, 2]);
     expect(ui.notifications.warn).toHaveBeenCalledTimes(1);
-    expect(ui.notifications.error).toHaveBeenCalledWith('dnd35e.GM_REQUEST.NoActiveGm');
+    expect(ui.notifications.error).toHaveBeenCalledWith('srd35e.GM_REQUEST.NoActiveGm');
     log.mockRestore();
   });
 
   it('rejects conflicting active rounds without advancing normal combat', async () => {
-    const combat = new CombatDnd35e();
-    await combat.setFlag('dnd35e', 'bonusRounds', [...activeRound('one'), ...activeRound('two')]);
+    const combat = new CombatSrd35e();
+    await combat.setFlag('srd35e', 'bonusRounds', [...activeRound('one'), ...activeRound('two')]);
     await expect(combat.nextTurn()).rejects.toThrow('Multiple bonus rounds');
     expect([combat.round, combat.turn]).toEqual([4, 2]);
   });

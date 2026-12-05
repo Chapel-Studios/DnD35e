@@ -1,5 +1,5 @@
 import type { DocumentSheetConfiguration } from '@client/applications/api/document-sheet.mjs';
-import { ItemSheetDnd35e } from '@items/baseItem/sheet/ItemSheetDnd35e.mjs';
+import { ItemSheetSrd35e } from '@items/baseItem/sheet/ItemSheetSrd35e.mjs';
 import { PHYSICAL_ITEM_TYPES,type PHYSICAL_ITEMS,type PhysicalItemType } from '@items/itemTypes.mjs';
 import type { Container } from '@items/physical/container/index.mjs';
 import { addItemToContainer } from '@items/physical/container/logic/addItemToContainer.mjs';
@@ -12,12 +12,12 @@ type ContainerSheetRenderContext = PhysicalItemSheetRenderContext & {
   document: Container;
 };
 
-// dnd35e type-fix: do NOT parameterize `ItemSheetDnd35e` with `Container`, and do NOT
+// srd35e type-fix: do NOT parameterize `ItemSheetSrd35e` with `Container`, and do NOT
 // override the `document` getter to return `Container`. Either forces TypeScript to expand
 // the full deep mixin chain (Container → PhysicalItem → IdentifiableItemBase → DocumentMixin…)
-// for a covariant assignability check against `ItemDnd35e`, tripping TS2589 ("excessively
+// for a covariant assignability check against `ItemSrd35e`, tripping TS2589 ("excessively
 // deep"). Consumers cast `this.document as unknown as Container` at the two call sites below.
-class ContainerSheet extends ItemSheetDnd35e {
+class ContainerSheet extends ItemSheetSrd35e {
 
   get vueComponent () {
     return ContainerSheetVue;

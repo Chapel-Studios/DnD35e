@@ -1,4 +1,4 @@
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
 import type { DocumentSheetConfiguration } from '@client/applications/api/document-sheet.mjs';
 import { ACTOR_SHEET_CLASS, VUE_APP_CLASS } from '@constants/cssClasses.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
@@ -6,10 +6,10 @@ import { SYSTEM_ID } from '@settings/shared.mjs';
 import type { VueApplicationConfiguration, VueRenderOptions } from './VueAppTypes.mjs';
 import { useVueDocumentSheetMixin } from './VueDocumentSheetMixin.mjs';
 
-const ActorSheetBase = foundry.applications.sheets.ActorSheetV2<ActorDnd35e, VueApplicationConfiguration<ActorDnd35e>, VueRenderOptions>;
+const ActorSheetBase = foundry.applications.sheets.ActorSheetV2<ActorSrd35e, VueApplicationConfiguration<ActorSrd35e>, VueRenderOptions>;
 
 abstract class VueActorSheet extends useVueDocumentSheetMixin(ActorSheetBase) {
-  static override get DEFAULT_OPTIONS (): DeepPartial<DocumentSheetConfiguration<ActorDnd35e>> {
+  static override get DEFAULT_OPTIONS (): DeepPartial<DocumentSheetConfiguration<ActorSrd35e>> {
     return {
       classes: [SYSTEM_ID, VUE_APP_CLASS, ACTOR_SHEET_CLASS],
       actions: {},
@@ -20,7 +20,7 @@ abstract class VueActorSheet extends useVueDocumentSheetMixin(ActorSheetBase) {
       window: {
         resizable: true,
       },
-    } as DeepPartial<VueApplicationConfiguration<ActorDnd35e>>;
+    } as DeepPartial<VueApplicationConfiguration<ActorSrd35e>>;
   }
 
   protected override async _onDrop (event: DragEvent): Promise<void> {

@@ -29,7 +29,7 @@ type PHYSICAL_ITEMS = EQUIPPABLE_ITEMS | Ammo | Container;
 
 type ItemType = PhysicalItemType;
 
-type ITEMS_DND35E = PHYSICAL_ITEMS;
+type ITEMS_SRD35E = PHYSICAL_ITEMS;
 
 
 const ITEM_TYPES_LOCALIZED = {
@@ -65,7 +65,7 @@ export type {
   ContainerItemType,
   EQUIPPABLE_ITEMS,
   EquippableItemType,
-  ITEMS_DND35E,
+  ITEMS_SRD35E,
   ItemType,
   ItemTypeLocalizationValues,
   PHYSICAL_ITEMS,

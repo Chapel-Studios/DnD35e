@@ -4,7 +4,7 @@ description: "Use when working with field permission overrides, masks/effective 
 
 # Field Permissions, Overrides & View-Aware Getters
 
-Schema fields are plain Foundry `DataField` instances. Masking (showing different values per mode) is done via Secret AEs + `_masks`. Per-field permission overrides (who can see/edit) live at runtime in `flags.dnd35e.fieldOverrides` and are accessed through `useDocumentSheetStore`.
+Schema fields are plain Foundry `DataField` instances. Masking (showing different values per mode) is done via Secret AEs + `_masks`. Per-field permission overrides (who can see/edit) live at runtime in `flags.srd35e.fieldOverrides` and are accessed through `useDocumentSheetStore`.
 
 ## View-Aware Field Access
 
@@ -92,7 +92,7 @@ Overrides are resolved with **most-restrictive-wins** semantics across the ances
 
 1. **Explicit override** (`store.getFieldOverride('path')`)
 2. **Component prop** (`defaultVisibility`, `defaultEditability`)
-3. **Schema metadata** (`useDnd35eField()` defaults)
+3. **Schema metadata** (`useSrd35eField()` defaults)
 4. **Global default** (`'everyone'` / `'normal'`)
 
 ```typescript
@@ -135,7 +135,7 @@ getViewAwareFieldValue(path: string) {
 FormGroups auto-derive labels from localization schema — no explicit label needed:
 
 ```vue
-<!-- Label comes from dnd35e.PHYSICAL_ITEM.FIELDS.hardness.label -->
+<!-- Label comes from srd35e.PHYSICAL_ITEM.FIELDS.hardness.label -->
 <FormGroup 
   :value="viewAwareValue"
   field-path="system.hardness"
@@ -166,7 +166,7 @@ const ac = store.documentGetters.getViewAwareFieldValue('system.defense.armorCla
 
 ```typescript
 // In defineSchema()
-schema.hardness = useDnd35eField(requiredNumberField(0), {
+schema.hardness = useSrd35eField(requiredNumberField(0), {
   defaultVisibility: 'ownerPlus',
   defaultEditability: 'gmOnly',
 });
@@ -176,7 +176,7 @@ schema.hardness = useDnd35eField(requiredNumberField(0), {
 
 ```typescript
 // Schema: field hidden from players by default
-schema.curseStrength = useDnd35eField(requiredNumberField(0), {
+schema.curseStrength = useSrd35eField(requiredNumberField(0), {
   defaultVisibility: 'gmOnly',
 });
 

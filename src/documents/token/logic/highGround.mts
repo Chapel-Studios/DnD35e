@@ -10,13 +10,13 @@
  */
 import { useSettingsStore } from '@settings/index.mjs';
 
-import type { TokenDnd35e } from '../TokenDnd35e.mjs';
+import type { TokenSrd35e } from '../TokenSrd35e.mjs';
 
 /** SRD: higher ground grants +1 to melee attack rolls when at least this many squares above the target. */
 const HIGH_GROUND_ELEVATION_SQUARES = 2;
 
 /** Whether `attacker` is at least `HIGH_GROUND_ELEVATION_SQUARES` above `target`. */
-function isOnHigherGround(attacker: TokenDnd35e, target: TokenDnd35e): boolean {
+function isOnHigherGround(attacker: TokenSrd35e, target: TokenSrd35e): boolean {
   return isHigherElevation(attacker.document.elevation ?? 0, target.document.elevation ?? 0);
 }
 

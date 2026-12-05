@@ -5,14 +5,14 @@ import WeaponDetails from './WeaponDetails.vue';
 
 const weaponDetailsTab: SheetTab = {
   id: 'details',
-  label: 'dnd35e.COMMON.Details',
+  label: 'srd35e.COMMON.Details',
   component: WeaponDetails,
   order: 40,
 };
 
 const weaponActionsTab: SheetTab = {
   id: 'actions',
-  label: 'dnd35e.WEAPON.ACTIONS.TabLabel',
+  label: 'srd35e.WEAPON.ACTIONS.TabLabel',
   component: WeaponActionsTab,
   order: 45,
 };

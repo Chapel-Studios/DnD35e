@@ -3,11 +3,11 @@
     <!-- Initiative + BAB -->
     <div class="stat-pair-row">
       <div class="stat-cell">
-        <div class="stat-cell-label">{{ localize('dnd35e.ACTOR.stat.initiative') }}</div>
+        <div class="stat-cell-label">{{ localize('srd35e.ACTOR.stat.initiative') }}</div>
         <div class="stat-cell-value">0</div>
       </div>
       <div class="stat-cell">
-        <div class="stat-cell-label">{{ localize('dnd35e.ACTOR.stat.bab') }}</div>
+        <div class="stat-cell-label">{{ localize('srd35e.ACTOR.stat.bab') }}</div>
         <div class="stat-cell-value">0</div>
       </div>
     </div>

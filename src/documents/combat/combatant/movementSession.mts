@@ -1,11 +1,11 @@
 /**
  * movementSession — per-turn cumulative movement accounting for a combatant, stored in
- * `flags.dnd35e.movementSession` (sibling flag to `combatantActionEconomy.mts`'s
- * `flags.dnd35e.actionEconomy`, not folded into that shape since it tracks a different
+ * `flags.srd35e.movementSession` (sibling flag to `combatantActionEconomy.mts`'s
+ * `flags.srd35e.actionEconomy`, not folded into that shape since it tracks a different
  * concern: distance covered *this turn* rather than which action pools remain).
  *
  * SRD movement can be split across multiple partial drags within the same turn (move,
- * attack, move again) — this module lets `TokenDocumentDnd35e#_onUpdateMovement()` accumulate
+ * attack, move again) — this module lets `TokenDocumentSrd35e#_onUpdateMovement()` accumulate
  * cost across those drags instead of re-deriving a fresh, independent budget check on every
  * single drag (which previously let a second short drag silently exceed the turn's real
  * budget with no warning, and let a completed 5-foot step not block a later normal move).
@@ -19,7 +19,7 @@ import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
 import { getBonusRoundBudget, setBonusRoundMovementSession } from './bonusRoundBudget.mjs';
-import type { CombatantDnd35e } from './CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from './CombatantSrd35e.mjs';
 
 const MOVEMENT_SESSION_FLAG = 'movementSession';
 
@@ -39,7 +39,7 @@ interface MovementSession {
   firstOrigin: { x: number; y: number; elevation: number } | null;
   /** The chat message being updated in place across this turn's movement, if one has been posted. */
   messageId: string | null;
-  /** The most recent movement action used this turn — needed to recompute the right budget when Foundry's native movement Undo (Ctrl+Z) reconciles the session (see `TokenDocumentDnd35e#reconcileUndoneMovement`). */
+  /** The most recent movement action used this turn — needed to recompute the right budget when Foundry's native movement Undo (Ctrl+Z) reconciles the session (see `TokenDocumentSrd35e#reconcileUndoneMovement`). */
   lastMovementAction: string | null;
   /** Atomic full-round moves and their individual refund and charge provenance. */
   fullRoundMoves: { movementId: string; spentTiers: ActionEconomyType[]; messageId: string | null; charged: boolean }[];
@@ -56,20 +56,20 @@ const DEFAULT_MOVEMENT_SESSION: MovementSession = {
   fullRoundMoves: [],
 };
 
-function getMovementSession(combatant: CombatantDnd35e, bonusRoundId?: string): MovementSession {
+function getMovementSession(combatant: CombatantSrd35e, bonusRoundId?: string): MovementSession {
   const stored = bonusRoundId !== undefined
     ? getBonusRoundBudget(combatant, bonusRoundId).movementSession
     : combatant.getFlag(SYSTEM_ID, MOVEMENT_SESSION_FLAG) as Partial<MovementSession> | undefined;
   return { ...DEFAULT_MOVEMENT_SESSION, ...stored };
 }
 
-async function setMovementSession(combatant: CombatantDnd35e, session: MovementSession, bonusRoundId?: string): Promise<void> {
+async function setMovementSession(combatant: CombatantSrd35e, session: MovementSession, bonusRoundId?: string): Promise<void> {
   if (bonusRoundId !== undefined) await setBonusRoundMovementSession(combatant, bonusRoundId, session);
   else await combatant.setFlag(SYSTEM_ID, MOVEMENT_SESSION_FLAG, session);
 }
 
-/** Called from `CombatDnd35e._onStartTurn()` alongside `resetActionEconomy()`. */
-async function resetMovementSession(combatant: CombatantDnd35e, bonusRoundId?: string): Promise<void> {
+/** Called from `CombatSrd35e._onStartTurn()` alongside `resetActionEconomy()`. */
+async function resetMovementSession(combatant: CombatantSrd35e, bonusRoundId?: string): Promise<void> {
   await setMovementSession(combatant, DEFAULT_MOVEMENT_SESSION, bonusRoundId);
 }
 

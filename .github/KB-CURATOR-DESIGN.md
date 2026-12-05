@@ -43,7 +43,7 @@ The KB Curator combines best practices from multiple documentation and knowledge
 ### 1. **Context-Aware Analysis**
 - Understands your codebase structure (instructions, skills, phases, memory)
 - Knows what each file type should contain (quality standards)
-- Recognizes patterns specific to dnd35e (bonus stacking, view modes, etc.)
+- Recognizes patterns specific to srd35e (bonus stacking, view modes, etc.)
 
 ### 2. **Multiple Lenses**
 - **Implementation lens**: "Did code reveal a new pattern we should document?"
@@ -93,7 +93,7 @@ Docs check: Verify system-comparison references all three systems
 ```
 Survey: Find "bonus stacking" mentioned in 3 different files without cross-ref
 ↓ Analysis: Different contexts (item enhancement, active effects, spell bonuses)
-↓ Recommendation: Reference the authoritative dnd35e-patterns file from others
+↓ Recommendation: Reference the authoritative srd35e-patterns file from others
 ```
 
 ### Workflow 4: Completeness Audit
@@ -151,7 +151,7 @@ The KB curator validates:
 
 ### Pattern 3: Cross-System Validation (System-Specific)
 ```
-@kb-curator Does our system-comparison still match dnd35e behavior?
+@kb-curator Does our system-comparison still match srd35e behavior?
 → Samples examples, tests against code
 → Reports accuracy issues
 ```

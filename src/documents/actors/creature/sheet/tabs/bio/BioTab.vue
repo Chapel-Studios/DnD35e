@@ -2,12 +2,12 @@
   <div class="actor-tab bio-tab">
     <!-- Identity -->
     <section class="bio-section">
-      <h3 class="bio-section-label">{{ localize('dnd35e.ACTOR.bio.identity') }}</h3>
+      <h3 class="bio-section-label">{{ localize('srd35e.ACTOR.bio.identity') }}</h3>
     </section>
 
     <!-- Physical traits -->
     <section class="bio-section">
-      <h3 class="bio-section-label">{{ localize('dnd35e.ACTOR.bio.physical') }}</h3>
+      <h3 class="bio-section-label">{{ localize('srd35e.ACTOR.bio.physical') }}</h3>
       <CreatureAge />
       <CreatureHeight />
       <CreatureWeight />
@@ -15,7 +15,7 @@
 
     <!-- Languages -->
     <section class="bio-section">
-      <h3 class="bio-section-label">{{ localize('dnd35e.CREATURE.FIELDS.bio.languages.label') }}</h3>
+      <h3 class="bio-section-label">{{ localize('srd35e.CREATURE.FIELDS.bio.languages.label') }}</h3>
       <ul class="language-list">
         <li v-for="(lang, idx) in displayLanguages" :key="idx" class="language-item">
           <span class="language-text">{{ lang }}</span>
@@ -23,7 +23,7 @@
             v-if="isEditMode"
             type="button"
             class="field-control-btn"
-            :title="localize('dnd35e.ACTOR.bio.removeLanguage')"
+            :title="localize('srd35e.ACTOR.bio.removeLanguage')"
             @click="removeLanguage(idx)"
           >
             <i class="fas fa-times" />
@@ -36,7 +36,7 @@
           v-model="newLanguage"
           type="text"
           class="language-input"
-          :placeholder="localize('dnd35e.ACTOR.bio.addLanguage')"
+          :placeholder="localize('srd35e.ACTOR.bio.addLanguage')"
           @keydown.enter.prevent="addLanguage"
         />
         <button type="button" class="field-control-btn" @click="addLanguage">

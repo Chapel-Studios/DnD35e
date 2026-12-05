@@ -13,7 +13,7 @@ test-world/
 ├── world.json                      — generated from world.json.template (do not edit by hand)
 ├── world.json.template             — source of truth; bump coreVersion / compatibility here
 ├── scenes/                         — scene-level assets (if any)
-└── dnd35e-e2e/                     — the actual world directory copied into the sandbox
+└── srd35e-e2e/                     — the actual world directory copied into the sandbox
     ├── world.json
     └── data/                       — LevelDB stores
         ├── users/                  — `gm` (Gamemaster) + `player` (Player) accounts

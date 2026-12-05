@@ -17,7 +17,7 @@ import { wireResolutionCardButton } from './resolutionCard/resolutionCard.mjs';
 import { wireSaveRollCardButton } from './saveRollCard/saveRollCard.mjs';
 
 function registerChatCardActions(): void {
-  // dnd35e type-fix: `renderChatMessageHTML` has no typed overload in Hooks.on() (see
+  // srd35e type-fix: `renderChatMessageHTML` has no typed overload in Hooks.on() (see
   // hooks.d.mts) — it falls through to the generic `HookParameters<string, unknown[]>`
   // signature, so the callback's params arrive untyped and are cast per the documented
   // real signature (see foundry-hooks-cheatsheet.md).

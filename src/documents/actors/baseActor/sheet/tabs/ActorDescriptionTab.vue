@@ -12,7 +12,7 @@
   withDefaults(defineProps<{
     descriptionLabel?: string;
   }>(), {
-    descriptionLabel: 'dnd35e.COMMON.Description',
+    descriptionLabel: 'srd35e.COMMON.Description',
   });
 </script>
 

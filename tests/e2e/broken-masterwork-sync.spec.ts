@@ -57,7 +57,7 @@ async function listMaterialAes (page: Page, itemUuid: string): Promise<AeSummary
         name: e.name as string,
         disabled: e.disabled as boolean,
         materialSubtype: (e.system?.materialSubtype ?? '') as string,
-        systemManaged: (e.flags?.dnd35e?.systemManaged ?? false) as boolean,
+        systemManaged: (e.flags?.srd35e?.systemManaged ?? false) as boolean,
       }));
   }, itemUuid);
 }
@@ -206,7 +206,7 @@ test.describe('Broken / Masterwork AE sync cycle', () => {
       type: 'material',
       disabled: true,
       system: { materialSubtype: 'broken' },
-      flags: { dnd35e: { systemManaged: true } },
+      flags: { srd35e: { systemManaged: true } },
     });
 
     // Initially disabled → isBroken should be false.
@@ -237,7 +237,7 @@ test.describe('Broken / Masterwork AE sync cycle', () => {
       type: 'material',
       disabled: true,
       system: { materialSubtype: 'broken' },
-      flags: { dnd35e: { systemManaged: true } },
+      flags: { srd35e: { systemManaged: true } },
     });
 
     // Disabled AE → isBroken is false.
@@ -292,14 +292,14 @@ test.describe('Broken / Masterwork AE sync cycle', () => {
       type: 'material',
       disabled: false,
       system: { materialSubtype: 'broken' },
-      flags: { dnd35e: { systemManaged: true } },
+      flags: { srd35e: { systemManaged: true } },
     });
     await createActiveEffect(page, itemUuid, {
       name: 'Masterwork Weapon',
       type: 'material',
       disabled: false,
       system: { materialSubtype: 'masterwork' },
-      flags: { dnd35e: { systemManaged: true } },
+      flags: { srd35e: { systemManaged: true } },
     });
 
     const aes = await listMaterialAes(page, itemUuid);

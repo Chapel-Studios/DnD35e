@@ -26,7 +26,7 @@ Phase 6 is complete when all of the following are true:
 
 Implemented:
 
-- `CONFIG.Actor.documentClass = ActorProxyDnd35e` in actor registration.
+- `CONFIG.Actor.documentClass = ActorProxySrd35e` in actor registration.
 - `CharacterSystemModel` is registered in `CONFIG.Actor.dataModels`.
 - Character sheet is registered as default for `character` actors.
 - Actor update flow refreshes active document stores through the shared store refresh hook.
@@ -34,7 +34,7 @@ Implemented:
 Key files:
 
 - `src/documents/actors/registration.mts`
-- `src/documents/actors/baseActor/ActorDnd35e.mts`
+- `src/documents/actors/baseActor/ActorSrd35e.mts`
 - `src/documents/actors/character/sheet/CharacterSheet.mts`
 
 ### 2.2 Data Models
@@ -102,7 +102,7 @@ Deferred to POC 11:
 Key files:
 
 - `src/helpers/DocumentEventEmitter.mts`
-- `src/documents/actors/baseActor/ActorDnd35e.mts`
+- `src/documents/actors/baseActor/ActorSrd35e.mts`
 
 ---
 
@@ -250,7 +250,7 @@ This list is complete for work currently implemented and relevant to Phase 6:
 - Actor effect stacking history through the shared `effectOverrides` inspection surface.
 - Currency field foundation on actors and validated coinage field behavior through tests.
 - Inventory tab: grouped item list, equip toggles, container assignment.
-- Live carried-weight and encumbrance-penalty computation with no backing ActiveEffect (`ActorDnd35e.getSelfContributedChanges()` / `getContributedActorChanges()`).
+- Live carried-weight and encumbrance-penalty computation with no backing ActiveEffect (`ActorSrd35e.getSelfContributedChanges()` / `getContributedActorChanges()`).
 
 ---
 

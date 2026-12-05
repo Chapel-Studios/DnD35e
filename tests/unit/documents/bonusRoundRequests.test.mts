@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { register, advance, request, stand, defense, itemUndo, proneUndo, attack, attackUndo } = vi.hoisted(() => ({
+const { register, advance, request, stand, defense, itemUndo, proneUndo, attack, replay, attackUndo, applyDamage } = vi.hoisted(() => ({
   register: vi.fn(),
   advance: vi.fn(),
   request: vi.fn(),
@@ -9,7 +9,9 @@ const { register, advance, request, stand, defense, itemUndo, proneUndo, attack,
   itemUndo: vi.fn(),
   proneUndo: vi.fn(),
   attack: vi.fn(),
+  replay: vi.fn(),
   attackUndo: vi.fn(),
+  applyDamage: vi.fn(),
 }));
 
 vi.mock('@helpers/gmRequests.mjs', () => ({ registerGmRequest: register, requestGm: request }));
@@ -27,8 +29,14 @@ vi.mock('@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs', () => ({ u
 vi.mock('@documents/combat/bonusRoundAttack.mjs', () => ({
   BONUS_ATTACK_REQUEST: 'settleBonusAttack', settleBonusAttack: attack,
   BONUS_ATTACK_RESERVATION_REQUEST: 'reserveBonusAttack', isBonusAttackReservation: vi.fn(), reserveBonusAttack: vi.fn(),
+  BONUS_ATTACK_REPLAY_REQUEST: 'replayAttack', replayAttack: replay,
 }));
-vi.mock('@source/dice/chatCards/resolutionCard/resolutionCard.mjs', () => ({ undoBonusAttackResolution: attackUndo }));
+vi.mock('@source/dice/chatCards/resolutionCard/resolutionCard.mjs', () => ({
+  APPLY_DAMAGE_REQUEST: 'applyAttackResolutionDamage',
+  applyAttackResolutionDamage: applyDamage,
+  UNDO_RESOLUTION_REQUEST: 'undoAttackResolution',
+  undoBonusAttackResolution: attackUndo,
+}));
 
 import { registerBonusRoundRequests } from '@documents/combat/bonusRoundRequests.mjs';
 
@@ -40,14 +48,14 @@ beforeEach(() => {
 describe('bonus turn GM requests', () => {
   it('passes the authenticated sender and validated turn revision to the authorized operation', async () => {
     registerBonusRoundRequests();
-    const handler = register.mock.calls[0][1];
+    const handler = register.mock.calls.find(([type]) => type === 'advanceBonusTurn')![1];
     await handler({ combatId: 'combat', roundId: 'round', revision: 3, senderId: 'forged' }, 'actual');
     expect(advance).toHaveBeenCalledWith({ id: 'combat' }, 'round', 3, 'actual');
   });
 
   it('rejects malformed or deleted-combat requests without advancing', async () => {
     registerBonusRoundRequests();
-    const handler = register.mock.calls[0][1];
+    const handler = register.mock.calls.find(([type]) => type === 'advanceBonusTurn')![1];
     await expect(handler({ combatId: 'combat', roundId: 'round', revision: 1.5 }, 'player')).rejects.toThrow('Invalid');
     await expect(handler({ combatId: 'missing', roundId: 'round', revision: 0 }, 'player')).rejects.toThrow('no longer exists');
     expect(advance).not.toHaveBeenCalled();
@@ -75,7 +83,7 @@ describe('bonus turn GM requests', () => {
     expect(proneUndo).toHaveBeenCalledWith('card', 'actual');
     await expect(undoHandler({ kind: 'other', messageId: 'card' }, 'actual')).rejects.toThrow('Invalid');
     const attackHandler = register.mock.calls.find(([type]) => type === 'settleBonusAttack')![1];
-    const attackUndoHandler = register.mock.calls.find(([type]) => type === 'undoBonusAttack')![1];
+    const attackUndoHandler = register.mock.calls.find(([type]) => type === 'undoAttackResolution')![1];
     await attackHandler({ messageId: 'attack', senderId: 'forged' }, 'actual');
     await attackUndoHandler({ messageId: 'resolution', senderId: 'forged' }, 'actual');
     expect(attack).toHaveBeenCalledWith('attack', 'actual');

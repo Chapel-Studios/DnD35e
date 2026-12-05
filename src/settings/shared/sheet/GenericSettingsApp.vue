@@ -59,7 +59,7 @@
     <footer class="form-footer">
       <button type="submit" class="save-btn">
         <i class="fas fa-save" />
-        {{ localize('dnd35e.SETTINGS.Save') }}
+        {{ localize('srd35e.SETTINGS.Save') }}
       </button>
     </footer>
   </form>

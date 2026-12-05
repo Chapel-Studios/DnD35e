@@ -71,7 +71,7 @@ const MIGRATIONS: Migration[] = [
 - Track `system.migration.version` on every actor/item (field exists from Phase 4)
 - On world load, run all migrations newer than the stored version
 - Compendium items also get migrated when opened or on system update
-- Migration from D35E pack tool: script to convert D35E JSON exports → dnd35e JSON format
+- Migration from D35E pack tool: script to convert D35E JSON exports → srd35e JSON format
 
 ## 26.5 Files to Create
 
@@ -96,7 +96,7 @@ const MIGRATIONS: Migration[] = [
 - [ ] Implement `async browse(options)` method
   - Parameter: documentType ('Item' | 'ActiveEffect')
   - Parameter: subtypes (optional filter, e.g., ['material'] for materials only)
-  - Parameter: sources (optional, filter by compendium name, e.g., ['dnd35e.weapons', 'dnd35e.materials'])
+  - Parameter: sources (optional, filter by compendium name, e.g., ['srd35e.weapons', 'srd35e.materials'])
   - Parameter: search (optional, text search query)
   - Parameter: filters (optional, type-specific filter criteria)
   - Return: Promise<BrowseResult[]> with results
@@ -182,7 +182,7 @@ const MIGRATIONS: Migration[] = [
 - [ ] Implement `trackCompendiumVersion(pack, version)`:
   - Store in game.settings (per world)
   - Format: {packId: versionString, ...}
-  - Example: {"dnd35e.weapons": "14.1.0"}
+  - Example: {"srd35e.weapons": "14.1.0"}
 - [ ] Implement `getPackVersion(packId)`:
   - Return version string or null
 - [ ] Implement `setPackVersion(packId, version)`:
@@ -264,7 +264,7 @@ const MIGRATIONS: Migration[] = [
   - Show progress during migration
   - Display summary after completion
 - [ ] Add world version tracking:
-  - Store in flag: `world.flags.dnd35e.migration.version`
+  - Store in flag: `world.flags.srd35e.migration.version`
   - Initialize to current system version on first load
 - [ ] Test: Migration prompt appears when needed
 

@@ -1,6 +1,6 @@
 # 📘 Active Effects PropertyMap (Work in Progress)
 
-Active Effects are Foundry's native mechanism for modifying actor and item data. In dnd35e, they are the backbone of the stacking engine (Phase 2) and handle everything from racial ability modifiers to buff stat changes to equipment auras.
+Active Effects are Foundry's native mechanism for modifying actor and item data. In srd35e, they are the backbone of the stacking engine (Phase 2) and handle everything from racial ability modifiers to buff stat changes to equipment auras.
 
 > **Status**: This is a notes/planning document. No AE schema fields have been finalized. Everything below is open for discussion.
 
@@ -8,9 +8,9 @@ Active Effects are Foundry's native mechanism for modifying actor and item data.
 
 ## What Active Effects Replace
 
-In D35E, stat modifications are handled by a `changes` template on items — an array of `{ formula, operator, target, modifier, priority }` entries that get aggregated during `prepareDerivedData()`. The dnd35e system replaces this with Foundry Active Effects, enhanced with the Phase 2 stacking engine.
+In D35E, stat modifications are handled by a `changes` template on items — an array of `{ formula, operator, target, modifier, priority }` entries that get aggregated during `prepareDerivedData()`. The srd35e system replaces this with Foundry Active Effects, enhanced with the Phase 2 stacking engine.
 
-| D35E Mechanism | dnd35e Replacement |
+| D35E Mechanism | srd35e Replacement |
 |----------------|-------------------|
 | `changes` template on items | Active Effects on items (transfer to actor when owned) |
 | `contextNotes` template | Context notes on Active Effects or separate system |
@@ -53,7 +53,7 @@ These are the things that CREATE Active Effects in the system. Each needs consid
 - Enhancement/material system will also generate AEs
 
 ### 5. Buffs (AE type, not item type)
-- **Buff is a custom Active Effect type** — NOT an item type in dnd35e
+- **Buff is a custom Active Effect type** — NOT an item type in srd35e
 - Implementation is **split across two phases**:
   - **alpha.9 (Buff AE Core)** — minimum schema for Paladin alpha spells: `system.active`, `system.duration.{rounds, elapsed, deleteOnExpiry}`, `description`, plus inherited `changes[]` with `bonusType`. Combat-tracker turn-start tick, activation/deactivation, non-transferring placement on the target actor.
   - **beta.3 (Buff AE Expansion & Conditions Full)** — full schema extensions (see below) and the D35E `buff` item → Buff AE data migration.
@@ -123,7 +123,7 @@ These are the things that CREATE Active Effects in the system. Each needs consid
 ## Resolved Questions
 
 ### AE Schema Extensions — RESOLVED
-See [AE Architecture PropertyMap](../activeEffects/PropertyMap.md) for full `Dnd35eEffectChangeData` schema. Key fields: `target`, `isSystem`, `phase`, `bonusType`, `condition` (formula familiar → boolean, action phases only).
+See [AE Architecture PropertyMap](../activeEffects/PropertyMap.md) for full `Srd35eEffectChangeData` schema. Key fields: `target`, `isSystem`, `phase`, `bonusType`, `condition` (formula familiar → boolean, action phases only).
 
 ### Material as AE — RESOLVED
 **Decision**: Material as AE on the item. Implemented in Phase 2. See Material in AE Architecture PropertyMap.

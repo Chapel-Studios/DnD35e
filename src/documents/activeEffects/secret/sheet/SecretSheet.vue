@@ -27,7 +27,7 @@
   provide(DocumentSheetStoreSymbol, store);
 
   const isPlayerEditSecret = computed(() => props.context.document.system.isPlayerEditSecret);
-  const playerEditLabel = game.i18n.localize('dnd35e.EFFECT.Secret.FIELDS.isPlayerEditSecret.label');
+  const playerEditLabel = game.i18n.localize('srd35e.EFFECT.Secret.FIELDS.isPlayerEditSecret.label');
 </script>
 
 <style lang="scss" scoped>

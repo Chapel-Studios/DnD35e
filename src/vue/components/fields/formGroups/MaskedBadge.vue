@@ -40,7 +40,7 @@
   };
   
 
-  const maskedBadgeTooltip = computed(() => game.i18n.format('dnd35e.IDENTIFIABLE.MaskedValueHint', {
+  const maskedBadgeTooltip = computed(() => game.i18n.format('srd35e.IDENTIFIABLE.MaskedValueHint', {
     value: formatMaskValue(maskValue.value),
   }));
 

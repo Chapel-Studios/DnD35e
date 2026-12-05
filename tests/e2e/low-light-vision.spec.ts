@@ -21,7 +21,7 @@ import { gotoGame } from './helpers/session.mjs';
  * This specifically guards `Hooks.on('controlToken', ...)` in `src/main.mts`
  * calling `initializeLightSource()` directly on placeables — `canvas.
  * perception.update({ initializeLighting: true })` alone is a no-op for this
- * (see `TokenDnd35e#_getLightSourceData`/`AmbientLightDnd35e#_getLightSourceData`).
+ * (see `TokenSrd35e#_getLightSourceData`/`AmbientLightSrd35e#_getLightSourceData`).
  */
 test.describe('low-light vision light radius', () => {
   const tokenIds: string[] = [];

@@ -1,6 +1,6 @@
 <template>
   <NumberFormGroup
-    :label="'dnd35e.WEAPON.ACTIONS.Fields.critMultiplier.label'"
+    :label="'srd35e.WEAPON.ACTIONS.Fields.critMultiplier.label'"
     :value="critMultiplier"
     :min="2"
     :max="10"

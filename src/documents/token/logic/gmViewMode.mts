@@ -1,8 +1,8 @@
-import type { TokenDocumentDnd35e } from '@scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { TokenDocumentSrd35e } from '@scene/tokenDocument/TokenDocumentSrd35e.mjs';
 
 /**
  * Per-token GM preview toggle (poc.10 Story I HUD extension, added after review). A GM can
- * flip a specific token's `flags.dnd35e.gmViewMode` between `'true'` (see the real values,
+ * flip a specific token's `flags.srd35e.gmViewMode` between `'true'` (see the real values,
  * the default) and `'play'` (preview exactly what a non-GM viewer sees) via the Token HUD's
  * new toggle button. Mirrors the sheet's Play/True view-mode concept, but scoped per-token
  * rather than per-open-window, and deliberately simple: every masked surface (nameplate, HP
@@ -25,20 +25,20 @@ type GmViewMode = 'play' | 'true';
  * acting token resolved at all) defaults to `'true'` — the pre-existing, always-true
  * behavior - rather than treating "no token" as "preview mode".
  */
-function getTokenGmViewMode (token: TokenDocumentDnd35e | null | undefined): GmViewMode {
+function getTokenGmViewMode (token: TokenDocumentSrd35e | null | undefined): GmViewMode {
   if (!game.user?.isGM) return 'play';
   if (!token) return 'true';
   // Only an explicit 'play' flips the default — anything else (unset, a stale/unexpected
   // value) falls back to 'true' rather than relying on `??`, which only guards against
   // null/undefined and not other falsy sentinels a caller's `getFlag()` might return.
-  return token.getFlag('dnd35e', GM_VIEW_MODE_FLAG) === 'play' ? 'play' : 'true';
+  return token.getFlag('srd35e', GM_VIEW_MODE_FLAG) === 'play' ? 'play' : 'true';
 }
 
 /** Flips the token's stored GM view mode; a no-op for non-GM callers. */
-async function toggleTokenGmViewMode (token: TokenDocumentDnd35e): Promise<void> {
+async function toggleTokenGmViewMode (token: TokenDocumentSrd35e): Promise<void> {
   if (!game.user?.isGM) return;
   const current = getTokenGmViewMode(token);
-  await token.setFlag('dnd35e', GM_VIEW_MODE_FLAG, current === 'true' ? 'play' : 'true');
+  await token.setFlag('srd35e', GM_VIEW_MODE_FLAG, current === 'true' ? 'play' : 'true');
 }
 
 export { getTokenGmViewMode, GM_VIEW_MODE_FLAG, toggleTokenGmViewMode };

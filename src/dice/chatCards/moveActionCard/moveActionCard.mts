@@ -1,16 +1,16 @@
 /**
- * Move Action Spent chat card — posted whenever `TokenDocumentDnd35e#_onUpdateMovement`
+ * Move Action Spent chat card — posted whenever `TokenDocumentSrd35e#_onUpdateMovement`
  * spends a move/standard action from movement, or flags an over-budget move that spent
  * nothing.
  *
  * @module
  */
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
 import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { getMovementSession } from '@documents/combat/combatant/movementSession.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { useSettingsStore } from '@settings/index.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
@@ -23,7 +23,7 @@ interface MoveActionCardData {
   spent: ActionEconomyType[];
   /** Already converted to the scene's localized distance units (ft/m) — see `movement.passed.cost`. */
   cost: number;
-  /** Already converted to the scene's localized distance units — see `TokenRulerDnd35e#getLocalizedBudget()`. */
+  /** Already converted to the scene's localized distance units — see `TokenRulerSrd35e#getLocalizedBudget()`. */
   budget: number;
   overBudget: boolean;
   provokes?: boolean;
@@ -40,7 +40,7 @@ interface MoveActionCardData {
   overBudgetReason?: 'distance' | 'fiveFootStep' | 'mixedMovement' | 'doubleMove' | 'insufficientActions';
 }
 
-/** Persisted in `message.flags.dnd35e.moveActionCard` — everything needed to re-render the card after Undo, without re-deriving anything from the (possibly since-changed) combatant/actor. */
+/** Persisted in `message.flags.srd35e.moveActionCard` — everything needed to re-render the card after Undo, without re-deriving anything from the (possibly since-changed) combatant/actor. */
 interface MoveActionCardFlags extends MoveActionCardData {
   combatantId: string;
   combatUuid: string;
@@ -58,11 +58,11 @@ interface MoveActionCardFlags extends MoveActionCardData {
 }
 
 const OVER_BUDGET_MESSAGE_KEYS: Record<NonNullable<MoveActionCardData['overBudgetReason']>, string> = {
-  distance: 'dnd35e.ROLL.MOVE_ACTION_CARD.OverBudget',
-  fiveFootStep: 'dnd35e.ROLL.MOVE_ACTION_CARD.OverBudgetFiveFootStep',
-  mixedMovement: 'dnd35e.ROLL.MOVE_ACTION_CARD.OverBudgetMixedMovement',
-  doubleMove: 'dnd35e.ROLL.MOVE_ACTION_CARD.OverBudgetDoubleMove',
-  insufficientActions: 'dnd35e.ROLL.MOVE_ACTION_CARD.OverBudgetInsufficientActions',
+  distance: 'srd35e.ROLL.MOVE_ACTION_CARD.OverBudget',
+  fiveFootStep: 'srd35e.ROLL.MOVE_ACTION_CARD.OverBudgetFiveFootStep',
+  mixedMovement: 'srd35e.ROLL.MOVE_ACTION_CARD.OverBudgetMixedMovement',
+  doubleMove: 'srd35e.ROLL.MOVE_ACTION_CARD.OverBudgetDoubleMove',
+  insufficientActions: 'srd35e.ROLL.MOVE_ACTION_CARD.OverBudgetInsufficientActions',
 };
 
 /** Shared by the initial post, the session upsert, and the Undo click handler's re-render. */
@@ -77,7 +77,7 @@ function buildMoveActionCardContent(combatantName: string, flags: MoveActionCard
     overBudget: flags.overBudget,
     provocationLabel: flags.provokes === undefined
       ? ''
-      : game.i18n.localize(flags.provokes ? 'dnd35e.ROLL.MOVE_ACTION_CARD.Provokes' : 'dnd35e.ROLL.MOVE_ACTION_CARD.DoesNotProvoke'),
+      : game.i18n.localize(flags.provokes ? 'srd35e.ROLL.MOVE_ACTION_CARD.Provokes' : 'srd35e.ROLL.MOVE_ACTION_CARD.DoesNotProvoke'),
     stepProtectionLost: flags.stepProtectionLost,
     overBudgetMessage: flags.overBudget
       ? game.i18n.localize(OVER_BUDGET_MESSAGE_KEYS[flags.overBudgetReason ?? 'distance'])
@@ -85,14 +85,14 @@ function buildMoveActionCardContent(combatantName: string, flags: MoveActionCard
     showUndo: flags.priorPosition !== null,
     undone: flags.undone,
     spentLabels: flags.spent.map((action) =>
-      game.i18n.localize(action === 'move' ? 'dnd35e.ROLL.MOVE_ACTION_CARD.MoveAction' : 'dnd35e.ROLL.MOVE_ACTION_CARD.StandardAction')
+      game.i18n.localize(action === 'move' ? 'srd35e.ROLL.MOVE_ACTION_CARD.MoveAction' : 'srd35e.ROLL.MOVE_ACTION_CARD.StandardAction')
     ),
   });
 }
 
 /**
  * Posts the Move Action Spent card (see phase-10-basic-combat.md §10.6) whenever
- * `TokenDocumentDnd35e#_onUpdateMovement` spends a move/standard action from movement, or
+ * `TokenDocumentSrd35e#_onUpdateMovement` spends a move/standard action from movement, or
  * flags an over-budget move that spent nothing. `priorPosition` is only stored when
  * something was actually spent — the `overBudget` branch never committed a move, so
  * there's nothing to undo. Returns the created message's id, so callers tracking a
@@ -100,8 +100,8 @@ function buildMoveActionCardContent(combatantName: string, flags: MoveActionCard
  * undone if Foundry's native movement Undo reverts that drag.
  */
 async function buildMoveActionCard(
-  combatant: CombatantDnd35e,
-  actor: ActorDnd35e,
+  combatant: CombatantSrd35e,
+  actor: ActorSrd35e,
   movementAction: string,
   data: MoveActionCardData,
   priorPosition: { x: number; y: number; elevation: number } | null,
@@ -129,7 +129,7 @@ async function buildMoveActionCard(
   const message = await ChatMessage.create({
     content: buildMoveActionCardContent(combatant.name, flags),
     speaker: ChatMessage.getSpeaker({ actor }),
-    flags: { dnd35e: { moveActionCard: flags } },
+    flags: { srd35e: { moveActionCard: flags } },
   } as unknown as ChatMessageSource);
   return message?.id ?? null;
 }
@@ -143,8 +143,8 @@ async function buildMoveActionCard(
  * message's id, to be stored back on the movement session.
  */
 async function upsertMoveActionCard(
-  combatant: CombatantDnd35e,
-  actor: ActorDnd35e,
+  combatant: CombatantSrd35e,
+  actor: ActorSrd35e,
   movementAction: string,
   data: MoveActionCardData,
   firstOrigin: { x: number; y: number; elevation: number } | null,
@@ -169,7 +169,7 @@ async function upsertMoveActionCard(
   if (existingMessage) {
     await existingMessage.update({
       content: buildMoveActionCardContent(combatant.name, flags),
-      'flags.dnd35e.moveActionCard': flags,
+      'flags.srd35e.moveActionCard': flags,
     });
     return existingMessage.id;
   }
@@ -177,28 +177,28 @@ async function upsertMoveActionCard(
   const created = (await ChatMessage.create({
     content: buildMoveActionCardContent(combatant.name, flags),
     speaker: ChatMessage.getSpeaker({ actor }),
-    flags: { dnd35e: { moveActionCard: flags } },
+    flags: { srd35e: { moveActionCard: flags } },
   } as unknown as ChatMessageSource)) as ChatMessage | undefined;
   return created?.id ?? null;
 }
 
-async function onUndoMoveAction(flags: MoveActionCardFlags, combatant: CombatantDnd35e): Promise<void> {
+async function onUndoMoveAction(flags: MoveActionCardFlags, combatant: CombatantSrd35e): Promise<void> {
   if (flags.undone) return;
   const token = combatant.token;
   const ids = flags.movementIds ?? [];
   const history = token?.movementHistory ?? [];
   const first = history.findIndex(waypoint => ids.includes(waypoint.movementId));
   if (!token || !ids.length || first < 0 || history.slice(first).some(waypoint => !ids.includes(waypoint.movementId))) {
-    ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementUndoUnavailable'));
+    ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.MovementUndoUnavailable'));
     return;
   }
   if (!await token.revertRecordedMovement(history[first].movementId)) {
-    ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.MovementUndoUnavailable'));
+    ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.MovementUndoUnavailable'));
   }
 }
 
 /** Keep the movement card's refund ledger in sync when its reserved move funds a full attack. */
-async function syncMovementCardSpend(combatant: CombatantDnd35e, bonusRoundId?: string): Promise<void> {
+async function syncMovementCardSpend(combatant: CombatantSrd35e, bonusRoundId?: string): Promise<void> {
   const session = getMovementSession(combatant, bonusRoundId);
   const message = session.messageId ? game.messages?.get(session.messageId) : undefined;
   const flags = message?.getFlag(SYSTEM_ID, 'moveActionCard') as MoveActionCardFlags | undefined;
@@ -206,7 +206,7 @@ async function syncMovementCardSpend(combatant: CombatantDnd35e, bonusRoundId?: 
   const updatedFlags = { ...flags, spent: session.spentTiers };
   await message.update({
     content: buildMoveActionCardContent(combatant.name, updatedFlags),
-    'flags.dnd35e.moveActionCard': updatedFlags,
+    'flags.srd35e.moveActionCard': updatedFlags,
   });
 }
 
@@ -216,8 +216,8 @@ function wireMoveActionCardButton(message: ChatMessage, html: HTMLElement): void
   if (!undoButton) return;
 
   const flags = message.getFlag(SYSTEM_ID, 'moveActionCard') as MoveActionCardFlags | undefined;
-  const combat = flags?.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(flags.combatUuid) : null;
-  const combatant = flags ? combat?.combatants.get(flags.combatantId) as CombatantDnd35e | undefined : undefined;
+  const combat = flags?.combatUuid ? foundry.utils.fromUuidSync<CombatSrd35e>(flags.combatUuid) : null;
+  const combatant = flags ? combat?.combatants.get(flags.combatantId) as CombatantSrd35e | undefined : undefined;
   if (!flags || !combatant || !(game.user?.isGM || combatant.isOwner)) {
     undoButton.remove();
     return;

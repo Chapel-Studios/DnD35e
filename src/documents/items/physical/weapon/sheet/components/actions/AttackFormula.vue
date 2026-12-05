@@ -1,7 +1,7 @@
 <template>
   <FormulaFormGroup
-    :label="'dnd35e.WEAPON.ACTIONS.Fields.attackFormula.label'"
-    :tooltip="'dnd35e.WEAPON.ACTIONS.Fields.attackFormula.hint'"
+    :label="'srd35e.WEAPON.ACTIONS.Fields.attackFormula.label'"
+    :tooltip="'srd35e.WEAPON.ACTIONS.Fields.attackFormula.hint'"
     :value="attackFormulaData.formula"
     :source-value="attackFormulaSourceText"
     :field-path="getFieldPath('attackFormula.formula')"

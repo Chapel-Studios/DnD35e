@@ -1,10 +1,10 @@
 <template>
   <section class="sheet-section summary-skills-section">
     <div class="skills-header">
-      <span class="skills-title">{{ localize('dnd35e.ACTOR.section.Skills') }}</span>
+      <span class="skills-title">{{ localize('srd35e.ACTOR.section.Skills') }}</span>
       <div class="skills-col-headers">
-        <span>{{ localize('dnd35e.ACTOR.stat.points') }}</span>
-        <span>{{ localize('dnd35e.ACTOR.stat.total') }}</span>
+        <span>{{ localize('srd35e.ACTOR.stat.points') }}</span>
+        <span>{{ localize('srd35e.ACTOR.stat.total') }}</span>
       </div>
     </div>
     <div class="skills-list-placeholder"></div>

@@ -2,7 +2,7 @@
   import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
   import { ACTION_ECONOMY_TYPES } from '@constants/actionEconomy.mjs';
   import { MAIN_HAND_EQUIP_SLOT, OFF_HAND_EQUIP_SLOT } from '@constants/equipmentSlots.mjs';
-  import type { CombatantConfigContext, CombatantConfigSaveData } from '@documents/combat/combatant/CombatantConfigDnd35e.mjs';
+  import type { CombatantConfigContext, CombatantConfigSaveData } from '@documents/combat/combatant/CombatantConfigSrd35e.mjs';
   import type { MovementSessionCategory } from '@documents/combat/combatant/movementSession.mjs';
   import { computed, reactive, ref, toRaw, watch } from 'vue';
 
@@ -21,7 +21,7 @@
   /** Local editable copy — the form doesn't write through to the document until Save is clicked. */
   const form = reactive(structuredClone(toRaw(props.context)));
 
-  // The reactive `context` prop is mutated in place by `CombatantConfigDnd35e#_replaceHTML`
+  // The reactive `context` prop is mutated in place by `CombatantConfigSrd35e#_replaceHTML`
   // (same object identity every render), so a shallow watch would never fire — deep is
   // required to resync the working copy after an external update.
   watch(() => props.context, (next) => {
@@ -138,8 +138,8 @@
             type="button"
             class="field-control-btn"
             :disabled="!form.img"
-            :aria-label="localize('dnd35e.COMBAT.CONFIG.ClearImage')"
-            data-tooltip="dnd35e.COMBAT.CONFIG.ClearImage"
+            :aria-label="localize('srd35e.COMBAT.CONFIG.ClearImage')"
+            data-tooltip="srd35e.COMBAT.CONFIG.ClearImage"
             @click="clearImage"
           >
             <i class="fas fa-rotate-left" />
@@ -180,46 +180,46 @@
     <section class="action-economy-section">
       <button type="button" class="advanced-toggle" @click="showAdvancedActionEconomy = !showAdvancedActionEconomy">
         <i class="fas" :class="showAdvancedActionEconomy ? 'fa-caret-down' : 'fa-caret-right'" />
-        {{ localize('dnd35e.COMBAT.CONFIG.ActionEconomy.ToggleLabel') }}
+        {{ localize('srd35e.COMBAT.CONFIG.ActionEconomy.ToggleLabel') }}
       </button>
       <div v-if="showAdvancedActionEconomy" class="advanced-section">
         <div class="form-group">
-          <span class="label">{{ localize('dnd35e.COMBAT.CONFIG.ActionEconomy.Available') }}</span>
+          <span class="label">{{ localize('srd35e.COMBAT.CONFIG.ActionEconomy.Available') }}</span>
           <div class="form-fields">
-            <label for="combatant-config-standard">{{ localize('dnd35e.COMBAT.ACTION_ECONOMY.Standard') }}</label>
+            <label for="combatant-config-standard">{{ localize('srd35e.COMBAT.ACTION_ECONOMY.Standard') }}</label>
             <input id="combatant-config-standard" v-model.number="form.actionEconomy.actions.standard" type="number" min="0">
-            <label for="combatant-config-move">{{ localize('dnd35e.COMBAT.ACTION_ECONOMY.Move') }}</label>
+            <label for="combatant-config-move">{{ localize('srd35e.COMBAT.ACTION_ECONOMY.Move') }}</label>
             <input id="combatant-config-move" v-model.number="form.actionEconomy.actions.move" type="number" min="0">
-            <label for="combatant-config-swift">{{ localize('dnd35e.COMBAT.ACTION_ECONOMY.Swift') }}</label>
+            <label for="combatant-config-swift">{{ localize('srd35e.COMBAT.ACTION_ECONOMY.Swift') }}</label>
             <input id="combatant-config-swift" v-model.number="form.actionEconomy.actions.swift" type="number" min="0">
           </div>
         </div>
         <div class="form-group">
-          <label for="combatant-config-aoo">{{ localize('dnd35e.COMBAT.ACTION_ECONOMY.AttacksOfOpportunity') }}</label>
+          <label for="combatant-config-aoo">{{ localize('srd35e.COMBAT.ACTION_ECONOMY.AttacksOfOpportunity') }}</label>
           <input id="combatant-config-aoo" v-model.number="form.actionEconomy.actions.aoo" type="number" min="0">
         </div>
         <div class="form-group">
-          <label for="combatant-config-bab-main">{{ localize('dnd35e.COMBAT.CONFIG.ActionEconomy.BabMain') }}</label>
+          <label for="combatant-config-bab-main">{{ localize('srd35e.COMBAT.CONFIG.ActionEconomy.BabMain') }}</label>
           <input id="combatant-config-bab-main" v-model.number="form.actionEconomy.bab[MAIN_HAND_EQUIP_SLOT]" type="number">
         </div>
         <div class="form-group">
-          <label for="combatant-config-bab-off">{{ localize('dnd35e.COMBAT.CONFIG.ActionEconomy.BabOff') }}</label>
+          <label for="combatant-config-bab-off">{{ localize('srd35e.COMBAT.CONFIG.ActionEconomy.BabOff') }}</label>
           <input id="combatant-config-bab-off" v-model.number="form.actionEconomy.bab[OFF_HAND_EQUIP_SLOT]" type="number">
         </div>
         <div class="form-group">
-          <span class="label">{{ localize('dnd35e.COMBAT.CONFIG.ActionEconomy.UsedFlags') }}</span>
+          <span class="label">{{ localize('srd35e.COMBAT.CONFIG.ActionEconomy.UsedFlags') }}</span>
           <div class="form-fields">
             <label class="checkbox">
               <input v-model="form.actionEconomy.used.standardAttackUsed" type="checkbox">
-              {{ localize('dnd35e.COMBAT.CONFIG.ActionEconomy.StandardAttackUsed') }}
+              {{ localize('srd35e.COMBAT.CONFIG.ActionEconomy.StandardAttackUsed') }}
             </label>
             <label class="checkbox">
               <input v-model="form.actionEconomy.used.movedAfterAttack" type="checkbox">
-              {{ localize('dnd35e.COMBAT.CONFIG.ActionEconomy.MovedAfterAttack') }}
+              {{ localize('srd35e.COMBAT.CONFIG.ActionEconomy.MovedAfterAttack') }}
             </label>
             <label class="checkbox">
               <input v-model="form.actionEconomy.used.chargedThisTurn" type="checkbox">
-              {{ localize('dnd35e.COMBAT.CONFIG.ActionEconomy.ChargedThisTurn') }}
+              {{ localize('srd35e.COMBAT.CONFIG.ActionEconomy.ChargedThisTurn') }}
             </label>
           </div>
         </div>
@@ -229,23 +229,23 @@
     <section class="advanced-section">
       <button type="button" class="advanced-toggle" @click="showAdvancedMove = !showAdvancedMove">
         <i class="fas" :class="showAdvancedMove ? 'fa-caret-down' : 'fa-caret-right'" />
-        {{ localize('dnd35e.COMBAT.CONFIG.Movement.ToggleLabel') }}
+        {{ localize('srd35e.COMBAT.CONFIG.Movement.ToggleLabel') }}
       </button>
       <div v-if="showAdvancedMove" class="advanced-fields">
         <div class="form-group">
-          <label for="combatant-config-category">{{ localize('dnd35e.COMBAT.CONFIG.Movement.Category') }}</label>
+          <label for="combatant-config-category">{{ localize('srd35e.COMBAT.CONFIG.Movement.Category') }}</label>
           <select id="combatant-config-category" v-model="categorySelect">
-            <option value="">{{ localize('dnd35e.COMBAT.CONFIG.Movement.CategoryNone') }}</option>
-            <option value="step">{{ localize('dnd35e.COMBAT.CONFIG.Movement.CategoryStep') }}</option>
-            <option value="normal">{{ localize('dnd35e.COMBAT.CONFIG.Movement.CategoryNormal') }}</option>
+            <option value="">{{ localize('srd35e.COMBAT.CONFIG.Movement.CategoryNone') }}</option>
+            <option value="step">{{ localize('srd35e.COMBAT.CONFIG.Movement.CategoryStep') }}</option>
+            <option value="normal">{{ localize('srd35e.COMBAT.CONFIG.Movement.CategoryNormal') }}</option>
           </select>
         </div>
         <div class="form-group">
-          <label for="combatant-config-cost">{{ localize('dnd35e.COMBAT.CONFIG.Movement.CumulativeCost') }}</label>
+          <label for="combatant-config-cost">{{ localize('srd35e.COMBAT.CONFIG.Movement.CumulativeCost') }}</label>
           <input id="combatant-config-cost" v-model.number="form.movementSession.cumulativeCost" type="number">
         </div>
         <div class="form-group">
-          <span class="label">{{ localize('dnd35e.COMBAT.CONFIG.Movement.SpentTiers') }}</span>
+          <span class="label">{{ localize('srd35e.COMBAT.CONFIG.Movement.SpentTiers') }}</span>
           <div class="form-fields">
             <label v-for="tier in spentTierOptions" :key="tier" class="checkbox">
               <input
@@ -260,7 +260,7 @@
         <div class="form-group">
           <label class="checkbox">
             <input v-model="hasOrigin" type="checkbox">
-            {{ localize('dnd35e.COMBAT.CONFIG.Movement.HasOrigin') }}
+            {{ localize('srd35e.COMBAT.CONFIG.Movement.HasOrigin') }}
           </label>
         </div>
         <div v-if="hasOrigin && form.movementSession.firstOrigin" class="form-group origin-fields">
@@ -269,26 +269,26 @@
           <input v-model.number="form.movementSession.firstOrigin.elevation" type="number" placeholder="elevation">
         </div>
         <div class="form-group">
-          <label for="combatant-config-message-id">{{ localize('dnd35e.COMBAT.CONFIG.Movement.MessageId') }}</label>
+          <label for="combatant-config-message-id">{{ localize('srd35e.COMBAT.CONFIG.Movement.MessageId') }}</label>
           <input id="combatant-config-message-id" v-model="messageIdInput" type="text">
         </div>
         <div class="form-group">
-          <label for="combatant-config-last-action">{{ localize('dnd35e.COMBAT.CONFIG.Movement.LastMovementAction') }}</label>
+          <label for="combatant-config-last-action">{{ localize('srd35e.COMBAT.CONFIG.Movement.LastMovementAction') }}</label>
           <input id="combatant-config-last-action" v-model="lastMovementActionInput" type="text">
         </div>
         <div class="form-group">
           <label class="checkbox">
             <input v-model="hasFullRoundMove" type="checkbox">
-            {{ localize('dnd35e.COMBAT.CONFIG.Movement.HasFullRoundMove') }}
+            {{ localize('srd35e.COMBAT.CONFIG.Movement.HasFullRoundMove') }}
           </label>
         </div>
         <template v-if="hasFullRoundMove && fullRoundMove">
           <div class="form-group">
-            <label for="combatant-config-fr-movement-id">{{ localize('dnd35e.COMBAT.CONFIG.Movement.FullRoundMovementId') }}</label>
+            <label for="combatant-config-fr-movement-id">{{ localize('srd35e.COMBAT.CONFIG.Movement.FullRoundMovementId') }}</label>
             <input id="combatant-config-fr-movement-id" v-model="fullRoundMove.movementId" type="text">
           </div>
           <div class="form-group">
-            <span class="label">{{ localize('dnd35e.COMBAT.CONFIG.Movement.SpentTiers') }}</span>
+            <span class="label">{{ localize('srd35e.COMBAT.CONFIG.Movement.SpentTiers') }}</span>
             <div class="form-fields">
               <label v-for="tier in spentTierOptions" :key="tier" class="checkbox">
                 <input
@@ -301,7 +301,7 @@
             </div>
           </div>
           <div class="form-group">
-            <label for="combatant-config-fr-message-id">{{ localize('dnd35e.COMBAT.CONFIG.Movement.FullRoundMessageId') }}</label>
+            <label for="combatant-config-fr-message-id">{{ localize('srd35e.COMBAT.CONFIG.Movement.FullRoundMessageId') }}</label>
             <input id="combatant-config-fr-message-id" v-model="fullRoundMessageId" type="text">
           </div>
         </template>

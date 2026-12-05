@@ -105,11 +105,11 @@
       position: absolute;
       inset: 0;
       background-color: var(--color-tabs-border);
-      -webkit-mask-image: url('../dnd35e/assets/shield.svg');
+      -webkit-mask-image: url('../srd35e/assets/shield.svg');
       -webkit-mask-size: contain;
       -webkit-mask-repeat: no-repeat;
       -webkit-mask-position: center;
-      mask-image: url('../dnd35e/assets/shield.svg');
+      mask-image: url('../srd35e/assets/shield.svg');
       mask-size: contain;
       mask-repeat: no-repeat;
       mask-position: center;
@@ -124,11 +124,11 @@
       position: absolute;
       inset: 0;
       background-color: currentColor;
-      -webkit-mask-image: url('../dnd35e/assets/shield.svg');
+      -webkit-mask-image: url('../srd35e/assets/shield.svg');
       -webkit-mask-size: contain;
       -webkit-mask-repeat: no-repeat;
       -webkit-mask-position: center;
-      mask-image: url('../dnd35e/assets/shield.svg');
+      mask-image: url('../srd35e/assets/shield.svg');
       mask-size: contain;
       mask-repeat: no-repeat;
       mask-position: center;

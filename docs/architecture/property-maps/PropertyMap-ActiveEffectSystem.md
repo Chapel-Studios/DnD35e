@@ -46,7 +46,7 @@ prepareBaseData()
 
 **Implementation — override `prepareEmbeddedDocuments`:**
 ```typescript
-// ActorDnd35e
+// ActorSrd35e
 prepareEmbeddedDocuments() {
   // Call Document base directly (skip Actor's auto-call to "initial")
   foundry.abstract.DataModel.prototype.prepareEmbeddedDocuments.call(this);
@@ -80,11 +80,11 @@ Action-phase changes carry a `condition` field — a formula familiar string tha
 ```typescript
 // In system init
 CONFIG.ActiveEffect.phases = {
-  core:              { label: "DND35E.AE.Phase.Core",          hint: "DND35E.AE.Phase.CoreHint" },
+  core:              { label: "SRD35E.AE.Phase.Core",          hint: "SRD35E.AE.Phase.CoreHint" },
   // "initial" and "final" are Foundry built-ins, auto-registered
-  "action.attack":   { label: "DND35E.AE.Phase.ActionAttack",  hint: "DND35E.AE.Phase.ActionAttackHint" },
-  "action.save":     { label: "DND35E.AE.Phase.ActionSave",    hint: "DND35E.AE.Phase.ActionSaveHint" },
-  "action.check":    { label: "DND35E.AE.Phase.ActionCheck",   hint: "DND35E.AE.Phase.ActionCheckHint" },
+  "action.attack":   { label: "SRD35E.AE.Phase.ActionAttack",  hint: "SRD35E.AE.Phase.ActionAttackHint" },
+  "action.save":     { label: "SRD35E.AE.Phase.ActionSave",    hint: "SRD35E.AE.Phase.ActionSaveHint" },
+  "action.check":    { label: "SRD35E.AE.Phase.ActionCheck",   hint: "SRD35E.AE.Phase.ActionCheckHint" },
 };
 ```
 
@@ -97,9 +97,9 @@ Each type has its own `TypeDataModel` registered via `CONFIG.ActiveEffect.dataMo
 > **`baseTypeAllowed: false`** — All AEs must have a registered type. Vanilla Foundry `base` type is not allowed. This ensures every AE goes through our system model and participates in stacking. Post-release, this will be set to `true` with migration/transform logic for external module compatibility.
 
 ```
-Dnd35eActiveEffectSystemModel (extends ActiveEffectTypeDataModel)
+Srd35eActiveEffectSystemModel (extends ActiveEffectTypeDataModel)
 │  Common fields: sourceType
-│  Override: changes uses Dnd35eEffectChangeData schema
+│  Override: changes uses Srd35eEffectChangeData schema
 │
 ├── GeneralSystemModel                        🔲 Planned (Phase 2)
 │     No additional fields beyond base schema
@@ -147,21 +147,21 @@ erDiagram
         string value
     }
 
-    BaseDnd35eSystem["BaseDnd35eSystem ✅"] {
+    BaseSrd35eSystem["BaseSrd35eSystem ✅"] {
         ItemDescription description
         string version
         string slug
         string derivedName
         FormulaData nameFormula
     }
-    ItemDescription ||--o{ BaseDnd35eSystem : "includes"
+    ItemDescription ||--o{ BaseSrd35eSystem : "includes"
 
     Identifiable["Identifiable ✅"] {
         boolean isIdentifiable
         boolean isIdentified
     }
 
-    Dnd35eEffectChangeData["Dnd35eEffectChangeData ✅"] {
+    Srd35eEffectChangeData["Srd35eEffectChangeData ✅"] {
         string key
         string type
         any value
@@ -173,13 +173,13 @@ erDiagram
     }
 
     BaseActiveEffect["BaseActiveEffect ✅"] {
-        rollup BaseDnd35eSystem
+        rollup BaseSrd35eSystem
 
         string target
-        Dnd35eEffectChangeData[] changes
+        Srd35eEffectChangeData[] changes
     }
-    BaseDnd35eSystem ||--o{ BaseActiveEffect : "rollup"
-    Dnd35eEffectChangeData ||--o{ BaseActiveEffect : "includes"
+    BaseSrd35eSystem ||--o{ BaseActiveEffect : "rollup"
+    Srd35eEffectChangeData ||--o{ BaseActiveEffect : "includes"
 
     MaterialSystemStats["MaterialSystemStats ✅"] {
         PriceData_D price
@@ -255,7 +255,7 @@ erDiagram
 
 | Type | Document Class | System Model | Sheet | Status |
 |------|---------------|-------------|-------|--------|
-| `general` | `DnD35eActiveEffect` | `GeneralSystemModel` | Default AE sheet | 🔲 Planned (Phase 2) |
+| `general` | `ActiveEffectSrd35e` | `GeneralSystemModel` | Default AE sheet | 🔲 Planned (Phase 2) |
 | `material` | `Material` | `MaterialSystemModel` | `MaterialSheet` | ✅ Implemented |
 | `enhancement` | — | `EnhancementSystemModel` | — | 🔲 Planned (Phase 23) |
 | `buff` | — | `BuffSystemModel` | — | 🔲 Planned (Phase 20) |
@@ -267,8 +267,8 @@ erDiagram
 
 ```
 Foundry ActiveEffect
-  └─ DnD35eActiveEffect (base class, custom transfer/hasItemChanges)
-       └─ Dnd35eDocumentMixin (doc-level helpers)
+  └─ ActiveEffectSrd35e (base class, custom transfer/hasItemChanges)
+       └─ Srd35eDocumentMixin (doc-level helpers)
             └─ IdentifiableDocumentMixin (isIdentifiable/isIdentified)
                  ├─ General (default type, no extra fields)
                  └─ Material (transfer=false, isTemporary=false)
@@ -276,20 +276,20 @@ Foundry ActiveEffect
 
 ## Change Target System
 
-Each `Dnd35eEffectChangeData` has a `target` field that determines where the change applies:
+Each `Srd35eEffectChangeData` has a `target` field that determines where the change applies:
 
 | Target | Description |
 |--------|-------------|
 | `item` | Change applies to the parent item's system data |
 | `actor` | Change transfers to and applies on the owning actor |
 
-- `DnD35eActiveEffect.transfer` is computed: `true` if any change targets `actor`
+- `ActiveEffectSrd35e.transfer` is computed: `true` if any change targets `actor`
 - `Material.transfer` is overridden to always `false` (materials only modify items)
 
 ## Effect Change Data
 
 ```typescript
-interface Dnd35eEffectChangeData extends foundry.EffectChangeData {
+interface Srd35eEffectChangeData extends foundry.EffectChangeData {
   target: 'Actor' | 'Item';      // Where the change applies
   isSystem: boolean;              // Generated by system code vs user-configured
   phase: 'core' | 'initial' | 'final' | 'action.attack' | 'action.save' | 'action.check';
@@ -308,7 +308,7 @@ Bond AEs establish relationships between documents. The AE *is* the relationship
 
 **BondSystemModel schema**:
 ```
-BondSystemModel extends Dnd35eActiveEffectSystemModel
+BondSystemModel extends Srd35eActiveEffectSystemModel
 ├── bondType: 'container'|'familiar'|'animalCompanion'|'mount'|'summon'|'cohort'|'commanded'
 └── (changes[] for stat modifications — companion scaling, container weight reduction, etc.)
 ```

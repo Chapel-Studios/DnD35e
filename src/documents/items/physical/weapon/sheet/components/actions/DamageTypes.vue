@@ -1,6 +1,6 @@
 <template>
   <MultiSelectFormGroup
-    :label="'dnd35e.WEAPON.ACTIONS.Fields.damageTypes.label'"
+    :label="'srd35e.WEAPON.ACTIONS.Fields.damageTypes.label'"
     :value="editValue"
     :options="damageTypeOptions"
     :field-path="getFieldPath('damageTypes')"

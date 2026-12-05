@@ -1,16 +1,16 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { DeepPartial, DocumentConstructionContext } from '@common/_types.mjs';
 import type { DatabaseCreateCallbackOptions, DatabaseCreateOperation, DatabaseUpdateOperation } from '@common/abstract/_types.mjs';
 import type EmbeddedCollection from '@common/abstract/embedded-collection.mjs';
-import type { DocumentUpdateCallbackOptions } from '@documents/document/DocumentDnd35e.mjs';
+import type { DocumentUpdateCallbackOptions } from '@documents/document/DocumentSrd35e.mjs';
 import { DocumentLifeCycle } from '@documents/document/events/DocumentLifeCycle.mjs';
 import type { DocumentSheetStore } from '@documents/document/index.mjs';
 import type { NameFormulaDocument } from '@documents/document/logic/index.mjs';
 import { ensureNameFormulaOnCreate, getDisplayName } from '@documents/document/logic/index.mjs';
 import type { PreparationWarning, PreparationWarningHost } from '@documents/document/preparationWarnings.mjs';
 import { pushPreparationWarningToHosts } from '@documents/document/preparationWarnings.mjs';
-import type { ActiveEffectDnd35e } from '@effects/baseActiveEffect/ActiveEffectDnd35e.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { ActiveEffectSrd35e } from '@effects/baseActiveEffect/ActiveEffectSrd35e.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import {
   EFFECT_CHANGE_TARGET,
   EFFECT_CHANGE_TYPE,
@@ -24,7 +24,7 @@ import { applyStackedActiveEffectChanges } from '@effects/baseActiveEffect/logic
 import { evaluateChangeCondition } from '@effects/baseActiveEffect/logic/evaluateChangeCondition.mjs';
 import { KEY_RESOLUTION_FAILED, resolveActiveEffectChangeKey } from '@effects/baseActiveEffect/logic/resolveChangeKey.mjs';
 import { getEffectContexts, resolveActiveEffectChange, resolveMaskedActiveEffectChangeValue } from '@effects/baseActiveEffect/logic/resolveChangeValue.mjs';
-import type { ACTIVE_EFFECTS_DND35E } from '@effects/effectTypes.mjs';
+import type { ACTIVE_EFFECTS_SRD35E } from '@effects/effectTypes.mjs';
 import { secretEffectType } from '@effects/secret/secretEffectType.mjs';
 import type { FormulaDataSource } from '@helpers/formulae/FormulaData.mjs';
 import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
@@ -43,21 +43,21 @@ type FormulaLikeSource = {
   expectedType?: unknown;
 };
 
-type ItemSourceDnd35e<TItemType extends ItemType = ItemType> = foundry.documents.ItemSource<TItemType, ItemSystemSource>;
+type ItemSourceSrd35e<TItemType extends ItemType = ItemType> = foundry.documents.ItemSource<TItemType, ItemSystemSource>;
 
-// dnd35e type-fix: fixed non-null 'Actor' type argument (instead of TParent/this or a
+// srd35e type-fix: fixed non-null 'Actor' type argument (instead of TParent/this or a
 // dropped/defaulted argument) breaks circular assignability when checking subclasses
 // (e.g. this class's own subtypes) against foundry.documents.Item, while still satisfying
 // EmbeddedCollection's requirement that embedded elements have a non-null parent.
-class ItemDnd35e<TItemType extends ItemType = ItemType, TParent extends ActorDnd35e = ActorDnd35e> extends foundry.documents.Item<foundry.documents.Actor> {
-  constructor(source: PreCreate<ItemSourceDnd35e<TItemType>>, context?: DocumentConstructionContext<TParent>) {
+class ItemSrd35e<TItemType extends ItemType = ItemType, TParent extends ActorSrd35e = ActorSrd35e> extends foundry.documents.Item<foundry.documents.Actor> {
+  constructor(source: PreCreate<ItemSourceSrd35e<TItemType>>, context?: DocumentConstructionContext<TParent>) {
     super(source, context);
     this._completedActiveEffectPhases = new Set();
   }
-  declare readonly effects: EmbeddedCollection<ACTIVE_EFFECTS_DND35E>;
+  declare readonly effects: EmbeddedCollection<ACTIVE_EFFECTS_SRD35E>;
   declare type: TItemType;
   declare system: ItemSystemData;
-  declare _source: ItemSourceDnd35e<TItemType>;
+  declare _source: ItemSourceSrd35e<TItemType>;
 
   static override async createDocuments<TDocument extends foundry.abstract.Document> (
     this: ConstructorOf<TDocument>,
@@ -126,7 +126,7 @@ class ItemDnd35e<TItemType extends ItemType = ItemType, TParent extends ActorDnd
         try {
           await super.updateDocuments<TDocument>(originals, { ...operation, noHook: true });
         } catch (rollbackError) {
-          const message = game.i18n.localize('dnd35e.CONTAINER.warnings.rollbackFailed');
+          const message = game.i18n.localize('srd35e.CONTAINER.warnings.rollbackFailed');
           ui.notifications.error(message);
           // Keep the new contents when restoration fails; the destination may still reference them.
           throw new AggregateError([error, rollbackError], message);
@@ -170,14 +170,14 @@ class ItemDnd35e<TItemType extends ItemType = ItemType, TParent extends ActorDnd
     super._onUpdate(data, options, userId);
     
     // ensure sheetstore updates
-    if (game.dnd35e?.stores?.[this.documentName]?.[this.uuid]) {
-      (game.dnd35e.stores[this.documentName]?.[this.uuid] as ItemSheetStore<any>)
+    if (game.srd35e?.stores?.[this.documentName]?.[this.uuid]) {
+      (game.srd35e.stores[this.documentName]?.[this.uuid] as ItemSheetStore<any>)
         ?._storeUtils.refreshDocument?.(this);
     }
 
     // ensure parent sheetstore updates if this is an embedded item
-    if (this.parent && game.dnd35e?.stores?.[this.parent.documentName]?.[this.parent.uuid]) {
-      (game.dnd35e.stores[this.parent.documentName]?.[this.parent.uuid] as DocumentSheetStore<any>)
+    if (this.parent && game.srd35e?.stores?.[this.parent.documentName]?.[this.parent.uuid]) {
+      (game.srd35e.stores[this.parent.documentName]?.[this.parent.uuid] as DocumentSheetStore<any>)
         ?._storeUtils.refreshDocument?.(this.parent);
     }
   }
@@ -361,7 +361,7 @@ class ItemDnd35e<TItemType extends ItemType = ItemType, TParent extends ActorDnd
    */
   *allApplicableEffects() {
     for (const effect of this.effects) {
-      if (effect.hasItemChanges) yield effect as ActiveEffectDnd35e;
+      if (effect.hasItemChanges) yield effect as ActiveEffectSrd35e;
     }
   }
 
@@ -369,12 +369,12 @@ class ItemDnd35e<TItemType extends ItemType = ItemType, TParent extends ActorDnd
    * Live, actor-targeted changes this item contributes with no backing ActiveEffect
    * document at all - e.g. carried-weight (`PhysicalItem`) or equipped-status
    * (`EquippableItem`) contributions. Recomputed fresh from this item's own current
-   * system data on every call (called from `ActorDnd35e.applyActiveEffects()` each
+   * system data on every call (called from `ActorSrd35e.applyActiveEffects()` each
    * preparation cycle) - never persisted, so there is no document to create, toggle, or
    * delete, and therefore no create/delete churn, no ID, and no race to guard against.
    * Base implementation returns none; overridden by subclasses that need this.
    */
-  getContributedActorChanges(_phase: string): EffectChangeDataDnd35e[] {
+  getContributedActorChanges(_phase: string): EffectChangeDataSrd35e[] {
     return [];
   }
 
@@ -446,7 +446,7 @@ class ItemDnd35e<TItemType extends ItemType = ItemType, TParent extends ActorDnd
           copy.label ??= effect.system.label ?? effect.name;
           changes.push(copy);
         } catch (err) {
-          console.error(`ItemDnd35e#applyActiveEffects: unexpected error applying change "${change.key}"`, err);
+          console.error(`ItemSrd35e#applyActiveEffects: unexpected error applying change "${change.key}"`, err);
           pushPreparationWarningToHosts(
             [this as unknown as PreparationWarningHost, effect as unknown as PreparationWarningHost],
             change.key,
@@ -465,19 +465,19 @@ class ItemDnd35e<TItemType extends ItemType = ItemType, TParent extends ActorDnd
 
     // Expand any Group Change Target keys (poc §7.7, e.g. "#item.meleeWeaponAttacks.attackDamage")
     // into their concrete per-action field paths before stacking — mirrors
-    // `ActorDnd35e.applyActiveEffects()`'s wiring. Non-group keys pass through unchanged. Named
+    // `ActorSrd35e.applyActiveEffects()`'s wiring. Non-group keys pass through unchanged. Named
     // by `EFFECT_CHANGE_TARGET.ITEM` so a group declares which context it needs rather than
     // relying on an implicit "the host".
     const expandedChanges = expandChangeTargetGroups(changes, { [EFFECT_CHANGE_TARGET.ITEM]: this });
 
     // Resolve bonus-type stacking and apply the winners, recording Override
-    // history for every field touched (shared with ActorDnd35e.applyActiveEffects).
+    // history for every field touched (shared with ActorSrd35e.applyActiveEffects).
     applyStackedActiveEffectChanges(this, expandedChanges);
   }
   
   get localizedType (): string {
     return ITEM_TYPES_LOCALIZED[this.type] ??
-      'dnd35e.COMMON.Item';
+      'srd35e.COMMON.Item';
   }
 
   override get name (): string {
@@ -500,22 +500,22 @@ class ItemDnd35e<TItemType extends ItemType = ItemType, TParent extends ActorDnd
   }
 }
 
-const ItemProxyDnd35e = new Proxy(ItemDnd35e, {
+const ItemProxySrd35e = new Proxy(ItemSrd35e, {
   construct (
     _target,
-    args: [source: PreCreate<ItemSourceDnd35e>, context?: DocumentConstructionContext<ActorDnd35e>]
+    args: [source: PreCreate<ItemSourceSrd35e>, context?: DocumentConstructionContext<ActorSrd35e>]
   ) {
     const [source] = args;
     const type = source?.type;
-    const ItemClass = CONFIG.dnd35e.item.documentClasses[type] as unknown as typeof ItemDnd35e;
-    // const ItemClass: typeof ItemDnd35e = CONFIG.Dnd35e.item.documentClasses[type];
+    const ItemClass = CONFIG.srd35e.item.documentClasses[type] as unknown as typeof ItemSrd35e;
+    // const ItemClass: typeof ItemSrd35e = CONFIG.Srd35e.item.documentClasses[type];
     if (!ItemClass) {
-      LogHelper.error(`Item type ${type} does not exist or is not properly supported for ItemProxyDnd35e`);
+      LogHelper.error(`Item type ${type} does not exist or is not properly supported for ItemProxySrd35e`);
     }
     return new ItemClass(...args);
   },
 });
 
-export { ItemDnd35e, ItemProxyDnd35e };
+export { ItemProxySrd35e,ItemSrd35e };
 
-export type { ItemSourceDnd35e };
+export type { ItemSourceSrd35e };

@@ -16,11 +16,11 @@ const SPEED_TYPE = {
 type SpeedType = (typeof SPEED_TYPES)[number];
 
 const SPEED_KEYS_LOCALIZED = {
-  [LAND]: 'dnd35e.ACTOR.FIELDS.speed.land.label',
-  [CLIMB]: 'dnd35e.ACTOR.FIELDS.speed.climb.label',
-  [SWIM]: 'dnd35e.ACTOR.FIELDS.speed.swim.label',
-  [FLY]: 'dnd35e.ACTOR.FIELDS.speed.fly.label',
-  [BURROW]: 'dnd35e.ACTOR.FIELDS.speed.burrow.label',
+  [LAND]: 'srd35e.ACTOR.FIELDS.speed.land.label',
+  [CLIMB]: 'srd35e.ACTOR.FIELDS.speed.climb.label',
+  [SWIM]: 'srd35e.ACTOR.FIELDS.speed.swim.label',
+  [FLY]: 'srd35e.ACTOR.FIELDS.speed.fly.label',
+  [BURROW]: 'srd35e.ACTOR.FIELDS.speed.burrow.label',
 } as const satisfies Record<SpeedType, string>;
 
 const CLUMSY = 'clumsy';
@@ -46,11 +46,11 @@ const FLY_MANEUVERABILITY = {
 } as const;
 
 const FLY_MANEUVERABILITY_LOCALIZED = {
-  [CLUMSY]: 'dnd35e.ACTOR.flyManeuverability.clumsy',
-  [POOR]: 'dnd35e.ACTOR.flyManeuverability.poor',
-  [AVERAGE]: 'dnd35e.ACTOR.flyManeuverability.average',
-  [GOOD]: 'dnd35e.ACTOR.flyManeuverability.good',
-  [PERFECT]: 'dnd35e.ACTOR.flyManeuverability.perfect',
+  [CLUMSY]: 'srd35e.ACTOR.flyManeuverability.clumsy',
+  [POOR]: 'srd35e.ACTOR.flyManeuverability.poor',
+  [AVERAGE]: 'srd35e.ACTOR.flyManeuverability.average',
+  [GOOD]: 'srd35e.ACTOR.flyManeuverability.good',
+  [PERFECT]: 'srd35e.ACTOR.flyManeuverability.perfect',
 } as const satisfies Record<FlyManeuverability, string>;
 
 const FLY_MANEUVERABILITY_OPTIONS: SelectOption<FlyManeuverability>[] = FLY_MANEUVERABILITIES.map(value => ({

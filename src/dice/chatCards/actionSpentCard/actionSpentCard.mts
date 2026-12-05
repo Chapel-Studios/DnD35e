@@ -5,7 +5,7 @@
  *
  * @module
  */
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { ChatMessageSource } from '@common/documents/chat-message.mjs';
 import type { ActionEconomyType } from '@constants/actionEconomy.mjs';
 import { DOCUMENT_UPDATE_TYPES } from '@constants/documentUpdateTypes.mjs';
@@ -13,8 +13,8 @@ import { syncContainmentAe } from '@documents/activeEffects/containment/logic/co
 import { requestBonusCardUndo, runBonusCardUndo } from '@documents/combat/bonusRoundCardUndo.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { refundAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import type { Container } from '@items/physical/container/index.mjs';
 import type { EquippableItem } from '@items/physical/equippableItem/index.mjs';
 import type { PhysicalItem } from '@items/physical/physicalItem/index.mjs';
@@ -26,12 +26,12 @@ const actionSpentCardTemplate = Handlebars.compile(actionSpentCardTemplateSource
 
 /** Localized labels for the action-economy tiers an item's automatic spend can consume — `standard`/`fullRound`/`aoo` aren't currently reachable by equip/stow, but are included so a future caller doesn't silently render the raw tier key. */
 const ITEM_ACTION_TIER_LABEL_KEYS: Partial<Record<ActionEconomyType, string>> = {
-  free: 'dnd35e.ROLL.ITEM_ACTION_SPENT_CARD.FreeAction',
-  move: 'dnd35e.ROLL.ITEM_ACTION_SPENT_CARD.MoveAction',
-  standard: 'dnd35e.ROLL.MOVE_ACTION_CARD.StandardAction',
+  free: 'srd35e.ROLL.ITEM_ACTION_SPENT_CARD.FreeAction',
+  move: 'srd35e.ROLL.ITEM_ACTION_SPENT_CARD.MoveAction',
+  standard: 'srd35e.ROLL.MOVE_ACTION_CARD.StandardAction',
 };
 
-/** Persisted in `message.flags.dnd35e.itemActionSpentCard` — everything needed to re-render the card, or revert the item's equip/stow state, after Undo. */
+/** Persisted in `message.flags.srd35e.itemActionSpentCard` — everything needed to re-render the card, or revert the item's equip/stow state, after Undo. */
 interface ItemActionSpentCardFlags {
   combatantId: string;
   /** Already-localized "Equipped {item}"/"Stowed {item}" etc. label — see ITEM_ACTION_TIER_LABEL_KEYS. */
@@ -61,8 +61,8 @@ function buildItemActionSpentCardContent(combatantName: string, flags: ItemActio
  * reverts the item's equip/stow state (see `revert` in `ItemActionSpentCardFlags`).
  */
 async function buildItemActionSpentCard(
-  combatant: CombatantDnd35e,
-  actor: ActorDnd35e,
+  combatant: CombatantSrd35e,
+  actor: ActorSrd35e,
   actionLabel: string,
   spent: ActionEconomyType[],
   revertData: Pick<ItemActionSpentCardFlags, 'itemUuid' | 'revert' | 'bonusRoundId'>
@@ -81,7 +81,7 @@ async function buildItemActionSpentCard(
   const message = await ChatMessage.create({
     content: buildItemActionSpentCardContent(combatant.name, flags),
     speaker: ChatMessage.getSpeaker({ actor }),
-    flags: { dnd35e: { itemActionSpentCard: flags } },
+    flags: { srd35e: { itemActionSpentCard: flags } },
   } as unknown as ChatMessageSource);
   return message?.id ?? null;
 }
@@ -97,7 +97,7 @@ function haveSameSlots(current: readonly string[] | undefined, prior: readonly s
  * update (see `ItemActionSpentCardFlags.revert`). Routed through `syncContainmentAe()` for
  * the stow case (not a raw field update) so container weight/AE rollup stays consistent.
  */
-async function onUndoItemActionSpent(message: ChatMessage, flags: ItemActionSpentCardFlags, combatant: CombatantDnd35e): Promise<void> {
+async function onUndoItemActionSpent(message: ChatMessage, flags: ItemActionSpentCardFlags, combatant: CombatantSrd35e): Promise<void> {
   if (flags.undone) return;
 
   if (flags.bonusRoundId !== undefined) getBonusRoundBudget(combatant, flags.bonusRoundId);
@@ -140,7 +140,7 @@ async function onUndoItemActionSpent(message: ChatMessage, flags: ItemActionSpen
   const updatedFlags: ItemActionSpentCardFlags = { ...flags, undone: true, ...(flags.bonusRoundId ? { undoPending: false } : {}) };
   await message.update({
     content: buildItemActionSpentCardContent(combatant.name, updatedFlags),
-    'flags.dnd35e.itemActionSpentCard': updatedFlags,
+    'flags.srd35e.itemActionSpentCard': updatedFlags,
   });
 }
 
@@ -154,8 +154,8 @@ function wireItemActionSpentCardButton(message: ChatMessage, html: HTMLElement):
   if (!undoItemActionButton) return;
 
   const flags = message.getFlag(SYSTEM_ID, 'itemActionSpentCard') as ItemActionSpentCardFlags | undefined;
-  const combat = flags?.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(flags.combatUuid) : null;
-  const combatant = flags ? combat?.combatants.get(flags.combatantId) as CombatantDnd35e | undefined : undefined;
+  const combat = flags?.combatUuid ? foundry.utils.fromUuidSync<CombatSrd35e>(flags.combatUuid) : null;
+  const combatant = flags ? combat?.combatants.get(flags.combatantId) as CombatantSrd35e | undefined : undefined;
   if (!flags || !combatant || !(game.user?.isGM || combatant.isOwner)) {
     undoItemActionButton.remove();
     return;
@@ -165,14 +165,14 @@ function wireItemActionSpentCardButton(message: ChatMessage, html: HTMLElement):
     if (pending) return;
     const current = message.getFlag(SYSTEM_ID, 'itemActionSpentCard') as ItemActionSpentCardFlags | undefined;
     if (!current || current.undone) return;
-    const currentCombat = current.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(current.combatUuid) : null;
-    const currentCombatant = currentCombat?.combatants.get(current.combatantId) as CombatantDnd35e | undefined;
+    const currentCombat = current.combatUuid ? foundry.utils.fromUuidSync<CombatSrd35e>(current.combatUuid) : null;
+    const currentCombatant = currentCombat?.combatants.get(current.combatantId) as CombatantSrd35e | undefined;
     if (!currentCombatant || !(game.user?.isGM || currentCombatant.isOwner)) {
-      ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.ItemUndoUnavailable', { localize: true });
+      ui.notifications.error('srd35e.COMBAT.BONUS_ROUND.ItemUndoUnavailable', { localize: true });
       return;
     }
     if (current.bonusRoundId !== undefined && !message.author?.isGM) {
-      ui.notifications.warn('dnd35e.COMBAT.BONUS_ROUND.ItemUndoNeedsAuthority', { localize: true });
+      ui.notifications.warn('srd35e.COMBAT.BONUS_ROUND.ItemUndoNeedsAuthority', { localize: true });
       return;
     }
     pending = true;
@@ -180,8 +180,8 @@ function wireItemActionSpentCardButton(message: ChatMessage, html: HTMLElement):
       ? requestBonusCardUndo('item', message, undoBonusItemAction)
       : onUndoItemActionSpent(message, current, currentCombatant);
     void operation.catch((error: unknown) => {
-      console.error('dnd35e | Could not undo item action', error);
-      ui.notifications.error('dnd35e.COMBAT.BONUS_ROUND.ItemUndoUnavailable', { localize: true });
+      console.error('srd35e | Could not undo item action', error);
+      ui.notifications.error('srd35e.COMBAT.BONUS_ROUND.ItemUndoUnavailable', { localize: true });
     }).finally(() => { pending = false; });
   });
 }

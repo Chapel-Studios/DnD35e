@@ -13,9 +13,9 @@
 
 ## Decisions Made
 
-- Chat card built with `.hbs?raw` + `Handlebars.compile()` (matching `TokenRulerDnd35e.mts`'s waypoint-label precedent), not a `.vue` component — resolves a conflict between this section's original Vue sketch and `alpha/phase-03-action-system.md` §18.11's "no Vue in chat cards" rule.
+- Chat card built with `.hbs?raw` + `Handlebars.compile()` (matching `TokenRulerSrd35e.mts`'s waypoint-label precedent), not a `.vue` component — resolves a conflict between this section's original Vue sketch and `alpha/phase-03-action-system.md` §18.11's "no Vue in chat cards" rule.
 - Chat card embeds Foundry's own `await roll.render()` output for the die/tooltip block (native `.dice-roll[data-action="expandRoll"]` collapsible behavior, verified against real Foundry core source) instead of a hand-rolled die row — matches D35E's clickable-breakdown UX.
-- Real class is `Creature` (not `CreatureDnd35e` as phase doc originally sketched); `SaveKey = 'fort' | 'reflex' | 'will'` (real schema key is `reflex`, not `ref`).
+- Real class is `Creature` (not `CreatureSrd35e` as phase doc originally sketched); `SaveKey = 'fort' | 'reflex' | 'will'` (real schema key is `reflex`, not `ref`).
 - `rollSave()` returns `Promise<D20Roll | null>` (not spec's literal `Promise<D20Roll>`) — `null` represents dialog cancellation.
 - Chat message posted via `roll.toMessage()` (Foundry's sanctioned Roll→ChatMessage helper) instead of raw `ChatMessage.create()` — sidesteps a `rolls: Roll[]` vs `rolls: string[]` ambient-type mismatch and matches core convention (verified in `roll.mjs`).
 - New `src/constants/saves.mts` (`SaveKey`, `SAVE_KEYS`, `SAVE_KEYS_LOCALIZED`) follows the existing `abilities.mts` pattern.

@@ -12,7 +12,7 @@ The fix for most is to **remove the label prop** so schema auto-derivation kicks
 
 | File | Line | Raw label | Schema auto-derive? | Action |
 |------|------|-----------|---------------------|--------|
-| `src/entities/items/components/Physical/sheet/components/ItemHP.vue` | 3 | `label="HP"` (FormGroupSection) | ⚠️ `system.hp` is a compound — may not auto-derive | Add key `dnd35e.PHYSICAL_ITEM.FIELDS.hp.label` + remove prop |
+| `src/entities/items/components/Physical/sheet/components/ItemHP.vue` | 3 | `label="HP"` (FormGroupSection) | ⚠️ `system.hp` is a compound — may not auto-derive | Add key `srd35e.PHYSICAL_ITEM.FIELDS.hp.label` + remove prop |
 | `src/entities/items/components/Physical/sheet/components/ItemHP.vue` | 10 | `label="Current"` | ✅ `system.hp.current` exists in schema | Remove prop (auto-derives) |
 | `src/entities/items/components/Physical/sheet/components/ItemHP.vue` | 19 | `label="Max"` | ✅ `system.hp.max` exists in schema | Remove prop (auto-derives) |
 | `src/entities/items/components/Equippable/sheet/components/ItemIsMelded.vue` | 3 | `label="Is Melded"` | ✅ `system.isMelded` exists | Remove prop (auto-derives) |
@@ -24,7 +24,7 @@ The fix for most is to **remove the label prop** so schema auto-derivation kicks
 ### Possibly-non-FIELDS label key (non-standard format):
 | File | Line | Current label prop | Issue | Action |
 |------|------|--------------------|--------------------|--------|
-| `src/entities/items/components/Equippable/sheet/components/DesignedForSize.vue` | 3 | `label="dnd35e.EQUIPPABLE.DesignedForSize"` | Uses non-FIELDS path (`dnd35e.EQUIPPABLE.DesignedForSize` not `.EQUIPPABLE.FIELDS.designedForSize.label`) | Remove prop if FIELDS path is in lang file; or migrate key to FIELDS pattern |
+| `src/entities/items/components/Equippable/sheet/components/DesignedForSize.vue` | 3 | `label="srd35e.EQUIPPABLE.DesignedForSize"` | Uses non-FIELDS path (`srd35e.EQUIPPABLE.DesignedForSize` not `.EQUIPPABLE.FIELDS.designedForSize.label`) | Remove prop if FIELDS path is in lang file; or migrate key to FIELDS pattern |
 
 ---
 
@@ -32,9 +32,9 @@ The fix for most is to **remove the label prop** so schema auto-derivation kicks
 
 | File | Line | Raw text | Action |
 |------|------|----------|--------|
-| `src/entities/items/components/Physical/sheet/components/PhysicalItemHeaderStatus.vue` | 5 | `Carried` (inline text in template) | Replace with `game.i18n.localize('dnd35e.EQUIPPABLE.FIELDS.isCarried.label')` or dedicated key |
+| `src/entities/items/components/Physical/sheet/components/PhysicalItemHeaderStatus.vue` | 5 | `Carried` (inline text in template) | Replace with `game.i18n.localize('srd35e.EQUIPPABLE.FIELDS.isCarried.label')` or dedicated key |
 | `src/entities/items/components/Equippable/sheet/components/EquippableHeaderStatus.vue` | 20 | `statusLabel` computed: `'Equipped'` / `'Carried'` (raw strings) | Replace computed return values with `game.i18n.localize(...)` calls |
-| `src/entities/items/components/Equippable/sheet/components/EquippableItemWeight.vue` | 10 | `:title="'Is Weightless When Equipped'"` | Replace with `game.i18n.localize('dnd35e.EQUIPPABLE.FIELDS.isWeightlessWhenEquipped.label')` |
+| `src/entities/items/components/Equippable/sheet/components/EquippableItemWeight.vue` | 10 | `:title="'Is Weightless When Equipped'"` | Replace with `game.i18n.localize('srd35e.EQUIPPABLE.FIELDS.isWeightlessWhenEquipped.label')` |
 
 ---
 
@@ -61,10 +61,10 @@ All of the following are confirmed clean:
 ## Required lang file additions
 
 For Category 2, these keys need to exist (check if already in lang files):
-- `dnd35e.EQUIPPABLE.FIELDS.isCarried.label` (for "Carried" / "Is Carried")
-- `dnd35e.EQUIPPABLE.FIELDS.isEquipped.label` (for "Equipped")
-- `dnd35e.EQUIPPABLE.FIELDS.isWeightlessWhenEquipped.label` (for title tooltip)
-- `dnd35e.PHYSICAL_ITEM.FIELDS.hp.label` (for HP section header, if not present)
+- `srd35e.EQUIPPABLE.FIELDS.isCarried.label` (for "Carried" / "Is Carried")
+- `srd35e.EQUIPPABLE.FIELDS.isEquipped.label` (for "Equipped")
+- `srd35e.EQUIPPABLE.FIELDS.isWeightlessWhenEquipped.label` (for title tooltip)
+- `srd35e.PHYSICAL_ITEM.FIELDS.hp.label` (for HP section header, if not present)
 
 ---
 

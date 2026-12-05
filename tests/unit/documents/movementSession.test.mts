@@ -1,16 +1,16 @@
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import type { MovementSession } from '@documents/combat/combatant/movementSession.mjs';
 import { getMovementSession, resetMovementSession, setMovementSession } from '@documents/combat/combatant/movementSession.mjs';
 import { describe, expect, it } from 'vitest';
 
-const buildCombatant = (stored?: Record<string, unknown>): CombatantDnd35e => {
+const buildCombatant = (stored?: Record<string, unknown>): CombatantSrd35e => {
   const flags: Record<string, unknown> = { ...stored };
   return {
     getFlag: (_scope: string, key: string) => flags[key],
     setFlag: async (_scope: string, key: string, value: unknown) => {
       flags[key] = value;
     },
-  } as unknown as CombatantDnd35e;
+  } as unknown as CombatantSrd35e;
 };
 
 describe('getMovementSession', () => {

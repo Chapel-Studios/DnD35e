@@ -1,4 +1,4 @@
-const systemPath = 'systems/dnd35e/dist';
+const systemPath = 'systems/srd35e/dist';
 const hbsTemplatePath = `${systemPath}/hbsTemplates`;
 
 export {

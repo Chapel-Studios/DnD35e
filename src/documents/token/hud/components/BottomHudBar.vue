@@ -1,16 +1,16 @@
 <template>
-  <div class="dnd35e-hud-actions">
+  <div class="srd35e-hud-actions">
     <template v-if="canShowWeaponAttacks">
       <HudButton
         data-action="togglePalette"
         data-palette="weaponAttacks"
-        label-key="dnd35e.COMBAT.HUD.WeaponAttacks"
+        label-key="srd35e.COMBAT.HUD.WeaponAttacks"
         iconClass="fa-solid fa-swords"
         tooltip-direction="UP"
       />
       <div class="palette palette-list" data-palette="weaponAttacks">
         <p v-if="!weaponActions.length" class="palette-list-empty">
-          {{ localize('dnd35e.COMBAT.HUD.NoWeaponAttacks') }}
+          {{ localize('srd35e.COMBAT.HUD.NoWeaponAttacks') }}
         </p>
         <a
           v-for="action in weaponActions"
@@ -32,7 +32,7 @@
       <HudButton
         data-action="togglePalette"
         data-palette="combatManeuvers"
-        label-key="dnd35e.COMBAT.HUD.CombatManeuvers"
+        label-key="srd35e.COMBAT.HUD.CombatManeuvers"
         iconClass="fa-solid fa-shield-halved"
         tooltip-direction="UP"
       />
@@ -55,13 +55,13 @@
       <HudButton
         data-action="togglePalette"
         data-palette="aooAttacks"
-        label-key="dnd35e.COMBAT.HUD.AoOAttacks"
+        label-key="srd35e.COMBAT.HUD.AoOAttacks"
         iconClass="fa-solid fa-hand-fist"
         tooltip-direction="UP"
       />
       <div class="palette palette-list" data-palette="aooAttacks">
         <p v-if="!aooActions.length" class="palette-list-empty">
-          {{ localize('dnd35e.COMBAT.HUD.NoAoOAttacks') }}
+          {{ localize('srd35e.COMBAT.HUD.NoAoOAttacks') }}
         </p>
         <a
           v-for="action in aooActions"
@@ -105,7 +105,7 @@
 
 <style scoped lang="scss">
   // stretches columns the full token height for the flanking layout, which doesn't apply here.
-  .dnd35e-hud-actions {
+  .srd35e-hud-actions {
     position: absolute;
     inset-block-start: 100%;
     inset-inline-start: 50%;

@@ -1,4 +1,4 @@
-import type { ACTORS_DND35E } from '@actors/actorTypes.mjs';
+import type { ACTORS_SRD35E } from '@actors/actorTypes.mjs';
 import { detectWieldedHand, getWieldModeMismatchReason } from '@actors/baseActor/logic/wieldMode.mjs';
 import { Creature } from '@actors/creature/index.mjs';
 import { buildRollDefenseDialogData } from '@actors/creature/logic/buildRollDefenseDialogData.mjs';
@@ -31,12 +31,12 @@ import {
   spendAttackAction,
   spendHandBab,
 } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { getCombatTurnSnapshot, isSameCombatTurn } from '@documents/combat/combatTurnSnapshot.mjs';
-import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { isHigherElevation } from '@documents/token/logic/highGround.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { FormulaField } from '@helpers/formulae/FormulaField.mjs';
 import type { DocumentContext } from '@helpers/formulae/index.mjs';
 import { FormulaData } from '@helpers/formulae/index.mjs';
@@ -88,11 +88,11 @@ import type { WeaponAttackData, WeaponAttackSourceData } from './WeaponAttackSou
 const { BooleanField, NumberField, StringField, SetField } = foundry.data.fields;
 
 export interface FormulaContext {
-  actor: ACTORS_DND35E;
+  actor: ACTORS_SRD35E;
   item: Weapon;
   thisAttack: WeaponAttackDataModel;
-  target: ACTORS_DND35E | null;
-  self: ACTORS_DND35E;
+  target: ACTORS_SRD35E | null;
+  self: ACTORS_SRD35E;
   weapon: Weapon;
   [key: string]: DocumentContext;
 }
@@ -147,7 +147,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
   private _buildWieldModeWarnings(context: UseWeaponAttackContext, item: Weapon): string[] {
     const warnings: string[] = [];
     if (isCombatEconomyActive(this.getCombatant(context)) && !context.isFree && !context.isAoO && context.availableBab <= 0) {
-      warnings.push(game.i18n.localize('dnd35e.COMBAT.WieldMode.InsufficientBab'));
+      warnings.push(game.i18n.localize('srd35e.COMBAT.WieldMode.InsufficientBab'));
     }
     const mismatch = getWieldModeMismatchReason(participantActor(context.actor), item, context.wieldedHand);
     if (mismatch) warnings.push(game.i18n.localize(mismatch));
@@ -206,7 +206,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
 
   protected abstract _getCombatModifiers(
     actor: ActionParticipant,
-    targetToken: TokenDnd35e | undefined,
+    targetToken: TokenSrd35e | undefined,
     weaponNonLethalDefault: boolean,
     nonLethalNoPenalty: boolean
   ): WeaponAttackModifierToggle[];
@@ -220,7 +220,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
   protected async _resolveAttackRollDialog(
     context: UseWeaponAttackContext,
     formulaContext: FormulaContext,
-    targetToken: TokenDnd35e | undefined,
+    targetToken: TokenSrd35e | undefined,
     attackRoll: WeaponRollBreakdownData,
     damageRoll: WeaponDamageRollBreakdownData,
     resolvedName: string | null,
@@ -236,9 +236,9 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       );
     }
     
-    // const rollAttackToHit = game.i18n.localize('dnd35e.ROLL.RollAttackToHit');
+    // const rollAttackToHit = game.i18n.localize('srd35e.ROLL.RollAttackToHit');
     const title = resolvedName
-      ?? game.i18n.format('dnd35e.ROLL.RollAttackTitle', { weapon: this.item?.name });
+      ?? game.i18n.format('srd35e.ROLL.RollAttackTitle', { weapon: this.item?.name });
 
     const dialogData: WeaponAttackRollDialogData = {
       title,
@@ -256,7 +256,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
 
     const formulaContexts = FormulaData.buildFamiliarSchema(formulaContext, [], buildAttackerSelfAlias());
     if (formulaContexts.target) {
-      formulaContexts.target = { ...formulaContexts.target, display: game.i18n.localize('dnd35e.ROLL.Defender') };
+      formulaContexts.target = { ...formulaContexts.target, display: game.i18n.localize('srd35e.ROLL.Defender') };
     }
     return this._getRollDialogResult(dialogData, formulaContext, formulaContexts);
   }
@@ -411,7 +411,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
         ...overrides.filter(override => override.stackResult === STACK_RESULT_IGNORED && Number.isNaN(parseNumericChangeValue(override.value)))
           .map(override => ({
             label: override.effectName, value: 0, formula: String(override.value), isIgnored: true,
-            ignoredReason: override.stackReason ?? game.i18n.localize('dnd35e.EFFECT.StackResult.Ignored'),
+            ignoredReason: override.stackReason ?? game.i18n.localize('srd35e.EFFECT.StackResult.Ignored'),
           })),
       ],
     };
@@ -423,12 +423,12 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     additional: RollModifier[] = []
   ): RollModifier[] {
     const actor = participantActor(context.actor);
-    const ability = game.i18n.localize(`dnd35e.ABILITY.${context.attackAbility}.abbr`);
+    const ability = game.i18n.localize(`srd35e.ABILITY.${context.attackAbility}.abbr`);
 
     return [
-      { id: 'bab', label: game.i18n.localize('dnd35e.COMBAT.BaseAttackBonus'), value: context.handBab[hand] },
-      { id: 'ability', label: game.i18n.format('dnd35e.COMBAT.AbilityModifier', { ability }), value: actor.system.abilities[context.attackAbility].mod },
-      ...(SIZE_MODIFIERS[actor.system.size] ? [{ id: 'size', label: game.i18n.localize('dnd35e.COMBAT.SizeModifier'), value: SIZE_MODIFIERS[actor.system.size] }] : []),
+      { id: 'bab', label: game.i18n.localize('srd35e.COMBAT.BaseAttackBonus'), value: context.handBab[hand] },
+      { id: 'ability', label: game.i18n.format('srd35e.COMBAT.AbilityModifier', { ability }), value: actor.system.abilities[context.attackAbility].mod },
+      ...(SIZE_MODIFIERS[actor.system.size] ? [{ id: 'size', label: game.i18n.localize('srd35e.COMBAT.SizeModifier'), value: SIZE_MODIFIERS[actor.system.size] }] : []),
       ...additional,
     ];
   }
@@ -445,7 +445,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     };
 
     return {
-      label: game.i18n.localize('dnd35e.ROLL.RollAttackToHit'),
+      label: game.i18n.localize('srd35e.ROLL.RollAttackToHit'),
       situationalModifier: context.attackSituationalModifier,
       immutableModifiersByHand: {
         mainHand: this._buildAttackModifiersForHand(context, MAIN_HAND_EQUIP_SLOT, [weaponBonus]),
@@ -481,8 +481,8 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     const modifiersForHand = (hand: WieldedHand): WeaponDamageRollModifier[] => {
       if (!this._usesDamageAbility()) return [weaponDamage];
       const multiplier = this._getDamageAbilityWieldMultiplier(hand);
-      const ability = game.i18n.localize(`dnd35e.ABILITY.${context.damageAbility}.abbr`);
-      const abilityLabel = game.i18n.format('dnd35e.COMBAT.AbilityModifier', { ability });
+      const ability = game.i18n.localize(`srd35e.ABILITY.${context.damageAbility}.abbr`);
+      const abilityLabel = game.i18n.format('srd35e.COMBAT.AbilityModifier', { ability });
       let abilityValue = !!context.damageAbility
         ? Math.floor(formulaContext.actor.system.abilities[context.damageAbility].mod * multiplier)
         : 0;
@@ -504,7 +504,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     };
 
     return {
-      label: game.i18n.localize('dnd35e.ROLL.ATTACK_CARD.ExpectedDamage'),
+      label: game.i18n.localize('srd35e.ROLL.ATTACK_CARD.ExpectedDamage'),
       situationalModifier: context.damageSituationalModifier,
       immutableModifiersByHand: {
         mainHand: modifiersForHand(MAIN_HAND_EQUIP_SLOT),
@@ -555,7 +555,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     );
     if (!dialog) return { ...cancelled, reason: 'dialogCancelled' };
     if (this._bonusTurnChanged(context)) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
       return { ...cancelled, reason: 'bonusTurnChanged' };
     }
 
@@ -596,7 +596,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
 
     const targetRows: AttackCardTargetRow[] = (context.target ?? []).map(participant => {
       const target = participantActor(participant);
-      const token = participantToken(participant) ?? target.getActiveTokens()[0] as TokenDnd35e | undefined;
+      const token = participantToken(participant) ?? target.getActiveTokens()[0] as TokenSrd35e | undefined;
       return { actorUuid: target.uuid, tokenUuid: token?.document.uuid ?? null, targetImage: target.img ?? '', resolved: false, hit: null };
     });
     const flags: AttackCardFlags = {
@@ -666,7 +666,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     const combatant = this.getCombatant(context);
     if (result.cancelled) return;
     if (this._bonusTurnChanged(context)) {
-      const warning = game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged');
+      const warning = game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionTurnChanged');
       ui.notifications.warn(warning);
       result.cancelled = true;
       result.reason = 'bonusTurnChanged';
@@ -678,8 +678,8 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
         if (!result.attackMessage) throw new Error('Cannot settle a bonus attack without its chat card.');
         await requestBonusAttackSettlement(result.attackMessage);
       } catch (error) {
-        console.error('dnd35e | Could not settle bonus attack', error);
-        const warning = game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AttackSettlementFailed');
+        console.error('srd35e | Could not settle bonus attack', error);
+        const warning = game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.AttackSettlementFailed');
         ui.notifications.error(warning);
         result.cancelled = true;
         result.reason = 'bonusAttackUnsettled';
@@ -693,7 +693,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     const charged = getActionEconomy(combatant!, bonusRoundId).used.chargedThisTurn;
     const actionSpent = charged ? { standardActionSpent: false } : await spendAttackAction(combatant!, bonusRoundId);
     if (!actionSpent) {
-      const warning = game.i18n.localize('dnd35e.COMBAT.NoActionAvailable');
+      const warning = game.i18n.localize('srd35e.COMBAT.NoActionAvailable');
       ui.notifications.warn(warning);
       if (result.attackMessage) await appendAttackCardWarnings(result.attackMessage, [warning]);
       return;
@@ -706,7 +706,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     await spendHandBab(combatant!, spentHand, babSpent, bonusRoundId);
     if (result.attackMessage) {
       await result.attackMessage.update({
-        'flags.dnd35e.attackCard.actionEconomySpent': {
+        'flags.srd35e.attackCard.actionEconomySpent': {
           ...actionSpent, hand: spentHand, babSpent,
           combatUuid: combatant.combat?.uuid,
           combatantId: combatant.id,
@@ -724,13 +724,13 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     if (!flags) return { ...cancelled, reason: 'noAttackCard' };
     const currentRow = flags.targets?.find(row => row.actorUuid === targetId);
     if (currentRow?.resolved && !flags.replayAvailable) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.ROLL.ATTACK_CARD.UndoFirst'));
+      ui.notifications.warn(game.i18n.localize('srd35e.ROLL.ATTACK_CARD.UndoFirst'));
       return { ...cancelled, reason: 'resolutionNotUndone' };
     }
     const recordedBonus = message.id ? findBonusAttackReceipt(message.id) : undefined;
     if ((flags.bonusSettlement || recordedBonus) && !flags.replayAvailable) {
       const bonus = flags.bonusSettlement;
-      const combat = bonus?.status === 'settled' ? foundry.utils.fromUuidSync<CombatDnd35e>(bonus.combatUuid) : null;
+      const combat = bonus?.status === 'settled' ? foundry.utils.fromUuidSync<CombatSrd35e>(bonus.combatUuid) : null;
       const receipt = combat && message.id ? getBonusAttackReceipt(combat, message.id) : undefined;
       if (!bonus || bonus.status !== 'settled' || receipt?.status !== 'settled' || receipt.budgetId !== bonus.budgetId
         || receipt.combatantId !== bonus.combatantId || receipt.sequenceId !== bonus.sequenceId
@@ -746,32 +746,32 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
             && flags.aooOverrideTargetTokenUuid !== receipt.aooOverrideTargetTokenUuid))
         )
       ) {
-        ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AttackSettlementFailed'));
+        ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.AttackSettlementFailed'));
         return { ...cancelled, reason: 'bonusAttackUnsettled' };
       }
     }
-    const targetActor = foundry.utils.fromUuidSync(targetId) as ACTORS_DND35E | null;
-    const attackerActor = this.item?.actor as ACTORS_DND35E | undefined;
+    const targetActor = foundry.utils.fromUuidSync(targetId) as ACTORS_SRD35E | null;
+    const attackerActor = this.item?.actor as ACTORS_SRD35E | undefined;
     if (!targetActor || !attackerActor) return { ...cancelled, reason: 'missingActorOrTarget' };
     const playerSelfDefense = !!game.settings.get(SYSTEM_ID, COMBAT_KEYS.PLAYER_SELF_DEFENSE);
     if (!(game.user?.isGM || (playerSelfDefense && targetActor.isOwner))) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.NotYourTurnToDefend'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.NotYourTurnToDefend'));
       return { ...cancelled, reason: 'notPermitted' };
     }
     const targetRow = flags.targets.find(row => row.actorUuid === targetId);
     const attackerToken = flags.attackerTokenUuid
-      ? (foundry.utils.fromUuidSync(flags.attackerTokenUuid) as TokenDocumentDnd35e | null)?.object as TokenDnd35e | undefined
+      ? (foundry.utils.fromUuidSync(flags.attackerTokenUuid) as TokenDocumentSrd35e | null)?.object as TokenSrd35e | undefined
       : undefined;
     const targetToken = targetRow?.tokenUuid
-      ? (foundry.utils.fromUuidSync(targetRow.tokenUuid) as TokenDocumentDnd35e | null)?.object as TokenDnd35e | undefined
+      ? (foundry.utils.fromUuidSync(targetRow.tokenUuid) as TokenDocumentSrd35e | null)?.object as TokenSrd35e | undefined
       : undefined;
     const aoOCombat = flags.bonusSettlement
-      ? foundry.utils.fromUuidSync<CombatDnd35e>(flags.bonusSettlement.combatUuid)
+      ? foundry.utils.fromUuidSync<CombatSrd35e>(flags.bonusSettlement.combatUuid)
       : null;
     if (flags.replayAvailable && flags.bonusSettlement) {
       const receipt = aoOCombat && message.id ? getBonusAttackReceipt(aoOCombat, message.id) : undefined;
       if (!aoOCombat || !receipt || (!receipt.isAoO && !isSameCombatTurn(aoOCombat, receipt.turnSnapshot))) {
-        ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
+        ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
         return { ...cancelled, reason: 'bonusTurnChanged' };
       }
     }
@@ -783,7 +783,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
           flags.actionChainId,
           flags.aooOverrideTargetTokenUuid
         ))))) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
       return { ...cancelled, reason: 'aooTargetChanged' };
     }
     const claimId = foundry.utils.randomID();
@@ -796,14 +796,14 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       const target: ActionParticipant = targetToken ?? targetActor;
       const damageModifiers = flags.damageModifiers;
       const dialogData = buildRollDefenseDialogData(target, attacker, {
-        label: game.i18n.localize('dnd35e.ROLL.ATTACK_CARD.ExpectedDamage'),
+        label: game.i18n.localize('srd35e.ROLL.ATTACK_CARD.ExpectedDamage'),
         formula: damageModifiers ? getModifiersFormula(damageModifiers) : flags.expectedDamageFormula,
         modifierList: damageModifiers ?? flags.expectedDamageModifierList,
       });
       dialogData.warnings = flags.warnings;
       const formulaContext = buildDocumentDataMap(dialogData.actor, { attacker: dialogData.attacker });
       const schema = FormulaData.buildFamiliarSchema(formulaContext, [], {
-        term: 'defender', label: game.i18n.localize('dnd35e.Formula.Context.Defender'),
+        term: 'defender', label: game.i18n.localize('srd35e.Formula.Context.Defender'),
       });
       const dialog = await RollDefenseDialogConfig.roll(dialogData, formulaContext, schema);
       if (!dialog) return { ...cancelled, reason: 'dialogCancelled' };
@@ -845,7 +845,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       };
     } finally {
       if (mayReleaseClaim) await requestResolutionClaim(message, targetId, claimId, true, snapshot);
-      else ui.notifications.error(game.i18n.localize('dnd35e.ROLL.RESOLUTION_CARD.RecoveryRequired'));
+      else ui.notifications.error(game.i18n.localize('srd35e.ROLL.RESOLUTION_CARD.RecoveryRequired'));
     }
   }
 
@@ -855,7 +855,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     const hand = detectWieldedHand(actor, item);
     if (!hand) return null;
     const token = participantToken(attacker);
-    const combatant = token ? game.combat?.getCombatantsByToken(token.id)[0] as CombatantDnd35e<CombatDnd35e> | undefined : undefined;
+    const combatant = token ? game.combat?.getCombatantsByToken(token.id)[0] as CombatantSrd35e<CombatSrd35e> | undefined : undefined;
     const bonusRoundId = combatant && game.combat
       ? getActiveBonusBudgetId(game.combat, combatant.id)
       : undefined;
@@ -866,9 +866,9 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     }
     if (isAoO && activeRound?.aoo && combatant) {
       const detected = getDetectedAoOAttack(game.combat!, activeRound, combatant.id);
-      const target = detected?.target.object as TokenDnd35e | undefined;
+      const target = detected?.target.object as TokenSrd35e | undefined;
       if (!target) {
-        ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
+        ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
         return null;
       }
       targets = [target];

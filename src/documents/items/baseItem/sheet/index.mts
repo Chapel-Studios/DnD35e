@@ -1,5 +1,5 @@
-import type { BaseItemSheetRenderContext } from './ItemSheetDnd35e.mjs';
-import { ItemSheetDnd35e } from './ItemSheetDnd35e.mjs';
+import type { BaseItemSheetRenderContext } from './ItemSheetSrd35e.mjs';
+import { ItemSheetSrd35e } from './ItemSheetSrd35e.mjs';
 import type {
   ItemDocumentActions,
   ItemDocumentGetters,
@@ -20,7 +20,7 @@ export {
   defaultEffectsTab,
   getDefaultItemTabs,
   ItemEffects,
-  ItemSheetDnd35e,
+  ItemSheetSrd35e,
   useItemSheetStore,
 };
 

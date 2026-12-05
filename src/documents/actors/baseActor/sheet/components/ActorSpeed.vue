@@ -1,7 +1,7 @@
 <template>
   <FormGroupSection
     class="movement-section"
-    label="dnd35e.ACTOR.section.Speed"
+    label="srd35e.ACTOR.section.Speed"
     field-path="system.speed"
     :default-visibility="everyoneVisibility"
     :default-editability="gmOnlyEditability"

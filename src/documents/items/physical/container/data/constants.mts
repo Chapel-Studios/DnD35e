@@ -15,9 +15,9 @@ const CONTAINER_TYPE = {
   PURSE: PURSE_CONTAINER,
 } as const;
 const CONTAINER_TYPE_LOCALIZED: Record<ContainerTypeOption, string> = {
-  [BAG_CONTAINER]: 'dnd35e.CONTAINER.Bag',
-  [QUIVER_CONTAINER]: 'dnd35e.CONTAINER.Quiver',
-  [PURSE_CONTAINER]: 'dnd35e.CONTAINER.Purse',
+  [BAG_CONTAINER]: 'srd35e.CONTAINER.Bag',
+  [QUIVER_CONTAINER]: 'srd35e.CONTAINER.Quiver',
+  [PURSE_CONTAINER]: 'srd35e.CONTAINER.Purse',
 } as const;
 const ContainerTypeSelectOptions = Object.entries(CONTAINER_TYPE_LOCALIZED)
   .map(([value, label]) => ({ value, label } as SelectOption<ContainerTypeOption>));

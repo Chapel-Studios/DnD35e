@@ -1,4 +1,4 @@
-import type { DocumentDnd35e } from '@documents/document/DocumentDnd35e.mjs';
+import type { DocumentSrd35e } from '@documents/document/DocumentSrd35e.mjs';
 import type { DocumentEvent, EventChecker, EventCheckResult } from '@helpers/documentEvents/types.mjs';
 
 import type { CreatureSystemData } from '../index.mjs';
@@ -18,7 +18,7 @@ interface BloodiedEvent extends DocumentEvent {
 }
 
 interface CheckForBloodiedEventParams {
-  parent: DocumentDnd35e<any>;
+  parent: DocumentSrd35e<any>;
   updateData: Record<string, unknown>;
   sourceActorId?: string;
   sourceMsg?: string;

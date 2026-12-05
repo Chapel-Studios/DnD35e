@@ -35,7 +35,7 @@
     fieldPath: 'system.weaponBaseType',
     readOnly: !isBaseEditable.value,
     options: [
-      { label: 'dnd35e.COMMON.None', value: '' },
+      { label: 'srd35e.COMMON.None', value: '' },
       ...[...baseNames.value].map(n => ({ label: n, value: n } as SelectOption<string>)),
     ],
   }));
@@ -43,7 +43,7 @@
 
 <template>
   <FormGroupSection
-    label="dnd35e.WEAPON.FIELDS.weaponBaseType.label"
+    label="srd35e.WEAPON.FIELDS.weaponBaseType.label"
     field-path="system.isBaseWeaponType"
     class="base-weapon-type"
   >

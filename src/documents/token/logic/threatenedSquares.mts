@@ -2,7 +2,7 @@ import { characterActorType } from '@actors/actorTypes.mjs';
 import type { Creature } from '@actors/creature/Creature.mjs';
 import { TOTAL_DEFENSE_CONDITION_ID } from '@constants/conditions.mjs';
 import { canUseAoO } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { COMBAT_KEYS, THREAT_DISPLAY_MODE } from '@settings/combat/constants.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
@@ -32,7 +32,7 @@ function refreshThreatenedSquares(): void {
       || token.document.getFlag(SYSTEM_ID, DISPLAY_EMITTED_THREAT_FLAG) === false) continue;
     const combatant = game.combat?.started
       && (!game.combat.scene || game.combat.scene.id === canvas.scene?.id)
-      ? game.combat.getCombatantsByToken(token.id)[0] as CombatantDnd35e | undefined
+      ? game.combat.getCombatantsByToken(token.id)[0] as CombatantSrd35e | undefined
       : undefined;
     const creature = actor as Creature;
     emitters.push({

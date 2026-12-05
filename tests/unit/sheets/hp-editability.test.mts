@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
 import { HP_ADJUSTMENT_TYPE } from '@actors/creature/sheet/components/constants.mjs';
 import CreatureHP from '@actors/creature/sheet/components/CreatureHP.vue';
 import { getHpAdjustmentPermissions } from '@actors/creature/sheet/components/hpAdjustmentPermissions.mjs';
@@ -25,15 +25,15 @@ const mountHp = (editable: boolean) => {
     _source: { system: { hp } },
     getFlag: vi.fn(),
     update,
-  } as unknown as ActorDnd35e;
+  } as unknown as ActorSrd35e;
   update.mockResolvedValue(actor);
   const renderModeStore = useRenderModeStore(true, false, EDIT, editable);
-  let store!: ReturnType<typeof useDocumentSheetStore<ActorDnd35e>>;
+  let store!: ReturnType<typeof useDocumentSheetStore<ActorSrd35e>>;
   const Host = defineComponent({
     setup() {
-      const context: VueApplicationContext<ActorDnd35e> = {
+      const context: VueApplicationContext<ActorSrd35e> = {
         document: actor,
-        appConfigOptions: { document: actor } as VueApplicationContext<ActorDnd35e>['appConfigOptions'],
+        appConfigOptions: { document: actor } as VueApplicationContext<ActorSrd35e>['appConfigOptions'],
         close: async () => {},
       };
       store = useDocumentSheetStore(context, { renderModeStore, defaultTabs: [] });
@@ -165,7 +165,7 @@ describe('HP sheet editability', () => {
     store.setHeaderElement(header, false);
     expect(store.isSheetEditable.value).toBe(false);
     expect(store.viewMode.value).toBe(PLAY);
-    expect(header.querySelector('[aria-label="dnd35e.COMMON.SheetModeEdit"]')).toBeNull();
+    expect(header.querySelector('[aria-label="srd35e.COMMON.SheetModeEdit"]')).toBeNull();
     store.setViewMode(EDIT);
     expect(store.viewMode.value).toBe(PLAY);
   });

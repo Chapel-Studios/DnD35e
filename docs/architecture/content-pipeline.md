@@ -22,7 +22,7 @@ SRD content is stored as human-editable JSON source files, compiled to Foundry L
 
 /packs/weapons.db                  ← build artifact, not version-controlled
      │
-     └─→ game.packs.get('dnd35e.weapons')
+     └─→ game.packs.get('srd35e.weapons')
 ```
 
 ### Origin Tracking
@@ -33,7 +33,7 @@ Every compendium item carries a `sourceId` flag indicating where it came from:
 {
   flags: {
     core: {
-      sourceId: 'Compendium.dnd35e.weapons.longsword-001'
+      sourceId: 'Compendium.srd35e.weapons.longsword-001'
     }
   }
 }
@@ -57,9 +57,9 @@ Each pack configures which fields to index for fast filtering:
 ```typescript
 // Per-pack index configuration
 {
-  'dnd35e.weapons': ['system.subType', 'system.damage.type', 'system.price', 'system.weaponGroups'],
-  'dnd35e.feats':   ['system.featType', 'system.prerequisites', 'system.source'],
-  'dnd35e.spells':  ['system.level', 'system.school', 'system.components', 'system.castingTime'],
+  'srd35e.weapons': ['system.subType', 'system.damage.type', 'system.price', 'system.weaponGroups'],
+  'srd35e.feats':   ['system.featType', 'system.prerequisites', 'system.source'],
+  'srd35e.spells':  ['system.level', 'system.school', 'system.components', 'system.castingTime'],
 }
 ```
 

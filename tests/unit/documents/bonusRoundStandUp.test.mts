@@ -3,10 +3,10 @@ import type { Creature } from '@actors/creature/Creature.mjs';
 import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
 import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, setActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { getMovementSession, setMovementSession } from '@documents/combat/combatant/movementSession.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
-import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
+import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { isMovementActionAffordable } from '@documents/token/logic/movementActionGating.mjs';
 import { applyProneToggle } from '@documents/token/logic/proneToggle.mjs';
 import { requestGm } from '@helpers/gmRequests.mjs';
@@ -16,16 +16,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@documents/token/logic/proneToggle.mjs', () => ({ applyProneToggle: vi.fn() }));
 vi.mock('@helpers/gmRequests.mjs', () => ({ requestGm: vi.fn() }));
-vi.mock('@source/dice/index.mjs', async () => ({
-  buildProneToggleCard: (await import('@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs')).buildProneToggleCard,
-}));
-
 afterEach(() => vi.unstubAllGlobals());
 
 function setup() {
   const flags: Record<string, unknown> = {};
   const actor = { id: 'actor', statuses: new Set(['prone']) } as unknown as Creature;
-  const token = { id: 'token', uuid: 'Scene.scene.Token.token', testUserPermission: (user: { id: string }) => user.id === 'owner' } as unknown as TokenDocumentDnd35e;
+  const token = { id: 'token', uuid: 'Scene.scene.Token.token', testUserPermission: (user: { id: string }) => user.id === 'owner' } as unknown as TokenDocumentSrd35e;
   vi.mocked(applyProneToggle).mockImplementation(async (_actor, _token, prone) => {
     if (prone) actor.statuses.add('prone');
     else actor.statuses.delete('prone');
@@ -45,7 +41,7 @@ function setup() {
       }
       node[last] = structuredClone(value);
     },
-  } as unknown as CombatantDnd35e;
+  } as unknown as CombatantSrd35e;
   const round: BonusRound = {
     id: 'first', status: 'active', currentRound: 0, currentIndex: 0, revision: 0,
     roundIds: ['first', 'second'],
@@ -68,7 +64,7 @@ function setup() {
     author: { isGM: true },
     getFlag: () => cardFlags,
     update: vi.fn(async (data: Record<string, unknown>) => {
-      cardFlags = data['flags.dnd35e.proneToggleCard'] as ProneToggleCardFlags;
+      cardFlags = data['flags.srd35e.proneToggleCard'] as ProneToggleCardFlags;
     }),
   };
   const gm = { id: 'gm', isGM: true };
@@ -80,8 +76,8 @@ function setup() {
   vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: (uuid: string) => uuid === combat.uuid ? combat : null } });
   vi.stubGlobal('ChatMessage', {
     getSpeaker: () => ({}),
-    create: async (data: { flags: { dnd35e: { proneToggleCard: ProneToggleCardFlags } } }) => {
-      cardFlags = data.flags.dnd35e.proneToggleCard;
+    create: async (data: { flags: { srd35e: { proneToggleCard: ProneToggleCardFlags } } }) => {
+      cardFlags = data.flags.srd35e.proneToggleCard;
       return message;
     },
   });
@@ -116,7 +112,7 @@ describe('bonus movement HUD affordability', () => {
   it('uses the HUD token combatant for linked actors and disables other bonus participants', async () => {
     const { actor, token, combatant, combat, round } = setup();
     await initializeBonusRoundBudget(combatant, 'first', ['fullRound'], 3);
-    const other = { id: 'other', actor } as unknown as CombatantDnd35e;
+    const other = { id: 'other', actor } as unknown as CombatantSrd35e;
     combat.getCombatantsByActor = () => [other, combatant];
     combat.getCombatantsByToken = (id: string) => id === token.id ? [combatant] : [other];
     expect(isMovementActionAffordable(actor, 'charge', token.id)).toBe(true);
@@ -182,13 +178,13 @@ describe('standing up in a bonus sequence', () => {
     round.currentIndex = null;
     expect(isMovementActionAffordable(actor, 'standUp', token.id)).toBe(false);
     expect(await performStandUpOrDropProne(actor, token, 'standUp')).toBe(false);
-    expect(ui.notifications.warn).toHaveBeenCalledWith('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant');
+    expect(ui.notifications.warn).toHaveBeenCalledWith('srd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant');
     round.currentIndex = 0;
     expect(await performStandUpOrDropProne(actor, token, 'standUp')).toBe(true);
     actor.statuses.add('prone');
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await performStandUpOrDropProne(actor, token, 'standUp')).toBe(false);
-    expect(ui.notifications.error).toHaveBeenCalledWith('dnd35e.COMBAT.BONUS_ROUND.NoStandAction');
+    expect(ui.notifications.error).toHaveBeenCalledWith('srd35e.COMBAT.BONUS_ROUND.NoStandAction');
     vi.restoreAllMocks();
     expect(getActionEconomy(combatant).actions.move).toBe(1);
   });
@@ -196,16 +192,16 @@ describe('standing up in a bonus sequence', () => {
   it('authorizes and serializes player requests against the active bonus turn', async () => {
     const { actor, combatant, combat, round } = setup();
     await initializeBonusRoundBudget(combatant, 'first', ['fullRound', 'move'], 3);
-    await expect(performBonusStandUp(combat as unknown as CombatDnd35e, combatant.id, round.id, 0, 'intruder')).rejects.toThrow('ActionNotAuthorized');
+    await expect(performBonusStandUp(combat as unknown as CombatSrd35e, combatant.id, round.id, 0, 'intruder')).rejects.toThrow('ActionNotAuthorized');
     const results = await Promise.allSettled([
-      performBonusStandUp(combat as unknown as CombatDnd35e, combatant.id, round.id, 0, 'owner'),
-      performBonusStandUp(combat as unknown as CombatDnd35e, combatant.id, round.id, 0, 'owner'),
+      performBonusStandUp(combat as unknown as CombatSrd35e, combatant.id, round.id, 0, 'owner'),
+      performBonusStandUp(combat as unknown as CombatSrd35e, combatant.id, round.id, 0, 'owner'),
     ]);
     expect(results.map(result => result.status)).toEqual(['fulfilled', 'rejected']);
     expect(actor.statuses.has('prone')).toBe(false);
     expect(getActionEconomy(combatant, 'first').actions.move).toBe(1);
     expect(getActionEconomy(combatant).actions.move).toBe(1);
-    await expect(performBonusStandUp(combat as unknown as CombatDnd35e, combatant.id, round.id, 1, 'owner')).rejects.toThrow('ActionTurnChanged');
+    await expect(performBonusStandUp(combat as unknown as CombatSrd35e, combatant.id, round.id, 1, 'owner')).rejects.toThrow('ActionTurnChanged');
   });
 
   it('requests player stand-up without spending locally and reports an unavailable GM', async () => {
@@ -232,9 +228,9 @@ describe('standing up in a bonus sequence', () => {
     const { combatant, combat, round } = setup();
     await initializeBonusRoundBudget(combatant, 'first', ['move'], 3);
     vi.mocked(applyProneToggle).mockRejectedValueOnce(new Error('condition write failed'));
-    await expect(performBonusStandUp(combat as unknown as CombatDnd35e, combatant.id, round.id, 0, 'owner'))
+    await expect(performBonusStandUp(combat as unknown as CombatSrd35e, combatant.id, round.id, 0, 'owner'))
       .rejects.toThrow('condition write failed');
-    expect(ui.notifications.error).toHaveBeenCalledWith('dnd35e.COMBAT.BONUS_ROUND.StandPartialFailure');
+    expect(ui.notifications.error).toHaveBeenCalledWith('srd35e.COMBAT.BONUS_ROUND.StandPartialFailure');
     expect(getActionEconomy(combatant, 'first').actions.move).toBe(0);
   });
 
@@ -242,7 +238,7 @@ describe('standing up in a bonus sequence', () => {
     const { actor, token, combatant } = setup();
     vi.mocked(applyProneToggle).mockClear();
     await initializeBonusRoundBudget(combatant, 'first', ['move'], 3);
-    const otherToken = { ...token, uuid: 'Scene.other.Token.token' } as unknown as TokenDocumentDnd35e;
+    const otherToken = { ...token, uuid: 'Scene.other.Token.token' } as unknown as TokenDocumentSrd35e;
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await performStandUpOrDropProne(actor, otherToken, 'standUp')).toBe(false);
     expect(getActionEconomy(combatant, 'first').actions.move).toBe(1);

@@ -9,8 +9,8 @@
         type="button"
         class="effect-expand"
         :title="expanded
-          ? createLocalizedComputed('dnd35e.EFFECT.CollapseDetails').value
-          : createLocalizedComputed('dnd35e.EFFECT.ExpandDetails').value"
+          ? createLocalizedComputed('srd35e.EFFECT.CollapseDetails').value
+          : createLocalizedComputed('srd35e.EFFECT.ExpandDetails').value"
         @click="expanded = !expanded"
       >
         <i class="fas" :class="expanded ? 'fa-chevron-down' : 'fa-chevron-right'" />
@@ -25,8 +25,8 @@
           class="effect-control"
           :class="{ 'is-active': !isHidden }"
           :title="isHidden
-            ? createLocalizedComputed('dnd35e.EFFECT.ShowEffect').value
-            : createLocalizedComputed('dnd35e.EFFECT.HideEffect').value"
+            ? createLocalizedComputed('srd35e.EFFECT.ShowEffect').value
+            : createLocalizedComputed('srd35e.EFFECT.HideEffect').value"
           @click="handleToggleHidden(effect)"
         >
           <i :class="isHidden ? 'fas fa-eye-slash' : 'fas fa-eye'" />
@@ -34,7 +34,7 @@
         <button
           type="button"
           class="effect-control"
-          :title="createLocalizedComputed('dnd35e.EFFECT.Edit').value"
+          :title="createLocalizedComputed('srd35e.EFFECT.Edit').value"
           @click="handleEdit(effect)"
         >
           <i class="fas fa-edit" />
@@ -52,7 +52,7 @@
           v-if="canEdit"
           type="button"
           class="effect-control delete"
-          :title="createLocalizedComputed('dnd35e.EFFECT.Delete').value"
+          :title="createLocalizedComputed('srd35e.EFFECT.Delete').value"
           @click="handleDelete(effect)"
         >
           <i class="fas fa-trash" />
@@ -72,7 +72,7 @@
   import { DocumentSheetStoreSymbol } from '@documents/document/index.mjs';
   import type { EffectDocumentActions } from '@documents/document/logic/index.mjs';
   import type { EffectRowStore } from '@effects/baseActiveEffect/sheet/effectRowStoreRegistry.mjs';
-  import type { ActiveEffectDnd35e } from '@effects/index.mjs';
+  import type { ActiveEffectSrd35e } from '@effects/index.mjs';
   import EffectChangeRow from '@vc/effects/EffectChangeRow.vue';
   import type { ComputedRef } from 'vue';
   import { computed, inject, ref } from 'vue';
@@ -81,7 +81,7 @@
   interface EffectRowHostStore {
     documentActions: EffectDocumentActions;
     documentGetters: {
-      getOrCreateEffectRowStore: (effect: ActiveEffectDnd35e) => EffectRowStore;
+      getOrCreateEffectRowStore: (effect: ActiveEffectSrd35e) => EffectRowStore;
     };
     _storeUtils: {
       createLocalizedComputed: (text: string) => ComputedRef<string>;
@@ -94,7 +94,7 @@
     showVisibilityToggle = true,
     readOnly = false,
   } = defineProps<{
-    effect: ActiveEffectDnd35e;
+    effect: ActiveEffectSrd35e;
     canEdit: boolean;
     showVisibilityToggle?: boolean;
     /** Hides all mutation controls (edit/toggle/delete/visibility) - for rows representing
@@ -140,23 +140,23 @@
   const expanded = ref(false);
 
   const effectEnablementTitle = computed(() => isDisabled.value
-    ? createLocalizedComputed('dnd35e.EFFECT.Enable').value
-    : createLocalizedComputed('dnd35e.EFFECT.Disable').value
+    ? createLocalizedComputed('srd35e.EFFECT.Enable').value
+    : createLocalizedComputed('srd35e.EFFECT.Disable').value
   );
 
-  const handleDelete = async (effectItem: ActiveEffectDnd35e) => {
+  const handleDelete = async (effectItem: ActiveEffectSrd35e) => {
     await removeEffect(effectItem.id);
   };
 
-  const handleEdit = (effectItem: ActiveEffectDnd35e) => {
+  const handleEdit = (effectItem: ActiveEffectSrd35e) => {
     editEffect(effectItem.id);
   };
 
-  const handleToggle = async (effectItem: ActiveEffectDnd35e) => {
+  const handleToggle = async (effectItem: ActiveEffectSrd35e) => {
     await toggleEffect(effectItem.id);
   };
 
-  const handleToggleHidden = async (effectItem: ActiveEffectDnd35e) => {
+  const handleToggleHidden = async (effectItem: ActiveEffectSrd35e) => {
     await toggleEffectHidden(effectItem.id);
   };
 </script>

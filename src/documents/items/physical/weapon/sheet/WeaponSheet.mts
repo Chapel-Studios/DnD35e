@@ -1,5 +1,5 @@
 import type { DocumentSheetConfiguration } from '@client/applications/api/document-sheet.mjs';
-import { ItemSheetDnd35e } from '@items/baseItem/index.mjs';
+import { ItemSheetSrd35e } from '@items/baseItem/index.mjs';
 import type { PhysicalItemSheetRenderContext } from '@items/physical/physicalItem/index.mjs';
 import type { Weapon } from '@items/physical/weapon/index.mjs';
 
@@ -10,7 +10,7 @@ type WeaponSheetRenderContext = PhysicalItemSheetRenderContext & {
   document: Weapon;
 };
 
-class WeaponSheet extends ItemSheetDnd35e {
+class WeaponSheet extends ItemSheetSrd35e {
   get vueComponent () {
     return WeaponSheetVue;
   }

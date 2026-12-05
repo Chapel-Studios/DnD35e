@@ -99,7 +99,7 @@ export function validateFormula(formula: string, context: FamiliarSchema, isFocu
         variable: formula,
         context: '',
         path: [],
-        error: game.i18n.localize('dnd35e.Formula.Errors.unbalancedParens'),
+        error: game.i18n.localize('srd35e.Formula.Errors.unbalancedParens'),
         severity: 'error',
         index,
       });
@@ -141,7 +141,7 @@ export function validateFormula(formula: string, context: FamiliarSchema, isFocu
       variable: block.raw,
       context: 'conditional',
       path: [],
-      error: game.i18n.localize(`dnd35e.Formula.Errors.conditional.${block.error}`),
+      error: game.i18n.localize(`srd35e.Formula.Errors.conditional.${block.error}`),
       severity: 'error',
       index: block.startIndex,
     });
@@ -153,7 +153,7 @@ export function validateFormula(formula: string, context: FamiliarSchema, isFocu
       variable: block.raw,
       context: 'function',
       path: [],
-      error: game.i18n.format(`dnd35e.Formula.Errors.function.${block.error}`, { name: block.name }),
+      error: game.i18n.format(`srd35e.Formula.Errors.function.${block.error}`, { name: block.name }),
       severity: 'error',
       index: block.startIndex,
     });
@@ -168,7 +168,7 @@ export function validateFormula(formula: string, context: FamiliarSchema, isFocu
       variable: block.raw,
       context: 'function',
       path: [],
-      error: game.i18n.localize('dnd35e.Formula.Errors.function.actionOnly'),
+      error: game.i18n.localize('srd35e.Formula.Errors.function.actionOnly'),
       severity: 'error',
       index: block.startIndex,
     });
@@ -193,7 +193,7 @@ export function validateFormula(formula: string, context: FamiliarSchema, isFocu
       variable: block.raw,
       context: 'function',
       path: [],
-      error: game.i18n.format('dnd35e.Formula.Errors.function.unknownDamageType', { alias }),
+      error: game.i18n.format('srd35e.Formula.Errors.function.unknownDamageType', { alias }),
       severity: 'error',
       index: block.startIndex,
     });
@@ -296,7 +296,7 @@ export function validateFormulaType(
       variable: formula,
       context: '',
       path: [],
-      error: game.i18n.format('dnd35e.Formula.Errors.notANumber', { resolved }),
+      error: game.i18n.format('srd35e.Formula.Errors.notANumber', { resolved }),
       severity: 'error',
       index: 0,
     };
@@ -311,7 +311,7 @@ export function validateFormulaType(
       variable: formula,
       context: '',
       path: [],
-      error: game.i18n.localize('dnd35e.Formula.Errors.notABoolean'),
+      error: game.i18n.localize('srd35e.Formula.Errors.notABoolean'),
       severity: 'error',
       index: 0,
     };
@@ -356,7 +356,7 @@ function validateVariable(variable: FormulaVariable, context: FamiliarSchema): V
       variable: variable.variable,
       context: variable.context,
       path: variable.path,
-      error: game.i18n.format('dnd35e.Formula.Errors.contextNotFound', { context: variable.context }),
+      error: game.i18n.format('srd35e.Formula.Errors.contextNotFound', { context: variable.context }),
       severity: 'error',
       index: variable.startIndex,
     };
@@ -368,7 +368,7 @@ function validateVariable(variable: FormulaVariable, context: FamiliarSchema): V
       variable: variable.variable,
       context: variable.context,
       path: variable.path,
-      error: game.i18n.format('dnd35e.Formula.Errors.incompleteReference', { context: variable.context }),
+      error: game.i18n.format('srd35e.Formula.Errors.incompleteReference', { context: variable.context }),
       severity: 'warning',
       index: variable.startIndex,
     };
@@ -383,7 +383,7 @@ function validateVariable(variable: FormulaVariable, context: FamiliarSchema): V
         variable: variable.variable,
         context: variable.context,
         path: variable.path,
-        error: game.i18n.format('dnd35e.Formula.Errors.propertyNotFound', {
+        error: game.i18n.format('srd35e.Formula.Errors.propertyNotFound', {
           key,
           path: `${variable.context}${pathTraversed.length > 0
             ? '.' + pathTraversed.join('.')
@@ -427,7 +427,7 @@ function validateVariable(variable: FormulaVariable, context: FamiliarSchema): V
               variable: variable.variable,
               context: variable.context,
               path: variable.path,
-              error: game.i18n.format('dnd35e.Formula.Errors.propertyNotFound', {
+              error: game.i18n.format('srd35e.Formula.Errors.propertyNotFound', {
                 key,
                 path: `${variable.context}${pathTraversed.length > 0
                   ? '.' + pathTraversed.join('.')
@@ -449,7 +449,7 @@ function validateVariable(variable: FormulaVariable, context: FamiliarSchema): V
       variable: variable.variable,
       context: variable.context,
       path: variable.path,
-      error: game.i18n.format('dnd35e.Formula.Errors.notAProperty', { variable: variable.variable }),
+      error: game.i18n.format('srd35e.Formula.Errors.notAProperty', { variable: variable.variable }),
       severity: 'warning',
       index: variable.startIndex,
     };

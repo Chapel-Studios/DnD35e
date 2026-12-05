@@ -1,8 +1,8 @@
 <template>
-  <RollDialog hide-total actor-header-label="dnd35e.ROLL.Defender">
+  <RollDialog hide-total actor-header-label="srd35e.ROLL.Defender">
     <template #header>
       <ActorRollHeader
-        :header="localize('dnd35e.ROLL.Attacker')"
+        :header="localize('srd35e.ROLL.Attacker')"
         :image="attackerImage"
         :name="attackerName"
         orientation="right"
@@ -35,21 +35,21 @@
       <RollDialogFormulaField
         id="defense-situational-modifier"
         v-model="situationalModifier"
-        label="dnd35e.ROLL.SituationalModifier"
+        label="srd35e.ROLL.SituationalModifier"
         :schema="formulaContexts"
       />
       <RollDialogFormulaField
         id="defense-concealment"
         v-model="concealment"
-        label="dnd35e.ROLL.Concealment"
-        placeholder="dnd35e.ROLL.ConcealmentPlaceholder"
+        label="srd35e.ROLL.Concealment"
+        placeholder="srd35e.ROLL.ConcealmentPlaceholder"
         :schema="formulaContexts"
       />
     </div>
 
     <div v-if="combatModifierToggles.length" class="combat-modifiers subgrid">
       <div v-if="combatStatusModifiers.length" class="modifier-group">
-        <h4>{{ localize('dnd35e.COMBAT.CombatModifiers.CombatStatus') }}</h4>
+        <h4>{{ localize('srd35e.COMBAT.CombatModifiers.CombatStatus') }}</h4>
         <label v-for="mod in combatStatusModifiers" :key="mod.id" class="modifier-toggle">
           <input v-model="mod.checked" type="checkbox" />
           {{ mod.label }}
@@ -57,7 +57,7 @@
         </label>
       </div>
       <div v-if="overrideModifiers.length" class="modifier-group">
-        <h4>{{ localize('dnd35e.COMBAT.CombatModifiers.Overrides') }}</h4>
+        <h4>{{ localize('srd35e.COMBAT.CombatModifiers.Overrides') }}</h4>
         <label v-for="mod in overrideModifiers" :key="mod.id" class="modifier-toggle">
           <input v-model="mod.checked" type="checkbox" />
           {{ mod.label }}
@@ -67,12 +67,12 @@
     </div>
 
     <div class="form-group subgrid">
-      <label>{{ localize('dnd35e.COMBAT.Covered.Label') }}</label>
+      <label>{{ localize('srd35e.COMBAT.Covered.Label') }}</label>
       <MultiOptionToggle :options="coveredOptions" :value="covered" @update="onCoveredUpdate" />
     </div>
 
     <div class="form-group subgrid full">
-      <label>{{ localize('dnd35e.COMBAT.CheckMode.Label') }}</label>
+      <label>{{ localize('srd35e.COMBAT.CheckMode.Label') }}</label>
       <MultiOptionToggle :options="checkModeOptions" :value="checkMode" @update="onCheckModeUpdate" />
     </div>
 
@@ -127,14 +127,14 @@
   } = store;
 
   const coveredOptions: SelectOption<CoveredState>[] = [
-    { label: 'dnd35e.COMBAT.Covered.none', value: 'none' },
-    { label: 'dnd35e.COMBAT.Covered.covered', value: 'covered' },
-    { label: 'dnd35e.COMBAT.Covered.improvedCover', value: 'improvedCover' },
+    { label: 'srd35e.COMBAT.Covered.none', value: 'none' },
+    { label: 'srd35e.COMBAT.Covered.covered', value: 'covered' },
+    { label: 'srd35e.COMBAT.Covered.improvedCover', value: 'improvedCover' },
   ];
   const checkModeOptions: SelectOption<CheckMode>[] = [
-    { label: 'dnd35e.COMBAT.CheckMode.normal', value: 'normal' },
-    { label: 'dnd35e.COMBAT.CheckMode.touch', value: 'touch' },
-    { label: 'dnd35e.COMBAT.CheckMode.noCheck', value: 'noCheck' },
+    { label: 'srd35e.COMBAT.CheckMode.normal', value: 'normal' },
+    { label: 'srd35e.COMBAT.CheckMode.touch', value: 'touch' },
+    { label: 'srd35e.COMBAT.CheckMode.noCheck', value: 'noCheck' },
   ];
 
   function onCoveredUpdate(value: CoveredState): void {

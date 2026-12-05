@@ -17,7 +17,7 @@
 **Buff is an Active Effect, not an Item.** D35E `buff` items are migrated to Buff AEs during this phase's data migration. The Buff AE carries its own timeline, damage pool, and activation state — no item→AE indirection. Alpha.9 introduced the minimum Buff AE surface; this phase adds the full schema and migrates legacy data.
 
 ```
-BuffSystemModel extends Dnd35eActiveEffectSystemModel
+BuffSystemModel extends Srd35eActiveEffectSystemModel
 ├── buffType: 'temporary' | 'permanent' | 'item' | 'shapechange' | 'misc'
 ├── bonusType: BonusType (for stacking — leverages Phase 2 infrastructure)
 ├── active: boolean
@@ -29,7 +29,7 @@ BuffSystemModel extends Dnd35eActiveEffectSystemModel
 ├── damagePool.current: number (remaining absorb)
 ├── shapechange.type: string (polymorph/wildshape type)
 ├── hideFromToken: boolean (suppress icon on token)
-└── changes: Dnd35eEffectChangeData[] (targeting actor or item)
+└── changes: Srd35eEffectChangeData[] (targeting actor or item)
 ```
 
 When a spell creates a buff on a target, it creates a Buff AE directly on the target actor. Buff AEs appear in a dedicated "Buffs" section on the character sheet. Timeline ticks down via combat tracker integration (Phase 9).
@@ -110,7 +110,7 @@ Energy drain applies -1 per negative level to: attack rolls, saves, skill checks
   - Untyped_Stackable (new, explicitly stackable untyped)
   - Penalty (new, debuff category)
   - Racial (new)
-  - Half (new, special Dnd35e rule for pre-stacking)
+  - Half (new, special Srd35e rule for pre-stacking)
   - Teamwork (new, from teamwork feats)
   - Haste (new, special from Haste spell)
   - Slow (new, special from Slow spell)
@@ -150,14 +150,14 @@ Energy drain applies -1 per negative level to: attack rolls, saves, skill checks
 - [ ] Test: Schema validation (buffType in enum, bonusType valid, etc.)
 
 **Buff Active Effect Class:**
-- [ ] Create `src/entities/activeEffects/buff/ActiveEffectDnd35eBuff.mts` extending ActiveEffectDnd35e
+- [ ] Create `src/entities/activeEffects/buff/ActiveEffectSrd35eBuff.mts` extending ActiveEffectSrd35e
 - [ ] Implement `getIcon()`: return buff icon or default
 - [ ] Implement `isApplied()`: check if buff is active
 - [ ] Implement `getBonusDescription()`: human-readable buff description
 - [ ] Test: Buff instantiation and property access
 
 **Buff Sheet Component (Vue):**
-- [ ] Create `src/vue/components/sheets/BuffSheetDnd35e.vue` extending item sheet component
+- [ ] Create `src/vue/components/sheets/BuffSheetSrd35e.vue` extending item sheet component
 - [ ] Display buff name, type, bonus type, duration
 - [ ] Display effects/changes in table format
 - [ ] Allow editing buff properties (for GMs)
@@ -482,8 +482,8 @@ Energy drain applies -1 per negative level to: attack rolls, saves, skill checks
 - [ ] Test: Hover over condition markers, tooltips show names
 
 **System Configuration:**
-- [ ] Register all 25+ conditions in CONFIG.DND35E.conditions
-- [ ] Add condition icons to CONFIG.DND35E.conditionIcons
+- [ ] Register all 25+ conditions in CONFIG.SRD35E.conditions
+- [ ] Add condition icons to CONFIG.SRD35E.conditionIcons
 - [ ] For each condition: define if beneficial/harmful/neutral
 - [ ] Define immunity rules in CONFIG (which creature types immune to which conditions)
 

@@ -4,7 +4,7 @@
   precompiled `?raw` + `Handlebars.compile()` pattern as `move-action-card.hbs`. Posted
   whenever an equip/unequip/stow/retrieve action-economy spend succeeds.
 --}}
-<div class="dnd35e chat-card action-spent-card {{#if undone}}is-undone{{/if}}">
+<div class="srd35e chat-card action-spent-card {{#if undone}}is-undone{{/if}}">
   <header class="card-header">
     <h5 class="combatant-name">{{ combatantName }}</h5>
     <h6 class="item-action-label">{{ actionLabel }}</h6>
@@ -18,9 +18,9 @@
 
   <footer class="card-footer">
     {{#if undone}}
-    <span class="undone-label">{{localize "dnd35e.ROLL.ITEM_ACTION_SPENT_CARD.Undone"}}</span>
+    <span class="undone-label">{{localize "srd35e.ROLL.ITEM_ACTION_SPENT_CARD.Undone"}}</span>
     {{else}}
-    <button type="button" data-action="undo-item-action-spent">{{localize "dnd35e.ROLL.ITEM_ACTION_SPENT_CARD.Undo"}}</button>
+    <button type="button" data-action="undo-item-action-spent">{{localize "srd35e.ROLL.ITEM_ACTION_SPENT_CARD.Undo"}}</button>
     {{/if}}
   </footer>
 </div>

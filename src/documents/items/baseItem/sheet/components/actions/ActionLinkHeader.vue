@@ -1,7 +1,7 @@
 <template>
   <div  @click.stop.prevent v-if="!!link">
     <SelectFormGroup
-      :label="'dnd35e.WEAPON.ACTIONS.Fields.trigger.label'"
+      :label="'srd35e.WEAPON.ACTIONS.Fields.trigger.label'"
       :value="link?.trigger ?? ACTION_TRIGGER.ALWAYS"
       :options="ActionTriggerSelectOptions"
       :fieldPath="getFieldPath('trigger')"
@@ -12,7 +12,7 @@
       v-if="isChainEditable"
       type="button"
       class="field-control-btn chain-remove-btn"
-      :title="localize('dnd35e.WEAPON.ACTIONS.RemoveChainLink')"
+      :title="localize('srd35e.WEAPON.ACTIONS.RemoveChainLink')"
       @click.stop="removeChainLink"
     >
       <i class="fa-solid fa-trash" />

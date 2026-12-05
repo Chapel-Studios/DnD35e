@@ -1,14 +1,14 @@
 // Token HUD decorations — see movementActionHudDecoration.mts. Greys out (not hides) a
 // movement-action HUD entry the combatant currently can't afford (as opposed to `canSelect`
 // hiding entries that don't structurally apply at all).
-.palette-list[data-palette='movementActions'] a.dnd35e-movement-action-unaffordable {
+.palette-list[data-palette='movementActions'] a.srd35e-movement-action-unaffordable {
   opacity: 0.35;
   cursor: not-allowed;
   filter: grayscale(1);
 }
 
 // Caution badge on movement-action HUD entries that provoke an attack of opportunity.
-.palette-list[data-palette='movementActions'] a .dnd35e-movement-action-provokes-badge {
+.palette-list[data-palette='movementActions'] a .srd35e-movement-action-provokes-badge {
   position: absolute;
   inset-block-start: 2px;
   inset-inline-end: 2px;
@@ -20,7 +20,7 @@
   position: relative;
 }
 
-.dnd35e-threat-badges {
+.srd35e-threat-badges {
   position: fixed;
   inset: 0;
   z-index: calc(var(--z-index-canvas) + 2);
@@ -28,7 +28,7 @@
   overflow: hidden;
 }
 
-.dnd35e-threat-badge {
+.srd35e-threat-badge {
   position: absolute;
   display: grid;
   place-items: center;

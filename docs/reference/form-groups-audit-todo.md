@@ -44,7 +44,7 @@ Related:
 - [ ] Extend `SchemaFieldMeta` in [fieldBuilders.mts](src/fields/fieldBuilders.mts) with:
   - `maskable?: boolean` (default `true`)
   - `maskedEditStrategy?: 'playerSecretRoute' | 'deltaMirror'` (default `'playerSecretRoute'`)
-- [ ] Wire `maskable` + `maskedEditStrategy` into `useDnd35eField(...)` options bag.
+- [ ] Wire `maskable` + `maskedEditStrategy` into `useSrd35eField(...)` options bag.
 - [ ] Document defaults and intended behavior in code comments.
 
 ### 1.2 Store routing implementation

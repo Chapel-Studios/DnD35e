@@ -2,7 +2,7 @@ import { SYSTEM_ID } from '@settings/shared.mjs';
 import { type AoOCardFlags, wireAoOCardButtons } from '@source/dice/chatCards/aooCard/aooCard.mjs';
 
 import { getBonusRounds } from '../bonusRoundStore.mjs';
-import type { CombatDnd35e } from '../CombatDnd35e.mjs';
+import type { CombatSrd35e } from '../CombatSrd35e.mjs';
 import { getAoOProvocations, isAoOProvocationPending } from './eligibility.mjs';
 import type { AoOProvocation } from './provocations.mjs';
 
@@ -41,7 +41,7 @@ function actorUuid(document: DocumentIdentity | null | undefined): string | unde
   return document?.actor?.uuid ?? (document?.parent?.documentName === 'Actor' ? document.parent.uuid : undefined);
 }
 
-function affectsRecord(combat: CombatDnd35e, record: AoOProvocation, affected: AffectedCard): boolean {
+function affectsRecord(combat: CombatSrd35e, record: AoOProvocation, affected: AffectedCard): boolean {
   if (affected.combatId && affected.combatId !== combat.id) return false;
   const combatantIds = [record.provokerCombatantId, ...record.opportunities.map(opportunity => opportunity.combatantId)];
   if (affected.combatantId) return combatantIds.includes(affected.combatantId);
@@ -74,8 +74,8 @@ function refreshAoOCards(affected: readonly AffectedCard[]): void {
         : change.combatId === flags.combatId && !change.combatantId)) continue;
       wireAoOCardButtons(message, html);
     } catch (error) {
-      console.error('dnd35e | Could not refresh AoO card', error);
-      ui.notifications.error('dnd35e.COMBAT.AOO_CARD.Failed', { localize: true });
+      console.error('srd35e | Could not refresh AoO card', error);
+      ui.notifications.error('srd35e.COMBAT.AOO_CARD.Failed', { localize: true });
     }
   }
 }

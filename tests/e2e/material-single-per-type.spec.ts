@@ -15,7 +15,7 @@ import { closeAllSheets } from './helpers/sheets.mjs';
  * allowed to coexist. Subtypes (`standard`, `broken`, `masterwork`) are
  * evaluated independently — a parent may carry at most one of each.
  *
- * The setting key is `enforceSingleMaterial` under the `dnd35e` namespace
+ * The setting key is `enforceSingleMaterial` under the `srd35e` namespace
  * (`COMBAT_KEYS.ENFORCE_SINGLE_MATERIAL`).
  */
 

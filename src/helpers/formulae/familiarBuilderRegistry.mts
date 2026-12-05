@@ -15,11 +15,11 @@
  * @module
  */
 import type { ActorType } from '@actors/actorTypes.mjs';
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
-import type { ActiveEffectDnd35e } from '@effects/baseActiveEffect/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
+import type { ActiveEffectSrd35e } from '@effects/baseActiveEffect/index.mjs';
 import type { EffectType } from '@effects/effectTypes.mjs';
 import type { ActionDataModel } from '@items/baseItem/actions/ActionDataModel.mjs';
-import type { ItemDnd35e } from '@items/baseItem/ItemDnd35e.mjs';
+import type { ItemSrd35e } from '@items/baseItem/ItemSrd35e.mjs';
 import type { ItemType } from '@items/itemTypes.mjs';
 
 import type { AspectGroup } from './types.mjs';
@@ -31,7 +31,7 @@ import type { AspectGroup } from './types.mjs';
  * walked directly via `walkFields()` in `buildDocumentFamiliar()` instead of going
  * through the documentType/subtype registry below.
  */
-export type NonNullDocumentContext = ItemDnd35e | ActorDnd35e | ActiveEffectDnd35e | ActionDataModel;
+export type NonNullDocumentContext = ItemSrd35e | ActorSrd35e | ActiveEffectSrd35e | ActionDataModel;
 export type DocumentContext = NonNullDocumentContext | null;
 
 export type ContextDocumentType = ItemType | EffectType | ActorType;

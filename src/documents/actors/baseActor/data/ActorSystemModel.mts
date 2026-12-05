@@ -2,7 +2,7 @@ import { FLY_MANEUVERABILITIES, SIZES } from '@constants/index.mjs';
 import { SENSE_TYPES } from '@constants/senses.mjs';
 import { DocumentSystemModel } from '@documents/document/data/DocumentSystemModel.mjs';
 import { CurrencyField } from '@fields/currency/CurrencyField.mjs';
-import { requiredNumberField, requiredTypedStringField, useDnd35eField } from '@fields/fieldBuilders.mjs';
+import { requiredNumberField, requiredTypedStringField, useSrd35eField } from '@fields/fieldBuilders.mjs';
 import { CurrencyData } from '@fields/index.mjs';
 
 import type { ActorSystemData } from './ActorSystemData.mjs';
@@ -11,10 +11,10 @@ const {
   ArrayField, SchemaField, StringField,
 } = foundry.data.fields;
 
-const speedField = (defaultValue: number) => useDnd35eField(requiredNumberField(defaultValue), { measurementUnit: 'distance' });
+const speedField = (defaultValue: number) => useSrd35eField(requiredNumberField(defaultValue), { measurementUnit: 'distance' });
 
 abstract class ActorSystemModel extends DocumentSystemModel<foundry.documents.Actor> {
-  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.ACTOR'];
+  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.ACTOR'];
 
   static override defineSchema(): Record<string, any> {
     const schema = super.defineSchema();
@@ -29,7 +29,7 @@ abstract class ActorSystemModel extends DocumentSystemModel<foundry.documents.Ac
       swim:   speedField(0),
       burrow: speedField(0),
       fly:    speedField(0),
-      flyManeuverability: useDnd35eField(new StringField({
+      flyManeuverability: useSrd35eField(new StringField({
         nullable: true,
         required: true,
         initial: null,
@@ -37,13 +37,13 @@ abstract class ActorSystemModel extends DocumentSystemModel<foundry.documents.Ac
       })),
     });
 
-    schema.inventoryValue = useDnd35eField(new CurrencyField({ persisted: false }));
+    schema.inventoryValue = useSrd35eField(new CurrencyField({ persisted: false }));
 
-    schema.size = useDnd35eField(requiredTypedStringField(SIZES, 'medium'));
+    schema.size = useSrd35eField(requiredTypedStringField(SIZES, 'medium'));
 
     schema.senses = new ArrayField(new SchemaField({
-      type:     useDnd35eField(requiredTypedStringField(SENSE_TYPES, 'darkvision')),
-      distance: useDnd35eField(requiredNumberField(0), { measurementUnit: 'distance' }),
+      type:     useSrd35eField(requiredTypedStringField(SENSE_TYPES, 'darkvision')),
+      distance: useSrd35eField(requiredNumberField(0), { measurementUnit: 'distance' }),
     }), { initial: [] });
 
     return schema;

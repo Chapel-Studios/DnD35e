@@ -1,6 +1,6 @@
 <template>
   <SheetSection
-    :header="localize('dnd35e.ACTOR.bio.identity')"
+    :header="localize('srd35e.ACTOR.bio.identity')"
     class="bio-section"
   >
     <template #grid>

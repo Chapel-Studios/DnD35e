@@ -1,4 +1,4 @@
-import type { ActiveEffectSystemData, ActiveEffectSystemSourceDnd35e, EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { ActiveEffectSystemData, ActiveEffectSystemSourceSrd35e, EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import type { CurrencyData } from '@fields/currency/CurrencyData.mjs';
 import type { Price, PriceSource } from '@settings/index.mjs';
 
@@ -13,11 +13,11 @@ type MaterialSystemStats = {
   materialSubtype: MaterialSubtype;
 }
 
-interface MaterialEffectChangeData extends EffectChangeDataDnd35e {
+interface MaterialEffectChangeData extends EffectChangeDataSrd35e {
   value: string | number | Price;
 }
 
-interface MaterialSystemSource extends MaterialSystemStats, ActiveEffectSystemSourceDnd35e {
+interface MaterialSystemSource extends MaterialSystemStats, ActiveEffectSystemSourceSrd35e {
   changes: MaterialEffectChangeData[];
 }
 

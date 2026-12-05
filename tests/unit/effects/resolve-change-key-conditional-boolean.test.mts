@@ -1,4 +1,4 @@
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import { EFFECT_CHANGE_TARGET } from '@effects/baseActiveEffect/data/constants.mjs';
 import { resolveActiveEffectChangeKey } from '@effects/baseActiveEffect/logic/resolveChangeKey.mjs';
 import { registerFamiliarSchema } from '@helpers/formulae/registry.mjs';
@@ -28,14 +28,14 @@ function mkEffect() {
   } as never;
 }
 
-function mkChange(key: string): EffectChangeDataDnd35e {
+function mkChange(key: string): EffectChangeDataSrd35e {
   return {
     key,
     value: '1',
     mode: 2,
     priority: 0,
     target: EFFECT_CHANGE_TARGET.ACTOR,
-  } as unknown as EffectChangeDataDnd35e;
+  } as unknown as EffectChangeDataSrd35e;
 }
 
 describe('resolveActiveEffectChangeKey — $conditional(...) when() boolean check', () => {

@@ -7,8 +7,8 @@ describe('buildMarkerBag/parseMarkerBag — round trip', () => {
   });
 
   it('round-trips a multi-field bag', () => {
-    const marker = buildMarkerBag({ crit: 'exempt', type: 'dnd35e.DAMAGE_TYPES.Fire' });
-    expect(parseMarkerBag(marker)).toEqual({ crit: 'exempt', type: 'dnd35e.DAMAGE_TYPES.Fire' });
+    const marker = buildMarkerBag({ crit: 'exempt', type: 'srd35e.DAMAGE_TYPES.Fire' });
+    expect(parseMarkerBag(marker)).toEqual({ crit: 'exempt', type: 'srd35e.DAMAGE_TYPES.Fire' });
   });
 
   it('round-trips an empty bag', () => {
@@ -31,11 +31,11 @@ describe('parseMarkerBag — non-bag and malformed input', () => {
   });
 
   it('returns null for a bag-shaped string with a malformed pair (no =)', () => {
-    expect(parseMarkerBag('__dnd35e_marker__crit__')).toBeNull();
+    expect(parseMarkerBag('__srd35e_marker__crit__')).toBeNull();
   });
 
   it('returns null for a bag-shaped string with an unsafe token', () => {
-    expect(parseMarkerBag('__dnd35e_marker__crit=mul;tiply__')).toBeNull();
+    expect(parseMarkerBag('__srd35e_marker__crit=mul;tiply__')).toBeNull();
   });
 });
 
@@ -46,9 +46,9 @@ describe('withMarkerField — upsert composability', () => {
   });
 
   it('preserves an existing field while adding a new one, regardless of which is set first', () => {
-    const critFirst = withMarkerField(buildMarkerBag({ crit: 'multiply' }), 'type', 'dnd35e.DAMAGE_TYPES.Fire');
-    const typeFirst = withMarkerField(buildMarkerBag({ type: 'dnd35e.DAMAGE_TYPES.Fire' }), 'crit', 'multiply');
-    const expected = { crit: 'multiply', type: 'dnd35e.DAMAGE_TYPES.Fire' };
+    const critFirst = withMarkerField(buildMarkerBag({ crit: 'multiply' }), 'type', 'srd35e.DAMAGE_TYPES.Fire');
+    const typeFirst = withMarkerField(buildMarkerBag({ type: 'srd35e.DAMAGE_TYPES.Fire' }), 'crit', 'multiply');
+    const expected = { crit: 'multiply', type: 'srd35e.DAMAGE_TYPES.Fire' };
     expect(parseMarkerBag(critFirst)).toEqual(expected);
     expect(parseMarkerBag(typeFirst)).toEqual(expected);
   });
@@ -61,13 +61,13 @@ describe('withMarkerField — upsert composability', () => {
 
 describe('stripMarkerFlavors — display-only cleanup', () => {
   it('strips a single embedded marker from a dice term', () => {
-    const marker = buildMarkerBag({ type: 'dnd35e.DAMAGE_TYPES.Fire' });
+    const marker = buildMarkerBag({ type: 'srd35e.DAMAGE_TYPES.Fire' });
     expect(stripMarkerFlavors(`1d6[${marker}]`)).toBe('1d6');
   });
 
   it('strips multiple embedded markers across a multi-component formula', () => {
-    const slashing = buildMarkerBag({ type: 'dnd35e.DAMAGE_TYPES.Slashing' });
-    const fire = buildMarkerBag({ type: 'dnd35e.DAMAGE_TYPES.Fire' });
+    const slashing = buildMarkerBag({ type: 'srd35e.DAMAGE_TYPES.Slashing' });
+    const fire = buildMarkerBag({ type: 'srd35e.DAMAGE_TYPES.Fire' });
     expect(stripMarkerFlavors(`2d6[${slashing}] + 1d6[${fire}]`)).toBe('2d6 + 1d6');
   });
 

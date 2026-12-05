@@ -6,8 +6,8 @@ import CharacterDescriptionTab from './CharacterDescriptionTab.vue';
 const characterBioTab: SheetTab = {
   ...CreatureDescriptionTab,
   id: 'notes',
-  label: 'dnd35e.ACTOR.tab.Bio',
-  tooltip: 'dnd35e.ACTOR.tab.Bio',
+  label: 'srd35e.ACTOR.tab.Bio',
+  tooltip: 'srd35e.ACTOR.tab.Bio',
   component: CharacterDescriptionTab,
   order: 80,
   icon: 'fas fa-book-open',

@@ -39,7 +39,7 @@ const buildRowContext = <TDocument extends PHYSICAL_ITEMS>(item: TDocument): Vue
 
 /**
  * Row-scoped equivalent of `resolveEffectRowComponent` - resolves a per-item-type store
- * instead of a component. Never registers globally (`game.dnd35e.stores`); row stores are
+ * instead of a component. Never registers globally (`game.srd35e.stores`); row stores are
  * owned/cached by the parent actor store (see `ActorSheetStore.getOrCreateItemRowStore`),
  * never shared with a standalone item sheet's own store instance.
  *

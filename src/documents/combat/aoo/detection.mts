@@ -1,7 +1,7 @@
 import { Creature } from '@actors/creature/Creature.mjs';
 import type { TokenMovementOperation } from '@client/documents/_types.mjs';
 import { TOTAL_DEFENSE_CONDITION_ID } from '@constants/conditions.mjs';
-import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import {
   CHARGE_MOVEMENT_ACTION,
   DOUBLE_MOVE_MOVEMENT_ACTION,
@@ -20,7 +20,7 @@ import type { ProneToggleCardFlags } from '@source/dice/chatCards/proneToggleCar
 
 import { getActiveBonusBudgetId, runBonusRoundTask } from '../bonusRoundStore.mjs';
 import { canUseAoO } from '../combatant/combatantActionEconomy.mjs';
-import type { CombatDnd35e } from '../CombatDnd35e.mjs';
+import type { CombatSrd35e } from '../CombatSrd35e.mjs';
 import { getAoOProvocations } from './eligibility.mjs';
 import { getPosition, getSquareGrid } from './positions.mjs';
 import {
@@ -38,7 +38,7 @@ import { persistAoOProvocations } from './rounds.mjs';
 const RANGED_PROVOCATION_REQUEST = 'rangedProvocation';
 const FULL_ROUND_MOVES = new Set([CHARGE_MOVEMENT_ACTION, WITHDRAW_MOVEMENT_ACTION, DOUBLE_MOVE_MOVEMENT_ACTION]);
 
-function getReactors(combat: CombatDnd35e, provoker: TokenDocumentDnd35e): AoOReactor[] {
+function getReactors(combat: CombatSrd35e, provoker: TokenDocumentSrd35e): AoOReactor[] {
   const reactors: AoOReactor[] = [];
   combat.turns.forEach((combatant, initiativeOrder) => {
     const token = combatant.token;
@@ -53,7 +53,7 @@ function getReactors(combat: CombatDnd35e, provoker: TokenDocumentDnd35e): AoORe
   return reactors;
 }
 
-function getMovementPath(token: TokenDocumentDnd35e, movement: DeepReadonly<TokenMovementOperation>): ProvocationPosition[] {
+function getMovementPath(token: TokenDocumentSrd35e, movement: DeepReadonly<TokenMovementOperation>): ProvocationPosition[] {
   const grid = getSquareGrid(token);
   if (!grid) return [];
   const points: HistoricalTokenPosition[] = [
@@ -80,7 +80,7 @@ function getMovementPath(token: TokenDocumentDnd35e, movement: DeepReadonly<Toke
 }
 
 async function observeProvokingMovement(
-  token: TokenDocumentDnd35e,
+  token: TokenDocumentSrd35e,
   movement: DeepReadonly<TokenMovementOperation>,
   isUndo: boolean
 ): Promise<void> {
@@ -130,8 +130,8 @@ async function observeProvokingMovement(
 }
 
 async function recordStationaryProvocation(
-  combat: CombatDnd35e,
-  token: TokenDocumentDnd35e,
+  combat: CombatSrd35e,
+  token: TokenDocumentSrd35e,
   id: string,
   kind: 'standUp' | 'ranged',
   bonusBudgetId?: string
@@ -155,7 +155,7 @@ async function consumeRangedProvocation(messageId: string, userId: string): Prom
   const flags = message?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
   const user = game.users.get(userId);
   const parsed = flags && parseActionChainId(flags.actionChainId);
-  const token = flags?.attackerTokenUuid ? await fromUuid<TokenDocumentDnd35e>(flags.attackerTokenUuid) : null;
+  const token = flags?.attackerTokenUuid ? await fromUuid<TokenDocumentSrd35e>(flags.attackerTokenUuid) : null;
   const combat = game.combat;
   const actor = token?.actor;
   if (!message || !user || !parsed || !token || !combat || !(actor instanceof Creature)
@@ -187,7 +187,7 @@ function registerProvocationDetection(): void {
     if (!(message instanceof ChatMessage)) throw new TypeError('Invalid standing-provocation message.');
     const flags = message.getFlag(SYSTEM_ID, 'proneToggleCard') as ProneToggleCardFlags | undefined;
     if (!flags || flags.droppedProne || !flags.priorActive || flags.undone) return;
-    const combat = fromUuidSync<CombatDnd35e>(flags.combatUuid);
+    const combat = fromUuidSync<CombatSrd35e>(flags.combatUuid);
     const token = combat?.combatants.get(flags.combatantId)?.token;
     if (!combat || !token || !message.author
       || (!message.author.isGM && !token.testUserPermission(message.author, 'OWNER'))) {
@@ -199,8 +199,8 @@ function registerProvocationDetection(): void {
 }
 
 function reportProvocationError(error: unknown): void {
-  console.error('dnd35e | Could not record attack-of-opportunity detection', error);
-  ui.notifications.error('dnd35e.COMBAT.AoODetectionFailed', { localize: true });
+  console.error('srd35e | Could not record attack-of-opportunity detection', error);
+  ui.notifications.error('srd35e.COMBAT.AoODetectionFailed', { localize: true });
 }
 
 export {

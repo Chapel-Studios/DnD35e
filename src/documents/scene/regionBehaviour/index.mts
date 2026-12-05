@@ -1,7 +1,7 @@
 import { DIFFICULT_TERRAIN_GRADES } from './constants.mjs';
 import { EnvironmentBehaviorType } from './environment.mjs';
 import { EnvironmentFeatureBehaviorType } from './environment-feature.mjs';
-import { RegionBehaviorDnd35e } from './RegionBehaviorDnd35e.mjs';
+import { RegionBehaviorSrd35e } from './RegionBehaviorSrd35e.mjs';
 import type {
   AdjustDarknessLevelRegionBehavior,
   DifficultTerrainGrade,
@@ -10,7 +10,7 @@ import type {
   ExecuteMacroRegionBehavior,
   ExecuteScriptRegionBehavior,
   PauseGameRegionBehavior,
-  RegionEventDnd35e,
+  RegionEventSrd35e,
   SpecificRegionBehavior,
   SuppressWeatherRegionBehavior,
   TeleportTokenRegionBehavior,
@@ -21,7 +21,7 @@ export {
   DIFFICULT_TERRAIN_GRADES,
   EnvironmentBehaviorType,
   EnvironmentFeatureBehaviorType,
-  RegionBehaviorDnd35e,
+  RegionBehaviorSrd35e,
 };
 
 export type {
@@ -32,7 +32,7 @@ export type {
   ExecuteMacroRegionBehavior,
   ExecuteScriptRegionBehavior,
   PauseGameRegionBehavior,
-  RegionEventDnd35e,
+  RegionEventSrd35e,
   SpecificRegionBehavior,
   SuppressWeatherRegionBehavior,
   TeleportTokenRegionBehavior,

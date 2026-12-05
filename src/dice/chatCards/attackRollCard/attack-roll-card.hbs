@@ -3,7 +3,7 @@
   `buildAttackCardContent()` in rollMessages.mts via the same precompiled Handlebars
   pattern as `save-roll-card.hbs` — never served over HTTP or copied to `dist/`.
 --}}
-<div class="dnd35e chat-card attack-roll-card {{#if isFumble}}is-fumble{{/if}} {{#if isCriticalThreat}}is-critical{{/if}}">
+<div class="srd35e chat-card attack-roll-card {{#if isFumble}}is-fumble{{/if}} {{#if isCriticalThreat}}is-critical{{/if}}">
   <header class="card-header">
     <div class="actor-info attacker">
       <span class="actor-header-title">{{ attackerHeaderLabel }}</span>
@@ -46,10 +46,10 @@
       <span class="total-result">{{ total }}</span>
 
       {{#if isFumble}}
-        <span class="callout fumble">{{localize "dnd35e.ROLL.NaturalOne"}}</span>
+        <span class="callout fumble">{{localize "srd35e.ROLL.NaturalOne"}}</span>
       {{/if}}
       {{#if isCriticalThreat}}
-        <span class="callout critical">{{#if isNaturalTwenty}}{{localize "dnd35e.ROLL.NaturalTwenty"}}{{else}}{{localize "dnd35e.ROLL.ATTACK_CARD.CriticalThreat"}}{{/if}}</span>
+        <span class="callout critical">{{#if isNaturalTwenty}}{{localize "srd35e.ROLL.NaturalTwenty"}}{{else}}{{localize "srd35e.ROLL.ATTACK_CARD.CriticalThreat"}}{{/if}}</span>
         {{#if hasCritConfirm}}
           <span class="callout critical-confirm">{{ confirmCriticalLabel }}: {{ critConfirmTotal }}</span>
         {{/if}}

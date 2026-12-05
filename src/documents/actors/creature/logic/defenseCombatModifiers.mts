@@ -5,7 +5,7 @@
  *
  * @module
  */
-import type { ACTORS_DND35E } from '@actors/actorTypes.mjs';
+import type { ACTORS_SRD35E } from '@actors/actorTypes.mjs';
 import {
   CHARGED_CONDITION_ID,
   DEFENSIVE_FIGHTING_CONDITION_ID,
@@ -25,8 +25,8 @@ import type { DefenseModifierToggle } from '@source/rollDialogs/RollDefenseDialo
  */
 const BAKED_AC_CONDITION_IDS = [CHARGED_CONDITION_ID, TOTAL_DEFENSE_CONDITION_ID, DEFENSIVE_FIGHTING_CONDITION_ID] as const;
 
-const createDefenseCombatModifiers = (actor: ACTORS_DND35E): DefenseModifierToggle[] => {
-  const localize = (key: string) => game.i18n.localize(`dnd35e.COMBAT.CombatModifiers.${key}`);
+const createDefenseCombatModifiers = (actor: ACTORS_SRD35E): DefenseModifierToggle[] => {
+  const localize = (key: string) => game.i18n.localize(`srd35e.COMBAT.CombatModifiers.${key}`);
 
   return [
     {

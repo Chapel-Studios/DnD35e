@@ -1,5 +1,5 @@
-vi.mock('@effects/baseActiveEffect/ActiveEffectDnd35e.mjs', () => ({
-  ActiveEffectDnd35e: class {
+vi.mock('@effects/baseActiveEffect/ActiveEffectSrd35e.mjs', () => ({
+  ActiveEffectSrd35e: class {
     system: unknown;
     parent: unknown;
     events = new Events();

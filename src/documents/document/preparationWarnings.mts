@@ -30,7 +30,7 @@ interface PreparationWarning {
  * deliberately `unknown` (not `PreparationWarningHost | null`) — a real Foundry Document's
  * actual `.parent` points to core classes (e.g. `Actor`/`TokenDocument`) that don't declare
  * `_preparationWarnings`, so a recursive `PreparationWarningHost` type here would make
- * `ActorDnd35e`/`ItemDnd35e` themselves fail structural assignability. `buildSourcePath`
+ * `ActorSrd35e`/`ItemSrd35e` themselves fail structural assignability. `buildSourcePath`
  * duck-types the walk instead of relying on this interface for ancestor nodes.
  */
 interface PreparationWarningHost {

@@ -2,7 +2,7 @@
   <RichTextEditorFormGroup
     field-path="system.bio.notes"
     class="notes-editor"
-    placeholder="dnd35e.CREATURE.FIELDS.bio.notes.placeholder"
+    placeholder="srd35e.CREATURE.FIELDS.bio.notes.placeholder"
   />
 </template>
 

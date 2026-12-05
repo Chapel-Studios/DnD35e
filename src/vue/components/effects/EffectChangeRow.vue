@@ -13,14 +13,14 @@
 <script setup lang="ts">
   import type { DocumentSheetStore } from '@documents/document/index.mjs';
   import { DocumentSheetStoreSymbol } from '@documents/document/index.mjs';
-  import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/index.mjs';
+  import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/index.mjs';
   import { formatChangeTypeSymbol } from '@effects/baseActiveEffect/logic/index.mjs';
   import { getChangeTargetGroupLabel } from '@helpers/formulae/changeTargetGroups.mjs';
   import { findAspectByAccessPath, localizeFormula } from '@helpers/formulae/index.mjs';
   import { computed, inject } from 'vue';
 
   const props = defineProps<{
-    change: EffectChangeDataDnd35e;
+    change: EffectChangeDataSrd35e;
     index: number;
   }>();
 

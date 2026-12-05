@@ -27,7 +27,7 @@ class CombatSettingsConfig extends VueSettingsBase {
   static override DEFAULT_OPTIONS = foundry.utils.mergeObject(
     super.DEFAULT_OPTIONS,
     {
-      id: 'dnd35e-combat-config',
+      id: 'srd35e-combat-config',
       tag: 'div',
       classes: [SYSTEM_ID, VUE_APP_CLASS, SETTINGS_CONFIG_CLASS],
       position: {
@@ -35,7 +35,7 @@ class CombatSettingsConfig extends VueSettingsBase {
         height: 'auto',
       },
       window: {
-        title: 'dnd35e.SETTINGS.Combat.Title',
+        title: 'srd35e.SETTINGS.Combat.Title',
         icon: 'fas fa-swords',
         resizable: true,
       },
@@ -50,61 +50,61 @@ class CombatSettingsConfig extends VueSettingsBase {
   static SECTIONS: SettingsSection[] = [
     {
       key: 'weapons',
-      label: 'dnd35e.SETTINGS.Combat.Weapons',
+      label: 'srd35e.SETTINGS.Combat.Weapons',
       fields: [
-        { key: COMBAT_KEYS.AUTOSIZE_WEAPONS, label: 'dnd35e.SETTINGS.AutosizeWeapons.Name', hint: 'dnd35e.SETTINGS.AutosizeWeapons.Hint', type: 'boolean' },
-        { key: COMBAT_KEYS.AUTO_SCALE_ATTACKS_BAB, label: 'dnd35e.SETTINGS.AutoScaleAttacksBab.Name', hint: 'dnd35e.SETTINGS.AutoScaleAttacksBab.Hint', type: 'boolean' },
-        { key: COMBAT_KEYS.ENFORCE_SINGLE_MATERIAL, label: 'dnd35e.SETTINGS.EnforceSingleMaterial.Name', hint: 'dnd35e.SETTINGS.EnforceSingleMaterial.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.AUTOSIZE_WEAPONS, label: 'srd35e.SETTINGS.AutosizeWeapons.Name', hint: 'srd35e.SETTINGS.AutosizeWeapons.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.AUTO_SCALE_ATTACKS_BAB, label: 'srd35e.SETTINGS.AutoScaleAttacksBab.Name', hint: 'srd35e.SETTINGS.AutoScaleAttacksBab.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.ENFORCE_SINGLE_MATERIAL, label: 'srd35e.SETTINGS.EnforceSingleMaterial.Name', hint: 'srd35e.SETTINGS.EnforceSingleMaterial.Hint', type: 'boolean' },
       ],
     },
     {
       key: 'deathAndDying',
-      label: 'dnd35e.SETTINGS.Combat.DeathAndDying',
+      label: 'srd35e.SETTINGS.Combat.DeathAndDying',
       fields: [
-        { key: COMBAT_KEYS.PARTY_MEMBER_DEATH_THRESHOLD, label: 'dnd35e.SETTINGS.PartyMemberDeathThreshold.Name', hint: 'dnd35e.SETTINGS.PartyMemberDeathThreshold.Hint', type: 'formula' },
-        { key: COMBAT_KEYS.STANDARD_ACTOR_DEATH_THRESHOLD, label: 'dnd35e.SETTINGS.StandardActorDeathThreshold.Name', hint: 'dnd35e.SETTINGS.StandardActorDeathThreshold.Hint', type: 'formula' },
+        { key: COMBAT_KEYS.PARTY_MEMBER_DEATH_THRESHOLD, label: 'srd35e.SETTINGS.PartyMemberDeathThreshold.Name', hint: 'srd35e.SETTINGS.PartyMemberDeathThreshold.Hint', type: 'formula' },
+        { key: COMBAT_KEYS.STANDARD_ACTOR_DEATH_THRESHOLD, label: 'srd35e.SETTINGS.StandardActorDeathThreshold.Name', hint: 'srd35e.SETTINGS.StandardActorDeathThreshold.Hint', type: 'formula' },
       ],
     },
     {
       key: 'ammunition',
-      label: 'dnd35e.SETTINGS.Combat.Ammunition',
+      label: 'srd35e.SETTINGS.Combat.Ammunition',
       fields: [
-        { key: COMBAT_KEYS.ALLOW_NO_AMMO, label: 'dnd35e.SETTINGS.AllowNoAmmo.Name', hint: 'dnd35e.SETTINGS.AllowNoAmmo.Hint', type: 'boolean' },
-        { key: COMBAT_KEYS.USE_AUTO_AMMO_RECOVERY, label: 'dnd35e.SETTINGS.UseAutoAmmoRecovery.Name', hint: 'dnd35e.SETTINGS.UseAutoAmmoRecovery.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.ALLOW_NO_AMMO, label: 'srd35e.SETTINGS.AllowNoAmmo.Name', hint: 'srd35e.SETTINGS.AllowNoAmmo.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.USE_AUTO_AMMO_RECOVERY, label: 'srd35e.SETTINGS.UseAutoAmmoRecovery.Name', hint: 'srd35e.SETTINGS.UseAutoAmmoRecovery.Hint', type: 'boolean' },
       ],
     },
     {
       key: 'spellpoints',
-      label: 'dnd35e.SETTINGS.Combat.Spellpoints',
+      label: 'srd35e.SETTINGS.Combat.Spellpoints',
       fields: [
-        { key: COMBAT_KEYS.NO_AUTO_SPELLPOINTS_COST, label: 'dnd35e.SETTINGS.NoAutoSpellpointsCost.Name', hint: 'dnd35e.SETTINGS.NoAutoSpellpointsCost.Hint', type: 'boolean' },
-        { key: COMBAT_KEYS.SPELLPOINT_COST_FORMULA, label: 'dnd35e.SETTINGS.SpellpointCostFormula.Name', hint: 'dnd35e.SETTINGS.SpellpointCostFormula.Hint', type: 'string' },
+        { key: COMBAT_KEYS.NO_AUTO_SPELLPOINTS_COST, label: 'srd35e.SETTINGS.NoAutoSpellpointsCost.Name', hint: 'srd35e.SETTINGS.NoAutoSpellpointsCost.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.SPELLPOINT_COST_FORMULA, label: 'srd35e.SETTINGS.SpellpointCostFormula.Name', hint: 'srd35e.SETTINGS.SpellpointCostFormula.Hint', type: 'string' },
       ],
     },
     {
       key: 'automation',
-      label: 'dnd35e.SETTINGS.Combat.Automation',
+      label: 'srd35e.SETTINGS.Combat.Automation',
       fields: [
-        { key: COMBAT_KEYS.SHOW_FULL_ATTACK_CHAT_CARD, label: 'dnd35e.SETTINGS.ShowFullAttackChatCard.Name', hint: 'dnd35e.SETTINGS.ShowFullAttackChatCard.Hint', type: 'boolean' },
-        { key: COMBAT_KEYS.REPEAT_ANIMATIONS, label: 'dnd35e.SETTINGS.RepeatAnimations.Name', hint: 'dnd35e.SETTINGS.RepeatAnimations.Hint', type: 'boolean' },
-        { key: COMBAT_KEYS.AUTOMATE_FLANKING_THREAT, label: 'dnd35e.SETTINGS.AutomateFlankingThreat.Name', hint: 'dnd35e.SETTINGS.AutomateFlankingThreat.Hint', type: 'boolean' },
-        { key: COMBAT_KEYS.THREATENED_SHOW_SQUARES, label: 'dnd35e.SETTINGS.ThreatenedShowSquares.Name', hint: 'dnd35e.SETTINGS.ThreatenedShowSquares.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.SHOW_FULL_ATTACK_CHAT_CARD, label: 'srd35e.SETTINGS.ShowFullAttackChatCard.Name', hint: 'srd35e.SETTINGS.ShowFullAttackChatCard.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.REPEAT_ANIMATIONS, label: 'srd35e.SETTINGS.RepeatAnimations.Name', hint: 'srd35e.SETTINGS.RepeatAnimations.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.AUTOMATE_FLANKING_THREAT, label: 'srd35e.SETTINGS.AutomateFlankingThreat.Name', hint: 'srd35e.SETTINGS.AutomateFlankingThreat.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.THREATENED_SHOW_SQUARES, label: 'srd35e.SETTINGS.ThreatenedShowSquares.Name', hint: 'srd35e.SETTINGS.ThreatenedShowSquares.Hint', type: 'boolean' },
         {
           key: COMBAT_KEYS.THREATENED_DISPLAY_MODE,
-          label: 'dnd35e.SETTINGS.ThreatenedDisplayMode.Name',
-          hint: 'dnd35e.SETTINGS.ThreatenedDisplayMode.Hint',
+          label: 'srd35e.SETTINGS.ThreatenedDisplayMode.Name',
+          hint: 'srd35e.SETTINGS.ThreatenedDisplayMode.Hint',
           type: 'string',
           choices: Object.entries(THREAT_DISPLAY_CHOICES).map(([value, label]) => ({ value, label })),
         },
-        { key: COMBAT_KEYS.RANDOMIZE_HP, label: 'dnd35e.SETTINGS.RandomizeHp.Name', hint: 'dnd35e.SETTINGS.RandomizeHp.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.RANDOMIZE_HP, label: 'srd35e.SETTINGS.RandomizeHp.Name', hint: 'srd35e.SETTINGS.RandomizeHp.Hint', type: 'boolean' },
       ],
     },
     {
       key: 'defense',
-      label: 'dnd35e.SETTINGS.Combat.Defense',
+      label: 'srd35e.SETTINGS.Combat.Defense',
       fields: [
-        { key: COMBAT_KEYS.PLAYER_SELF_DEFENSE, label: 'dnd35e.SETTINGS.PlayerSelfDefense.Name', hint: 'dnd35e.SETTINGS.PlayerSelfDefense.Hint', type: 'boolean' },
-        { key: COMBAT_KEYS.ROLLED_DEFENSE_VARIANT, label: 'dnd35e.SETTINGS.RolledDefenseVariant.Name', hint: 'dnd35e.SETTINGS.RolledDefenseVariant.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.PLAYER_SELF_DEFENSE, label: 'srd35e.SETTINGS.PlayerSelfDefense.Name', hint: 'srd35e.SETTINGS.PlayerSelfDefense.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.ROLLED_DEFENSE_VARIANT, label: 'srd35e.SETTINGS.RolledDefenseVariant.Name', hint: 'srd35e.SETTINGS.RolledDefenseVariant.Hint', type: 'boolean' },
       ],
     },
   ];
@@ -159,11 +159,11 @@ class CombatSettingsConfig extends VueSettingsBase {
         }
       }
 
-      ui.notifications.info(game.i18n.localize('dnd35e.SETTINGS.ChangesSaved'));
+      ui.notifications.info(game.i18n.localize('srd35e.SETTINGS.ChangesSaved'));
       await this.close();
     } catch (error) {
       console.error('Failed to save combat settings:', error);
-      ui.notifications.error(game.i18n.localize('dnd35e.SETTINGS.SaveError'));
+      ui.notifications.error(game.i18n.localize('srd35e.SETTINGS.SaveError'));
     }
   }
 }

@@ -18,7 +18,7 @@ class RollDefenseDialogConfig extends useRollDialogConfigBase<RollDefenseDialogD
     super.DEFAULT_OPTIONS,
     {
       // `{id}` substituted with a per-instance uniqueId — see RollDialogConfigBase's doc.
-      id: 'dnd35e-roll-defense-roll-dialog-{id}',
+      id: 'srd35e-roll-defense-roll-dialog-{id}',
       classes: [
         ...super.DEFAULT_OPTIONS.classes,
         ROLL_DEFENSE_DIALOG_CLASS,

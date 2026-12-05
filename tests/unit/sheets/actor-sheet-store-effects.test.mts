@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
 import { useActorSheetStore } from '@actors/baseActor/sheet/ActorSheetStore.mjs';
 import { RenderModeStoreSymbol } from '@documents/document/index.mjs';
-import type { ActiveEffectDnd35e } from '@effects/index.mjs';
-import type { ItemDnd35e } from '@items/baseItem/ItemDnd35e.mjs';
+import type { ActiveEffectSrd35e } from '@effects/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/ItemSrd35e.mjs';
 import { mount } from '@vue/test-utils';
 import type { VueApplicationContext } from '@vueApps/VueAppTypes.mjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,18 +36,18 @@ const setIsGM = (value: boolean): void => {
   (game.user as unknown as { isGM: boolean }).isGM = value;
 };
 
-const mkItem = (name: string, effects: ActiveEffectDnd35e[] = []): ItemDnd35e =>
-  ({ name, type: 'weapon', effects } as unknown as ItemDnd35e);
+const mkItem = (name: string, effects: ActiveEffectSrd35e[] = []): ItemSrd35e =>
+  ({ name, type: 'weapon', effects } as unknown as ItemSrd35e);
 
-const mkTransferredEffect = (overrides: Record<string, unknown> = {}): ActiveEffectDnd35e => ({
+const mkTransferredEffect = (overrides: Record<string, unknown> = {}): ActiveEffectSrd35e => ({
   id: 'ae-1',
   name: 'Bull\'s Strength',
   transfer: true,
   system: { isHidden: false },
   ...overrides,
-} as unknown as ActiveEffectDnd35e);
+} as unknown as ActiveEffectSrd35e);
 
-const mkDocument = (overrides: Record<string, unknown> = {}): ActorDnd35e => ({
+const mkDocument = (overrides: Record<string, unknown> = {}): ActorSrd35e => ({
   type: 'character',
   documentName: 'Actor',
   effects: [],
@@ -57,16 +57,16 @@ const mkDocument = (overrides: Record<string, unknown> = {}): ActorDnd35e => ({
   getSelfContributedChanges: vi.fn(() => []),
   toggleStatusEffect: vi.fn(),
   ...overrides,
-} as unknown as ActorDnd35e);
+} as unknown as ActorSrd35e);
 
-const mountStore = (document: ActorDnd35e) => {
+const mountStore = (document: ActorSrd35e) => {
   let exposedStore!: ReturnType<typeof useActorSheetStore>;
 
   const Host = defineComponent({
     setup () {
-      const context: VueApplicationContext<ActorDnd35e> = {
+      const context: VueApplicationContext<ActorSrd35e> = {
         document,
-        appConfigOptions: { document } as VueApplicationContext<ActorDnd35e>['appConfigOptions'],
+        appConfigOptions: { document } as VueApplicationContext<ActorSrd35e>['appConfigOptions'],
         close: async () => {},
       };
       exposedStore = useActorSheetStore(context, { defaultTabs: [] });

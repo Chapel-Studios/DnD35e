@@ -4,7 +4,7 @@
     :value="resolvedAc"
     :sublabel="acSublabel"
     :class="{ 'flat-footed': isFlatFooted }"
-    label="dnd35e.CREATURE.FIELDS.defense.armorClass.label"
+    label="srd35e.CREATURE.FIELDS.defense.armorClass.label"
     no-sign
   >
     <button
@@ -43,8 +43,8 @@
   };
 
   const touchAcToggleTitle = computed(() => isTouchAc.value
-    ? game.i18n.localize('dnd35e.CREATURE.FIELDS.defense.armorClass.tooltip')
-    : game.i18n.localize('dnd35e.CREATURE.FIELDS.defense.touchAC.tooltip'));
+    ? game.i18n.localize('srd35e.CREATURE.FIELDS.defense.armorClass.tooltip')
+    : game.i18n.localize('srd35e.CREATURE.FIELDS.defense.touchAC.tooltip'));
   const touchAcIcon = computed(() => isTouchAc.value
     ? 'fa-solid fa-hand'
     : 'fa-light fa-hand');
@@ -54,7 +54,7 @@
     : 'system.defense.armorClass');
 
   const acSublabel = computed(() => isTouchAc.value
-    ? game.i18n.localize('dnd35e.CREATURE.FIELDS.defense.touchAC.label')
+    ? game.i18n.localize('srd35e.CREATURE.FIELDS.defense.touchAC.label')
     : undefined);
 
   const {
@@ -73,7 +73,7 @@
   // badge only shows while it's active, and clicking it removes the condition rather
   // than switching which AC value is displayed.
   const isFlatFooted = computed(() => conditions.value.find((c) => c.id === FLAT_FOOTED_CONDITION_ID)?.active ?? false);
-  const flatFootedRemoveTitle = game.i18n.localize('dnd35e.CREATURE.FIELDS.defense.flatFootedRemoveTooltip');
+  const flatFootedRemoveTitle = game.i18n.localize('srd35e.CREATURE.FIELDS.defense.flatFootedRemoveTooltip');
   const removeFlatFooted = (): void => {
     void toggleCondition(FLAT_FOOTED_CONDITION_ID);
   };

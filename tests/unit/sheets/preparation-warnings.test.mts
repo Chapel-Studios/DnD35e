@@ -10,7 +10,7 @@ import PreparationWarningsTab from '@documents/document/sheet/components/Prepara
 import { useDocumentSheetStore } from '@documents/document/sheet/DocumentSheetStore.mjs';
 import { useRenderModeStore } from '@documents/document/sheet/stores/RenderModeStore.mjs';
 import type { ViewMode } from '@helpers/formulae/types.mjs';
-import type { ItemDnd35e } from '@items/baseItem/ItemDnd35e.mjs';
+import type { ItemSrd35e } from '@items/baseItem/ItemSrd35e.mjs';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueApplicationContext } from '@vueApps/VueAppTypes.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,7 +31,7 @@ function makeSource(uuid = 'Actor.hero.Item.sword') {
     getFlag: (_scope: string, key: string): unknown => foundry.utils.getProperty(flags, key),
     update: vi.fn(async (changes: Record<string, unknown>) => {
       for (const [path, value] of Object.entries(changes)) {
-        foundry.utils.setProperty(flags, path.replace('flags.dnd35e.', ''), value);
+        foundry.utils.setProperty(flags, path.replace('flags.srd35e.', ''), value);
       }
       return true;
     }),
@@ -58,13 +58,13 @@ describe('preparation diagnostic prominence', () => {
   function makeStore(mode: ViewMode = 'edit', editable = true) {
     const item = Object.assign(source, {
       documentName: 'Item', type: 'weapon', system: {}, effects: [],
-    }) as unknown as ItemDnd35e;
-    let store!: ReturnType<typeof useDocumentSheetStore<ItemDnd35e>>;
+    }) as unknown as ItemSrd35e;
+    let store!: ReturnType<typeof useDocumentSheetStore<ItemSrd35e>>;
     const host = mount(defineComponent({
       setup() {
-        const context: VueApplicationContext<ItemDnd35e> = {
+        const context: VueApplicationContext<ItemSrd35e> = {
           document: item,
-          appConfigOptions: { document: item } as VueApplicationContext<ItemDnd35e>['appConfigOptions'],
+          appConfigOptions: { document: item } as VueApplicationContext<ItemSrd35e>['appConfigOptions'],
           close: async () => {},
         };
         store = useDocumentSheetStore(context, { renderModeStore: useRenderModeStore(true, true, mode, editable), defaultTabs: [] });
@@ -112,19 +112,19 @@ describe('preparation diagnostic prominence', () => {
     expect(getPreparationWarningBannerState(regenerated).banner).toBe(false);
     expect(warning.severity).toBe('error');
     expect(source.update).toHaveBeenCalledWith({
-      [`flags.dnd35e.preparationWarningOverrides.${preparationWarningKey(warning)}`]: { banner: false, revision: 'revision-one' },
+      [`flags.srd35e.preparationWarningOverrides.${preparationWarningKey(warning)}`]: { banner: false, revision: 'revision-one' },
     });
     expect(getPreparationWarningBannerState(makeWarning(source.uuid, 'action:two:formula:attackFormula')).banner).toBe(true);
     expect(preparationWarningKey({ ...warning, id: 'action.one' })).not.toContain('.');
   });
 
   it('reads loaded compendium documents and asynchronously loads indexed sources for writes', async () => {
-    source.uuid = 'Compendium.dnd35e.weapons.Item.sword';
-    source.pack = 'dnd35e.weapons';
+    source.uuid = 'Compendium.srd35e.weapons.Item.sword';
+    source.pack = 'srd35e.weapons';
     packs.set(source.pack, { locked: false });
     const warning = makeWarning(source.uuid);
     vi.mocked(foundry.utils.fromUuidSync).mockReturnValueOnce({
-      _id: 'sword', name: 'Sword', type: 'weapon', img: 'icons/svg/sword.svg', uuid: 'Compendium.dnd35e.weapons.Item.sword',
+      _id: 'sword', name: 'Sword', type: 'weapon', img: 'icons/svg/sword.svg', uuid: 'Compendium.srd35e.weapons.Item.sword',
     });
     expect(getPreparationWarningBannerState(warning).banner).toBe(true);
     await setPreparationWarningBanner(warning, false);
@@ -135,9 +135,9 @@ describe('preparation diagnostic prominence', () => {
   });
 
   it('reads embedded compendium sources from the loaded root and writes through their full UUID', async () => {
-    const rootUuid = 'Compendium.dnd35e.weapons.Item.sword';
+    const rootUuid = 'Compendium.srd35e.weapons.Item.sword';
     source.uuid = `${rootUuid}.ActiveEffect.effect`;
-    source.pack = 'dnd35e.weapons';
+    source.pack = 'srd35e.weapons';
     packs.set(source.pack, { locked: false });
     const getEmbeddedDocument = vi.fn(() => source);
     vi.mocked(foundry.utils.parseUuid).mockReturnValue({
@@ -218,7 +218,7 @@ describe('preparation diagnostic prominence', () => {
     expect(source.update).not.toHaveBeenCalled();
     user.isGM = true;
     await expect(setPreparationWarningBanner(makeWarning('Item.deleted'), false)).rejects.toThrow('SourceMissing');
-    source.pack = 'dnd35e.weapons';
+    source.pack = 'srd35e.weapons';
     packs.set(source.pack, { locked: true });
     await expect(setPreparationWarningBanner(makeWarning(), false)).rejects.toThrow('SourceLocked');
     source.pack = undefined;
@@ -280,7 +280,7 @@ describe('preparation diagnostic prominence', () => {
 
   it('owns pending state, rejects concurrent writes, refreshes the store and clears pending after failure', async () => {
     const store = makeStore();
-    const freshDocument = vi.fn(async () => source as unknown as ItemDnd35e);
+    const freshDocument = vi.fn(async () => source as unknown as ItemSrd35e);
     store._storeUtils.setGetFreshDocument(freshDocument);
     let finish!: (value: boolean) => void;
     source.update.mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve; }));

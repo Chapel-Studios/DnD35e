@@ -1,4 +1,4 @@
-# d35e
+# 3.5 SRD System
 
 Project code, game content, and artwork have different terms. See
 [`NOTICE`](NOTICE), [`LICENSE`](LICENSE), [`OGL-1.0a.txt`](OGL-1.0a.txt), and
@@ -33,7 +33,7 @@ Project code, game content, and artwork have different terms. See
    npm run dev:watch      # development watch build
    ```
 
-Build output is written to `<foundryRootPath>/Data/systems/dnd35e/` (or `<foundryDataPath>/systems/dnd35e/` if `foundryDataPath` is set) when `local.config.json` is present. Without it (e.g. CI), the build falls back to `dist/` automatically.
+Build output is written to `<foundryRootPath>/Data/systems/srd35e/` (or `<foundryDataPath>/systems/srd35e/` if `foundryDataPath` is set) when `local.config.json` is present. Without it (e.g. CI), the build falls back to `dist/` automatically.
 
 `npm run dev:watch` leaves all pack databases untouched: it neither compiles packs nor removes stale pack directories. To rebuild packs, stop Foundry and run `npm run packs:build`.
 
@@ -45,7 +45,7 @@ This repo ships a GitHub Actions workflow at `.github/workflows/build.yml`.
 
 - Trigger: pushing a SemVer tag matching `v*.*.*` (example: `v0.1.0`)
 - Steps: `npm ci` then `npm run build`
-- Artifact: `dnd35e-dist-<tag>.zip` (example: `dnd35e-dist-v0.1.0.zip`) containing a top-level `dist/` folder (source maps excluded)
+- Artifact: `srd35e-dist-<tag>.zip` (example: `srd35e-dist-v0.1.0.zip`) containing a top-level `dist/` folder (source maps excluded)
 - Delivery: the zip is uploaded to the corresponding GitHub Release
 
 Node is pinned via `.nvmrc` and used by CI.
@@ -68,7 +68,7 @@ generated):
 - `compatibility.minimum` — lowest Foundry version we still support
 - `compatibility.verified` — Foundry version this release is tested against
 
-Edit **`tests/e2e/fixtures/test-world/dnd35e-e2e/world.json.template`** to
+Edit **`tests/e2e/fixtures/test-world/srd35e-e2e/world.json.template`** to
 match:
 
 - `coreVersion` — the new full Foundry version (e.g. `"14.359"` → `"15.310"`)
@@ -86,18 +86,18 @@ state, otherwise every test run will trigger migration writes and our
 
 1. Follow [`tests/e2e/fixtures/test-world/SETUP.md`](tests/e2e/fixtures/test-world/SETUP.md)
    against the new Foundry version. Start from the committed snapshot —
-   copy `tests/e2e/fixtures/test-world/dnd35e-e2e/` into your scratch
+   copy `tests/e2e/fixtures/test-world/srd35e-e2e/` into your scratch
    Foundry data dir's `Data/worlds/`.
-2. Launch Foundry on the new version and open the `dnd35e-e2e` world. Let
+2. Launch Foundry on the new version and open the `srd35e-e2e` world. Let
    it run the migration silently, then **exit cleanly** (do not force-quit
    — LevelDB needs a clean shutdown to flush logs).
-3. Copy the migrated `Data/worlds/dnd35e-e2e/data/` directory back over
-   `tests/e2e/fixtures/test-world/dnd35e-e2e/data/`, replacing all files.
+3. Copy the migrated `Data/worlds/srd35e-e2e/data/` directory back over
+   `tests/e2e/fixtures/test-world/srd35e-e2e/data/`, replacing all files.
 4. Delete the Foundry-written `world.json` and let
    `npm run build:test-world-json` regenerate it from the template
    (already wired into `prebuild` and `pretest:e2e`).
 5. `git status` should show updates only inside
-   `tests/e2e/fixtures/test-world/dnd35e-e2e/data/`. The LevelDB files are
+   `tests/e2e/fixtures/test-world/srd35e-e2e/data/`. The LevelDB files are
    pinned to binary via `.gitattributes` so CRLF conversion cannot corrupt
    them — do not override that.
 
@@ -126,7 +126,7 @@ One commit, scoped to the version bump:
 chore(foundry): bump verified version to <X.Y.Z>
 
 - system.json.template + world.json.template: compatibility + coreVersion
-- tests/e2e/fixtures/test-world/dnd35e-e2e/data: re-migrated snapshot
+- tests/e2e/fixtures/test-world/srd35e-e2e/data: re-migrated snapshot
 - .nvmrc: <only if Node version changed>
 ```
 
@@ -200,8 +200,8 @@ Context-specific instructions stored in `.github/instructions/`. Each file has f
 |------|---------|--------|
 | `vue-sheet-patterns` | Auto-loads on `src/**/*.vue` | Sheet view modes, EditValue, FormGroups |
 | `foundry-data-fields` | By relevance | Field types, hierarchy, options |
-| `dnd35e-patterns` | By relevance | Composition chains, data models, formulas, AEs |
-| `dnd35e-field` | By relevance | Compound field shape, value access, type patterns |
+| `srd35e-patterns` | By relevance | Composition chains, data models, formulas, AEs |
+| `srd35e-field` | By relevance | Compound field shape, value access, type patterns |
 | `form-groups` | By relevance | FormGroup variants, API, layout patterns |
 | `formula-familiar` | By relevance | FormulaFamiliar autocomplete system |
 | `e2e-testing` | Auto-loads on `tests/e2e/**` | Playwright selectors, helpers, isolation, blur/overlay/view-mode pitfalls |

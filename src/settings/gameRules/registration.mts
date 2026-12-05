@@ -17,9 +17,9 @@ import { GameRulesSettingsConfig } from './sheet/index.mjs';
  */
 function registerGameRulesMenu(): void {
   game.settings.registerMenu(SYSTEM_ID, GAME_RULES_MENU, {
-    name: 'dnd35e.SETTINGS.GameRules.Name',
-    label: 'dnd35e.SETTINGS.GameRules.Label',
-    hint: 'dnd35e.SETTINGS.GameRules.Hint',
+    name: 'srd35e.SETTINGS.GameRules.Name',
+    label: 'srd35e.SETTINGS.GameRules.Label',
+    hint: 'srd35e.SETTINGS.GameRules.Hint',
     icon: 'fas fa-list-check',
     type: GameRulesSettingsConfig as unknown as ConstructorOf<foundry.applications.api.ApplicationV2>,
     restricted: true,
@@ -32,8 +32,8 @@ function registerGameRulesMenu(): void {
 function registerGameRulesSettings(): void {
   registerGameRulesMenu();
   // game.settings.register(SYSTEM_ID, GAME_RULES_KEYS.DIAGONAL_MOVEMENT, {
-  //   name: 'dnd35e.SETTINGS.DiagonalMovement.Name',
-  //   hint: 'dnd35e.SETTINGS.DiagonalMovement.Hint',
+  //   name: 'srd35e.SETTINGS.DiagonalMovement.Name',
+  //   hint: 'srd35e.SETTINGS.DiagonalMovement.Hint',
   //   scope: 'world',
   //   config: false,
   //   type: String,
@@ -48,8 +48,8 @@ function registerGameRulesSettings(): void {
   // });
 
   // game.settings.register(SYSTEM_ID, GAME_RULES_KEYS.EXPERIENCE_RATE, {
-  //   name: 'dnd35e.SETTINGS.ExperienceRate.Name',
-  //   hint: 'dnd35e.SETTINGS.ExperienceRate.Hint',
+  //   name: 'srd35e.SETTINGS.ExperienceRate.Name',
+  //   hint: 'srd35e.SETTINGS.ExperienceRate.Hint',
   //   scope: 'world',
   //   config: false,
   //   type: String,
@@ -66,8 +66,8 @@ function registerGameRulesSettings(): void {
   // });
 
   // game.settings.register(SYSTEM_ID, GAME_RULES_KEYS.DISABLE_EXPERIENCE_TRACKING, {
-  //   name: 'dnd35e.SETTINGS.DisableExperienceTracking.Name',
-  //   hint: 'dnd35e.SETTINGS.DisableExperienceTracking.Hint',
+  //   name: 'srd35e.SETTINGS.DisableExperienceTracking.Name',
+  //   hint: 'srd35e.SETTINGS.DisableExperienceTracking.Hint',
   //   scope: 'world',
   //   config: false,
   //   type: Boolean,
@@ -75,8 +75,8 @@ function registerGameRulesSettings(): void {
   // });
 
   // game.settings.register(SYSTEM_ID, GAME_RULES_KEYS.USE_FRACTIONAL_BASE_BONUSES, {
-  //   name: 'dnd35e.SETTINGS.FractionalBaseBonuses.Name',
-  //   hint: 'dnd35e.SETTINGS.FractionalBaseBonuses.Hint',
+  //   name: 'srd35e.SETTINGS.FractionalBaseBonuses.Name',
+  //   hint: 'srd35e.SETTINGS.FractionalBaseBonuses.Hint',
   //   scope: 'world',
   //   config: false,
   //   type: Boolean,
@@ -90,8 +90,8 @@ function registerGameRulesSettings(): void {
   // });
 
   // game.settings.register(SYSTEM_ID, GAME_RULES_KEYS.ALLOW_BACKGROUND_SKILLS, {
-  //   name: 'dnd35e.SETTINGS.BackgroundSkills.Name',
-  //   hint: 'dnd35e.SETTINGS.BackgroundSkills.Hint',
+  //   name: 'srd35e.SETTINGS.BackgroundSkills.Name',
+  //   hint: 'srd35e.SETTINGS.BackgroundSkills.Hint',
   //   scope: 'world',
   //   config: false,
   //   type: Boolean,
@@ -107,8 +107,8 @@ function registerGameRulesSettings(): void {
   // });
 
   // game.settings.register(SYSTEM_ID, GAME_RULES_KEYS.PSIONICS_ARE_DIFFERENT, {
-  //   name: 'dnd35e.SETTINGS.PsionicsAreDifferent.Name',
-  //   hint: 'dnd35e.SETTINGS.PsionicsAreDifferent.Hint',
+  //   name: 'srd35e.SETTINGS.PsionicsAreDifferent.Name',
+  //   hint: 'srd35e.SETTINGS.PsionicsAreDifferent.Hint',
   //   scope: 'world',
   //   config: false,
   //   type: Boolean,
@@ -116,8 +116,8 @@ function registerGameRulesSettings(): void {
   // });
 
   // game.settings.register(SYSTEM_ID, GAME_RULES_KEYS.MEASURE_STYLE, {
-  //   name: 'dnd35e.SETTINGS.MeasureStyle.Name',
-  //   hint: 'dnd35e.SETTINGS.MeasureStyle.Hint',
+  //   name: 'srd35e.SETTINGS.MeasureStyle.Name',
+  //   hint: 'srd35e.SETTINGS.MeasureStyle.Hint',
   //   scope: 'world',
   //   config: false,
   //   type: Boolean,
@@ -125,8 +125,8 @@ function registerGameRulesSettings(): void {
   // });
 
   // game.settings.register(SYSTEM_ID, GAME_RULES_KEYS.LOW_LIGHT_VISION_MODE, {
-  //   name: 'dnd35e.SETTINGS.LowLightVisionMode.Name',
-  //   hint: 'dnd35e.SETTINGS.LowLightVisionMode.Hint',
+  //   name: 'srd35e.SETTINGS.LowLightVisionMode.Name',
+  //   hint: 'srd35e.SETTINGS.LowLightVisionMode.Hint',
   //   scope: 'world',
   //   config: false,
   //   type: Boolean,
@@ -134,8 +134,8 @@ function registerGameRulesSettings(): void {
   // });
 
   // game.settings.register(SYSTEM_ID, GAME_RULES_KEYS.USE_COMBAT_CHARACTER_SHEET, {
-  //   name: 'dnd35e.SETTINGS.UseCombatCharacterSheet.Name',
-  //   hint: 'dnd35e.SETTINGS.UseCombatCharacterSheet.Hint',
+  //   name: 'srd35e.SETTINGS.UseCombatCharacterSheet.Name',
+  //   hint: 'srd35e.SETTINGS.UseCombatCharacterSheet.Hint',
   //   scope: 'world',
   //   config: false,
   //   type: Boolean,
@@ -146,8 +146,8 @@ function registerGameRulesSettings(): void {
   // });
 
   game.settings.register(SYSTEM_ID, GAME_RULES_KEYS.DAMAGE_REDUCTION_TYPES, {
-    name: 'dnd35e.SETTINGS.DamageReductionTypes.Name',
-    hint: 'dnd35e.SETTINGS.DamageReductionTypes.Hint',
+    name: 'srd35e.SETTINGS.DamageReductionTypes.Name',
+    hint: 'srd35e.SETTINGS.DamageReductionTypes.Hint',
     scope: 'world',
     config: false,
     type: Object,
@@ -155,8 +155,8 @@ function registerGameRulesSettings(): void {
   });
 
   game.settings.register(SYSTEM_ID, GAME_RULES_KEYS.ALLOW_CUSTOM_LANGUAGES, {
-    name: 'dnd35e.SETTINGS.AllowCustomLanguages.Name',
-    hint: 'dnd35e.SETTINGS.AllowCustomLanguages.Hint',
+    name: 'srd35e.SETTINGS.AllowCustomLanguages.Name',
+    hint: 'srd35e.SETTINGS.AllowCustomLanguages.Hint',
     scope: 'world',
     config: false,
     type: Boolean,
@@ -164,8 +164,8 @@ function registerGameRulesSettings(): void {
   });
 
   game.settings.register(SYSTEM_ID, GAME_RULES_KEYS.AVAILABLE_LANGUAGE_OPTIONS, {
-    name: 'dnd35e.SETTINGS.AvailableLanguageOptions.Name',
-    hint: 'dnd35e.SETTINGS.AvailableLanguageOptions.Hint',
+    name: 'srd35e.SETTINGS.AvailableLanguageOptions.Name',
+    hint: 'srd35e.SETTINGS.AvailableLanguageOptions.Hint',
     scope: 'world',
     config: false,
     type: Object,

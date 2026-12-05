@@ -2,7 +2,7 @@
  * FormulaData — DataModel for formula fields.
  *
  * Stores a formula string, its resolved value, and resolution metadata (expectedType).
- * Identified/unidentified duality is handled by wrapping FormulaField in Dnd35eField,
+ * Identified/unidentified duality is handled by wrapping FormulaField in Srd35eField,
  * NOT by storing parallel formula variants inside FormulaData.
  *
  * @module

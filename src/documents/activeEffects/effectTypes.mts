@@ -20,7 +20,7 @@ type EffectType = GeneralEffectType
 
 type HIDDEN_ACTIVE_EFFECTS = Secret | Containment;
 type VISIBLE_ACTIVE_EFFECTS = General | Material;
-type ACTIVE_EFFECTS_DND35E = HIDDEN_ACTIVE_EFFECTS | VISIBLE_ACTIVE_EFFECTS;
+type ACTIVE_EFFECTS_SRD35E = HIDDEN_ACTIVE_EFFECTS | VISIBLE_ACTIVE_EFFECTS;
 
 /**
  * Types always exposed in the AE creation dialog. Secret is excluded here - it's only
@@ -42,7 +42,7 @@ export {
 };
 
 export type {
-  ACTIVE_EFFECTS_DND35E,
+  ACTIVE_EFFECTS_SRD35E,
   EffectTarget,
   EffectType,
   EffectTypeLocalizationValues,

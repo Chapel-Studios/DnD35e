@@ -1,4 +1,4 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { SpeedType } from '@constants/speeds.mjs';
 import { SPEED_TYPE } from '@constants/speeds.mjs';
 
@@ -21,7 +21,7 @@ import {
  * `withdraw` also map to `land` — both double it via `ACTION_SPEED_MULTIPLIER` (SRD:
  * both cover twice normal speed). Actions with no speed concept (`jump`, `blink`,
  * `displace`, `dropProne`, `standUp`, `fiveFootStep` — a flat 1-square allowance handled
- * directly by `TokenDocumentDnd35e#_onUpdateMovement`, not this budget map) are
+ * directly by `TokenDocumentSrd35e#_onUpdateMovement`, not this budget map) are
  * unmapped — they're disabled/non-spatial via `canSelect` (see registration.mts /
  * WISHLIST.md), so a waypoint should never carry them, but `getMovementBudget` still
  * degrades safely to 0 rather than a wrong land-speed value.
@@ -58,7 +58,7 @@ const ACTION_SPEED_MULTIPLIER: Partial<Record<string, number>> = {
  * (e.g. `walk` → `system.speed.land`, `fly` → `system.speed.fly`, `run` → 4x
  * `system.speed.land`).
  */
-const getMovementBudget = (actor: ActorDnd35e | null | undefined, action: string): number => {
+const getMovementBudget = (actor: ActorSrd35e | null | undefined, action: string): number => {
   const speedKey = ACTION_TO_SPEED_KEY[action];
   if (!speedKey) return 0;
   if (speedKey === CRAWL_MOVEMENT_ACTION) return 1;
@@ -114,8 +114,8 @@ interface SessionAwareBudget {
 
 /**
  * Escalates `singleBudget` to a full-round Double Move's 2x budget once `totalCost`
- * exceeds it — mirrors `TokenDocumentDnd35e#consumeSessionMovement`'s `requiredTiers`
- * escalation, so `TokenRulerDnd35e`'s live path coloring/labels stay in sync with what
+ * exceeds it — mirrors `TokenDocumentSrd35e#consumeSessionMovement`'s `requiredTiers`
+ * escalation, so `TokenRulerSrd35e`'s live path coloring/labels stay in sync with what
  * actually happens once the drag is committed.
  *
  * `totalCost` must already be the *whole turn's* cumulative distance, not just this

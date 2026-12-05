@@ -45,7 +45,7 @@ function updateThreatenedTokenBadges(threatened: readonly ThreatenedTokenBadge[]
   }
   if (!container) {
     container = document.createElement('div');
-    container.className = 'dnd35e-threat-badges';
+    container.className = 'srd35e-threat-badges';
     document.body.append(container);
   }
   const active = new Set(threatened.map(({ id }) => id));
@@ -58,7 +58,7 @@ function updateThreatenedTokenBadges(threatened: readonly ThreatenedTokenBadge[]
     let element = badges.get(id);
     if (!element) {
       element = document.createElement('span');
-      element.className = 'dnd35e-threat-badge';
+      element.className = 'srd35e-threat-badge';
       element.dataset.tokenId = id;
       element.setAttribute('role', 'img');
       const icon = document.createElement('i');
@@ -69,11 +69,11 @@ function updateThreatenedTokenBadges(threatened: readonly ThreatenedTokenBadge[]
       badges.set(id, element);
     }
     const availability = game.user.isGM ? aooAvailable : undefined;
-    let tooltipKey = 'dnd35e.COMBAT.ThreatenedSpace';
+    let tooltipKey = 'srd35e.COMBAT.ThreatenedSpace';
     if (availability !== undefined) {
       tooltipKey = availability
-        ? 'dnd35e.COMBAT.ThreatenedSpaceAoOAvailable'
-        : 'dnd35e.COMBAT.ThreatenedSpaceAoOUnavailable';
+        ? 'srd35e.COMBAT.ThreatenedSpaceAoOAvailable'
+        : 'srd35e.COMBAT.ThreatenedSpaceAoOUnavailable';
     }
     const text = game.i18n.localize(tooltipKey);
     const tooltipChanged = element.dataset.tooltipText !== text;

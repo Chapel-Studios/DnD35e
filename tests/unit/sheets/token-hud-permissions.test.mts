@@ -93,7 +93,7 @@ function setManeuverCombat(round?: BonusRound): void {
   });
 }
 
-const { TokenHudDnd35e } = await import('@documents/token/hud/TokenHudDnd35e.mjs');
+const { TokenHudSrd35e } = await import('@documents/token/hud/TokenHudSrd35e.mjs');
 const { findOrCreatePlayerEditSecret, addOrUpdatePlayerEditMask } = await import('@effects/secret/playerEditSecret.mjs');
 
 const mountHud = () => {
@@ -109,7 +109,7 @@ const mountHud = () => {
     object: { id: 'hud-token', document: { uuid: 'Scene.scene.Token.hud' } },
     update: vi.fn(),
   };
-  class TestHud extends TokenHudDnd35e {
+  class TestHud extends TokenHudSrd35e {
     prepare() {
       return this._prepareContext({
         parts: [],
@@ -129,47 +129,47 @@ const mountHud = () => {
     const target = document.createElement('button');
     target.dataset.adjustmentType = type;
     target.dataset.amount = amount;
-    const action = TokenHudDnd35e.DEFAULT_OPTIONS.actions.adjustHp;
+    const action = TokenHudSrd35e.DEFAULT_OPTIONS.actions.adjustHp;
     if (typeof action !== 'function') throw new Error('Missing adjustHp action handler.');
     await action.call(hud, new PointerEvent('click'), target);
   };
   const concealment = async (value = '20') => {
     const target = document.createElement('button');
     target.dataset.concealmentValue = value;
-    const action = TokenHudDnd35e.DEFAULT_OPTIONS.actions.concealment;
+    const action = TokenHudSrd35e.DEFAULT_OPTIONS.actions.concealment;
     if (typeof action !== 'function') throw new Error('Missing concealment action handler.');
     await action.call(hud, new PointerEvent('click'), target);
   };
   const attack = async (enabled = true) => {
     const target = document.createElement('button');
     Object.assign(target.dataset, { itemId: 'weapon', actionId: 'attack', enabled: String(enabled) });
-    const action = TokenHudDnd35e.DEFAULT_OPTIONS.actions.attackAction;
+    const action = TokenHudSrd35e.DEFAULT_OPTIONS.actions.attackAction;
     if (typeof action !== 'function') throw new Error('Missing attackAction action handler.');
     await action.call(hud, new PointerEvent('click'), target);
   };
   const maneuver = async (enabled = true) => {
     const target = document.createElement('button');
     Object.assign(target.dataset, { maneuverId: 'totalDefense', enabled: String(enabled) });
-    const action = TokenHudDnd35e.DEFAULT_OPTIONS.actions.combatManeuver;
+    const action = TokenHudSrd35e.DEFAULT_OPTIONS.actions.combatManeuver;
     if (typeof action !== 'function') throw new Error('Missing combatManeuver action handler.');
     await action.call(hud, new PointerEvent('click'), target);
   };
   const aooAttack = async (enabled = true) => {
     const target = document.createElement('button');
     Object.assign(target.dataset, { itemId: 'weapon', actionId: 'attack', enabled: String(enabled) });
-    const action = TokenHudDnd35e.DEFAULT_OPTIONS.actions.aooAttackAction;
+    const action = TokenHudSrd35e.DEFAULT_OPTIONS.actions.aooAttackAction;
     if (typeof action !== 'function') throw new Error('Missing aooAttackAction action handler.');
     await action.call(hud, new PointerEvent('click'), target);
   };
   const movement = async (value: string) => {
     const target = document.createElement('button');
     target.dataset.movementAction = value;
-    const action = TokenHudDnd35e.DEFAULT_OPTIONS.actions.movementAction;
+    const action = TokenHudSrd35e.DEFAULT_OPTIONS.actions.movementAction;
     if (typeof action !== 'function') throw new Error('Missing movementAction action handler.');
     await action.call(hud, new PointerEvent('click'), target);
   };
   const toggleGmViewMode = async () => {
-    const action = TokenHudDnd35e.DEFAULT_OPTIONS.actions.toggleGmViewMode;
+    const action = TokenHudSrd35e.DEFAULT_OPTIONS.actions.toggleGmViewMode;
     if (typeof action !== 'function') throw new Error('Missing toggleGmViewMode action handler.');
     await action.call(hud);
   };
@@ -291,7 +291,7 @@ describe('Token HUD combat maneuver ownership', () => {
     maneuverMocks.spendAction.mockResolvedValue(null);
     await maneuver();
     expect(maneuverMocks.applyTotalDefenseAE).not.toHaveBeenCalled();
-    expect(ui.notifications.warn).toHaveBeenCalledWith('dnd35e.COMBAT.Maneuver.NoStandardAction');
+    expect(ui.notifications.warn).toHaveBeenCalledWith('srd35e.COMBAT.Maneuver.NoStandardAction');
   });
 
   it('spends the current bonus-round budget and rejects a stale participant click', async () => {
@@ -312,7 +312,7 @@ describe('Token HUD combat maneuver ownership', () => {
     round.currentIndex = null;
     await maneuver();
     expect(maneuverMocks.requestBonusTotalDefense).not.toHaveBeenCalled();
-    expect(ui.notifications.warn).toHaveBeenCalledWith('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant');
+    expect(ui.notifications.warn).toHaveBeenCalledWith('srd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant');
   });
 
   it('preserves the disabled-entry guard', async () => {
@@ -394,8 +394,8 @@ describe('Token HUD concealment permissions and display', () => {
     const context = (await hud.prepare()).leftHudContext;
     expect(context.concealmentIconClass).toBe('fa-solid fa-cloud-sun');
     expect(context.concealmentOptions.find(option => option.cssClass === 'active')?.value).toBe(20);
-    expect(game.i18n.format).toHaveBeenCalledWith('dnd35e.COMBAT.HUD.ConcealmentTooltip', {
-      category: 'dnd35e.COMBAT.HUD.ConcealmentCategoryConcealed', percent: 20,
+    expect(game.i18n.format).toHaveBeenCalledWith('srd35e.COMBAT.HUD.ConcealmentTooltip', {
+      category: 'srd35e.COMBAT.HUD.ConcealmentCategoryConcealed', percent: 20,
     });
     await concealment('0');
     expect(findOrCreatePlayerEditSecret).toHaveBeenCalledWith(actor);
@@ -547,10 +547,10 @@ describe('Token HUD GM preview toggle (poc.10 Story I, added after review)', () 
 
     (game.user as { isGM: boolean }).isGM = true;
     await toggleGmViewMode();
-    expect(token.setFlag).toHaveBeenCalledWith('dnd35e', 'gmViewMode', 'play');
+    expect(token.setFlag).toHaveBeenCalledWith('srd35e', 'gmViewMode', 'play');
 
     token.getFlag = (_scope?: string, key?: string) => key === 'gmViewMode' ? 'play' : false;
     await toggleGmViewMode();
-    expect(token.setFlag).toHaveBeenLastCalledWith('dnd35e', 'gmViewMode', 'true');
+    expect(token.setFlag).toHaveBeenLastCalledWith('srd35e', 'gmViewMode', 'true');
   });
 });

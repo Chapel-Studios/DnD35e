@@ -47,7 +47,7 @@ async function buildSaveCard(roll: D20Roll, modifierList: RollModifier[], opts: 
     actorName: opts.actorName,
     actorUuid: opts.actorUuid,
     tokenUuid: opts.tokenUuid ?? null,
-    resultLabel: game.i18n.localize('dnd35e.ROLL.Result'),
+    resultLabel: game.i18n.localize('srd35e.ROLL.Result'),
     saveLabel: opts.saveLabel,
     rollFormula: roll.displayFormula,
     dieResult,
@@ -70,7 +70,7 @@ async function buildInitiativeCard(
     actorImage: opts.actorImage,
     actorUuid: opts.actorUuid,
     tokenUuid: opts.tokenUuid,
-    saveLabel: game.i18n.localize('dnd35e.ROLL.Initiative'),
+    saveLabel: game.i18n.localize('srd35e.ROLL.Initiative'),
   });
 }
 

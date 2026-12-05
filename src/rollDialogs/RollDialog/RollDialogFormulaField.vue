@@ -74,7 +74,7 @@
     const entries = Object.entries(contexts.value);
     if (entries.length === 0) return '';
     const names = entries.map(([key, ctx]) => ctx.display ?? (key.charAt(0).toUpperCase() + key.slice(1)));
-    const prefix = localize('dnd35e.Formula.availableContexts');
+    const prefix = localize('srd35e.Formula.availableContexts');
     return `${prefix}: [${names.join(', ')}]`;
   });
 

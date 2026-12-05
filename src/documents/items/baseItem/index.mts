@@ -4,12 +4,12 @@ import type {
 } from './data/index.mjs';
 import { ItemSystemModel } from './data/index.mjs';
 import type {
-  ItemSourceDnd35e,
-} from './ItemDnd35e.mjs';
+  ItemSourceSrd35e,
+} from './ItemSrd35e.mjs';
 import {
-  ItemDnd35e,
-  ItemProxyDnd35e,
-} from './ItemDnd35e.mjs';
+  ItemProxySrd35e,
+  ItemSrd35e,
+} from './ItemSrd35e.mjs';
 import type {
   BaseItemSheetRenderContext,
   ItemDocumentActions,
@@ -21,16 +21,16 @@ import type {
 import {
   defaultEffectsTab,
   ItemEffects,
-  ItemSheetDnd35e,
+  ItemSheetSrd35e,
   useItemSheetStore,
 } from './sheet/index.mjs';
 
 export {
   defaultEffectsTab,
-  ItemDnd35e,
   ItemEffects,
-  ItemProxyDnd35e,
-  ItemSheetDnd35e,
+  ItemProxySrd35e,
+  ItemSheetSrd35e,
+  ItemSrd35e,
   ItemSystemModel,
   useItemSheetStore,
 };
@@ -41,7 +41,7 @@ export type {
   ItemDocumentGetters,
   ItemSheetStore,
   ItemSheetStoreUtils,
-  ItemSourceDnd35e,
+  ItemSourceSrd35e,
   ItemSystemData,
   ItemSystemSource,
   UseItemSheetStoreOptions,

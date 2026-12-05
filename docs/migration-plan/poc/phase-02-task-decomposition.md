@@ -117,12 +117,12 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
 
 **Acceptance Criteria**:
 - Small file, easy to review
-- Type is imported by Track 3 (Dnd35eEffectChangeData) and Track 5 (integration)
+- Type is imported by Track 3 (Srd35eEffectChangeData) and Track 5 (integration)
 - No impl changes needed later — just additions to the union
 
 ---
 
-### TRACK 3: Dnd35eEffectChangeData Update [LEAD DEV]
+### TRACK 3: Srd35eEffectChangeData Update [LEAD DEV]
 
 **Goal**: Extend the AE change data interface and schema to include `bonusType` and `condition` fields.
 
@@ -136,7 +136,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
 
 **Tasks**:
 
-1. **Update `Dnd35eEffectChangeData` TypeScript interface**
+1. **Update `Srd35eEffectChangeData` TypeScript interface**
   - Add `bonusType?: BonusType | null` (optional; persisted rows may carry `null`)
   - Add `condition?: string | null` (optional; action phases only — Phase 8)
    - Verify `phase` already exists in interface (it's in schema, may be missing from TS interface)
@@ -175,7 +175,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
 
 1. **Create `GeneralSystemModel` and `General` document class**
    - Location: `src/entities/activeEffects/general/`
-   - `GeneralSystemModel.mts`: extends `Dnd35eActiveEffectSystemModel`, no additional schema fields
+   - `GeneralSystemModel.mts`: extends `Srd35eActiveEffectSystemModel`, no additional schema fields
    - `General.mts` document class: bare minimum, just the type constant
    - Type constant: `GENERAL_EFFECT_TYPE = 'general'` exported from `effectTypes.mts`
    - ✅ **Verify**: Class compiles, has proper type constant
@@ -197,7 +197,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
    - Remove references to `'base'` type (search codebase)
    - ✅ **Verify**: EffectType union compiles, exports are correct
 
-4. **Update `ActiveEffectProxyDnd35e` routing**
+4. **Update `ActiveEffectProxySrd35e` routing**
    - Route `type === 'general'` through `DnD35eActiveEffect` (our custom class)
    - Remove fallback to vanilla `ActiveEffect` for unknown types
    - All AEs must be routed explicitly (no catch-all)
@@ -207,7 +207,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
    - Add to `CONFIG.ActiveEffect.phases`:
      ```typescript
      CONFIG.ActiveEffect.phases.core = {
-       label: 'DND35E.ActiveEffect.Phase.Core',
+       label: 'SRD35E.ActiveEffect.Phase.Core',
        hint: 'Core stat modifiers (racial mods, BAB, saves)'
      };
      // 'initial' and 'final' are already in Foundry — no need to re-register
@@ -219,19 +219,19 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
    - Register in `CONFIG.ActiveEffect.changeTypes`:
      ```typescript
      CONFIG.ActiveEffect.changeTypes.familiar = {
-       label: 'DND35E.ChangeMode.FormulaFamiliar',
+       label: 'SRD35E.ChangeMode.FormulaFamiliar',
        defaultPriority: 50,
        handler: null // handler deferred to Phase 7
      };
      ```
    - ✅ **Verify**: Type is registered; handler can be null (Phase 7 fills it in); type appears in AE change mode picker
 
-7. **Relocate CONFIG.dnd35e to dedicated module**
+7. **Relocate CONFIG.srd35e to dedicated module**
    - Current: defined inline in `main.mts` (line 15, TODO comment)
    - Create: `src/constants/config/system.mts` (new file)
-   - Move the entire CONFIG.dnd35e object there
+   - Move the entire CONFIG.srd35e object there
    - Import and assign in `main.mts` or `init` hook
-   - ✅ **Verify**: CONFIG.dnd35e still accessible globally; no import errors; build passes
+   - ✅ **Verify**: CONFIG.srd35e still accessible globally; no import errors; build passes
 
 **Acceptance Criteria**:
 - All AE types follow the same registration pattern
@@ -247,7 +247,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
 
 **Rationale**: Distinguishes standard/broken/masterwork materials. Independent of Track 1 (stacking engine).
 
-**Dependencies**: Track 2 (BonusType constant), Track 3 (Dnd35eEffectChangeData updated)
+**Dependencies**: Track 2 (BonusType constant), Track 3 (Srd35eEffectChangeData updated)
 
 **Blocking**: Track 6 (consumers of the subtype)
 
@@ -296,11 +296,11 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
 
 ### TRACK 6: Stacking Integration into Item Apply [LEAD DEV]
 
-**Goal**: Insert stacking pre-filter into `ItemDnd35e.applyActiveEffects()` before applying changes, enrich Override type with stacking metadata.
+**Goal**: Insert stacking pre-filter into `ItemSrd35e.applyActiveEffects()` before applying changes, enrich Override type with stacking metadata.
 
 **Rationale**: The consumer of Track 1. This is where the stacking algorithm enters the game loop.
 
-**Dependencies**: Track 1 (stacking algorithm exists), Track 2 (BonusType), Track 3 (Dnd35eEffectChangeData), Track 4 (routing works), Track 5 (Material produces changes)
+**Dependencies**: Track 1 (stacking algorithm exists), Track 2 (BonusType), Track 3 (Srd35eEffectChangeData), Track 4 (routing works), Track 5 (Material produces changes)
 
 **Blocking**: Track 8, Track 9 (UI that consumes enriched overrides)
 
@@ -308,8 +308,8 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
 
 **Tasks**:
 
-1. **Refactor `ItemDnd35e.applyActiveEffects()` to run stacking pre-filter**
-   - Location: `src/entities/items/baseItem/ItemDnd35e.mts`
+1. **Refactor `ItemSrd35e.applyActiveEffects()` to run stacking pre-filter**
+   - Location: `src/entities/items/baseItem/ItemSrd35e.mts`
    - New flow:
      1. Collect all changes (existing code)
      2. Attach `source` label to each: `change.source = change.effect.displayName`
@@ -326,7 +326,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
      - History is produced and captured
 
 2. **Extend `Override` type with stacking metadata**
-   - Location: type definition for ItemDnd35e.overrides
+   - Location: type definition for ItemSrd35e.overrides
    - New optional fields:
      - `bonusType?: BonusType`
      - `stackResult?: 'applied' | 'ignored'`
@@ -393,10 +393,10 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
      - Ignored effects display rejection reason
      - Tooltip is readable and helpful
 
-2. **Create `dnd35e.combat.enforceSingleMaterial` setting**
+2. **Create `srd35e.combat.enforceSingleMaterial` setting**
    - Location: `src/settings/` (settings registration file)
    - Boolean setting, default: `true`
-   - Label: "DND35E.Setting.EnforceSingleMaterial"
+   - Label: "SRD35E.Setting.EnforceSingleMaterial"
    - Hint: "Prevent items from having multiple standard Material effects"
    - ✅ **Verify**: Setting appears in game settings menu, can be toggled
 
@@ -440,7 +440,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
 
 1. **Create `SecretSystemModel` and `Secret` document class**
    - Location: `src/entities/activeEffects/secret/`
-   - `SecretSystemModel.mts`: extends `Dnd35eActiveEffectSystemModel`, no additional schema fields (MVP)
+   - `SecretSystemModel.mts`: extends `Srd35eActiveEffectSystemModel`, no additional schema fields (MVP)
    - `Secret.mts` document class: bare minimum
    - Type constant: `SECRET_EFFECT_TYPE = 'secret'` exported from `effectTypes.mts`
    - ✅ **Verify**: Class compiles, type constant correct
@@ -493,7 +493,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
    - Register in `CONFIG.ActiveEffect.changeTypes`:
      ```typescript
      CONFIG.ActiveEffect.changeTypes['mask'] = {
-       label: 'DND35E.ChangeMode.Mask',
+       label: 'SRD35E.ChangeMode.Mask',
        defaultPriority: 10,
        handler: null  // MASK changes are not applied via applyChange()
      };
@@ -501,7 +501,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
    - ✅ **Verify**: Constant exports; registration doesn't error
 
 2. **Exclude MASK changes from stacking engine**
-   - In `ItemDnd35e.applyActiveEffects()` (or relevant AE application location):
+   - In `ItemSrd35e.applyActiveEffects()` (or relevant AE application location):
      - Filter changes before calling `resolveActiveEffectChanges()`
      - Skip changes with `mode === 'mask'`
      - MASK changes are NOT passed to stacking resolution
@@ -534,7 +534,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
 **Tasks**:
 
 1. **Build `_masks` dictionary in document prep**
-   - Location: `ItemDnd35e.prepareDerivedData()` or Identifiable mixin
+   - Location: `ItemSrd35e.prepareDerivedData()` or Identifiable mixin
    - Logic:
      ```typescript
      this._masks = {};
@@ -609,7 +609,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
 **Tasks**:
 
 1. **Make `isIdentified` a derived getter**
-   - Location: `ItemDnd35e` or Identifiable mixin
+   - Location: `ItemSrd35e` or Identifiable mixin
    - Definition:
      ```typescript
      get isIdentified(): boolean {
@@ -620,7 +620,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
    - ✅ **Verify**: Returns `true` when no active Secrets, `false` when at least one Secret active
 
 2. **Implement `revealAllSecrets()` method**
-   - Location: `ItemDnd35e` or Identifiable mixin
+   - Location: `ItemSrd35e` or Identifiable mixin
    - Logic:
      ```typescript
      async revealAllSecrets(): Promise<void> {
@@ -829,7 +829,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
 1. **Define Player Edit Secret constants**
    - `isPlayerEditSecret`: boolean field on `SecretSystemModel` schema (default `false`)
   - Priority: 3001 (above regular Secret priority of 10)
-   - Localization keys: `dnd35e.EFFECT.Secret.PlayerOverride`
+   - Localization keys: `srd35e.EFFECT.Secret.PlayerOverride`
    - ✅ **Verify**: Constants exported and localization key in effects.json
 
 2. **Implement `findOrCreatePlayerEditSecret(item)` helper**
@@ -919,7 +919,7 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
 
 ### TRACK 16: General AE Cleanup [LEAD DEV]
 
-**Goal**: Bring the `general` AE type onto the intended dnd35e sheet/tabs experience instead of leaving it on a default Foundry-like fallback path.
+**Goal**: Bring the `general` AE type onto the intended srd35e sheet/tabs experience instead of leaving it on a default Foundry-like fallback path.
 
 **Rationale**: General AE is the baseline effect authoring surface for future phases. If it still behaves like a default fallback, later phases inherit that friction.
 
@@ -933,9 +933,9 @@ Phase 2 is complete at implementation scope. Track 15's focused Material UX pass
    - Confirm where it is still using default Foundry/Handlebars behavior or default tabs
    - ✅ **Verify**: The fallback behavior is identified concretely, not just suspected
 
-2. **Move General AE onto the intended dnd35e sheet structure**
+2. **Move General AE onto the intended srd35e sheet structure**
    - Align tabs/layout/authoring flow with the system's sheet patterns
-   - ✅ **Verify**: General AE behaves like a first-class dnd35e effect type
+   - ✅ **Verify**: General AE behaves like a first-class srd35e effect type
 
 3. **Re-check standard change authoring on General AE**
    - Confirm the shared change list, visibility controls, and related UX behave correctly there
@@ -1092,7 +1092,7 @@ PARALLEL WORK ZONES
 - Two static markers recognized on field constructors:
   - `isFamiliarField = true` → compound leaf with `.value` access path
   - `isFamiliarLeaf = true` → opaque leaf, not recursed into (CurrencyField, FormulaField)
-- Opt-out: `slug` field in `Dnd35eDocumentSystemModel` uses `familiar: { formulaVisible: false }`
+- Opt-out: `slug` field in `Srd35eDocumentSystemModel` uses `familiar: { formulaVisible: false }`
 - Fields that already opt out: `nameFormula`, `description` (via `withFamiliar(..., { formulaVisible: false })`)
 
 **Opaque leaf fields** (handle their own inner structure):
@@ -1115,7 +1115,7 @@ Questions that require hands-on exploration at phase start (not blockers, just "
 - Phase 2 establishes the interface and algorithm
 - Phase 8 team decides: store in chat message `flags`, or reconstruct from action context?
 - Decision doesn't block Phase 2 stacking implementation — interface is stable
-- Default assumption: Store in `flags.dnd35e.stackingHistory` on the message
+- Default assumption: Store in `flags.srd35e.stackingHistory` on the message
 
 ---
 
@@ -1314,7 +1314,7 @@ No Phase 2 code needs rewriting. Phase 5 adds actor-specific integration.
 | **Modify** | `src/entities/activeEffects/effectTypes.mts` | Track 4 |
 | **Modify** | `src/entities/activeEffects/BaseActiveEffect/DnD35eActiveEffect.mts` | Track 4 |
 | **Create** | `src/entities/activeEffects/registration.mts` (or extend existing) | Track 4, Track 8 |
-| **Modify** | `src/entities/items/baseItem/ItemDnd35e.mts` | Track 5 |
+| **Modify** | `src/entities/items/baseItem/ItemSrd35e.mts` | Track 5 |
 | **Modify** | `src/vue/components/Fields/FormGroups/HasActiveEffectsNotification.vue` | Track 7 |
 | **Modify** | `src/entities/components/CoreMixin/sheet/stores/RenderModeStore.mts` | Track 13 |
 | **Modify** | `src/vue/apps/VueDocumentSheetMixin.mts` | Track 13 |
@@ -1384,5 +1384,5 @@ At Phase 2 completion, document:
 - ⚠️ TODO: Extract `applyStackedChanges()` helper for actor reuse
 - ⚠️ TODO: Decide actor-side masking (actors don't have embedded Secrets yet — Phase 28)
 
-**Phase 5 Scope**: Actor DataModel, ActorDnd35e, actor sheet, actor-side stacking.
+**Phase 5 Scope**: Actor DataModel, ActorSrd35e, actor sheet, actor-side stacking.
 **Phase 28 Scope**: Actor-embedded Secrets (if needed), player-scoped identification.

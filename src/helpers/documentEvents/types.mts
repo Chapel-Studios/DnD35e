@@ -1,4 +1,4 @@
-import type { DocumentDnd35e } from '@documents/document/DocumentDnd35e.mjs';
+import type { DocumentSrd35e } from '@documents/document/DocumentSrd35e.mjs';
 
 type EventHandler<T = unknown> = (payload: T) => void | Promise<void>;
 
@@ -15,14 +15,14 @@ type EventHandlerRegistration = {
   cancel: () => void;
 };
 
-type EventCheckerParams<TParent extends DocumentDnd35e<any>> = {
+type EventCheckerParams<TParent extends DocumentSrd35e<any>> = {
   parent: TParent;
   updateData: Record<string, unknown>;
 };
 
 type EventChecker<
   TPayload,
-  TParent extends DocumentDnd35e<any> = DocumentDnd35e<any>,
+  TParent extends DocumentSrd35e<any> = DocumentSrd35e<any>,
   TParams extends EventCheckerParams<TParent> = EventCheckerParams<TParent>
 > = (params: TParams & Record<string, unknown>) => EventCheckResult<TPayload>;
 

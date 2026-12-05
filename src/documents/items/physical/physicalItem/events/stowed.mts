@@ -1,4 +1,4 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
 import { requestBonusItemSettlement } from '@documents/combat/bonusRoundItems.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
@@ -97,7 +97,7 @@ async function spendStowMoveAction (item: PhysicalItem, isStowing: boolean, prio
   if (!game.combat?.started) return;
   const actor = item.actor;
   if (!actor) return;
-  const scope = getItemActionBudget(actor as ActorDnd35e);
+  const scope = getItemActionBudget(actor as ActorSrd35e);
   if (!scope) return;
   const { combatant, bonusRoundId } = scope;
   if (bonusRoundId !== undefined) throw new Error('Bonus item change has no authorized reservation.');
@@ -105,16 +105,16 @@ async function spendStowMoveAction (item: PhysicalItem, isStowing: boolean, prio
   const spent = await spendAction(combatant, [ACTION_ECONOMY.MOVE], bonusRoundId);
   if (!spent) {
     const messageKey = isStowing
-      ? 'dnd35e.ROLL.ACTION_WARNING_CARD.InsufficientMoveStow'
-      : 'dnd35e.ROLL.ACTION_WARNING_CARD.InsufficientMoveRetrieve';
-    await buildActionEconomyWarningCard(combatant, actor as ActorDnd35e, game.i18n.format(messageKey, { name: combatant.name, item: item.name }));
+      ? 'srd35e.ROLL.ACTION_WARNING_CARD.InsufficientMoveStow'
+      : 'srd35e.ROLL.ACTION_WARNING_CARD.InsufficientMoveRetrieve';
+    await buildActionEconomyWarningCard(combatant, actor as ActorSrd35e, game.i18n.format(messageKey, { name: combatant.name, item: item.name }));
     return;
   }
 
   const actionLabelKey = isStowing
-    ? 'dnd35e.ROLL.ITEM_ACTION_SPENT_CARD.Stowed'
-    : 'dnd35e.ROLL.ITEM_ACTION_SPENT_CARD.Retrieved';
-  await buildItemActionSpentCard(combatant, actor as ActorDnd35e, game.i18n.format(actionLabelKey, { item: item.name }), spent, {
+    ? 'srd35e.ROLL.ITEM_ACTION_SPENT_CARD.Stowed'
+    : 'srd35e.ROLL.ITEM_ACTION_SPENT_CARD.Retrieved';
+  await buildItemActionSpentCard(combatant, actor as ActorSrd35e, game.i18n.format(actionLabelKey, { item: item.name }), spent, {
     itemUuid: item.uuid,
     revert: { kind: 'stow', priorContainerUuid },
     ...(bonusRoundId === undefined ? {} : { bonusRoundId }),

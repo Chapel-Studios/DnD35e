@@ -10,19 +10,19 @@
 
 ## Overview
 
-Phase 6 creates `ActorDnd35e` and the character schema. Phase 9 wires it to the Foundry canvas so actors appear as tokens on the table, with polished movement and vision behavior — not just a thin placement proof. Foundry handles the placement mechanics out of the box; the added value is the ruler budget display and the senses-to-vision pipeline, both of which are new for this system.
+Phase 6 creates `ActorSrd35e` and the character schema. Phase 9 wires it to the Foundry canvas so actors appear as tokens on the table, with polished movement and vision behavior — not just a thin placement proof. Foundry handles the placement mechanics out of the box; the added value is the ruler budget display and the senses-to-vision pipeline, both of which are new for this system.
 
 **Existing scaffolding (already in `src/`):**
-- `TokenDnd35e` canvas class at `src/canvas/token/TokenDnd35e.mts` — stub extending `fc.placeables.Token`. Typed, not yet registered.
-- `TokenDocumentDnd35e` at `src/documents/scene/tokenDocument/TokenDocumentDnd35e.mts` — **type alias only**, not a real class. Phase 9 converts it.
+- `TokenSrd35e` canvas class at `src/canvas/token/TokenSrd35e.mts` — stub extending `fc.placeables.Token`. Typed, not yet registered.
+- `TokenDocumentSrd35e` at `src/documents/scene/tokenDocument/TokenDocumentSrd35e.mts` — **type alias only**, not a real class. Phase 9 converts it.
 - `SIZES` constant at `src/constants/sizes.mts` — all 9 size categories defined.
 
 **What Phase 9 adds:**
 1. `SIZE_TOKEN_DIMENSIONS` size → grid square mapping in `sizes.mts`
-2. `TokenDocumentDnd35e` becomes a real class with `_preCreate()` for size derivation
-3. `Creature._preCreate()` sets prototype token defaults (disposition, HP bar, basic vision) — lives on `Creature`, not `ActorDnd35e`, since senses/size-adjacent creature data lives there and it type-safely covers all creature actor types (character, future NPC)
+2. `TokenDocumentSrd35e` becomes a real class with `_preCreate()` for size derivation
+3. `Creature._preCreate()` sets prototype token defaults (disposition, HP bar, basic vision) — lives on `Creature`, not `ActorSrd35e`, since senses/size-adjacent creature data lives there and it type-safely covers all creature actor types (character, future NPC)
 4. Register `CONFIG.Token.documentClass`, `CONFIG.Token.objectClass` (`CONFIG.Actor.documentClass` already registered by Phase 6)
-5. `TokenRulerDnd35e` subclass for movement budget display (distance / speed, path color changes when budget exceeded)
+5. `TokenRulerSrd35e` subclass for movement budget display (distance / speed, path color changes when budget exceeded)
 6. Full vision system: map D&D senses (darkvision, low-light, tremorsense) to Foundry visionMode/detectionModes
 7. Derive prototype-token vision from actor senses and keep the prototype token current as actor data changes; live sync to already-placed scene tokens remains in `WISHLIST.md`
 
@@ -65,17 +65,17 @@ const SIZE_TOKEN_DIMENSIONS: Record<Size, number> = {
 
 ---
 
-## 9.2 TokenDocumentDnd35e (Real Class)
+## 9.2 TokenDocumentSrd35e (Real Class)
 
 Convert from a type alias to a real class. `_preCreate()` reads actor size and sets token dimensions.
 
 ```typescript
-// src/documents/scene/tokenDocument/TokenDocumentDnd35e.mts
+// src/documents/scene/tokenDocument/TokenDocumentSrd35e.mts
 import TokenDocument from '@client/documents/token.mjs';
 import { SIZE_TOKEN_DIMENSIONS } from '@constants/sizes.mjs';
-import type { SceneDnd35e } from '../SceneDnd35e.mjs';
+import type { SceneSrd35e } from '../SceneSrd35e.mjs';
 
-class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | null>
+class TokenDocumentSrd35e<TParent extends SceneSrd35e | null = SceneSrd35e | null>
   extends TokenDocument<TParent> {
 
   override async _preCreate(
@@ -86,7 +86,7 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
     const result = await super._preCreate(data, options, user);
     if (result === false) return result;
 
-    const size = (this.actor as ActorDnd35e | null)?.system?.size;
+    const size = (this.actor as ActorSrd35e | null)?.system?.size;
     if (size && size in SIZE_TOKEN_DIMENSIONS) {
       const dim = SIZE_TOKEN_DIMENSIONS[size as Size];
       this.updateSource({ width: dim, height: dim });
@@ -95,14 +95,14 @@ class TokenDocumentDnd35e<TParent extends SceneDnd35e | null = SceneDnd35e | nul
   }
 }
 
-export { TokenDocumentDnd35e };
+export { TokenDocumentSrd35e };
 ```
 
 ---
 
 ## 9.3 Actor Prototype Token Defaults
 
-`Creature._preCreate()` sets sensible prototype token defaults for new creature-type actors (currently Character; automatically covers future NPC types too) so they don't need manual configuration after creation. Placed on `Creature` rather than `ActorDnd35e` because it's the shared base for all creature actor types and keeps this type-safe without a `this.type === 'character'` string check.
+`Creature._preCreate()` sets sensible prototype token defaults for new creature-type actors (currently Character; automatically covers future NPC types too) so they don't need manual configuration after creation. Placed on `Creature` rather than `ActorSrd35e` because it's the shared base for all creature actor types and keeps this type-safe without a `this.type === 'character'` string check.
 
 Includes basic vision (`sight.enabled: true`) so placed tokens can see the scene. No darkvision or other senses yet — that's Story 3.
 
@@ -138,9 +138,9 @@ protected override async _preCreate(
 
 ```typescript
 // In registerActors() init hook (or a dedicated canvas registration function):
-CONFIG.Token.objectClass   = TokenDnd35e;
-CONFIG.Token.documentClass = TokenDocumentDnd35e;
-CONFIG.Actor.documentClass = ActorProxyDnd35e;  // already completed in Phase 6
+CONFIG.Token.objectClass   = TokenSrd35e;
+CONFIG.Token.documentClass = TokenDocumentSrd35e;
+CONFIG.Actor.documentClass = ActorProxySrd35e;  // already completed in Phase 6
 ```
 
 ---
@@ -181,7 +181,7 @@ DetectionModes stack — actor can have tremorsense + seeInvisibility all active
 **What we want**: while dragging a token, the ruler label shows "25 / 30 ft" (distance used vs. budget) and the path line or waypoint marker changes color when the budget is exceeded.
 
 **Implementation**:
-- Subclass `TokenRuler` as `TokenRulerDnd35e`
+- Subclass `TokenRuler` as `TokenRulerSrd35e`
 - Override `_getWaypointLabelContext()` — inject `{ distance, budget }` for label template
 - Override `_getWaypointStyle()` — color waypoint red if beyond budget
 - Override `_getSegmentStyle()` — color path line red if segment goes beyond budget
@@ -197,7 +197,7 @@ Foundry v13+'s Movement Action system (Token HUD "select movement action" button
 **Gating rules for poc.9**:
 - `walk` — always selectable (default, untouched).
 - `fly`, `swim`, `burrow`, `climb` — `canSelect` gated on `(actor?.system?.speed?.<action> ?? 0) > 0` via `SPEED_GATED_ACTIONS`/`canSelectSpeedGatedMovementAction()`. Wired in the actor init hook (`registration.mts`), same place as the other `CONFIG.Token` registration. **`climb` was moved into this speed-gated set rather than disabled** — a creature with a persisted climb speed (spider climb, natural climbers) can already select it; a creature without one still can't. Full Climb-*skill*-based climbing (DC check per move, half speed without a climb speed, fall risk on failure) is still deferred — revisit once the skill-check system exists (tracked in `WISHLIST.md`).
-- `run` — **new dnd35e-specific action, not one of Foundry's built-in defaults**: SRD running (move up to 4x land speed, straight line only). Gated the same way as `fly`/`swim`/`burrow`/`climb` — `canSelect` on `system.speed.land > 0` (same `SPEED_GATED_ACTIONS` map, mapped to the `land` speed key with a 4x multiplier for animation/budget purposes). The straight-line SRD constraint is enforced separately, by `TokenDnd35e#_addDragWaypoint` refusing intermediate waypoints while `run` is the active action. Config built by `buildRunMovementActionConfig()`, registered in `registerActors()` alongside the other `CONFIG.Token.movement.actions` entries. Addition beyond original spec.
+- `run` — **new srd35e-specific action, not one of Foundry's built-in defaults**: SRD running (move up to 4x land speed, straight line only). Gated the same way as `fly`/`swim`/`burrow`/`climb` — `canSelect` on `system.speed.land > 0` (same `SPEED_GATED_ACTIONS` map, mapped to the `land` speed key with a 4x multiplier for animation/budget purposes). The straight-line SRD constraint is enforced separately, by `TokenSrd35e#_addDragWaypoint` refusing intermediate waypoints while `run` is the active action. Config built by `buildRunMovementActionConfig()`, registered in `registerActors()` alongside the other `CONFIG.Token.movement.actions` entries. Addition beyond original spec.
 - `crawl` — Initially disabled in poc.9 while Prone support was unavailable. Once the condition system landed, it became selectable only while Prone; walk/run are blocked while Prone. The remaining HUD E2E verification is tracked in poc.11 Task 11.42.
 - `jump` — **disabled outright**: `canSelect: () => false`. 3.5e's Jump is a skill check for a single leap distance, not a sustained drag-across-the-canvas movement mode — Foundry's generic `jump` action (flat 2x cost multiplier) doesn't represent that. Revisit once the skill-check system exists (tracked in `WISHLIST.md`).
 - `blink`, `displace` — **disabled outright**: `canSelect: () => false`. Both represent spell/effect-granted teleportation (Dimension Door, Teleport, Blink) — not a default movement mode any actor should always have available. Revisit once spell-granted movement/teleport effects exist (tracked in `WISHLIST.md`).
@@ -221,12 +221,12 @@ Implementation: Vision wiring to tokens
 
 **User**: GM  
 **Delivers**: Character actor dragged to scene appears as a correctly-sized, actor-linked token with HP bar and basic vision enabled.  
-**Depends on**: Phase 6 (CharacterSystemModel, ActorDnd35e in place).
+**Depends on**: Phase 6 (CharacterSystemModel, ActorSrd35e in place).
 
 **Commits:**
-1. **`SIZE_TOKEN_DIMENSIONS` + real `TokenDocumentDnd35e` class** — add size mapping to `sizes.mts`; convert `TokenDocumentDnd35e` from type alias to real class with `_preCreate()`. Size field itself lives on base `ActorSystemModel` (not `CreatureSystemModel`) so every actor type gets token sizing for free. *(Unit tests: all 9 size categories map correctly; Medium → 1, Large → 2, Huge → 3 — done in `tokenDocument.model.test.mts`)*
-2. **Actor prototype token defaults** — `Creature._preCreate()` (not `ActorDnd35e`) calling pure helper `buildPrototypeTokenDefaults()` for `actorLink`, `disposition`, `displayBars`, `displayName`, `bar1`, `sight`. *(Unit tests: `actorLink: true`, `bar1.attribute: 'hp'`, `sight.enabled: true` — done in `buildPrototypeTokenDefaults.test.mts`)*
-3. **Registration** — wire `CONFIG.Token.objectClass`, `CONFIG.Token.documentClass` in init hook (`CONFIG.Actor.documentClass = ActorProxyDnd35e` already registered by Phase 6's `registerActors()`). Confirmed via dev testing; no dedicated unit test (one-line CONFIG wiring, would require new CONFIG/Hooks mocks for no logic coverage).
+1. **`SIZE_TOKEN_DIMENSIONS` + real `TokenDocumentSrd35e` class** — add size mapping to `sizes.mts`; convert `TokenDocumentSrd35e` from type alias to real class with `_preCreate()`. Size field itself lives on base `ActorSystemModel` (not `CreatureSystemModel`) so every actor type gets token sizing for free. *(Unit tests: all 9 size categories map correctly; Medium → 1, Large → 2, Huge → 3 — done in `tokenDocument.model.test.mts`)*
+2. **Actor prototype token defaults** — `Creature._preCreate()` (not `ActorSrd35e`) calling pure helper `buildPrototypeTokenDefaults()` for `actorLink`, `disposition`, `displayBars`, `displayName`, `bar1`, `sight`. *(Unit tests: `actorLink: true`, `bar1.attribute: 'hp'`, `sight.enabled: true` — done in `buildPrototypeTokenDefaults.test.mts`)*
+3. **Registration** — wire `CONFIG.Token.objectClass`, `CONFIG.Token.documentClass` in init hook (`CONFIG.Actor.documentClass = ActorProxySrd35e` already registered by Phase 6's `registerActors()`). Confirmed via dev testing; no dedicated unit test (one-line CONFIG wiring, would require new CONFIG/Hooks mocks for no logic coverage).
 
 **E2E acceptance**: Create Character actor (Large, HP 20) → drag to scene → 2×2 token placed → HP bar shows 20/20 → move token → position persists after page reload.
 
@@ -240,10 +240,10 @@ Implementation: Vision wiring to tokens
 
 **Spike (parallel)**:
 1. **TokenRuler API investigation** — Confirm `TokenPlannedMovement` exposes waypoint cost/distance API; verify no hard blocker on combat mechanics before ruler can function.
-2. **TokenRuler registration mechanism (unconfirmed)** — Our bundled type definitions expose `CONFIG.Canvas.rulerClass: typeof Ruler`, which is the generic canvas measuring Ruler, **not** the per-token `TokenRuler` used while dragging a token (`Token#ruler: BaseTokenRuler`). No `CONFIG.Token.rulerClass` hook exists in the type defs. Determine at spike time whether Token exposes a static `rulerClass` property to override (subclass responsibility, similar to how `TokenDnd35e` overrides other protected methods), or another extension point. If no clean hook exists, document the finding and consider deferring Story 2 to poc.10.
+2. **TokenRuler registration mechanism (unconfirmed)** — Our bundled type definitions expose `CONFIG.Canvas.rulerClass: typeof Ruler`, which is the generic canvas measuring Ruler, **not** the per-token `TokenRuler` used while dragging a token (`Token#ruler: BaseTokenRuler`). No `CONFIG.Token.rulerClass` hook exists in the type defs. Determine at spike time whether Token exposes a static `rulerClass` property to override (subclass responsibility, similar to how `TokenSrd35e` overrides other protected methods), or another extension point. If no clean hook exists, document the finding and consider deferring Story 2 to poc.10.
 
 **Commits** (if spike succeeds):
-1. **`TokenRulerDnd35e` subclass** — extend `TokenRuler`, override `_getWaypointLabelContext()`, `_getWaypointStyle()`, `_getSegmentStyle()` to inject distance budget labels and path coloring. *(Unit test: waypoint beyond 30ft budget returns red color)*
+1. **`TokenRulerSrd35e` subclass** — extend `TokenRuler`, override `_getWaypointLabelContext()`, `_getWaypointStyle()`, `_getSegmentStyle()` to inject distance budget labels and path coloring. *(Unit test: waypoint beyond 30ft budget returns red color)*
 2. **Movement budget calculation** — read `actor.system.speed.land` (single persisted field) as the token's movement budget. *(Unit test: 30ft speed actor returns 30 from budget getter)*
 3. **Path coloring logic** — cumulative distance per segment; flag segment red if total distance exceeds budget. *(Unit test: 40ft drag on 30ft actor marks last 10ft red)*
 4. **Movement action gating** — wire `CONFIG.Token.movement.actions.{fly,swim,burrow,climb}.canSelect` to the matching `system.speed.*` field; initially disable `crawl`, `jump`, `blink`, `displace` until their prerequisite systems exist. Crawl is now gated on Prone; jump/blink/displace remain disabled. See "Movement Action Gating" in §9.5. *(Unit tests: speed gates; crawl only while Prone; jump/blink/displace remain disabled)*
@@ -298,8 +298,8 @@ Implementation: Vision wiring to tokens
 - [x] Export `SIZE_TOKEN_DIMENSIONS` from `sizes.mts`
 - [x] `size` field moved from `CreatureSystemModel`/`CreatureSystemData` to base `ActorSystemModel`/`ActorSystemData` (all actor types have a size, not just creatures)
 
-**TokenDocumentDnd35e:**
-- [x] Convert `TokenDocumentDnd35e` from type alias to real class extending `TokenDocument`
+**TokenDocumentSrd35e:**
+- [x] Convert `TokenDocumentSrd35e` from type alias to real class extending `TokenDocument`
 - [x] Override `_preCreate()` to derive `width`/`height` from `actor.system.size`
 - [x] Update `src/documents/scene/tokenDocument/index.mts` to export the class (not just the type)
 
@@ -309,9 +309,9 @@ Implementation: Vision wiring to tokens
 - [x] Vision defaults: `sight.enabled: true`, `sight.visionMode: 'basic'`
 
 **Registration:**
-- [x] Register `CONFIG.Token.objectClass = TokenDnd35e` in init hook
-- [x] Register `CONFIG.Token.documentClass = TokenDocumentDnd35e` in init hook
-- [x] Confirm `CONFIG.Actor.documentClass = ActorProxyDnd35e` is already registered by Phase 6's `registerActors()` (verified in code — no action needed)
+- [x] Register `CONFIG.Token.objectClass = TokenSrd35e` in init hook
+- [x] Register `CONFIG.Token.documentClass = TokenDocumentSrd35e` in init hook
+- [x] Confirm `CONFIG.Actor.documentClass = ActorProxySrd35e` is already registered by Phase 6's `registerActors()` (verified in code — no action needed)
 
 **Story 1 unit tests:**
 - [x] `tests/unit/models/tokenDocument.model.test.mts` — all 9 size categories map correctly
@@ -322,7 +322,7 @@ Implementation: Vision wiring to tokens
 ### ✅ Story 2 Complete
 
 **Movement budget display (Story 2):**
-- [x] Create `src/canvas/token/TokenRulerDnd35e.mts` subclass extending `TokenRuler`
+- [x] Create `src/canvas/token/TokenRulerSrd35e.mts` subclass extending `TokenRuler`
 - [x] Override `_getWaypointLabelContext()` to inject the movement budget total into the waypoint label template
 - [x] Override `_getWaypointStyle()` to color waypoint red once over budget
 - [x] Override `_getSegmentStyle()` to color segment line red once cumulative distance exceeds budget
@@ -330,8 +330,8 @@ Implementation: Vision wiring to tokens
 - [x] Wire `CONFIG.Token.movement.actions.{climb,fly,swim,burrow}.canSelect` to the matching `system.speed.*` field (> 0) via `SPEED_GATED_ACTIONS`/`canSelectSpeedGatedMovementAction()` in `movementActionGating.mts` — `climb` was moved into this speed-gated set rather than disabled outright (a creature with a natural climb speed can already select it; see the Deferred Exploration note in phase-02 §8.8 for the future Climb-skill-check extension covering creatures without one)
 - [x] At poc.9 delivery, disable `crawl`, `jump`, `blink`, `displace` movement actions (`canSelect: () => false`) until their prerequisite systems exist; after Prone support landed, crawl was changed to Prone-only gating. Jump/blink/displace remain disabled (see `WISHLIST.md`)
 - [x] Spike resolved: `CONFIG.Token.movement.actions[action].canSelect` (`TokenMovementActionConfig`) is the correct per-action gating extension point — a custom `TokenRuler` override is only needed for the budget/color visualization, not gating
-- [x] Spike resolved: `CONFIG.Token.rulerClass` is the correct extension point for `TokenRulerDnd35e` (confirmed in `types/foundry/client/config.d.mts`; registered in `registerActors()`)
-- [x] **Addition beyond original spec**: dnd35e-specific `run` movement action (4x land speed, straight-line-only via `TokenDnd35e#_addDragWaypoint`) registered via `buildRunMovementActionConfig()` and gated the same way as the other speed-based actions — see `RUN_MOVEMENT_ACTION`/`RUN_SPEED_MULTIPLIER` in `movementActionGating.mts`
+- [x] Spike resolved: `CONFIG.Token.rulerClass` is the correct extension point for `TokenRulerSrd35e` (confirmed in `types/foundry/client/config.d.mts`; registered in `registerActors()`)
+- [x] **Addition beyond original spec**: srd35e-specific `run` movement action (4x land speed, straight-line-only via `TokenSrd35e#_addDragWaypoint`) registered via `buildRunMovementActionConfig()` and gated the same way as the other speed-based actions — see `RUN_MOVEMENT_ACTION`/`RUN_SPEED_MULTIPLIER` in `movementActionGating.mts`
 
 **Story 2 unit tests:**
 - [x] `tests/unit/models/movementBudget.test.mts` — budget resolution per action, over-budget marking
@@ -357,22 +357,22 @@ Implementation: Vision wiring to tokens
 
 **Design correction after low-light radius multiplier landed**: `buildTokenVisionFromSenses()` originally mapped low-light vision to `sight.visionMode: 'lightAmplification'`. Once the radius-doubling `_getLightSourceData()` override (below) was added, this became double-counting — `lightAmplification` is a per-token brightness re-shade (dim→bright, bright→brightest), stacked on top of a light source whose radius is *already* doubled, producing an area that's both wider and brighter (neither RAW nor the intended design). Corrected: low-light vision now maps to plain `'basic'` sight; the radius multiplier alone delivers RAW's "see twice as far."
 
-**Low-light radius multiplier (D35E parity, added beyond original spec)**: Foundry's stock `lightAmplification` visionMode has no distance/radius component at all — it's a pure categorical re-shade (dim→bright, bright→brightest), confirmed by reading `client/config.mjs` and `client/canvas/perception/vision-mode.mjs` (the `lighting.multipliers` schema field exists but is never consumed anywhere in core). This does not deliver RAW's literal "see twice as far in dim light." D35E achieves the literal doubling via a `_getLightSourceData()` override on both `Token` and `AmbientLight` placeables that multiplies the returned `dim`/`bright` radii (`module/canvas/low-light-vision.js`, default multiplier 2 from `module/actor/entity.js`). Reproduced this for dnd35e:
+**Low-light radius multiplier (D35E parity, added beyond original spec)**: Foundry's stock `lightAmplification` visionMode has no distance/radius component at all — it's a pure categorical re-shade (dim→bright, bright→brightest), confirmed by reading `client/config.mjs` and `client/canvas/perception/vision-mode.mjs` (the `lighting.multipliers` schema field exists but is never consumed anywhere in core). This does not deliver RAW's literal "see twice as far in dim light." D35E achieves the literal doubling via a `_getLightSourceData()` override on both `Token` and `AmbientLight` placeables that multiplies the returned `dim`/`bright` radii (`module/canvas/low-light-vision.js`, default multiplier 2 from `module/actor/entity.js`). Reproduced this for srd35e:
 - [x] `src/canvas/vision/logic/lowLightVision.mts` — pure: `getLowLightMultiplier(senses)`, `scaleLightRadius(data, multiplier)`
 - [x] `src/canvas/vision/sharedVisionPool.mts` — impure: queries `canvas.tokens.placeables` + `game.user` permissions, delegates to the shared-vision-source resolver (see "Shared Vision Scope" below) for `getActiveLowLightMultiplier()`
-- [x] `src/canvas/light/AmbientLightDnd35e.mts` — new `AmbientLight` placeable subclass, overrides `_getLightSourceData()`
-- [x] `TokenDnd35e#_getLightSourceData()` override (token's own emitted light, e.g. a held torch)
-- [x] Registered `CONFIG.AmbientLight.objectClass = AmbientLightDnd35e` in `registration.mts`
+- [x] `src/canvas/light/AmbientLightSrd35e.mts` — new `AmbientLight` placeable subclass, overrides `_getLightSourceData()`
+- [x] `TokenSrd35e#_getLightSourceData()` override (token's own emitted light, e.g. a held torch)
+- [x] Registered `CONFIG.AmbientLight.objectClass = AmbientLightSrd35e` in `registration.mts`
 - [x] Unit tests: `tests/unit/models/lowLightVision.test.mts` (multiplier lookup, radius scaling)
 - [x] E2E: `tests/e2e/low-light-vision.spec.ts` — selecting a low-light token doubles its radius; switching selection shrinks it back down
 
-**Shared Vision Scope (added beyond original spec, replaces an earlier `visionPermission` per-user grant grid)**: dnd35e also needed a way for a token's vision (and its low-light boost) to pool with other tokens the user isn't currently controlling — e.g. a party's passive vision when nothing's selected. An initial per-user `flags.dnd35e.visionPermission` grant grid (D35E `VisionPermissionSheet` port) was built, then redesigned after review. Investigating Foundry's own `Token#_isVisionSource()` (`client/canvas/placeables/token.mjs`) revealed it *already* implements "controlled token(s) always win; otherwise, an OBSERVER-permitted token with sight contributes only while nothing else is controlled" natively — and that overriding the public `observer` getter (the original approach) has **no effect on vision-source selection at all**, since nothing in core consults it for that purpose. The redesign extends `_isVisionSource()` directly instead:
+**Shared Vision Scope (added beyond original spec, replaces an earlier `visionPermission` per-user grant grid)**: srd35e also needed a way for a token's vision (and its low-light boost) to pool with other tokens the user isn't currently controlling — e.g. a party's passive vision when nothing's selected. An initial per-user `flags.srd35e.visionPermission` grant grid (D35E `VisionPermissionSheet` port) was built, then redesigned after review. Investigating Foundry's own `Token#_isVisionSource()` (`client/canvas/placeables/token.mjs`) revealed it *already* implements "controlled token(s) always win; otherwise, an OBSERVER-permitted token with sight contributes only while nothing else is controlled" natively — and that overriding the public `observer` getter (the original approach) has **no effect on vision-source selection at all**, since nothing in core consults it for that purpose. The redesign extends `_isVisionSource()` directly instead:
 - [x] `src/canvas/vision/logic/sharedVisionScope.mts` — pure: `resolveEffectiveVisionScope(actorScope, worldScope)`, `resolveSharedVisionSource(context)` (extends Foundry's own controlled/observer-fallback rule with scope + selection-mode)
 - [x] `src/canvas/vision/sharedVisionPool.mts` — impure: `isSharedVisionSource(token)`, `getActiveLowLightMultiplier()`, `reinitializeSharedVision()`, `broadcastVisionRefresh()`
 - [x] World setting `sharedVisionScope` (`none`/`owned`/`partyMembers`, default `owned`) — who the shared-vision pool draws from
 - [x] World setting `sharedVisionMode` reworked (`passiveWhenUnselected` default / `alwaysShared`) — whether the pool applies alongside a selection or only when nothing's selected
-- [x] Per-actor override flag `flags.dnd35e.sharedVisionScope` (`default`/`none`/`owned`/`partyMembers`) — lets an individual actor (e.g. a future companion) opt out of automatic sharing even under `owned` scope, until a future ability/class feature explicitly grants it
-- [x] `TokenDnd35e#_isVisionSource()` override (replaces the removed `observer` getter override)
+- [x] Per-actor override flag `flags.srd35e.sharedVisionScope` (`default`/`none`/`owned`/`partyMembers`) — lets an individual actor (e.g. a future companion) opt out of automatic sharing even under `owned` scope, until a future ability/class feature explicitly grants it
+- [x] `TokenSrd35e#_isVisionSource()` override (replaces the removed `observer` getter override)
 - [x] `SettingsTab.vue` — actor-level `sharedVisionScope` select replaces the old per-user grant grid
 - [x] Unit tests: `tests/unit/models/sharedVisionScope.test.mts`
 - [x] E2E/manual verification: GM sets `sharedVisionScope: partyMembers`, grants OBSERVER permission across party actors, confirms deselecting all tokens pools party vision; a `sharedVisionScope: none`-flagged actor never pools even when owned (`tests/e2e/shared-vision-scope.spec.ts`, dual-browser)
@@ -383,8 +383,8 @@ Implementation: Vision wiring to tokens
 - [x] Unit: new Character actor `prototypeToken.actorLink` is `true`
 - [x] Unit: new Character actor `prototypeToken.bar1.attribute` is `'hp'`
 - [x] Unit: new Character actor `prototypeToken.sight.enabled` is `true`
-- [x] Unit: `TokenDocumentDnd35e._preCreate()` sets 2×2 for a Large actor
-- [x] Unit: `CONFIG.Token.objectClass` is `TokenDnd35e` after init hook runs
+- [x] Unit: `TokenDocumentSrd35e._preCreate()` sets 2×2 for a Large actor
+- [x] Unit: `CONFIG.Token.objectClass` is `TokenSrd35e` after init hook runs
 - [x] Unit: `buildTokenVisionFromSenses([{type: 'darkvision', distance: 60}])` → `{sight: {visionMode: 'darkvision', range: 60}, detectionModes: {basicSight: {range: 60}}}` (shape corrected to match Foundry's real keyed-object `detectionModes` schema, not an array)
 - [x] Unit: priority logic: actor with [darkvision 60, lowLight 90] → visionMode `'darkvision'` (not low-light)
 - [x] Unit: tremorsense 120ft → detectionMode `'feelTremor'` stacks with darkvision visionMode
@@ -419,15 +419,15 @@ Implementation: Vision wiring to tokens
 | Action | Path |
 |--------|------|
 | Modify | `src/constants/sizes.mts` — add `SIZE_TOKEN_DIMENSIONS` |
-| Modify | `src/documents/scene/tokenDocument/TokenDocumentDnd35e.mts` — convert to real class, add `_preCreate()` |
+| Modify | `src/documents/scene/tokenDocument/TokenDocumentSrd35e.mts` — convert to real class, add `_preCreate()` |
 | Modify | `src/documents/scene/tokenDocument/index.mts` — export class (not just type) |
 | Modify | `src/documents/actors/creature/Creature.mts` — `_preCreate()` for prototype token defaults (actorLink, disposition, HP bar, vision) |
 | Modify | `src/documents/actors/creature/logic/buildPrototypeTokenDefaults.mts` — merge in `buildTokenVisionFromSenses()` output |
 | Modify | `src/documents/actors/registration.mts` — `CONFIG.Token.objectClass`/`documentClass`/`rulerClass`/`CONFIG.AmbientLight.objectClass` registration, movement action gating |
-| Create | `src/canvas/token/TokenRulerDnd35e.mts` — ruler subclass for movement budget display |
+| Create | `src/canvas/token/TokenRulerSrd35e.mts` — ruler subclass for movement budget display |
 | Create | `src/canvas/token/logic/tokenVision.mts` — `buildTokenVisionFromSenses()` helper and vision priority logic |
-| Modify | `src/canvas/token/TokenDnd35e.mts` — `_getLightSourceData()` override for low-light radius scaling |
-| Create | `src/canvas/light/AmbientLightDnd35e.mts` — `AmbientLight` placeable subclass, `_getLightSourceData()` override |
+| Modify | `src/canvas/token/TokenSrd35e.mts` — `_getLightSourceData()` override for low-light radius scaling |
+| Create | `src/canvas/light/AmbientLightSrd35e.mts` — `AmbientLight` placeable subclass, `_getLightSourceData()` override |
 | Create | `src/canvas/vision/logic/lowLightVision.mts` — pure multiplier resolution + radius scaling |
 | Create | `src/canvas/vision/activeLowLightMultiplier.mts` — canvas-querying accessor shared by both placeables |
 | Modify | `types/foundry/common/documents/token.d.mts` — fixed `detectionModes` field type (`TypedObjectField`, not `ArrayField`) |

@@ -95,8 +95,8 @@ test.describe('Material AE — Details ↔ Changes tab', () => {
     await expect.poll(() => po.changeRows().count()).toBe(docChanges.length);
 
     // Every system row carries the `material` bonus type (subtype: standard).
-    // BonusType is stored as an i18n key (`dnd35e.BONUS_TYPES.Material`).
-    expect(docChanges.every(c => c.bonusType === 'dnd35e.BONUS_TYPES.Material')).toBe(true);
+    // BonusType is stored as an i18n key (`srd35e.BONUS_TYPES.Material`).
+    expect(docChanges.every(c => c.bonusType === 'srd35e.BONUS_TYPES.Material')).toBe(true);
 
     // The Details-tab values feed the change values verbatim.
     const byKey = Object.fromEntries(docChanges.map(c => [c.key, c.value]));

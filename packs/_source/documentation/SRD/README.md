@@ -2,7 +2,7 @@
 
 A Foundry VTT journal that contains the full 3.5 System Reference Document as presented on d20srd.org. Its pages are linked to each other and to the D35E system's compendiums.
 
-Originally built for **Foundry VTT v14** and **D35E 3.1.0**; retained here as a source document in dnd35e's development-only `documentation` compendium pack (`packs/_source/documentation/`).
+Originally built for **Foundry VTT v14** and **D35E 3.1.0**; retained here as a source document in srd35e's development-only `documentation` compendium pack (`packs/_source/documentation/`).
 
 **Release exclusion:** The journal and its diagrams are excluded from production and dist builds pending separate verification of the text and image rights. The source remains in this repository.
 
@@ -38,7 +38,7 @@ All links resolve inside Foundry. There are no links to outside websites.
 | D35E bestiary (`D35E.bestiary`) | 288 |
 | Trap actors (`traps-and-poisons.traps`) | 105 |
 
-> **dnd35e compatibility note**: the compendium links above still point at the legacy **D35E** system's pack names (`D35E.spells`, `D35E.powers`, `D35E.magicitems`, `D35E.bestiary`) and the **Traps and Poisons** module. dnd35e doesn't have equivalent spells/powers/magicitems/bestiary compendiums yet, so these ~5,400 links render as broken until those packs exist and the links are repointed in a batch pass (same approach described for Trap actors below).
+> **srd35e compatibility note**: the compendium links above still point at the legacy **D35E** system's pack names (`D35E.spells`, `D35E.powers`, `D35E.magicitems`, `D35E.bestiary`) and the **Traps and Poisons** module. srd35e doesn't have equivalent spells/powers/magicitems/bestiary compendiums yet, so these ~5,400 links render as broken until those packs exist and the links are repointed in a batch pass (same approach described for Trap actors below).
 
 Links between pages use Foundry's relative form (`@UUID[.pageId#heading]`), so they keep working if the journal is moved into a compendium.
 
@@ -52,7 +52,7 @@ The trap actors were originally built for inclusion in D35E, and they're offered
 
 ## Installation
 
-The journal compiles into dnd35e's `documentation` compendium in development builds (`npm run build:dev`), and its diagram images resolve at `systems/dnd35e/assets/srd-journal/images/`. Production and dist builds exclude both the compendium and the images.
+The journal compiles into srd35e's `documentation` compendium in development builds (`npm run build:dev`), and its diagram images resolve at `systems/srd35e/assets/srd-journal/images/`. Production and dist builds exclude both the compendium and the images.
 
 The journal is set to Observer for all players. Each page follows the journal's permission.
 
@@ -65,4 +65,4 @@ The journal is set to Observer for all players. Each page follows the journal's 
 
 ## License
 
-The source describes the rules text as Open Game Content under the Open Game License v1.0a. The individual text and image sources and their redistribution rights have not yet been verified for dnd35e.
+The source describes the rules text as Open Game Content under the Open Game License v1.0a. The individual text and image sources and their redistribution rights have not yet been verified for srd35e.

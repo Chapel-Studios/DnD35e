@@ -21,9 +21,9 @@ const _neutralCheck: LawAxis & MoralAxis = NEUTRAL;
 void _neutralCheck;
 
 const ALIGNMENT_I18N = {
-  trueNeutral: 'dnd35e.CREATURE.alignment.trueNeutral',
-  law:   (axis: LawAxis)   => `dnd35e.CREATURE.alignment.law.${axis}`   as const,
-  moral: (axis: MoralAxis) => `dnd35e.CREATURE.alignment.moral.${axis}` as const,
+  trueNeutral: 'srd35e.CREATURE.alignment.trueNeutral',
+  law:   (axis: LawAxis)   => `srd35e.CREATURE.alignment.law.${axis}`   as const,
+  moral: (axis: MoralAxis) => `srd35e.CREATURE.alignment.moral.${axis}` as const,
 } as const;
 
 const LAW_AXIS_SELECT_OPTIONS: SelectOption<LawAxis>[] = LAW_AXES.map(value => ({

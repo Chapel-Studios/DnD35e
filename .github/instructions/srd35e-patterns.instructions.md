@@ -1,12 +1,12 @@
 ---
-description: "Use when understanding dnd35e architecture, component composition chains, DataModel patterns, or system conventions."
+description: "Use when understanding srd35e architecture, component composition chains, DataModel patterns, or system conventions."
 ---
 
 # D&D 3.5e System Architecture Patterns
 
 ## Component Composition Chain
 
-dnd35e uses **mixin composition** rather than deep inheritance. Each layer adds schema, derivedData, and methods.
+srd35e uses **mixin composition** rather than deep inheritance. Each layer adds schema, derivedData, and methods.
 
 ```
 CoreMixin
@@ -50,7 +50,7 @@ class EquippableItemSystemModel extends PhysicalItemSystemModel {
 | **Store** | `*Store.mts` | Pinia store with computed properties |
 | **Document** | `*.mts` (Item/Actor class) | Document lifecycle hooks |
 
-**Legacy fields may still be compound-shaped** — see `dnd35e-field.instructions.md` for compatibility rules.
+**Legacy fields may still be compound-shaped** — see `srd35e-field.instructions.md` for compatibility rules.
 
 ## Sheet Store Composition Chain
 
@@ -86,13 +86,13 @@ export function useEquippableItemStore<T extends EquippableItemLike>(
   };
 
   return { ...physicalStore, documentGetters, documentActions };
-  // ⚠️ Intermediate layers do NOT register in game.dnd35e.stores.
+  // ⚠️ Intermediate layers do NOT register in game.srd35e.stores.
 }
 ```
 
 ### Leaves vs. Intermediates
 
-Only **runtime leaves** register themselves in `game.dnd35e.stores`. Today the runtime leaves are:
+Only **runtime leaves** register themselves in `game.srd35e.stores`. Today the runtime leaves are:
 
 - `useCharacterStore` — leaf of the actor chain
 - `useWeaponStore` — leaf of the item chain
@@ -107,14 +107,14 @@ const store: WeaponStore = {
 };
 
 // Only leaves do this:
-game.dnd35e.stores[document.value.documentName][context.document.id] = store;
+game.srd35e.stores[document.value.documentName][context.document.id] = store;
 return store;
 ```
 
 ### Why This Shape
 
 - **Tabs flow top-down**: only the leaf knows the final tab set; it passes `defaultTabs` / `defaultActiveTab` through `options`, and intermediate layers may still mutate tabs (`replaceTabs(...)`) for shared structure (e.g. `PhysicalItemStore` injects `physicalItemEffectsTab`).
-- **Single registration point** prevents duplicate writes to `game.dnd35e.stores` and avoids `any`-indexed type errors in intermediate `.vue` shells.
+- **Single registration point** prevents duplicate writes to `game.srd35e.stores` and avoids `any`-indexed type errors in intermediate `.vue` shells.
 - **Destructure-safe**: leaf code constantly destructures `documentGetters` / `documentActions`; the spread-from-parent shape keeps the destructured references reactive across the whole composition.
 - **`IdentifiableDocumentStore` is a parallel mixin**, not a chain layer — `usePhysicalItemStore` calls `useIdentifiableStore(context, baseStore)` alongside the chain.
 
@@ -245,9 +245,9 @@ Don't create folders like `HeaderComponents/`, `StatusBadges/`, `EditControls/`.
 Codified in `docs/migration-plan/poc/refactor-naming-conventions.md`. Key rules:
 
 - **Top-level layout**: documents live under `src/documents/` (`actors/`, `items/`, `activeEffects/`, `scene/`, `document/`). Item subtypes nest under buckets: `items/physical/` and `items/metaphysical/`.
-- **Suffix over prefix for system-named classes**: when a class name would collide with a Foundry type, use the `*Dnd35e` suffix form (e.g. `ItemDnd35e`, `ActorDnd35e`, `ActiveEffectDnd35e`, `RegionDocumentDnd35e`, `EffectChangeDataDnd35e`). Internal helper types that don't collide use bare names (e.g. `ParentDoc`, `OverrideOptions`, `SchemaFieldMeta`, `BaseFlags`, `ChangeType`).
+- **Suffix over prefix for system-named classes**: when a class name would collide with a Foundry type, use the `*Srd35e` suffix form (e.g. `ItemSrd35e`, `ActorSrd35e`, `ActiveEffectSrd35e`, `RegionDocumentSrd35e`, `EffectChangeDataSrd35e`). Internal helper types that don't collide use bare names (e.g. `ParentDoc`, `OverrideOptions`, `SchemaFieldMeta`, `BaseFlags`, `ChangeType`).
 - **Drop `Base` markers** on system-data classes: `*SystemModel` and `*SystemData`, not `Base*SystemData` or `*SystemModelBase`.
-- **File casing**: `camelCase` directory names; `PascalCase` filenames for class-containing modules (e.g. `Buff.mts`, `ItemDnd35e.mts`). Single-component packaging folders may stay PascalCase (R.2.9).
+- **File casing**: `camelCase` directory names; `PascalCase` filenames for class-containing modules (e.g. `Buff.mts`, `ItemSrd35e.mts`). Single-component packaging folders may stay PascalCase (R.2.9).
 - **`types.mts` convention** (R.2.10): per-folder type-aggregation files use the bare `types.mts` name (not `_types.mts`).
 - **Grouped-helpers exception**: when a file aggregates many small helpers, the filename describes the group (e.g. `fieldBuilders.mts`) rather than any one symbol. Single-symbol files match the symbol's PascalCase name.
 - **Path aliases**: `@documents/*`, `@items/*`, `@actors/*`, `@effects/*`, `@scene/*`, `@fields/*`, `@vc/*` (vue components), `@vueApps/*`, `@vueStores/*`, `@canvas/*`, `@helpers/*`, `@constants/*`, `@settings/*`, plus Foundry `@client/*`, `@common/*`, `@source/*`.
@@ -261,14 +261,14 @@ See `vue-sheet-patterns.instructions.md` for sheet-specific patterns.
 All field labels/hints are auto-localized via Foundry's `LOCALIZATION_PREFIXES` system. See `foundry-data-fields.instructions.md` for details.
 
 **Key conventions:**
-- Every DataModel declares `static LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.MODEL_NAME']`
-- Language files use nested `dnd35e.MODEL_NAME.FIELDS.fieldName.label/.hint` structure
+- Every DataModel declares `static LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.MODEL_NAME']`
+- Language files use nested `srd35e.MODEL_NAME.FIELDS.fieldName.label/.hint` structure
 - Split source files (`src/lang/en/*.json`) are deep-merged at build time into one `dist/lang/en.json`
 - `field.options.label` is **pre-localized text** after startup (not a key)
 - FormGroup auto-derives labels from schema — no explicit `label` prop needed
 - Explicit `label`/`hint` props are treated as localization keys (passed through `game.i18n.localize()`)
-- Non-field strings (enum values, headings, buttons) use `game.i18n.localize('dnd35e.DOMAIN.Key')`
-- All keys use `dnd35e.*` namespace (not `DND35E.*` or `D35E.*`)
+- Non-field strings (enum values, headings, buttons) use `game.i18n.localize('srd35e.DOMAIN.Key')`
+- All keys use `srd35e.*` namespace (not `SRD35E.*` or `D35E.*`)
 
 ### CONFIG Enum Pre-Localization
 
@@ -284,20 +284,20 @@ registerConfigPreLocalization('gameRules.damageReductionTypes', { key: 'label' }
 **Step 2 — Wire once in main.mts** (already done — do not add a duplicate):
 ```typescript
 Hooks.once('i18nInit', () => {
-  preLocalizeConfig(CONFIG.dnd35e as unknown as Record<string, unknown>);
+  preLocalizeConfig(CONFIG.srd35e as unknown as Record<string, unknown>);
 });
 ```
 
 At `i18nInit`, `preLocalizeConfig` walks all registered paths and replaces i18n keys with localized text in-place. Utility lives in `src/helpers/localization/preLocalizeConfig.mts`.
 
-**i18n key naming** — enum default entries use `dnd35e.DOMAIN_UPPER.EntryName` (e.g. `dnd35e.DAMAGE_REDUCTION_TYPES.Acid`, `dnd35e.SIZES.Medium`).
+**i18n key naming** — enum default entries use `srd35e.DOMAIN_UPPER.EntryName` (e.g. `srd35e.DAMAGE_REDUCTION_TYPES.Acid`, `srd35e.SIZES.Medium`).
 
 ### Live-Merge Pattern
 
 When a setting stores user-customizable entries that overlap with CONFIG defaults (e.g. damage reduction types), **merge at read-time** rather than duplicating labels in the DB. This makes language switching transparent:
 
 ```typescript
-const systemDefaults = CONFIG.dnd35e.gameRules.damageReductionTypes as Record<string, { label: string }>;
+const systemDefaults = CONFIG.srd35e.gameRules.damageReductionTypes as Record<string, { label: string }>;
 return Object.entries(config).map(([key, entry]) => ({
   value: key,
   label: systemDefaults[key]?.label ?? entry.label,  // CONFIG label for system entries
@@ -312,10 +312,10 @@ When populating CONFIG from entity registration files, **always spread-merge** �
 
 ```typescript
 // ✅ Correct — preserves pre-registered enums
-CONFIG.dnd35e.item = { ...CONFIG.dnd35e.item, ...ItemConfig };
+CONFIG.srd35e.item = { ...CONFIG.srd35e.item, ...ItemConfig };
 
 // ❌ Wrong — wipes enums registered before this file runs
-CONFIG.dnd35e.item = ItemConfig;
+CONFIG.srd35e.item = ItemConfig;
 ```
 
 Registration order is not guaranteed. Multiple files populate the same CONFIG object.
@@ -345,7 +345,7 @@ void this.events.emit(PhysicalItem.LifeCycle.broken, { item: this, hp: { current
 Each class in the composition chain declares a `static readonly LifeCycle` object, extending parents via spread:
 
 ```ts
-// Base (DocumentDnd35e):
+// Base (DocumentSrd35e):
 const DocumentLifeCycle = { created: 'created', destroyed: 'destroyed' } as const;
 
 // PhysicalItem extends base:
@@ -391,13 +391,13 @@ After `destroyed` emits, `events.clear()` is called immediately — async handle
 | Cross-document side effects (actor ← item) | `item.events.on(...)` subscribed by the owning actor |
 | System-wide tracking / analytics | `Hooks` |
 
-See `src/helpers/DocumentEventEmitter.mts` and `src/documents/document/DocumentDnd35e.mts`.
+See `src/helpers/DocumentEventEmitter.mts` and `src/documents/document/DocumentSrd35e.mts`.
 
 ---
 
 ## System-Managed AE Flag + Toggle Semantics
 
-AEs created programmatically by system code are marked with `flags.dnd35e.systemManaged: true`. This flag governs **toggle-off behavior** — user-authored custom AEs must never be silently deleted.
+AEs created programmatically by system code are marked with `flags.srd35e.systemManaged: true`. This flag governs **toggle-off behavior** — user-authored custom AEs must never be silently deleted.
 
 ### The Convention
 
@@ -406,11 +406,11 @@ AEs created programmatically by system code are marked with `flags.dnd35e.system
 await item.createEmbeddedDocuments('ActiveEffect', [{
   name: 'Masterwork Weapon Enhancement',
   type: materialEffectType,
-  flags: { dnd35e: { materialSubtype: 'masterwork', systemManaged: true } },
+  flags: { srd35e: { materialSubtype: 'masterwork', systemManaged: true } },
 }]);
 
 // Detecting system-managed vs. custom:
-const isSystemManaged = effect.getFlag('dnd35e', 'systemManaged') === true;
+const isSystemManaged = effect.getFlag('srd35e', 'systemManaged') === true;
 ```
 
 ### Toggle-Off Semantic: Delete System / Disable Custom
@@ -466,4 +466,4 @@ See [eligibility.mts](../../src/documents/combat/aoo/eligibility.mts) and [round
 
 ## Field Permissions & Overrides
 
-See `dnd35e-field.instructions.md` for field override cascade, view-aware getters, and permission defaults.
+See `srd35e-field.instructions.md` for field override cascade, view-aware getters, and permission defaults.

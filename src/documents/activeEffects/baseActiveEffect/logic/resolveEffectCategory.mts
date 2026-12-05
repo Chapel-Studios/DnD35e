@@ -1,14 +1,14 @@
-import type { ActiveEffectDnd35e } from '@effects/baseActiveEffect/ActiveEffectDnd35e.mjs';
+import type { ActiveEffectSrd35e } from '@effects/baseActiveEffect/ActiveEffectSrd35e.mjs';
 import type { EffectType } from '@effects/effectTypes.mjs';
 import { EFFECT_TYPES } from '@effects/effectTypes.mjs';
 import { secretEffectType } from '@effects/secret/secretEffectType.mjs';
 
 /** Pseudo document-type id for status-driven effects. Not a real AE subtype - see doc comment below. */
 const CONDITION_CATEGORY_ID = 'condition';
-const CONDITION_CATEGORY_LABEL = 'dnd35e.EFFECT.Category.Condition';
+const CONDITION_CATEGORY_LABEL = 'srd35e.EFFECT.Category.Condition';
 
 /** Secret isn't in `EFFECT_TYPES` (that map is create-dialog eligibility, not display labels). */
-const SECRET_CATEGORY_LABEL = 'dnd35e.EFFECT.Secret.Secrets';
+const SECRET_CATEGORY_LABEL = 'srd35e.EFFECT.Secret.Secrets';
 
 interface EffectCategory {
   categoryId: string;
@@ -24,7 +24,7 @@ interface EffectCategory {
  * dedicated `condition` document subtype exists or is needed, since nothing about
  * their schema differs from a general effect.
  */
-function resolveEffectCategory(effect: ActiveEffectDnd35e): EffectCategory {
+function resolveEffectCategory(effect: ActiveEffectSrd35e): EffectCategory {
   if (effect.statuses?.size) {
     return { categoryId: CONDITION_CATEGORY_ID, categoryLabel: CONDITION_CATEGORY_LABEL };
   }

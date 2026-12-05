@@ -8,12 +8,12 @@ const ABILITY_KEYS = [STR, DEX, CON, INT, WIS, CHA] as const;
 type AbilityKey = (typeof ABILITY_KEYS)[number];
 
 const ABILITY_KEYS_LOCALIZED = {
-  [STR]: 'dnd35e.ABILITY.str',
-  [DEX]: 'dnd35e.ABILITY.dex',
-  [CON]: 'dnd35e.ABILITY.con',
-  [INT]: 'dnd35e.ABILITY.int',
-  [WIS]: 'dnd35e.ABILITY.wis',
-  [CHA]: 'dnd35e.ABILITY.cha',
+  [STR]: 'srd35e.ABILITY.str',
+  [DEX]: 'srd35e.ABILITY.dex',
+  [CON]: 'srd35e.ABILITY.con',
+  [INT]: 'srd35e.ABILITY.int',
+  [WIS]: 'srd35e.ABILITY.wis',
+  [CHA]: 'srd35e.ABILITY.cha',
 } as const satisfies Record<AbilityKey, string>;
 
 export {

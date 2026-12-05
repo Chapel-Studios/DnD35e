@@ -1,11 +1,11 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { ActiveEffectSystemSource, EffectChangeData } from '@common/documents/active-effect.mjs';
 import type { BonusType } from '@constants/bonusTypes.mjs';
 import type { DocumentSystemData } from '@documents/document/index.mjs';
 import type { EffectChangeTarget } from '@effects/baseActiveEffect/data/constants.mjs';
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 
-import type { ActiveEffectDnd35e } from '../index.mjs';
+import type { ActiveEffectSrd35e } from '../index.mjs';
 
 type ActiveEffectTarget = 'actor' | 'item';
 
@@ -14,13 +14,13 @@ type ActiveEffectTarget = 'actor' | 'item';
  *
  * `effect` is omitted from core's `EffectChangeData` (which pins it to
  * `BaseActiveEffect | null`) rather than inherited, since the runtime shape
- * (`EffectChangeDataDnd35e` below) needs to widen it to also allow an `ItemDnd35e`/`ActorDnd35e`
+ * (`EffectChangeDataSrd35e` below) needs to widen it to also allow an `ItemSrd35e`/`ActorSrd35e`
  * for live, document-less item/actor contributions - a type TS won't allow as a covariant
  * override of a property inherited from a base interface. Authored/source `changes`
  * never carry an `effect` reference anyway; it's populated only at runtime by each
- * document's gathering loop (`ActorDnd35e.applyActiveEffects()`/`ItemDnd35e.applyActiveEffects()`).
+ * document's gathering loop (`ActorSrd35e.applyActiveEffects()`/`ItemSrd35e.applyActiveEffects()`).
  */
-interface EffectChangeSourceDnd35e extends Omit<EffectChangeData, 'effect'> {
+interface EffectChangeSourceSrd35e extends Omit<EffectChangeData, 'effect'> {
   /**
    * Stable per-row identifier (not a Foundry document id) — see `ActiveEffectSystemModel`'s
    * `changes` schema. Optional here since runtime-synthesized changes (item/actor
@@ -56,34 +56,34 @@ interface EffectChangeSourceDnd35e extends Omit<EffectChangeData, 'effect'> {
   forcedIgnoreReason?: string;
 }
 
-interface ActiveEffectSystemSourceDnd35e extends DocumentSystemData, Omit<ActiveEffectSystemSource, 'changes'> {
+interface ActiveEffectSystemSourceSrd35e extends DocumentSystemData, Omit<ActiveEffectSystemSource, 'changes'> {
   target: ActiveEffectTarget;
   isHidden: boolean;
   label?: string;
   /** See `ActiveEffectSystemModel.defineSchema()`'s `deleteOnExpiry` field doc comment. */
   deleteOnExpiry: boolean;
-  changes: EffectChangeSourceDnd35e[];
+  changes: EffectChangeSourceSrd35e[];
 }
 
-interface EffectChangeDataDnd35e extends EffectChangeSourceDnd35e {
+interface EffectChangeDataSrd35e extends EffectChangeSourceSrd35e {
   /**
    * The document attributed as this change's source, for stacking-loser/winner override
    * history and tooltip attribution. Usually the real `ActiveEffect` the change was read
    * from - but items and actors can also contribute changes live with no backing AE
    * document at all: items for e.g. carried-weight/equipped-status (see
-   * `ItemDnd35e.getContributedActorChanges()`), and actors for self-derived conditions
-   * like encumbrance penalties (see `ActorDnd35e.getSelfContributedChanges()`).
+   * `ItemSrd35e.getContributedActorChanges()`), and actors for self-derived conditions
+   * like encumbrance penalties (see `ActorSrd35e.getSelfContributedChanges()`).
    */
-  effect?: ActiveEffectDnd35e<any> | ItemDnd35e | ActorDnd35e;
+  effect?: ActiveEffectSrd35e<any> | ItemSrd35e | ActorSrd35e;
 }
 
-interface ActiveEffectSystemData extends Omit<ActiveEffectSystemSourceDnd35e, 'changes'> {
-  changes: EffectChangeDataDnd35e[];
+interface ActiveEffectSystemData extends Omit<ActiveEffectSystemSourceSrd35e, 'changes'> {
+  changes: EffectChangeDataSrd35e[];
 }
 
 export type {
   ActiveEffectSystemData,
-  ActiveEffectSystemSourceDnd35e,
+  ActiveEffectSystemSourceSrd35e,
   ActiveEffectTarget,
-  EffectChangeDataDnd35e,
+  EffectChangeDataSrd35e,
 };

@@ -10,8 +10,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Unit tests for `applyStackedActiveEffectChanges` (src/documents/activeEffects/baseActiveEffect/logic/applyStackedChanges.mts).
  *
- * This is the shared engine behind both `ActorDnd35e.applyActiveEffects()` and
- * `ItemDnd35e.applyActiveEffects()` — it resolves bonus-type stacking (delegated to
+ * This is the shared engine behind both `ActorSrd35e.applyActiveEffects()` and
+ * `ItemSrd35e.applyActiveEffects()` — it resolves bonus-type stacking (delegated to
  * `@helpers/stacking.mjs`, already covered by stacking-engine.test.mts) and then
  * applies winners while recording `Override` history (both winners and stacking
  * losers) onto `document.effectOverrides`.
@@ -21,7 +21,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * no-op `_shimChanges`, and a shared `applyChange` spy per test - matching the real
  * pipeline, which always calls `ActiveEffect.applyChange` directly (no per-effect
  * `constructor` dispatch; see `applyStackedChanges.mts`'s doc comment on that call).
- * `change.effect` must remain a real `instanceof ActiveEffect` (or `ItemDnd35e`)
+ * `change.effect` must remain a real `instanceof ActiveEffect` (or `ItemSrd35e`)
  * document since the source under test now branches on `instanceof ActiveEffect`.
  */
 

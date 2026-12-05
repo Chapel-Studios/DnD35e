@@ -62,8 +62,8 @@ function buildItemCollectionAspect(
  * non-container Item's builder.
  */
 export function withItemCollectionAspects(group: AspectGroup, context?: DocumentContext): AspectGroup {
-  group.items = buildItemCollectionAspect('dnd35e.Formula.ItemCollections.items', 'Items', undefined, context);
-  group.weapons = buildItemCollectionAspect('dnd35e.Formula.ItemCollections.weapons', 'Weapons', [weaponItemType], context);
-  group.equipment = buildItemCollectionAspect('dnd35e.Formula.ItemCollections.equipment', 'Equipment', [...EQUIPPABLE_ITEM_TYPES], context);
+  group.items = buildItemCollectionAspect('srd35e.Formula.ItemCollections.items', 'Items', undefined, context);
+  group.weapons = buildItemCollectionAspect('srd35e.Formula.ItemCollections.weapons', 'Weapons', [weaponItemType], context);
+  group.equipment = buildItemCollectionAspect('srd35e.Formula.ItemCollections.equipment', 'Equipment', [...EQUIPPABLE_ITEM_TYPES], context);
   return group;
 }

@@ -17,7 +17,7 @@
 Both Equipment and Loot `canAcceptEffects: true` — mundane base items become magical through enhancements. A Cloak of Resistance is a mundane cloak (Equipment) with a resistance enhancement AE. A magical trinket is mundane Loot with an enhancement AE that grants actions.
 
 ```
-EnhancementSystemModel extends Dnd35eActiveEffectSystemModel
+EnhancementSystemModel extends Srd35eActiveEffectSystemModel
 ├── enhancementType: 'weapon' | 'armor' | 'shield' | 'misc'
 ├── enhancementBonus: number (+1 through +5)
 ├── price: Price
@@ -70,7 +70,7 @@ EnhancementSystemModel extends Dnd35eActiveEffectSystemModel
 - [ ] Integrate with Spellcraft/Identify flow — hook fires after a successful identification check
 
 **Enhancement Active Effect Class:**
-- [ ] Create `src/entities/activeEffects/enhancement/ActiveEffectDnd35eEnhancement.mts` extending ActiveEffectDnd35e
+- [ ] Create `src/entities/activeEffects/enhancement/ActiveEffectSrd35eEnhancement.mts` extending ActiveEffectSrd35e
 - [ ] Implement `getEnhancementDescription()`: human-readable enhancement description
   - Example: "+1 Flaming Longsword" or "+3 Full Plate of Spell Resistance"
 - [ ] Implement `getPrice()`: return price of enhancement
@@ -82,7 +82,7 @@ EnhancementSystemModel extends Dnd35eActiveEffectSystemModel
 - [ ] Test: Enhancement instantiation and properties
 
 **Enhancement Sheet Component:**
-- [ ] Create `src/vue/components/sheets/EnhancementSheetDnd35e.vue`
+- [ ] Create `src/vue/components/sheets/EnhancementSheetSrd35e.vue`
 - [ ] Display enhancement properties: type, bonus, special abilities, price
 - [ ] Show material and special ability icons
 - [ ] List special abilities with descriptions

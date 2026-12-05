@@ -1,18 +1,18 @@
 <template>
   <div class="currency-settings-form">
-    <p class="notes">{{ localize('dnd35e.SETTINGS.CurrencyConfig.Instructions') }}</p>
+    <p class="notes">{{ localize('srd35e.SETTINGS.CurrencyConfig.Instructions') }}</p>
 
     <!-- Coinage Table -->
     <div class="coinage-table">
       <!-- Header -->
       <div class="table-header">
-        <span class="col-id">{{ localize('dnd35e.SETTINGS.CurrencyConfig.Id') }}</span>
-        <span class="col-label">{{ localize('dnd35e.SETTINGS.CurrencyConfig.Label') }}</span>
-        <span class="col-short">{{ localize('dnd35e.SETTINGS.CurrencyConfig.ShortLabel') }}</span>
-        <span class="col-value">{{ localize('dnd35e.SETTINGS.CurrencyConfig.ValueInGp') }}</span>
-        <span class="col-weight">{{ localize('dnd35e.SETTINGS.CurrencyConfig.Weight') }}</span>
+        <span class="col-id">{{ localize('srd35e.SETTINGS.CurrencyConfig.Id') }}</span>
+        <span class="col-label">{{ localize('srd35e.SETTINGS.CurrencyConfig.Label') }}</span>
+        <span class="col-short">{{ localize('srd35e.SETTINGS.CurrencyConfig.ShortLabel') }}</span>
+        <span class="col-value">{{ localize('srd35e.SETTINGS.CurrencyConfig.ValueInGp') }}</span>
+        <span class="col-weight">{{ localize('srd35e.SETTINGS.CurrencyConfig.Weight') }}</span>
         <span class="col-actions">
-          <button type="button" class="add-btn" @click="addNewCoinage" :title="localize('dnd35e.COMMON.Add')">
+          <button type="button" class="add-btn" @click="addNewCoinage" :title="localize('srd35e.COMMON.Add')">
             <i class="fas fa-plus" />
           </button>
         </span>
@@ -30,14 +30,14 @@
 
       <!-- Empty state -->
       <div v-if="coinages.length === 0" class="table-empty">
-        {{ localize('dnd35e.SETTINGS.CurrencyConfig.NoCurrencies') }}
+        {{ localize('srd35e.SETTINGS.CurrencyConfig.NoCurrencies') }}
       </div>
     </div>
 
     <!-- Global Settings -->
     <div class="global-settings">
       <div class="setting-row">
-        <label>{{ localize('dnd35e.SETTINGS.CurrencyConfig.DefaultDisplayCoin') }}</label>
+        <label>{{ localize('srd35e.SETTINGS.CurrencyConfig.DefaultDisplayCoin') }}</label>
         <select v-model="defaultDisplayCoin">
           <option v-for="coin in enabledCoinages" :key="coin.id" :value="coin.id">
             {{ coin.label }} ({{ coin.shortLabel }})
@@ -45,7 +45,7 @@
         </select>
       </div>
       <div class="setting-row">
-        <label>{{ localize('dnd35e.SETTINGS.CurrencyConfig.RollUpMaximum') }}</label>
+        <label>{{ localize('srd35e.SETTINGS.CurrencyConfig.RollUpMaximum') }}</label>
         <select v-model="rollUpTargetCoin">
           <option v-for="coin in enabledCoinages" :key="coin.id" :value="coin.id">
             {{ coin.label }} ({{ coin.shortLabel }})
@@ -58,11 +58,11 @@
     <footer class="form-footer">
       <button type="button" class="reset-btn" @click="onReset">
         <i class="fas fa-undo" />
-        {{ localize('dnd35e.SETTINGS.Reset') }}
+        {{ localize('srd35e.SETTINGS.Reset') }}
       </button>
       <button type="submit" class="save-btn" @click.prevent="saveConfig">
         <i class="fas fa-save" />
-        {{ localize('dnd35e.SETTINGS.Save') }}
+        {{ localize('srd35e.SETTINGS.Save') }}
       </button>
     </footer>
   </div>
@@ -159,7 +159,7 @@
     const ids = coinages.value.map(c => c.id);
     const uniqueIds = new Set(ids);
     if (ids.length !== uniqueIds.size) {
-      foundry.ui.notifications.warn(localize('dnd35e.SETTINGS.CurrencyConfig.DuplicateId'));
+      foundry.ui.notifications.warn(localize('srd35e.SETTINGS.CurrencyConfig.DuplicateId'));
       return false;
     }
 
@@ -169,7 +169,7 @@
       }
 
       if (!coinage.label || coinage.valueInGp == null || coinage.shortLabel == null) {
-        foundry.ui.notifications.warn(localize('dnd35e.SETTINGS.CurrencyConfig.RequiredFields'));
+        foundry.ui.notifications.warn(localize('srd35e.SETTINGS.CurrencyConfig.RequiredFields'));
         return false;
       }
 
@@ -198,10 +198,10 @@
     try {
       await game.settings.set(SYSTEM_ID, CURRENCY_KEY, updatedConfig);
 
-      foundry.ui.notifications.info(game.i18n.localize('dnd35e.SETTINGS.ChangesSaved'));
+      foundry.ui.notifications.info(game.i18n.localize('srd35e.SETTINGS.ChangesSaved'));
     } catch (error) {
       console.error('Failed to save currency settings:', error);
-      foundry.ui.notifications.error(game.i18n.localize('dnd35e.SETTINGS.SaveError'));
+      foundry.ui.notifications.error(game.i18n.localize('srd35e.SETTINGS.SaveError'));
     }
 
     props.context.close();
@@ -211,15 +211,15 @@
     event.preventDefault();
 
     const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: game.i18n.localize('dnd35e.SETTINGS.ResetConfirm.Title') },
+      window: { title: game.i18n.localize('srd35e.SETTINGS.ResetConfirm.Title') },
       content: `
-        <p>${game.i18n.localize('dnd35e.SETTINGS.ResetConfirm.Content')}</p>
+        <p>${game.i18n.localize('srd35e.SETTINGS.ResetConfirm.Content')}</p>
         <p style="color:var(--color-level-error);font-weight:bold;">
-          ${game.i18n.localize('dnd35e.SETTINGS.CurrencyConfig.ResetIrreversible')}
+          ${game.i18n.localize('srd35e.SETTINGS.CurrencyConfig.ResetIrreversible')}
         </p>
       `,
       yes: {
-        label: game.i18n.localize('dnd35e.SETTINGS.Reset'),
+        label: game.i18n.localize('srd35e.SETTINGS.Reset'),
         icon: 'fas fa-undo',
       },
       no: {

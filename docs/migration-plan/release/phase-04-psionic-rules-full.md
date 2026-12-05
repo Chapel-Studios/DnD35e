@@ -29,7 +29,7 @@ The SRD default: **psionics and magic are transparent to each other**. This is t
 
 ### Variant Mode (Separate)
 
-System setting: `dnd35e.psionics.transparency` — `'transparent'` (default) | `'separate'`.
+System setting: `srd35e.psionics.transparency` — `'transparent'` (default) | `'separate'`.
 
 When `separate`:
 - SR and PR are tracked independently: `derived.sr` (spell) and `derived.pr` (psionic)
@@ -182,13 +182,13 @@ Epic psionic items (e.g., Rings of Epic Psionics referenced in D35E's changelog)
 
 ## 4.7 D35E Migration Notes
 
-| D35E Feature | dnd35e Equivalent |
+| D35E Feature | srd35e Equivalent |
 |--------------|-------------------|
 | Psionic powers (existing list) | Spell items with `isPsionic: true`, packed into psionic compendium |
 | Psionic feats (metapsionic, etc.) | Feat items with `isPsionic: true` |
 | Psionic prestige classes | Class items with psionic progressions |
 | Psionic item properties | Enhancement AEs with `isPsionic: true` |
-| Psi-spell transparency | System setting `dnd35e.psionics.transparency` |
+| Psi-spell transparency | System setting `srd35e.psionics.transparency` |
 | Rings of Epic Psionics | Epic psionic enhancement items |
 
 ---

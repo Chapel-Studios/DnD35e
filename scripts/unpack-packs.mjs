@@ -107,7 +107,7 @@ if (targetPacks.length === 0) {
 
 // ─── Unpack each target ───────────────────────────────────────────────────────
 
-const buildOutDir = path.join(foundryDataPath, 'systems', 'dnd35e');
+const buildOutDir = path.join(foundryDataPath, 'systems', 'srd35e');
 
 let failed = 0;
 for (const pack of targetPacks) {

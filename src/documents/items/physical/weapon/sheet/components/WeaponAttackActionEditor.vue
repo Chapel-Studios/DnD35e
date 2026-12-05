@@ -11,15 +11,15 @@
       <CritRange />
       <CritMultiplier />
       <CheckBoxFormGroup
-        :label="'dnd35e.WEAPON.ACTIONS.Fields.requiresEquipped.label'"
-        :hint="'dnd35e.WEAPON.ACTIONS.Fields.requiresEquipped.hint'"
+        :label="'srd35e.WEAPON.ACTIONS.Fields.requiresEquipped.label'"
+        :hint="'srd35e.WEAPON.ACTIONS.Fields.requiresEquipped.hint'"
         :value="requiresEquipped"
         :field-path="getFieldPath('requiresEquipped')"
         :on-update="(v) => updateActionField('requiresEquipped', v)"
       />
       <slot name="append" />
       <MultiSelectFormGroup
-        :label="'dnd35e.WEAPON.ACTIONS.Fields.properties.label'"
+        :label="'srd35e.WEAPON.ACTIONS.Fields.properties.label'"
         :value="properties"
         :options="propertyOptions"
         :field-path="getFieldPath('properties')"

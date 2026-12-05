@@ -44,8 +44,8 @@ export async function addItemToContainer (
   const isEquipped = item instanceof EquippableItem && item.system.isEquipped;
   if (isEquipped && !item.pack) {
     const confirmed = await foundry.applications.api.DialogV2.confirm({
-      window: { title: 'dnd35e.ACTOR.inventory.confirmUnequipTitle' },
-      content: game.i18n.format('dnd35e.ACTOR.inventory.confirmUnequipContent', { itemName: item.name }),
+      window: { title: 'srd35e.ACTOR.inventory.confirmUnequipTitle' },
+      content: game.i18n.format('srd35e.ACTOR.inventory.confirmUnequipContent', { itemName: item.name }),
     });
     if (!confirmed) return;
   }

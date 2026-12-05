@@ -3,7 +3,7 @@ import {
   BROKEN_WEAPON_AE_UUID,
 } from '@constants/compendiumUuids.mjs';
 import { materialEffectType } from '@effects/material/materialEffectType.mjs';
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 import type { ItemType } from '@items/index.mjs';
 
 /**
@@ -11,7 +11,7 @@ import type { ItemType } from '@items/index.mjs';
  * Avoids importing the concrete `PhysicalItem` class to keep this module
  * free of cycles with the class file or its sheet stores.
  */
-type BrokenAeTarget = ItemDnd35e<ItemType>;
+type BrokenAeTarget = ItemSrd35e<ItemType>;
 
 /** Returns the compendium UUID for the Broken AE appropriate to the item type. */
 export function getBrokenAeUuid(itemType: string): string | null {
@@ -30,7 +30,7 @@ export function isBrokenAe(effect: ActiveEffect): boolean {
 
 /** Returns true if `effect` is the system-managed Broken material AE. */
 export function isSystemManagedBrokenAe(effect: ActiveEffect): boolean {
-  return isBrokenAe(effect) && effect.getFlag('dnd35e', 'systemManaged') === true;
+  return isBrokenAe(effect) && effect.getFlag('srd35e', 'systemManaged') === true;
 }
 
 /** Finds the first system-managed Broken AE on the item. */
@@ -54,7 +54,7 @@ export async function attachDefaultBrokenAe(
   if (!uuid) return;
   const sourceAe = await fromUuid<ActiveEffect>(uuid);
   if (!sourceAe) {
-    console.warn(`dnd35e | Could not find Broken AE at UUID: ${uuid}`);
+    console.warn(`srd35e | Could not find Broken AE at UUID: ${uuid}`);
     return;
   }
   const data = sourceAe.toObject() as Record<string, unknown>;

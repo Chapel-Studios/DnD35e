@@ -134,7 +134,7 @@ A new DR type entry: `epic`. Only epic weapons bypass it. Fits into the existing
 
 ## 3.7 D35E Migration Notes
 
-| D35E Feature | dnd35e Equivalent |
+| D35E Feature | srd35e Equivalent |
 |--------------|-------------------|
 | `bab.total` / `bab.nonepic` / `bab.epic` | `derived.bab.total` / `derived.bab.nonepic` — epic computed in `prepareDerivedData()` |
 | `itemDescription.epic` on items | `system.isEpic` boolean flag |

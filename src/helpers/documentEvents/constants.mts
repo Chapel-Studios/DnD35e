@@ -1,4 +1,4 @@
-const DEFAULT_EVENT_SOURCE = 'dnd35e.EVENTS.defaultSource';
+const DEFAULT_EVENT_SOURCE = 'srd35e.EVENTS.defaultSource';
 
 export {
   DEFAULT_EVENT_SOURCE,

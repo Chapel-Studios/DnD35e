@@ -1,11 +1,11 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { TokenMovementOperation } from '@client/documents/_types.mjs';
 import type { DatabaseUpdateOperation } from '@common/abstract/_types.mjs';
 import { CHARGED_CONDITION_ID } from '@constants/conditions.mjs';
 import { getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import type { SceneDnd35e } from '@scene/SceneDnd35e.mjs';
-import { TokenDocumentDnd35e } from '@scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import type { SceneSrd35e } from '@scene/SceneSrd35e.mjs';
+import { TokenDocumentSrd35e } from '@scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@settings/index.mjs', () => ({
@@ -24,9 +24,9 @@ vi.mock('@source/dice/index.mjs', () => ({
   upsertMoveActionCard: vi.fn(),
 }));
 
-class TestTokenDocument extends TokenDocumentDnd35e {
+class TestTokenDocument extends TokenDocumentSrd35e {
   completeMovement(action: string, isUndo = false): void {
-    const operation: Partial<DatabaseUpdateOperation<SceneDnd35e | null>> & { isUndo: boolean } = { isUndo };
+    const operation: Partial<DatabaseUpdateOperation<SceneSrd35e | null>> & { isUndo: boolean } = { isUndo };
     this._onUpdateMovement({
       id: 'movement',
       origin: { x: 0, y: 0, elevation: 0 },
@@ -50,12 +50,12 @@ const buildMovement = (standard = 1) => {
   const actor = {
     system: { size: 'medium', speed: { land: 6 } },
     toggleStatusEffect,
-  } as unknown as ActorDnd35e;
+  } as unknown as ActorSrd35e;
   const flags: Record<string, unknown> = { actionEconomy: { actions: { standard } } };
   const combatant = {
     getFlag: (_scope: string, key: string) => flags[key],
     setFlag: async (_scope: string, key: string, value: unknown) => { flags[key] = value; },
-  } as unknown as CombatantDnd35e;
+  } as unknown as CombatantSrd35e;
   const token = new TestTokenDocument();
   Object.assign(token, { id: 'attacker', actor, disposition: 1, object: {}, movementHistory: [] });
   vi.stubGlobal('game', {
@@ -88,7 +88,7 @@ describe('charge movement condition', () => {
   it('does not apply charged for a different full-round movement action', async () => {
     const { token, combatant, toggleStatusEffect } = buildMovement();
     token.completeMovement('withdraw');
-    await vi.waitFor(() => expect(combatant.getFlag('dnd35e', 'movementSession')).toBeDefined());
+    await vi.waitFor(() => expect(combatant.getFlag('srd35e', 'movementSession')).toBeDefined());
     expect(toggleStatusEffect).not.toHaveBeenCalled();
     expect(getActionEconomy(combatant).used.chargedThisTurn).toBe(false);
   });

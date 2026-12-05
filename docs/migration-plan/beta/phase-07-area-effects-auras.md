@@ -56,17 +56,17 @@ All shapes support `hole: true` (cutouts) and `gridBased: boolean` (grid-unit co
 
 | Need | Why Custom | Approach |
 |------|-----------|----------|
-| Disposition-filtered AE delivery | Built-in `applyActiveEffect` applies to ALL tokens, zero filtering | Custom behavior `dnd35eApplyEffect` extending `RegionBehaviorType` with ally/enemy/alignment/creature-type predicates. Register via `CONFIG.RegionBehavior.dataModels.dnd35eApplyEffect = Dnd35eApplyEffectBehaviorType`. |
-| DoT / start-of-turn damage | No built-in damage-on-event behavior | Custom behavior `dnd35eDamageOnEvent` using `tokenTurnStart`/`tokenTurnEnd` events with action snapshot data (damage formula, save DC, save type). Register via `CONFIG.RegionBehavior.dataModels`. |
-| Duration countdown / expiry | Regions don't auto-expire; no built-in duration tracking | Custom behavior `dnd35eDuration` using AE-style duration schema (`{value, units, expiry, expired}`) + combat event hooks to decrement. Region auto-disables or deletes when expired. Register via `CONFIG.RegionBehavior.dataModels`. |
+| Disposition-filtered AE delivery | Built-in `applyActiveEffect` applies to ALL tokens, zero filtering | Custom behavior `srd35eApplyEffect` extending `RegionBehaviorType` with ally/enemy/alignment/creature-type predicates. Register via `CONFIG.RegionBehavior.dataModels.srd35eApplyEffect = Srd35eApplyEffectBehaviorType`. |
+| DoT / start-of-turn damage | No built-in damage-on-event behavior | Custom behavior `srd35eDamageOnEvent` using `tokenTurnStart`/`tokenTurnEnd` events with action snapshot data (damage formula, save DC, save type). Register via `CONFIG.RegionBehavior.dataModels`. |
+| Duration countdown / expiry | Regions don't auto-expire; no built-in duration tracking | Custom behavior `srd35eDuration` using AE-style duration schema (`{value, units, expiry, expired}`) + combat event hooks to decrement. Region auto-disables or deletes when expired. Register via `CONFIG.RegionBehavior.dataModels`. |
 | Spell template → Region workflow | No built-in spell-to-region creation pipeline | Mapping code: `createRegionForSpell(spell, position, rotation)` that converts spell area data to Region shapes |
 
 **Custom Region Behavior Registration** (Phase 18 init hook):
 ```typescript
 // Register custom region behavior types as TypeDataModels
-CONFIG.RegionBehavior.dataModels.dnd35eApplyEffect = Dnd35eApplyEffectBehaviorType;
-CONFIG.RegionBehavior.dataModels.dnd35eDamageOnEvent = Dnd35eDamageOnEventBehaviorType;
-CONFIG.RegionBehavior.dataModels.dnd35eDuration = Dnd35eDurationBehaviorType;
+CONFIG.RegionBehavior.dataModels.srd35eApplyEffect = Srd35eApplyEffectBehaviorType;
+CONFIG.RegionBehavior.dataModels.srd35eDamageOnEvent = Srd35eDamageOnEventBehaviorType;
+CONFIG.RegionBehavior.dataModels.srd35eDuration = Srd35eDurationBehaviorType;
 ```
 
 Each custom behavior extends `foundry.data.regionBehaviors.RegionBehaviorType`:
@@ -85,14 +85,14 @@ Reducing effective sight range through concealment regions (bushes, fog banks) r
 
 ## 18.1 Aura Implementation (Region-Based)
 
-Auras use a token-attached Region with a custom `dnd35eApplyEffect` behavior that adds disposition filtering, save prompts, and AE-style duration tracking.
+Auras use a token-attached Region with a custom `srd35eApplyEffect` behavior that adds disposition filtering, save prompts, and AE-style duration tracking.
 
 ```
 Region (attached to paladin token)
 ├── shape: circle (radius = aura range in feet)
 ├── attachment.token: paladin token ID
 └── behaviors:
-    └── dnd35eApplyEffect (custom)
+    └── srd35eApplyEffect (custom)
         ├── effects: Set<UUID>         — AEs to apply
         ├── targeting.disposition: "ally"|"enemy"|"all"
         ├── targeting.creatureTypes: string[]  — filter by creature type
@@ -111,14 +111,14 @@ Ongoing AoE spells (Entangle, Cloudkill, Wall of Fire) create a Region at the ca
 Region (fixed position)
 ├── shape: circle|cone|line|polygon (from spell area)
 └── behaviors:
-    ├── dnd35eApplyEffect (targeting + AE delivery)
-    ├── dnd35eDamageOnEvent (custom)
+    ├── srd35eApplyEffect (targeting + AE delivery)
+    ├── srd35eDamageOnEvent (custom)
     │   ├── damageFormula: string      — snapshot from cast
     │   ├── damageType: string         — fire, acid, etc.
     │   ├── save: {type, dc}           — snapshot
     │   ├── events: Set<string>        — tokenTurnStart, tokenEnter, etc.
     │   └── frequency: "once"|"perTurn"|"perRound"
-    ├── dnd35eDuration (custom)
+    ├── srd35eDuration (custom)
     │   ├── value: number
     │   ├── units: "rounds"|"minutes"|...
     │   └── expired: boolean
@@ -130,9 +130,9 @@ Region (fixed position)
 
 | Action | Path |
 |--------|------|
-| Create | `src/canvas/region-behaviors/Dnd35eApplyEffectBehavior.mts` — disposition-filtered AE delivery |
-| Create | `src/canvas/region-behaviors/Dnd35eDamageOnEventBehavior.mts` — DoT/damage on combat events |
-| Create | `src/canvas/region-behaviors/Dnd35eDurationBehavior.mts` — AE-style duration countdown |
+| Create | `src/canvas/region-behaviors/Srd35eApplyEffectBehavior.mts` — disposition-filtered AE delivery |
+| Create | `src/canvas/region-behaviors/Srd35eDamageOnEventBehavior.mts` — DoT/damage on combat events |
+| Create | `src/canvas/region-behaviors/Srd35eDurationBehavior.mts` — AE-style duration countdown |
 | Create | `src/canvas/regions/spellToRegion.mts` — spell area → Region shape mapping |
 | Modify | `system.json` — register custom behavior types |
 
@@ -174,7 +174,7 @@ Region (fixed position)
 - [ ] Test: Spell with area defined (e.g., Fireball as 20-ft radius burst)
 
 **Template System Integration:**
-- [ ] Implement `Dnd35eTemplate` class extending Foundry's MeasuredTemplate
+- [ ] Implement `Srd35eTemplate` class extending Foundry's MeasuredTemplate
 - [ ] Template types map to area types:
   - Burst → circle (centered on one point)
   - Cone → cone (emanates from caster)

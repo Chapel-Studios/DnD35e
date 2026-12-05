@@ -1,9 +1,9 @@
 import { CHARGED_CONDITION_ID, PRONE_CONDITION_ID } from '@constants/conditions.mjs';
 import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
 import { getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { isOnHigherGround } from '@documents/token/logic/highGround.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { participantActor, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import type { WeaponAttackModifierToggle } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
@@ -11,11 +11,11 @@ import type { WeaponAttackModifierToggle } from '@source/rollDialogs/WeaponAttac
 import type { Weapon } from '../../Weapon.mjs';
 import { createWeaponCombatModifiers } from '../WeaponAttack/combatModifiers.mjs';
 
-const localize = (key: string) => game.i18n.localize(`dnd35e.COMBAT.CombatModifiers.${key}`);
+const localize = (key: string) => game.i18n.localize(`srd35e.COMBAT.CombatModifiers.${key}`);
 
 const createMeleeCombatModifiers = (
   attacker: ActionParticipant,
-  targetToken: TokenDnd35e | undefined,
+  targetToken: TokenSrd35e | undefined,
   weaponNonLethalDefault: boolean,
   nonLethalNoPenalty: boolean = false,
   weapon?: Weapon
@@ -23,7 +23,7 @@ const createMeleeCombatModifiers = (
   const actor = participantActor(attacker);
   const actorToken = participantToken(attacker) ?? undefined;
   const actorCombatant = actorToken
-    ? game.combat?.getCombatantsByToken(actorToken.id)[0] as CombatantDnd35e | undefined
+    ? game.combat?.getCombatantsByToken(actorToken.id)[0] as CombatantSrd35e | undefined
     : undefined;
   const budgetId = actorCombatant && game.combat
     ? getActiveBonusBudgetId(game.combat, actorCombatant.id)

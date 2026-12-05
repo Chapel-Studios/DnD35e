@@ -18,7 +18,7 @@
     ? 'fas fa-shield-alt'
     : undefined);
   const statusLabel = computed(() => isEquipped.value
-    ? game.i18n.localize('dnd35e.EQUIPPABLE.FIELDS.isEquipped.label')
+    ? game.i18n.localize('srd35e.EQUIPPABLE.FIELDS.isEquipped.label')
     : undefined);
 </script>
 

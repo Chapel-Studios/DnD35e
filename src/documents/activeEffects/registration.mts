@@ -1,4 +1,4 @@
-import { ActiveEffectProxyDnd35e } from '@effects/baseActiveEffect/ActiveEffectDnd35e.mjs';
+import { ActiveEffectProxySrd35e } from '@effects/baseActiveEffect/ActiveEffectSrd35e.mjs';
 import { EFFECT_CHANGE_PHASES } from '@effects/baseActiveEffect/data/index.mjs';
 import { containmentEffectType } from '@effects/containment/containmentEffectType.mjs';
 import { Containment, ContainmentSystemModel } from '@effects/containment/index.mjs';
@@ -36,8 +36,8 @@ const registerEffectSheets = () => {
 };
 
 export const registerEffects = () => {
-  CONFIG.dnd35e.activeEffect = {
-    ...CONFIG.dnd35e.activeEffect,
+  CONFIG.srd35e.activeEffect = {
+    ...CONFIG.srd35e.activeEffect,
     documentClasses: {
       material: Material,
       secret: Secret,
@@ -46,7 +46,7 @@ export const registerEffects = () => {
   };
 
   foundry.helpers.Hooks.once('init', () => {
-    CONFIG.ActiveEffect.documentClass = ActiveEffectProxyDnd35e;
+    CONFIG.ActiveEffect.documentClass = ActiveEffectProxySrd35e;
 
     // Register custom phases (core, initial, final, post). Foundry's `ActiveEffect.CHANGE_PHASES`
     // getter expects `Record<string, {label, hint}>` - previously registered as the raw
@@ -54,8 +54,8 @@ export const registerEffects = () => {
     // instead of phase names, so 'core'/'post' never actually validated as recognized phases.
     CONFIG.ActiveEffect.phases = Object.fromEntries(
       EFFECT_CHANGE_PHASES.map((phase) => [phase, {
-        label: `dnd35e.EFFECT.Phase.${phase}.label`,
-        hint: `dnd35e.EFFECT.Phase.${phase}.hint`,
+        label: `srd35e.EFFECT.Phase.${phase}.label`,
+        hint: `srd35e.EFFECT.Phase.${phase}.hint`,
       }])
     );
 
@@ -70,7 +70,7 @@ export const registerEffects = () => {
     // "type" dropdown in EffectChangesList.vue excludes it for regular (non-mask) rows.
     const changeTypes = ((CONFIG.ActiveEffect as Record<string, unknown>).changeTypes ??= {}) as Record<string, unknown>;
     changeTypes.mask = {
-      label: 'dnd35e.EFFECT.ChangeMode.Mask',
+      label: 'srd35e.EFFECT.ChangeMode.Mask',
       defaultPriority: 10,
       handler: null,
     };

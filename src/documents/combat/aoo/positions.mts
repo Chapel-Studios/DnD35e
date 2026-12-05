@@ -1,15 +1,15 @@
-import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { getMeleeReachResult, type MeleeReach } from '@documents/token/logic/meleeThreat.mjs';
 
 import type { AoOOpportunity, HistoricalTokenPosition, ProvocationPosition } from './provocations.mjs';
 
-function getSquareGrid(token: TokenDocumentDnd35e) {
+function getSquareGrid(token: TokenDocumentSrd35e) {
   const scene = token.parent;
   if (!scene || scene.grid.type !== CONST.GRID_TYPES.SQUARE) return null;
   return new foundry.grid.SquareGrid({ size: scene.grid.size, distance: scene.grid.distance, units: scene.grid.units });
 }
 
-function getPosition(token: TokenDocumentDnd35e, position: HistoricalTokenPosition = token): ProvocationPosition {
+function getPosition(token: TokenDocumentSrd35e, position: HistoricalTokenPosition = token): ProvocationPosition {
   const grid = getSquareGrid(token);
   if (!grid) throw new Error('Automated AoOs require a square grid.');
   return {
@@ -20,7 +20,7 @@ function getPosition(token: TokenDocumentDnd35e, position: HistoricalTokenPositi
   };
 }
 
-function getOpportunityReachResult(token: TokenDocumentDnd35e, opportunity: AoOOpportunity, reach: MeleeReach) {
+function getOpportunityReachResult(token: TokenDocumentSrd35e, opportunity: AoOOpportunity, reach: MeleeReach) {
   return getMeleeReachResult(
     getPosition(token, opportunity.reactorPosition).footprint,
     getPosition(token, opportunity.position).footprint,

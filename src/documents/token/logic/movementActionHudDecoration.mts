@@ -10,18 +10,18 @@
  *
  * @module
  */
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type TokenHUD from '@client/applications/hud/token-hud.mjs';
 
-import type { Dnd35eMovementActionConfig } from './movementActionGating.mjs';
+import type { Srd35eMovementActionConfig } from './movementActionGating.mjs';
 import { isMovementActionAffordable } from './movementActionGating.mjs';
 
-const UNAFFORDABLE_CLASS = 'dnd35e-movement-action-unaffordable';
-const PROVOKES_BADGE_CLASS = 'dnd35e-movement-action-provokes-badge';
+const UNAFFORDABLE_CLASS = 'srd35e-movement-action-unaffordable';
+const PROVOKES_BADGE_CLASS = 'srd35e-movement-action-provokes-badge';
 
 /** Greys out (adds `UNAFFORDABLE_CLASS` + a tooltip to) each rendered movement-action entry the bound actor can't currently afford. */
 function decorateMovementActionChoices(hud: TokenHUD, element: HTMLElement): void {
-  const actor = hud.actor as ActorDnd35e | undefined;
+  const actor = hud.actor as ActorSrd35e | undefined;
   const entries = element.querySelectorAll<HTMLAnchorElement>(
     '.palette-list[data-palette="movementActions"] a[data-action="movementAction"]'
   );
@@ -34,7 +34,7 @@ function decorateMovementActionChoices(hud: TokenHUD, element: HTMLElement): voi
     if (affordable) entry.removeAttribute('tabindex');
     else entry.setAttribute('tabindex', '-1');
     if (affordable) delete entry.dataset.tooltipText;
-    else entry.dataset.tooltipText = game.i18n.localize('dnd35e.TOKEN.MOVEMENT.ActionUnaffordable');
+    else entry.dataset.tooltipText = game.i18n.localize('srd35e.TOKEN.MOVEMENT.ActionUnaffordable');
   }
 }
 
@@ -56,13 +56,13 @@ function decorateMovementActionProvokes(element: HTMLElement): void {
     entry.querySelector(`.${PROVOKES_BADGE_CLASS}`)?.remove();
     const action = entry.dataset.movementAction;
     if (!action) continue;
-    const config = CONFIG.Token.movement.actions[action] as Dnd35eMovementActionConfig | undefined;
+    const config = CONFIG.Token.movement.actions[action] as Srd35eMovementActionConfig | undefined;
     if (!inCombat || !config?.provokes) continue;
 
     const badge = document.createElement('i');
     badge.className = `fa-solid fa-triangle-exclamation ${PROVOKES_BADGE_CLASS}`;
     badge.dataset.tooltip = '';
-    badge.dataset.tooltipText = game.i18n.localize('dnd35e.TOKEN.MOVEMENT.Provokes');
+    badge.dataset.tooltipText = game.i18n.localize('srd35e.TOKEN.MOVEMENT.Provokes');
     entry.append(badge);
   }
 }

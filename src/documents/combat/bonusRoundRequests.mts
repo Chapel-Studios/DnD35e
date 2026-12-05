@@ -18,7 +18,7 @@ import { BONUS_ITEM_ACTION_REQUEST, BONUS_ITEM_RESERVATION_REQUEST, isBonusItemR
 import { BONUS_MOVEMENT_REQUEST, isBonusMovementRequest, reserveBonusMovement } from './bonusRoundMovement.mjs';
 import type { BonusRound } from './bonusRounds.mjs';
 import { advanceOwnedBonusTurn } from './bonusRoundStore.mjs';
-import type { CombatDnd35e } from './CombatDnd35e.mjs';
+import type { CombatSrd35e } from './CombatSrd35e.mjs';
 
 const ADVANCE_BONUS_TURN = 'advanceBonusTurn';
 
@@ -131,7 +131,7 @@ function registerBonusRoundRequests(): void {
   });
 }
 
-function requestBonusTurn(combat: CombatDnd35e, round: BonusRound): Promise<void> {
+function requestBonusTurn(combat: CombatSrd35e, round: BonusRound): Promise<void> {
   return requestGm(ADVANCE_BONUS_TURN, { combatId: combat.id, roundId: round.id, revision: round.revision });
 }
 

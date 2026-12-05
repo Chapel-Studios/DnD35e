@@ -12,7 +12,7 @@ import {
   evaluateRegisteredFormulas,
   evaluateRegisteredFormulasForCreate,
 } from './formulaRegistrationHelpers.mjs';
-import type { DocumentFlagsDnd35e, DocumentSheetStore, FormulaRegistration } from './index.mjs';
+import type { DocumentFlagsSrd35e, DocumentSheetStore, FormulaRegistration } from './index.mjs';
 
 /**
  * Lifecycle events present on every system document.
@@ -22,7 +22,7 @@ import type { DocumentFlagsDnd35e, DocumentSheetStore, FormulaRegistration } fro
 
 interface DocumentProperties {
   readonly localizedType: string;
-  flags: DocumentFlagsDnd35e;
+  flags: DocumentFlagsSrd35e;
   registeredFormulas: Set<FormulaRegistration>;
   /** Per-instance lifecycle event bus. */
   readonly events: DocumentEventEmitter<this>;
@@ -50,13 +50,13 @@ interface DocumentUpdateOptions extends Partial<Omit<DatabaseUpdateOperation<nul
 }
 
 // Instance type: the base document extended with mixin properties
-type DocumentDnd35e<TBase extends AbstractConstructorOf<ClientDocument>> = 
+type DocumentSrd35e<TBase extends AbstractConstructorOf<ClientDocument>> =
   InstanceType<TBase> & DocumentProperties;
 
 // Constructor type: TBase extended with abstract mixin members
 // The abstract class adds localizedType (abstract), flags, registeredFormulas
 type DocumentConstructor<TBase extends AbstractConstructorOf<ClientDocument>> = 
-  (abstract new (...args: ConstructorParameters<TBase>) => DocumentDnd35e<TBase>) & { [K in keyof TBase]: TBase[K] };
+  (abstract new (...args: ConstructorParameters<TBase>) => DocumentSrd35e<TBase>) & { [K in keyof TBase]: TBase[K] };
 
 
 /**
@@ -65,21 +65,21 @@ type DocumentConstructor<TBase extends AbstractConstructorOf<ClientDocument>> =
  */
 const refreshDocumentStore = (doc: ClientDocument | null | undefined): void => {
   if (!doc?.uuid) return;
-  const storeRef = game.dnd35e?.stores
+  const storeRef = game.srd35e?.stores
     ?.[doc.documentName as DocumentStoreType]
     ?.[doc.uuid] as DocumentSheetStore<any> | undefined;
   storeRef?._storeUtils.refreshDocument?.(doc as any);
 };
 
 const DocumentMixin = <TBase extends AbstractConstructorOf<ClientDocument>>(Base: TBase): DocumentConstructor<TBase> => {
-  abstract class DocumentDnd35e extends Base {
+  abstract class DocumentSrd35e extends Base {
     constructor (...args: any[]) {
       super(...args);
       const [derived, name] = createDefaultNameRegistrations(this as any);
       this.registeredFormulas = new Set([derived, name]);
     }
 
-    declare flags: DocumentFlagsDnd35e;
+    declare flags: DocumentFlagsSrd35e;
 
     declare registeredFormulas: Set<FormulaRegistration>;
 
@@ -101,7 +101,7 @@ const DocumentMixin = <TBase extends AbstractConstructorOf<ClientDocument>>(Base
       const sourceUpdate = evaluateRegisteredFormulasForCreate(this as any);
       if (sourceUpdate) this.updateSource(sourceUpdate);
 
-      queueMicrotask(() => void this.events.emit(DocumentDnd35e.LifeCycle.preCreate, { document: this, options }));
+      queueMicrotask(() => void this.events.emit(DocumentSrd35e.LifeCycle.preCreate, { document: this, options }));
       return true;
     }
     
@@ -118,7 +118,7 @@ const DocumentMixin = <TBase extends AbstractConstructorOf<ClientDocument>>(Base
 
       // Defer until after the full synchronous _onCreate call stack (including all
       // subclass overrides that call super first) has completely unwound.
-      queueMicrotask(() => void this.events.emit(DocumentDnd35e.LifeCycle.created, { document: this, options }));
+      queueMicrotask(() => void this.events.emit(DocumentSrd35e.LifeCycle.created, { document: this, options }));
     }
 
     // this is a gate check we can use to intercept updates before they are applied to the document
@@ -146,8 +146,8 @@ const DocumentMixin = <TBase extends AbstractConstructorOf<ClientDocument>>(Base
         ];
       }
 
-      // console.log(`DocumentDnd35e._preUpdate: ${this.documentName} ${this.id}`, updateData, options);
-      queueMicrotask(() => void this.events.emit(DocumentDnd35e.LifeCycle.preUpdate, { document: this, options }));
+      // console.log(`DocumentSrd35e._preUpdate: ${this.documentName} ${this.id}`, updateData, options);
+      queueMicrotask(() => void this.events.emit(DocumentSrd35e.LifeCycle.preUpdate, { document: this, options }));
     }
 
     /* this is the public entry point for updates runs before everything else */
@@ -155,7 +155,7 @@ const DocumentMixin = <TBase extends AbstractConstructorOf<ClientDocument>>(Base
     //   updateData: Record<string, unknown>,
     //   options?: DocumentUpdateOptions
     // ): Promise<this | undefined> {
-    //   console.log(`DocumentDnd35e.update: ${this.documentName} ${this.id}`, updateData, options);
+    //   console.log(`DocumentSrd35e.update: ${this.documentName} ${this.id}`, updateData, options);
 
     //   return await super.update(updateData, options);
     // }
@@ -174,17 +174,17 @@ const DocumentMixin = <TBase extends AbstractConstructorOf<ClientDocument>>(Base
       // store refreshed so rows/panes rendering this document's live fields update.
       refreshDocumentStore(this.parent as unknown as ClientDocument | null | undefined);
       
-      // console.log(`DocumentDnd35e._onUpdate: ${this.documentName} ${this.id}`, data, options);
-      queueMicrotask(() => void this.events.emit(DocumentDnd35e.LifeCycle.updated, { document: this, options }));
+      // console.log(`DocumentSrd35e._onUpdate: ${this.documentName} ${this.id}`, data, options);
+      queueMicrotask(() => void this.events.emit(DocumentSrd35e.LifeCycle.updated, { document: this, options }));
     }
 
     override async _preDelete (
       options: Partial<Omit<DatabaseDeleteCallbackOptions, 'parent' | 'pack'>>,
       user: foundry.documents.BaseUser
     ): Promise<boolean | void> {
-      this.events.emit(DocumentDnd35e.LifeCycle.preDestroy, { document: this, options });
+      this.events.emit(DocumentSrd35e.LifeCycle.preDestroy, { document: this, options });
 
-      const storesRef = game.dnd35e?.stores?.[this.documentName as DocumentStoreType];
+      const storesRef = game.srd35e?.stores?.[this.documentName as DocumentStoreType];
       if (this.uuid && storesRef?.[this.uuid]) {
         delete storesRef[this.uuid];
       }
@@ -199,7 +199,7 @@ const DocumentMixin = <TBase extends AbstractConstructorOf<ClientDocument>>(Base
       // Emit BEFORE super so subscribers can still access the document while it
       // remains in its collections. emit() snapshots handlers immediately, so
       // clear() below is safe — async handlers still run from the snapshot.
-      void this.events.emit(DocumentDnd35e.LifeCycle.destroyed, { document: this });
+      void this.events.emit(DocumentSrd35e.LifeCycle.destroyed, { document: this });
       this.events.clear();
       const parent = this.parent as unknown as ClientDocument | null | undefined;
       super._onDelete(options, userId);
@@ -208,7 +208,7 @@ const DocumentMixin = <TBase extends AbstractConstructorOf<ClientDocument>>(Base
     }
   }
   
-  return DocumentDnd35e as unknown as DocumentConstructor<TBase>;
+  return DocumentSrd35e as unknown as DocumentConstructor<TBase>;
 };
 
 registerDocumentEvents();
@@ -219,8 +219,8 @@ export {
 
 export type {
   DocumentConstructor,
-  DocumentDnd35e,
   DocumentProperties,
+  DocumentSrd35e,
   DocumentUpdateCallbackOptions,
   DocumentUpdateMetadata,
   DocumentUpdateOptions,

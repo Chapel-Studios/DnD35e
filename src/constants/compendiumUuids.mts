@@ -3,7 +3,7 @@
  * IDs are stable — they were authored in Foundry and committed to source.
  */
 
-const PACK = 'Compendium.dnd35e';
+const PACK = 'Compendium.srd35e';
 
 export const BROKEN_ARMOR_AE_UUID = `${PACK}.materials.WNAJCVdpIBilHAUI`;
 export const BROKEN_WEAPON_AE_UUID = `${PACK}.materials.55zxp2wiTBNohF1s`;

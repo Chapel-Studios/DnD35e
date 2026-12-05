@@ -1,30 +1,30 @@
 import type { DocumentSheetRenderContext } from '@client/applications/api/document-sheet.mjs';
 import { ITEM_SHEET_CLASS } from '@constants/cssClasses.mjs';
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 import type { ItemType } from '@items/itemTypes.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import type { VueApplicationConfiguration, VueRenderOptions } from '@vueApps/index.mjs';
 import { VueItemSheet } from '@vueApps/index.mjs';
 
-interface BaseItemSheetRenderContext<TItemType extends ItemType, TDocument extends ItemDnd35e<TItemType>> extends Partial<DocumentSheetRenderContext<TDocument>> {
+interface BaseItemSheetRenderContext<TItemType extends ItemType, TDocument extends ItemSrd35e<TItemType>> extends Partial<DocumentSheetRenderContext<TDocument>> {
   // document: TDocument;
   renderOptions: VueRenderOptions;
 }
 
-abstract class ItemSheetDnd35e<
-  TDocument extends ItemDnd35e<ItemType> = ItemDnd35e<ItemType>
+abstract class ItemSheetSrd35e<
+  TDocument extends ItemSrd35e<ItemType> = ItemSrd35e<ItemType>
 > extends VueItemSheet {
   /** Vue component class must be provided by subclasses */
   // static override vueComponent: any;
   
-  static override get DEFAULT_OPTIONS (): VueApplicationConfiguration<ItemDnd35e> {
+  static override get DEFAULT_OPTIONS (): VueApplicationConfiguration<ItemSrd35e> {
     return {
       classes: [SYSTEM_ID, ITEM_SHEET_CLASS],
       position: {
         width: 625,
         height: 650,
       },
-    } as DeepPartial<VueApplicationConfiguration<ItemDnd35e>>;
+    } as DeepPartial<VueApplicationConfiguration<ItemSrd35e>>;
   }
 
   /**
@@ -49,7 +49,7 @@ abstract class ItemSheetDnd35e<
 }
 
 export {
-  ItemSheetDnd35e,
+  ItemSheetSrd35e,
 };
 
 export type {

@@ -1,4 +1,4 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import { EFFECT_CHANGE_TARGET } from '@effects/baseActiveEffect/data/constants.mjs';
 import type { ChangeTargetGroup } from '@helpers/formulae/changeTargetGroups.mjs';
 import {
@@ -10,7 +10,7 @@ import {
 import type { FamiliarContext, FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { getAutocompleteOptions, resolveFamiliarLeafToAccessPath } from '@helpers/formulae/utils.mjs';
 import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 import { describe, expect, it, vi } from 'vitest';
 
 /**
@@ -44,8 +44,8 @@ describe('changeTargetGroups — POC registration', () => {
     const group = changeTargetGroups.get('#actor.saves.all');
     expect(group).toBeDefined();
     expect(group!.treePath).toEqual(['saves', 'all']);
-    expect(group!.localizationPrefixes).toEqual(['dnd35e.CREATURE']);
-    expect(group!.expand({} as ActorDnd35e)).toEqual([
+    expect(group!.localizationPrefixes).toEqual(['srd35e.CREATURE']);
+    expect(group!.expand({} as ActorSrd35e)).toEqual([
       'system.saves.fort',
       'system.saves.reflex',
       'system.saves.will',
@@ -55,7 +55,7 @@ describe('changeTargetGroups — POC registration', () => {
 
 describe('resolveChangeTargets', () => {
   it('expands a registered group key against the given actor', () => {
-    expect(resolveChangeTargets('#actor.saves.all', { [EFFECT_CHANGE_TARGET.ACTOR]: {} as ActorDnd35e })).toEqual([
+    expect(resolveChangeTargets('#actor.saves.all', { [EFFECT_CHANGE_TARGET.ACTOR]: {} as ActorSrd35e })).toEqual([
       'system.saves.fort',
       'system.saves.reflex',
       'system.saves.will',
@@ -63,7 +63,7 @@ describe('resolveChangeTargets', () => {
   });
 
   it('returns an unregistered key unchanged as a single-element array', () => {
-    expect(resolveChangeTargets('system.hp.max', { [EFFECT_CHANGE_TARGET.ACTOR]: {} as ActorDnd35e })).toEqual(['system.hp.max']);
+    expect(resolveChangeTargets('system.hp.max', { [EFFECT_CHANGE_TARGET.ACTOR]: {} as ActorSrd35e })).toEqual(['system.hp.max']);
   });
 
   it('drops the change and warns when the group\'s declared contextName is missing from the map', () => {
@@ -84,7 +84,7 @@ describe('withChangeTargetGroups', () => {
 
   it('nests registered groups at their treePath rather than a flat top-level key, without mutating the input', () => {
     const result = withLocalizedGroupLabels(
-      { 'dnd35e.CREATURE.FIELDS.saves.all.familiarLabel': 'All' },
+      { 'srd35e.CREATURE.FIELDS.saves.all.familiarLabel': 'All' },
       () => withChangeTargetGroups(baseContext, EFFECT_CHANGE_TARGET.ACTOR)
     );
 
@@ -106,7 +106,7 @@ describe('withChangeTargetGroups', () => {
 
   it('falls back to the plain (non-familiar) label when no familiarLabel resolves', () => {
     const result = withLocalizedGroupLabels(
-      { 'dnd35e.CREATURE.FIELDS.saves.all.label': 'All Saves' },
+      { 'srd35e.CREATURE.FIELDS.saves.all.label': 'All Saves' },
       () => withChangeTargetGroups(baseContext, EFFECT_CHANGE_TARGET.ACTOR)
     );
     const savesBranch = result.properties.saves as Record<string, unknown>;
@@ -122,8 +122,8 @@ describe('withChangeTargetGroups', () => {
   it('adds the normalized official label as a fallback alias when familiarLabel diverges from it', () => {
     const result = withLocalizedGroupLabels(
       {
-        'dnd35e.CREATURE.FIELDS.saves.all.familiarLabel': 'All',
-        'dnd35e.CREATURE.FIELDS.saves.all.label': 'All Saves',
+        'srd35e.CREATURE.FIELDS.saves.all.familiarLabel': 'All',
+        'srd35e.CREATURE.FIELDS.saves.all.label': 'All Saves',
       },
       () => withChangeTargetGroups(baseContext, EFFECT_CHANGE_TARGET.ACTOR)
     );
@@ -172,7 +172,7 @@ describe('withChangeTargetGroups', () => {
     };
 
     const result = withLocalizedGroupLabels(
-      { 'dnd35e.CREATURE.FIELDS.saves.all.familiarLabel': 'All' },
+      { 'srd35e.CREATURE.FIELDS.saves.all.familiarLabel': 'All' },
       () => withChangeTargetGroups(contextWithSaves, EFFECT_CHANGE_TARGET.ACTOR)
     );
 
@@ -193,12 +193,12 @@ describe('registerChangeTargetGroup', () => {
       contextName: EFFECT_CHANGE_TARGET.ACTOR,
       treePath: ['__testFixtureOnly'],
       localizationPrefixes: [],
-      category: 'dnd35e.Test.fixtureCategory',
+      category: 'srd35e.Test.fixtureCategory',
       expand: () => ['system.testField.a', 'system.testField.b'],
     };
     registerChangeTargetGroup(fixture);
 
-    expect(resolveChangeTargets('#actor.__testFixtureOnly', { [EFFECT_CHANGE_TARGET.ACTOR]: {} as ActorDnd35e })).toEqual([
+    expect(resolveChangeTargets('#actor.__testFixtureOnly', { [EFFECT_CHANGE_TARGET.ACTOR]: {} as ActorSrd35e })).toEqual([
       'system.testField.a',
       'system.testField.b',
     ]);
@@ -214,8 +214,8 @@ describe('registerChangeTargetGroup', () => {
 });
 
 describe('weapon attack groups (item-scoped)', () => {
-  function mockWeapon(actions: { type: string }[]): ItemDnd35e {
-    return { system: { actions } } as unknown as ItemDnd35e;
+  function mockWeapon(actions: { type: string }[]): ItemSrd35e {
+    return { system: { actions } } as unknown as ItemSrd35e;
   }
 
   it('expands "#item.meleeWeaponAttacks.attackToHit" to every melee action\'s attack formula, skipping ranged actions', () => {
@@ -243,7 +243,7 @@ describe('weapon attack groups (item-scoped)', () => {
   });
 
   it('returns an empty array when the host has no actions array', () => {
-    const notAWeapon = { system: {} } as unknown as ItemDnd35e;
+    const notAWeapon = { system: {} } as unknown as ItemSrd35e;
     expect(resolveChangeTargets('#item.meleeWeaponAttacks.attackToHit', { [EFFECT_CHANGE_TARGET.ITEM]: notAWeapon })).toEqual([]);
   });
 

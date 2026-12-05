@@ -159,7 +159,7 @@ These specialized agents can be invoked directly for specific planning tasks:
 - Compare actor data paths across the three Foundry systems
 - Show item type schemas and differences (weapon, buff, spell, feat, etc.)
 - Explain the D35E `changes[]` template vs dnd5e AEs vs PF2e RuleElements
-- Help decide data structure for a new dnd35e feature
+- Help decide data structure for a new srd35e feature
 
 **Invoke**: Type `/system-comparison` (e.g., "How does D35E store buffs compared to dnd5e?")
 
@@ -233,9 +233,9 @@ Instruction files auto-load when you edit matching files, providing quick refere
 
 **Covers**: Field types (NumberField, StringField, etc), hierarchy, options, common patterns
 
-**Quick mental model**: Foundry fields are hierarchical validators + storage. Understand SchemaField nesting, `useDnd35eField()` override defaults, `withFamiliar()` familiar metadata, and special field types (PriceField, FormulaField, etc).
+**Quick mental model**: Foundry fields are hierarchical validators + storage. Understand SchemaField nesting, `useSrd35eField()` override defaults, `withFamiliar()` familiar metadata, and special field types (PriceField, FormulaField, etc).
 
-### dnd35e-patterns
+### srd35e-patterns
 **Auto-loads on**: Component or DataModel files in d35e system
 
 **Covers**: Component composition chains, data model organization, formula resolution, Active Effects, identifiable/secret display behavior, bonus stacking
@@ -256,12 +256,12 @@ Instruction files auto-load when you edit matching files, providing quick refere
 
 **Quick mental model**: FormulaFamiliar stores formula strings that parse once then evaluate with scope. Never cache results—formulas are already cached internally.
 
-### dnd35e-field
+### srd35e-field
 **Auto-loads on**: Field permissions, view-aware getters, or field override usage
 
 **Covers**: Field permissions (visibility/editability), field override cascade, view-aware getters, FormGroup integration
 
-**Quick mental model**: Field permissions live in `flags.dnd35e.fieldOverrides` and cascade parent-to-child with most-restrictive-wins. Use store getters (`getViewAwareFieldValue`, `getSourceProperty`) for all field access in sheet components.
+**Quick mental model**: Field permissions live in `flags.srd35e.fieldOverrides` and cascade parent-to-child with most-restrictive-wins. Use store getters (`getViewAwareFieldValue`, `getSourceProperty`) for all field access in sheet components.
 
 ### form-groups
 **Auto-loads on**: FormGroup or sheet component files
@@ -307,7 +307,7 @@ Choose the right tool for your task:
 ```
 
 ### Development Work (Implementation, Fixes, Features)
-- Edit code → Instruction files auto-load (`vue-sheet-patterns`, `dnd35e-patterns`, etc)
+- Edit code → Instruction files auto-load (`vue-sheet-patterns`, `srd35e-patterns`, etc)
 - Ask `/foundry-reference` for API help
 - Ask `/system-comparison` when comparing Foundry system implementations (D35E vs dnd5e vs PF2e)
   - Ask `/srd-lookup` for raw 3.5e SRD rules text
@@ -349,6 +349,6 @@ Use Case Examples:
 - Phase 3 (Localization): 🟡 75% — LOCALIZATION_PREFIXES, lang files, FormGroup auto-labels done; CONFIG pre-localization & hardcoded string audit remain
 - Phase 4: ✅ Complete
 - Phase 5-32: 📋 Planned (see `docs/migration-plan/roadmap.md`)
-- Instruction Files: 7 ✅ (foundry-data-fields, dnd35e-patterns, vue-sheet-patterns, formula-familiar, dnd35e-field, form-groups, e2e-testing)
+- Instruction Files: 7 ✅ (foundry-data-fields, srd35e-patterns, vue-sheet-patterns, formula-familiar, srd35e-field, form-groups, e2e-testing)
 - Skills: 8 ✅ (phase-planning, phase-reference, foundry-reference, system-comparison, implementation-guide, e2e-testing, srd-lookup, d35e-reference)
 - Agents: 2 ✅ (planning, kb-curator)

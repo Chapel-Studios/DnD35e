@@ -4,7 +4,7 @@ import { BOTH_HANDS_EQUIP_SLOT } from '@constants/equipmentSlots.mjs';
 import { getOpportunityReachResult } from '@documents/combat/aoo/positions.mjs';
 import { getMeleeReach, getMeleeReachResult, type MeleeReachResult } from '@documents/token/logic/meleeThreat.mjs';
 import { isWithinReach } from '@documents/token/logic/reach.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { ACTION_TYPE, WEAPON_ACTION_TYPES } from '@items/baseItem/actions/constants.mjs';
 import { type ActionParticipant,participantActor, participantName, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
@@ -53,7 +53,7 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
     schema.canBeUsedAsAoO = new BooleanField({ required: true, initial: true });
     // Same contexts as the base `name` field - only the default text differs.
     schema.name.initial = () => ({
-      formula: '#self.name $l(dnd35e.WEAPON.ACTIONS.Type.melee_weapon_attack)',
+      formula: '#self.name $l(srd35e.WEAPON.ACTIONS.Type.melee_weapon_attack)',
       resolvedValue: null,
       expectedType: 'string',
     });
@@ -118,7 +118,7 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
 
   protected override _getCombatModifiers(
     actor: ActionParticipant,
-    targetToken: TokenDnd35e | undefined,
+    targetToken: TokenSrd35e | undefined,
     weaponNonLethalDefault: boolean,
     nonLethalNoPenalty: boolean
   ) {
@@ -128,7 +128,7 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
   // protected override async _resolveAttackRollDialog(
   //   context: UseWeaponAttackContext,
   //   formulaContext: FormulaContext,
-  //   targetToken: TokenDnd35e | undefined,
+  //   targetToken: TokenSrd35e | undefined,
   //   attackRoll: WeaponRollBreakdownData,
   //   damageRoll: WeaponDamageRollBreakdownData,
   //   resolvedName: string | null,
@@ -137,9 +137,9 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
   // ): Promise<WeaponAttackRollDialogResult | null> {
   //   const combatModifierToggles = createMeleeCombatModifiers(context.actor, targetToken, weaponNonLethalDefault, nonLethalNoPenalty, this.item);
     
-  //   // const rollAttackToHit = game.i18n.localize('dnd35e.ROLL.RollAttackToHit');
+  //   // const rollAttackToHit = game.i18n.localize('srd35e.ROLL.RollAttackToHit');
   //   const title = resolvedName
-  //     ?? game.i18n.format('dnd35e.ROLL.RollAttackTitle', { weapon: this.item?.name });
+  //     ?? game.i18n.format('srd35e.ROLL.RollAttackTitle', { weapon: this.item?.name });
 
   //   const dialogData: WeaponAttackRollDialogData = {
   //     title,
@@ -156,7 +156,7 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
 
   //   const formulaContexts = FormulaData.buildFamiliarSchema(formulaContext, [], buildAttackerSelfAlias());
   //   if (formulaContexts.target) {
-  //     formulaContexts.target = { ...formulaContexts.target, display: game.i18n.localize('dnd35e.ROLL.Defender') };
+  //     formulaContexts.target = { ...formulaContexts.target, display: game.i18n.localize('srd35e.ROLL.Defender') };
   //   }
   //   return await MeleeAttackRollDialogConfig.roll(dialogData, formulaContext, formulaContexts);
   // }
@@ -209,13 +209,13 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
         reachResult = 'inReach';
       }
       if (reachResult === 'outOfReach') {
-        ui.notifications.warn(game.i18n.format('dnd35e.COMBAT.TargetOutOfReach', { target: participantName(targetParticipant) }));
+        ui.notifications.warn(game.i18n.format('srd35e.COMBAT.TargetOutOfReach', { target: participantName(targetParticipant) }));
         result.cancelled = true;
         result.reason = 'outOfReach';
         return result;
       }
       if (reachResult === 'reachDeadZone') {
-        ui.notifications.warn(game.i18n.format('dnd35e.COMBAT.TargetTooCloseForReach', { target: participantName(targetParticipant) }));
+        ui.notifications.warn(game.i18n.format('srd35e.COMBAT.TargetTooCloseForReach', { target: participantName(targetParticipant) }));
         result.cancelled = true;
         result.reason = 'reachDeadZone';
         return result;

@@ -1,11 +1,11 @@
-import type { ActorDnd35e } from '@actors/baseActor/index.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/index.mjs';
 import type { TokenMovementActionConfig } from '@client/_types.mjs';
 import { FULL_ROUND_ACTION, MOVE_ACTION, STANDARD_ACTION } from '@constants/actionEconomy.mjs';
 import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
 import type { SpeedType } from '@constants/speeds.mjs';
 import { getActiveBonusBudgetId, getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
 import { canUseAction, getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { getMovementSession } from '@documents/combat/combatant/movementSession.mjs';
 
 /**
@@ -15,15 +15,15 @@ import { getMovementSession } from '@documents/combat/combatant/movementSession.
  * populates it directly; `registration.mts` casts to this type when backfilling it onto
  * Foundry's own built-in `walk` config.
  */
-interface Dnd35eMovementActionConfig extends TokenMovementActionConfig {
+interface Srd35eMovementActionConfig extends TokenMovementActionConfig {
   provokes: boolean;
 }
 
 /**
- * The dnd35e-specific "run" movement action — not one of Foundry's built-in defaults.
+ * The srd35e-specific "run" movement action — not one of Foundry's built-in defaults.
  * SRD running: move up to 4x land speed, but only in a straight line (see WISHLIST.md /
  * poc/phase-09-basic-tokens.md "Movement Action Gating"). Registered in `registration.mts`;
- * the straight-line constraint is enforced by `TokenDnd35e#_addDragWaypoint` refusing to
+ * the straight-line constraint is enforced by `TokenSrd35e#_addDragWaypoint` refusing to
  * add intermediate waypoints while this action is active.
  */
 const RUN_MOVEMENT_ACTION = 'run';
@@ -32,18 +32,18 @@ const RUN_MOVEMENT_ACTION = 'run';
 const RUN_SPEED_MULTIPLIER = 4;
 
 /**
- * The dnd35e-specific "Drop Prone" and "Stand Up" movement actions — modeled on `run`:
+ * The srd35e-specific "Drop Prone" and "Stand Up" movement actions — modeled on `run`:
  * custom entries in `CONFIG.Token.movement.actions`, not spatial movement. Clicking either
  * one directly toggles the Prone condition (see `proneToggle.mts`'s `applyProneToggle()`) —
  * no confirming drag anymore. SRD: Drop Prone is a free action; Standing Up is a move action
- * that provokes an AoO — `TokenHudDnd35e#onMovementAction` spends the move action (only
+ * that provokes an AoO — `TokenHudSrd35e#onMovementAction` spends the move action (only
  * while a combat is active; free outside combat, same as other combat-only mechanics) before
  * toggling, and `proneToggleCard.mts`'s Undo button refunds it.
  */
 const DROP_PRONE_MOVEMENT_ACTION = 'dropProne';
 const STAND_UP_MOVEMENT_ACTION = 'standUp';
 
-/** Foundry's built-in ground movement actions, referenced by `TokenDocumentDnd35e#_onUpdateMovement` when auto-switching the movement action after a Prone toggle completes. */
+/** Foundry's built-in ground movement actions, referenced by `TokenDocumentSrd35e#_onUpdateMovement` when auto-switching the movement action after a Prone toggle completes. */
 const WALK_MOVEMENT_ACTION = 'walk';
 const CRAWL_MOVEMENT_ACTION = 'crawl';
 
@@ -89,44 +89,44 @@ const DISABLED_MOVEMENT_ACTIONS = [ 'jump', 'blink', 'displace'] as const;
 /** Ground movement actions blocked while Prone — a prone creature can only crawl or stand up. */
 const GROUND_MOVEMENT_ACTIONS = [ WALK_MOVEMENT_ACTION, RUN_MOVEMENT_ACTION] as const;
 
-/** Whether the given actor currently has the Prone condition (see `ActorDnd35e.applyActiveEffects()` populating `actor.statuses`). */
-const hasProneCondition = (actor: ActorDnd35e | null | undefined): boolean =>
+/** Whether the given actor currently has the Prone condition (see `ActorSrd35e.applyActiveEffects()` populating `actor.statuses`). */
+const hasProneCondition = (actor: ActorSrd35e | null | undefined): boolean =>
   actor?.statuses?.has(PRONE_CONDITION_ID) ?? false;
 
 /**
  * Whether the given actor's persisted speed supports the given movement action.
  * Used to gate `CONFIG.Token.movement.actions.<action>.canSelect` for fly/swim/burrow/run.
  */
-const canSelectSpeedGatedMovementAction = (actor: ActorDnd35e | null | undefined, action: string): boolean => {
+const canSelectSpeedGatedMovementAction = (actor: ActorSrd35e | null | undefined, action: string): boolean => {
   const speedKey = SPEED_GATED_ACTIONS[action];
   if (!speedKey) return false;
   return (actor?.system?.speed?.[speedKey] ?? 0) > 0;
 };
 
 /** `crawl` is only selectable while Prone (SRD: crawling is a prone-only movement mode). */
-const canSelectCrawlMovementAction = (actor: ActorDnd35e | null | undefined): boolean => hasProneCondition(actor);
+const canSelectCrawlMovementAction = (actor: ActorSrd35e | null | undefined): boolean => hasProneCondition(actor);
 
 /** `walk`/`run` are not selectable while Prone — must crawl or stand up instead. */
-const canSelectGroundMovementAction = (actor: ActorDnd35e | null | undefined): boolean => !hasProneCondition(actor);
+const canSelectGroundMovementAction = (actor: ActorSrd35e | null | undefined): boolean => !hasProneCondition(actor);
 
 /** `dropProne` only makes sense when not already Prone. */
-const canSelectDropProneMovementAction = (actor: ActorDnd35e | null | undefined): boolean => !hasProneCondition(actor);
+const canSelectDropProneMovementAction = (actor: ActorSrd35e | null | undefined): boolean => !hasProneCondition(actor);
 
 /** `standUp` only makes sense while Prone. */
-const canSelectStandUpMovementAction = (actor: ActorDnd35e | null | undefined): boolean => hasProneCondition(actor);
+const canSelectStandUpMovementAction = (actor: ActorSrd35e | null | undefined): boolean => hasProneCondition(actor);
 
 /** `fiveFootStep`/`withdraw`/`charge` are all combat-only — none of them make sense outside a turn structure. */
 const isInActiveCombat = (): boolean => game.combat?.started ?? false;
 
-const getCombatantForActor = (actor: ActorDnd35e | null | undefined): CombatantDnd35e | undefined =>
-  actor ? (game.combat?.getCombatantsByActor(actor.id)[0] as CombatantDnd35e | undefined) : undefined;
+const getCombatantForActor = (actor: ActorSrd35e | null | undefined): CombatantSrd35e | undefined =>
+  actor ? (game.combat?.getCombatantsByActor(actor.id)[0] as CombatantSrd35e | undefined) : undefined;
 
-const getMovementBudgetScope = (actor: ActorDnd35e | null | undefined, tokenId?: string): {
-  combatant: CombatantDnd35e;
+const getMovementBudgetScope = (actor: ActorSrd35e | null | undefined, tokenId?: string): {
+  combatant: CombatantSrd35e;
   budgetId: string | null | undefined;
 } | undefined => {
   const combatant = tokenId
-    ? game.combat?.getCombatantsByToken(tokenId)[0] as CombatantDnd35e | undefined
+    ? game.combat?.getCombatantsByToken(tokenId)[0] as CombatantSrd35e | undefined
     : getCombatantForActor(actor);
   if (!combatant) return undefined;
   const budgetId = game.combat?.started ? getActiveBonusBudgetId(game.combat, combatant.id) : undefined;
@@ -164,7 +164,7 @@ const canSelectDoubleMoveMovementAction = (): boolean => isInActiveCombat();
  * pool alone can't distinguish "never moved" from "already used a 5-foot step" or block a
  * later normal move from following one (SRD: the two are mutually exclusive for the round).
  */
-const isFiveFootStepAffordable = (actor: ActorDnd35e | null | undefined, tokenId?: string): boolean => {
+const isFiveFootStepAffordable = (actor: ActorSrd35e | null | undefined, tokenId?: string): boolean => {
   const scope = getMovementBudgetScope(actor, tokenId);
   if (!scope) return true;
   const { combatant, budgetId } = scope;
@@ -181,7 +181,7 @@ const isFiveFootStepAffordable = (actor: ActorDnd35e | null | undefined, tokenId
 };
 
 /** `run` is ordinary movement — only affordable while the move action (and this turn's movement category) is still available. */
-const isRunAffordable = (actor: ActorDnd35e | null | undefined, tokenId?: string): boolean => {
+const isRunAffordable = (actor: ActorSrd35e | null | undefined, tokenId?: string): boolean => {
   const scope = getMovementBudgetScope(actor, tokenId);
   if (!scope) return true;
   const { combatant, budgetId } = scope;
@@ -194,7 +194,7 @@ const isRunAffordable = (actor: ActorDnd35e | null | undefined, tokenId?: string
 };
 
 /** `withdraw`/`charge`/`doubleMove` are full-round actions — only affordable while both the move and standard actions are still unspent (and this turn hasn't been locked into a 5-foot-step-only session). */
-const isFullRoundMoveAffordable = (actor: ActorDnd35e | null | undefined, tokenId?: string): boolean => {
+const isFullRoundMoveAffordable = (actor: ActorSrd35e | null | undefined, tokenId?: string): boolean => {
   const scope = getMovementBudgetScope(actor, tokenId);
   if (!scope) return true;
   const { combatant, budgetId } = scope;
@@ -207,7 +207,7 @@ const isFullRoundMoveAffordable = (actor: ActorDnd35e | null | undefined, tokenI
 };
 
 /** `standUp` costs a move action, which can also be paid with a standard action. */
-const isStandUpAffordable = (actor: ActorDnd35e | null | undefined, tokenId?: string): boolean => {
+const isStandUpAffordable = (actor: ActorSrd35e | null | undefined, tokenId?: string): boolean => {
   const scope = getMovementBudgetScope(actor, tokenId);
   if (!scope || !game.combat?.started) return true;
   const { combatant, budgetId } = scope;
@@ -221,7 +221,7 @@ const isStandUpAffordable = (actor: ActorDnd35e | null | undefined, tokenId?: st
  * affordable once structurally selectable — walk/crawl remain selectable regardless of
  * remaining action economy by design.
  */
-const MOVEMENT_ACTION_AFFORDABILITY: Partial<Record<string, (actor: ActorDnd35e | null | undefined, tokenId?: string) => boolean>> = {
+const MOVEMENT_ACTION_AFFORDABILITY: Partial<Record<string, (actor: ActorSrd35e | null | undefined, tokenId?: string) => boolean>> = {
   [RUN_MOVEMENT_ACTION]: isRunAffordable,
   [FIVE_FOOT_STEP_MOVEMENT_ACTION]: isFiveFootStepAffordable,
   [WITHDRAW_MOVEMENT_ACTION]: isFullRoundMoveAffordable,
@@ -231,7 +231,7 @@ const MOVEMENT_ACTION_AFFORDABILITY: Partial<Record<string, (actor: ActorDnd35e 
 };
 
 /** Whether the given movement action, already offered (structurally applicable), is currently affordable given the actor's remaining action economy this turn. */
-const isMovementActionAffordable = (actor: ActorDnd35e | null | undefined, action: string, tokenId?: string): boolean =>
+const isMovementActionAffordable = (actor: ActorSrd35e | null | undefined, action: string, tokenId?: string): boolean =>
   (MOVEMENT_ACTION_AFFORDABILITY[action] ?? (() => true))(actor, tokenId);
 
 
@@ -244,8 +244,8 @@ const isMovementActionAffordable = (actor: ActorDnd35e | null | undefined, actio
  * `canSelect` here is a placeholder — `registration.mts` immediately overwrites it via the
  * `SPEED_GATED_ACTIONS` loop.
  */
-const buildRunMovementActionConfig = (): Dnd35eMovementActionConfig => ({
-  label: 'dnd35e.TOKEN.MOVEMENT.ACTIONS.run.label',
+const buildRunMovementActionConfig = (): Srd35eMovementActionConfig => ({
+  label: 'srd35e.TOKEN.MOVEMENT.ACTIONS.run.label',
   icon: 'fa-solid fa-person-running',
   order: 0.5,
   teleport: false,
@@ -267,7 +267,7 @@ const buildRunMovementActionConfig = (): Dnd35eMovementActionConfig => ({
  * `withdraw`/`charge` (1 for `fiveFootStep`, which doesn't double anything).
  * `canSelect`/`provokes` are placeholders — `registration.mts` overwrites both.
  */
-const buildCombatMovementActionConfig = (label: string, icon: string, order: number, speedMultiplier: number): Dnd35eMovementActionConfig => ({
+const buildCombatMovementActionConfig = (label: string, icon: string, order: number, speedMultiplier: number): Srd35eMovementActionConfig => ({
   label,
   icon,
   order,
@@ -282,20 +282,20 @@ const buildCombatMovementActionConfig = (label: string, icon: string, order: num
   getCostFunction: () => (cost) => cost,
 });
 
-const buildFiveFootStepMovementActionConfig = (): Dnd35eMovementActionConfig =>
-  buildCombatMovementActionConfig('dnd35e.TOKEN.MOVEMENT.ACTIONS.fiveFootStep.label', 'fa-solid fa-shoe-prints', 0.51, 1);
+const buildFiveFootStepMovementActionConfig = (): Srd35eMovementActionConfig =>
+  buildCombatMovementActionConfig('srd35e.TOKEN.MOVEMENT.ACTIONS.fiveFootStep.label', 'fa-solid fa-shoe-prints', 0.51, 1);
 
-const buildWithdrawMovementActionConfig = (): Dnd35eMovementActionConfig =>
-  buildCombatMovementActionConfig('dnd35e.TOKEN.MOVEMENT.ACTIONS.withdraw.label', 'fa-solid fa-person-walking-arrow-right', 0.52, 2);
+const buildWithdrawMovementActionConfig = (): Srd35eMovementActionConfig =>
+  buildCombatMovementActionConfig('srd35e.TOKEN.MOVEMENT.ACTIONS.withdraw.label', 'fa-solid fa-person-walking-arrow-right', 0.52, 2);
 
-const buildChargeMovementActionConfig = (): Dnd35eMovementActionConfig => ({
-  ...buildCombatMovementActionConfig('dnd35e.TOKEN.MOVEMENT.ACTIONS.charge.label', 'fa-solid fa-person-running-fast', 0.53, 2),
+const buildChargeMovementActionConfig = (): Srd35eMovementActionConfig => ({
+  ...buildCombatMovementActionConfig('srd35e.TOKEN.MOVEMENT.ACTIONS.charge.label', 'fa-solid fa-person-running-fast', 0.53, 2),
   provokes: true,
 });
 
 /** Double Move: full-round action, 2x land speed, ordinary movement rules (provokes) apply — unlike Withdraw. */
-const buildDoubleMoveMovementActionConfig = (): Dnd35eMovementActionConfig => ({
-  ...buildCombatMovementActionConfig('dnd35e.TOKEN.MOVEMENT.ACTIONS.doubleMove.label', 'fa-solid fa-forward-fast', 0.54, 2),
+const buildDoubleMoveMovementActionConfig = (): Srd35eMovementActionConfig => ({
+  ...buildCombatMovementActionConfig('srd35e.TOKEN.MOVEMENT.ACTIONS.doubleMove.label', 'fa-solid fa-forward-fast', 0.54, 2),
   provokes: true,
 });
 
@@ -303,7 +303,7 @@ const buildDoubleMoveMovementActionConfig = (): Dnd35eMovementActionConfig => ({
  * Shared config for `dropProne`/`standUp` — neither represents spatial movement, but
  * still requires a real confirming drag to produce a waypoint (Foundry has no "instant
  * action" hook, only completed-movement waypoints — see
- * `TokenDocumentDnd35e#_onUpdateMovement`, which also snaps the token back to its
+ * `TokenDocumentSrd35e#_onUpdateMovement`, which also snaps the token back to its
  * origin once the confirming drag lands, since neither action actually covers ground).
  * `teleport: true` skips wall-blocking for that confirming drag.
  *
@@ -322,13 +322,13 @@ const buildDoubleMoveMovementActionConfig = (): Dnd35eMovementActionConfig => ({
  * grid square (via segment-counting cost-function tricks) produced no visible effect in
  * practice, so that idea was dropped. The confirming drag can be any length; only the
  * fact that *a* waypoint with this action landed matters to
- * `TokenDocumentDnd35e#_onUpdateMovement`, which always snaps the token back to
+ * `TokenDocumentSrd35e#_onUpdateMovement`, which always snaps the token back to
  * `movement.origin` afterward regardless of how far the drag went.
  *
  * `canSelect` here is a placeholder — `registration.mts` overwrites it with the
  * Prone-gated checks.
  */
-const buildProneToggleMovementActionConfig = (label: string, provokes: boolean): Dnd35eMovementActionConfig => ({
+const buildProneToggleMovementActionConfig = (label: string, provokes: boolean): Srd35eMovementActionConfig => ({
   label,
   icon: 'fa-solid fa-person-falling',
   order: 0.6,
@@ -344,11 +344,11 @@ const buildProneToggleMovementActionConfig = (label: string, provokes: boolean):
 });
 
 // SRD: dropping prone is a free action (no AoO); standing up is a move action that provokes.
-const buildDropProneMovementActionConfig = (): Dnd35eMovementActionConfig =>
-  buildProneToggleMovementActionConfig('dnd35e.TOKEN.MOVEMENT.ACTIONS.dropProne.label', false);
+const buildDropProneMovementActionConfig = (): Srd35eMovementActionConfig =>
+  buildProneToggleMovementActionConfig('srd35e.TOKEN.MOVEMENT.ACTIONS.dropProne.label', false);
 
-const buildStandUpMovementActionConfig = (): Dnd35eMovementActionConfig =>
-  buildProneToggleMovementActionConfig('dnd35e.TOKEN.MOVEMENT.ACTIONS.standUp.label', true);
+const buildStandUpMovementActionConfig = (): Srd35eMovementActionConfig =>
+  buildProneToggleMovementActionConfig('srd35e.TOKEN.MOVEMENT.ACTIONS.standUp.label', true);
 
 export {
   buildChargeMovementActionConfig,
@@ -388,4 +388,4 @@ export {
   WITHDRAW_MOVEMENT_ACTION,
 };
 
-export type { Dnd35eMovementActionConfig };
+export type { Srd35eMovementActionConfig };

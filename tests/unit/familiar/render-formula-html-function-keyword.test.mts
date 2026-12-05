@@ -67,7 +67,7 @@ describe('renderFormulaHTML — $contains/$find/$any/$count/$stringContains keyw
       const spans = keywordSpans(render(formula, false), '\\$contains');
       expect(spans).toHaveLength(1);
       expect(spans[0]).toContain('is-error');
-      expect(spans[0]).toContain('dnd35e.Formula.Errors.function.unbalancedParens');
+      expect(spans[0]).toContain('srd35e.Formula.Errors.function.unbalancedParens');
     });
   });
 
@@ -84,7 +84,7 @@ describe('renderFormulaHTML — $contains/$find/$any/$count/$stringContains keyw
       const spans = keywordSpans(render(formula, false), '\\$find');
       expect(spans).toHaveLength(1);
       expect(spans[0]).toContain('is-error');
-      expect(spans[0]).toContain('dnd35e.Formula.Errors.function.missingProjection');
+      expect(spans[0]).toContain('srd35e.Formula.Errors.function.missingProjection');
     });
   });
 
@@ -138,13 +138,13 @@ describe('renderFormulaHTML — $contains/$find/$any/$count/$stringContains keyw
    */
   describe('well-formed $localize(...)/$l(...) — plain purple, no state modifier', () => {
     it('$localize(...) has no state modifier once blurred', () => {
-      const spans = keywordSpans(render('$localize(dnd35e.Some.Key)', false), '\\$localize');
+      const spans = keywordSpans(render('$localize(srd35e.Some.Key)', false), '\\$localize');
       expect(spans).toHaveLength(1);
       expect(spans[0]).not.toMatch(/is-warning|is-error/);
     });
 
     it('$l(...) (short alias) has no state modifier once blurred', () => {
-      const spans = keywordSpans(render('$l(dnd35e.Some.Key)', false), '\\$l');
+      const spans = keywordSpans(render('$l(srd35e.Some.Key)', false), '\\$l');
       expect(spans).toHaveLength(1);
       expect(spans[0]).not.toMatch(/is-warning|is-error/);
     });

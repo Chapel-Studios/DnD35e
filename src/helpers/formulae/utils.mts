@@ -298,11 +298,11 @@ export function getFunctionAutocompleteOptions(partialText: string, context?: Fa
     .filter(({ name }) => name.toLowerCase().startsWith(query))
     .map(({ name, sigil = '$' }) => ({
       path: name,
-      display: game.i18n.localize(`dnd35e.Formula.Functions.${name}.label`),
+      display: game.i18n.localize(`srd35e.Formula.Functions.${name}.label`),
       value: null,
       isLeaf: true,
       fullPath: `${sigil}${name}(`,
-      accessPath: game.i18n.localize(`dnd35e.Formula.Functions.${name}.hint`),
+      accessPath: game.i18n.localize(`srd35e.Formula.Functions.${name}.hint`),
       trigger: '$',
     }));
 }
@@ -956,7 +956,7 @@ export function renderFormulaHTML(
       if (token.partial) {
         if (complete) {
           // Unclosed quote terminated by space → all red
-          return `<span class="formula-variable is-error" title="${escapeHTML(game.i18n.localize('dnd35e.Formula.Errors.invalidVariable'))}" data-var-index="${varIdx}" data-start="${token.startIndex}" data-end="${token.endIndex}">${escapeHTML(token.value)}</span>`;
+          return `<span class="formula-variable is-error" title="${escapeHTML(game.i18n.localize('srd35e.Formula.Errors.invalidVariable'))}" data-var-index="${varIdx}" data-start="${token.startIndex}" data-end="${token.endIndex}">${escapeHTML(token.value)}</span>`;
         }
         // Still typing custom path → yellow while focused, red once blurred
         const stillTypingClass = stateToClass(escalateOnBlur('partial', isFocused));
@@ -965,7 +965,7 @@ export function renderFormulaHTML(
 
       // ── CUSTOM PATH (closed quote, e.g. #self.'system.isIdentified') → always yellow with tooltip ──
       if (matchingError?.severity === 'warning' && token.value.includes('\'')) {
-        const tooltip = ` title="${escapeHTML(game.i18n.format('dnd35e.Formula.Errors.unknownPathWarning', { path: matchingError.error }))}"`;
+        const tooltip = ` title="${escapeHTML(game.i18n.format('srd35e.Formula.Errors.unknownPathWarning', { path: matchingError.error }))}"`;
         return `<span class="formula-variable is-warning"${tooltip} data-var-index="${varIdx}" data-start="${token.startIndex}" data-end="${token.endIndex}">${escapeHTML(token.value)}</span>`;
       }
 
@@ -988,7 +988,7 @@ export function renderFormulaHTML(
             }
           } else {
             const schema = familiarSchema[contextName];
-            tooltip = schema ? game.i18n.format('dnd35e.Formula.Errors.contextTooltip', { context: escapeHTML(contextName) }) : '';
+            tooltip = schema ? game.i18n.format('srd35e.Formula.Errors.contextTooltip', { context: escapeHTML(contextName) }) : '';
           }
         }
         const titleAttr = tooltip ? ` title="${tooltip}"` : '';
@@ -999,7 +999,7 @@ export function renderFormulaHTML(
 
       if (complete) {
         // Complete + error → all red with "Invalid variable" tooltip
-        return `<span class="formula-variable is-error" title="${escapeHTML(game.i18n.localize('dnd35e.Formula.Errors.invalidVariable'))}" data-var-index="${varIdx}" data-start="${token.startIndex}" data-end="${token.endIndex}">${escapeHTML(token.value)}</span>`;
+        return `<span class="formula-variable is-error" title="${escapeHTML(game.i18n.localize('srd35e.Formula.Errors.invalidVariable'))}" data-var-index="${varIdx}" data-start="${token.startIndex}" data-end="${token.endIndex}">${escapeHTML(token.value)}</span>`;
       }
 
       // In-progress + error: check if last segment partially matches familiar

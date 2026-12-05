@@ -4,7 +4,7 @@
 
 Active Effects are the universal mechanism for modifying document data. Everything that changes a stat — materials, equipment, buffs, conditions, racial traits, class features — flows through the AE system. This document covers the lifecycle, phase application, and generator patterns.
 
-> For the foundational Dnd35eEffectChangeData and Material AE concept, see [Architecture Overview](architecture-overview.md#4-materials-as-active-effects).
+> For the foundational Srd35eEffectChangeData and Material AE concept, see [Architecture Overview](architecture-overview.md#4-materials-as-active-effects).
 
 ---
 
@@ -40,10 +40,10 @@ diagnostic and is skipped without blocking viable changes on the same effect.
 Creature maximum HP is reset to its derived schema baseline each prep cycle,
 so valid additive HP changes do not accumulate across effect refreshes.
 
-Each `Dnd35eEffectChangeData` declares its phase:
+Each `Srd35eEffectChangeData` declares its phase:
 
 ```typescript
-interface Dnd35eEffectChangeData extends EffectChangeData {
+interface Srd35eEffectChangeData extends EffectChangeData {
   phase: 'initial' | 'final' | 'post' | string;  // string for action.* namespaces
   bonusType: BonusType;
   operator: OperationType;
@@ -53,18 +53,18 @@ interface Dnd35eEffectChangeData extends EffectChangeData {
 
 ---
 
-## Dnd35eEffectChangeData
+## Srd35eEffectChangeData
 
 The system extends Foundry's base `EffectChangeData` with fields needed for D&D 3.5e:
 
 ```typescript
-interface Dnd35eEffectChangeData extends EffectChangeData {
+interface Srd35eEffectChangeData extends EffectChangeData {
   key: string;              // target field path ("system.defense.armorClass")
   value: string | number;   // change value (can be a formula)
   mode: number;             // Foundry change mode
   priority: number;         // application order within phase
 
-  // dnd35e extensions
+  // srd35e extensions
   bonusType: BonusType;     // for stacking engine resolution
   phase: string;            // application phase
   operator: OperationType;  // UPGRADE, DOWNGRADE, ADD, MULTIPLY, OVERRIDE, MASK
@@ -90,8 +90,8 @@ interface Dnd35eEffectChangeData extends EffectChangeData {
 The Material pattern, introduced in Phase 2, is the proof-of-concept for all AE generators. An item doesn't store static bonus values — it **generates** AE changes dynamically every prep cycle via `buildChanges()`.
 
 ```typescript
-class MaterialSystemModel extends Dnd35eActiveEffectSystemModel {
-  buildChanges(): Dnd35eEffectChangeData[] {
+class MaterialSystemModel extends Srd35eActiveEffectSystemModel {
+  buildChanges(): Srd35eEffectChangeData[] {
     const subtype = this.system.material.subtype;
     const config = MATERIAL_CONFIGS[subtype];
 
@@ -147,7 +147,7 @@ Items can generate temporary AEs on use. A potion creates a buff AE when consume
 interface AEGeneratorConfig {
   triggeredBy: 'use' | 'equip' | 'event';
   duration: DurationData;
-  changes: Dnd35eEffectChangeData[];
+  changes: Srd35eEffectChangeData[];
   filterCondition?: string;    // formula that must evaluate truthy
 }
 ```

@@ -1,15 +1,15 @@
 <template>
   <section class="sheet-section ability-scores-section">
-    <h2 class="section-header">{{ localize('dnd35e.ACTOR.section.AbilityScores') }}</h2>
+    <h2 class="section-header">{{ localize('srd35e.ACTOR.section.AbilityScores') }}</h2>
     <div class="ability-cards">
       <div v-for="ability in abilities" :key="ability.key" class="ability-card">
-        <div class="ability-card-name">{{ localize(`dnd35e.ABILITY.${ability.key}.abbr`) }}</div>
+        <div class="ability-card-name">{{ localize(`srd35e.ABILITY.${ability.key}.abbr`) }}</div>
         <div class="ability-card-mod" :class="{ positive: ability.mod >= 0, negative: ability.mod < 0 }">
           {{ formatMod(ability.mod) }}
         </div>
         <div class="ability-card-base">
           <NumberFormGroup
-            :label="`dnd35e.ABILITY.${ability.key}.abbr`"
+            :label="`srd35e.ABILITY.${ability.key}.abbr`"
             :value="ability.score"
             :field-path="`system.abilities.${ability.key}.score`"
             class="ability-base-input"

@@ -19,7 +19,7 @@
     </div>
     <footer class="form-footer full">
       <div class="form-group roll-mode">
-        <label for="roll-mode">{{ localize('dnd35e.COMMON.RollMode') }}</label>
+        <label for="roll-mode">{{ localize('srd35e.COMMON.RollMode') }}</label>
         <select id="roll-mode" v-model="rollMode">
           <option v-for="mode in rollModes" :key="mode.value" :value="mode.value">
             {{ localize(mode.label) }}
@@ -32,7 +32,7 @@
         </button>
         <button type="submit" class="roll-btn" @click.prevent="onRollClick">
           <i class="fas fa-dice-d20" />
-          {{ localize('dnd35e.ROLL.RollButton') }}
+          {{ localize('srd35e.ROLL.RollButton') }}
         </button>
       </div>
     </footer>
@@ -51,7 +51,7 @@
   // dialogs whose primary actor isn't the attacker (e.g. Roll Defense's defender) override
   // the title-row header text — see RollDefenseDialog.vue.
   withDefaults(defineProps<{ actorHeaderLabel?: string }>(), {
-    actorHeaderLabel: 'dnd35e.ROLL.Actor',
+    actorHeaderLabel: 'srd35e.ROLL.Actor',
   });
 
   const {

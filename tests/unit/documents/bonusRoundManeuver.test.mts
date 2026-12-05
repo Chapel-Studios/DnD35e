@@ -1,10 +1,10 @@
 import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
 import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { getActionEconomy, setActionEconomy, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { getCombatManeuverChoices } from '@documents/token/hud/tokenHudActions.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -16,14 +16,15 @@ describe('bonus-round Total Defense availability', () => {
     const flags: Record<string, unknown> = {};
     const combatant = {
       id: 'one',
+      token: { uuid: 'Scene.test.Token.token-one' },
       getFlag: (_scope: string, key: string) => foundry.utils.getProperty(flags, key),
       setFlag: async (_scope: string, key: string, value: unknown) => {
         foundry.utils.setProperty(flags, key, structuredClone(value));
       },
-    } as unknown as CombatantDnd35e;
-    const token = { id: 'token-one' } as TokenDnd35e;
-    const otherCombatant = { id: 'two' } as CombatantDnd35e;
-    const otherToken = { id: 'token-two' } as TokenDnd35e;
+    } as unknown as CombatantSrd35e;
+    const token = { id: 'token-one', document: { uuid: 'Scene.test.Token.token-one' } } as unknown as TokenSrd35e;
+    const otherCombatant = { id: 'two', token: { uuid: 'Scene.test.Token.token-two' } } as unknown as CombatantSrd35e;
+    const otherToken = { id: 'token-two', document: { uuid: 'Scene.test.Token.token-two' } } as unknown as TokenSrd35e;
     const round: BonusRound = {
       id: 'first', status: 'active', currentRound: 0, currentIndex: 0, revision: 0,
       roundIds: ['first', 'second'],
@@ -68,7 +69,7 @@ describe('GM-authoritative bonus Total Defense', () => {
       id: 'one', actor, token,
       getFlag: (_scope: string, key: string) => foundry.utils.getProperty(flags, key),
       setFlag: async (_scope: string, key: string, value: unknown) => foundry.utils.setProperty(flags, key, structuredClone(value)),
-    } as unknown as CombatantDnd35e;
+    } as unknown as CombatantSrd35e;
     const round: BonusRound = {
       id: 'round', status: 'active', currentRound: 0, currentIndex: 0, revision: 3,
       roundIds: ['round'], participants: [{ combatantId: 'one', grants: ['standard'], statuses: ['pending'] }],
@@ -77,7 +78,7 @@ describe('GM-authoritative bonus Total Defense', () => {
       started: true, combatants: new Map([['one', combatant]]),
       getFlag: (scope: string, key: string) => key === 'bonusRounds' ? [round] : combatant.getFlag(scope, key),
       setFlag: (scope: string, key: string, value: unknown) => combatant.setFlag(scope, key, value),
-    } as unknown as CombatDnd35e;
+    } as unknown as CombatSrd35e;
     Object.assign(combatant, { combat });
     const gm = { id: 'gm', isGM: true };
     vi.stubGlobal('game', {
@@ -111,7 +112,7 @@ describe('GM-authoritative bonus Total Defense', () => {
     vi.mocked(applyTotalDefenseAE).mockRejectedValueOnce(new Error('effect update failed'));
     await expect(performBonusTotalDefense(combat, 'one', 'round', 3, 'owner')).rejects.toThrow('effect update failed');
     expect(getActionEconomy(combatant, 'round').actions.standard).toBe(0);
-    expect(ui.notifications.error).toHaveBeenCalledWith('dnd35e.COMBAT.BONUS_ROUND.DefensePartialFailure');
+    expect(ui.notifications.error).toHaveBeenCalledWith('srd35e.COMBAT.BONUS_ROUND.DefensePartialFailure');
   });
 });
 import { applyTotalDefenseAE } from '@actors/creature/logic/combatConditionAEs.mjs';

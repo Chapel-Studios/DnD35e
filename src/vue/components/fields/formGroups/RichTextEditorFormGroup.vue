@@ -106,8 +106,8 @@
     const localizedLabel = props.label
       ? game.i18n.localize(props.label)
       : (getSchemaField(props.fieldPath)?.options?.label as string | undefined)
-        ?? game.i18n.localize('dnd35e.UI.Content');
-    return game.i18n.format('dnd35e.UI.EditField', { field: localizedLabel });
+        ?? game.i18n.localize('srd35e.UI.Content');
+    return game.i18n.format('srd35e.UI.EditField', { field: localizedLabel });
   });
 
   async function onSave(event: Event) {

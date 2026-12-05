@@ -21,9 +21,9 @@ interface PrototypeTokenDefaults {
  * etc.): linked token, friendly disposition, owner-hover HP bar, and name/size/vision
  * derived from `Actor#name`/`system.size`/`system.senses` via
  * `buildDerivedPrototypeTokenFields()` (falls back to medium/basic vision when there's
- * no size/senses yet). See `ActorDnd35e._preCreate()`. This is a one-time seed at creation
+ * no size/senses yet). See `ActorSrd35e._preCreate()`. This is a one-time seed at creation
  * only — ongoing sync as name/size/senses change afterward is handled separately by
- * `ActorDnd35e.prepareData()`.
+ * `ActorSrd35e.prepareData()`.
  */
 const buildPrototypeTokenDefaults = (name: string, size: Size, senses: SenseEntrySource[] = []): PrototypeTokenDefaults => ({
   actorLink: true,

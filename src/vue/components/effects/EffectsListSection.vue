@@ -1,6 +1,6 @@
 <template>
   <CategorizedListTable
-    title="dnd35e.EFFECT.Effects"
+    title="srd35e.EFFECT.Effects"
     :column-count="1"
     :rows="rows"
     :empty-label="emptyLabel"
@@ -10,7 +10,7 @@
       <slot name="header-actions" />
       <button v-if="isEditMode" type="button" class="create-effect-btn" @click="createEffect(additionalCreatableTypes)">
         <i class="fas fa-plus" />
-        {{ localize('dnd35e.EFFECT.Create') }}
+        {{ localize('srd35e.EFFECT.Create') }}
       </button>
     </template>
 
@@ -37,9 +37,9 @@
 </template>
 
 <script lang="ts">
-  import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/index.mjs';
+  import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/index.mjs';
   import { CONDITION_CATEGORY_ID, resolveEffectCategory } from '@effects/baseActiveEffect/logic/index.mjs';
-  import type { ActiveEffectDnd35e } from '@effects/index.mjs';
+  import type { ActiveEffectSrd35e } from '@effects/index.mjs';
   import type { CategorizedRow } from '@vc/CategorizedListTable.vue';
 
   /**
@@ -56,11 +56,11 @@
    */
   export type EffectRowData = CategorizedRow & {
     kind: 'owned' | 'transferred' | 'system';
-    effect?: ActiveEffectDnd35e;
+    effect?: ActiveEffectSrd35e;
     sourceItemName?: string;
     label?: string;
     icon?: string;
-    changes?: EffectChangeDataDnd35e[];
+    changes?: EffectChangeDataSrd35e[];
   };
 
   /**
@@ -70,7 +70,7 @@
    * particular store shape) so either caller can pass its own `createLocalizedComputed`.
    */
   export function buildOwnedEffectRow(
-    effect: ActiveEffectDnd35e,
+    effect: ActiveEffectSrd35e,
     localizeCategoryLabel: (key: string) => string
   ): EffectRowData {
     const { categoryId, categoryLabel } = resolveEffectCategory(effect);

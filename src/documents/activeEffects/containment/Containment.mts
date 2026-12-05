@@ -1,6 +1,6 @@
 import type { DocumentConstructionContext } from '@common/_types.mjs';
 import { DocumentLifeCycle } from '@documents/document/events/DocumentLifeCycle.mjs';
-import { ActiveEffectDnd35e } from '@effects/baseActiveEffect/ActiveEffectDnd35e.mjs';
+import { ActiveEffectSrd35e } from '@effects/baseActiveEffect/ActiveEffectSrd35e.mjs';
 import type { PHYSICAL_ITEMS } from '@items/itemTypes.mjs';
 import { Container } from '@items/physical/container/Container.mjs';
 
@@ -23,7 +23,7 @@ interface ContainmentEffectFlags {}
  * Each contained item pushes one of these onto its bag; the bag reads them
  * in prepareDerivedData to compute contentsWeight and contentsCount.
  */
-class Containment extends ActiveEffectDnd35e {
+class Containment extends ActiveEffectSrd35e {
   constructor(
     data: PreCreate<ContainmentSource>,
     context?: DocumentConstructionContext<Containment['parent']>

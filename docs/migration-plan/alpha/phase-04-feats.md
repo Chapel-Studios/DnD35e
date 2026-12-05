@@ -76,12 +76,12 @@ When a feat is on an actor, its passive bonuses follow the Material pattern:
 - [ ] Test: Schema validation (activation required if feat is activated, uses.per must match enum)
 
 **Feat Item Class:**
-- [ ] Create `src/entities/items/feat/ItemDnd35eFeat.mts` extending ItemDnd35e
+- [ ] Create `src/entities/items/feat/ItemSrd35eFeat.mts` extending ItemSrd35e
 - [ ] Override `prepareDerivedData()` to generate passive bonuses as AE changes (Material pattern)
 - [ ] Implement `buildChanges()` method following Material pattern: generate system changes for passive effects
 - [ ] For Weapon Focus: if feat has `targetWeapon` property, generate `{ key: 'system.attacks.[weapon].attackBonus', mode: ADD, value: 1, bonusType: 'untyped' }`
 - [ ] Support conditional bonus via action-phase changes: `phase: 'action.attack'` with `condition` formula familiar string (e.g. `"#self.isFlanking"`)
-- [ ] Conditional changes are regular `Dnd35eEffectChangeData` entries — no separate `_conditionalBonuses` array
+- [ ] Conditional changes are regular `Srd35eEffectChangeData` entries — no separate `_conditionalBonuses` array
 - [ ] Implement roll-time condition evaluation: action system resolves `condition` formula, surfaces applicable changes in PreRollDialog
 - [ ] Get feat prerequisites: return string from `system.prerequisites`
 - [ ] Test: Feat generates expected AE changes
@@ -89,7 +89,7 @@ When a feat is on an actor, its passive bonuses follow the Material pattern:
 - [ ] Test: Feat can be added to actor's items list
 
 **Feat Sheet (Vue Component):**
-- [ ] Create `src/vue/components/sheets/FeatSheetDnd35e.vue` extending base item sheet
+- [ ] Create `src/vue/components/sheets/FeatSheetSrd35e.vue` extending base item sheet
 - [ ] Implement tabs: Details, Prerequisites, Description, Advanced
 - [ ] **Details tab**: Show feat type dropdown, activation type/cost for activated feats, uses value/max/per
 - [ ] **Prerequisites tab**: Rich text editor for prerequisites, tags for filtering (optional feature for future)
@@ -141,7 +141,7 @@ When a feat is on an actor, its passive bonuses follow the Material pattern:
 - [ ] Test: Paladin without Cleave → no free attack on kill
 
 **Feat Sheet Component Integration:**
-- [ ] Embed FeatSheetDnd35e in item sheet registration
+- [ ] Embed FeatSheetSrd35e in item sheet registration
 - [ ] Register with CONFIG.Item.documentClasses
 - [ ] Add feat icon/image support (placeholder image path)
 - [ ] Import feat sheet into registry so feat items display custom sheet
@@ -149,7 +149,7 @@ When a feat is on an actor, its passive bonuses follow the Material pattern:
 - [ ] Test: Edit feat fields → persists
 
 **Actor Features Tab Integration:**
-- [ ] Modify ActorSheetDnd35e Features tab
+- [ ] Modify ActorSheetSrd35e Features tab
 - [ ] List all feat items owned by actor
 - [ ] Group feats by type: Feats, Class Features, Racial Abilities, Traits
 - [ ] Show feat name, activation type (passive/free/swift/standard), prerequisites
@@ -178,9 +178,9 @@ When a feat is on an actor, its passive bonuses follow the Material pattern:
 
 **System Registration & Config:**
 - [ ] Register feat item type in `system.json`: register under Item.types with sheet subclass path
-- [ ] Add to CONFIG.Item.documentClasses: feat → ItemDnd35eFeat
-- [ ] Add to CONFIG.DND35E.itemTypes: display name, icon, default settings
-- [ ] Create compendium pack stub: `dnd35e.feats` (deferred to Phase 4 population, Phase 26 browser)
+- [ ] Add to CONFIG.Item.documentClasses: feat → ItemSrd35eFeat
+- [ ] Add to CONFIG.SRD35E.itemTypes: display name, icon, default settings
+- [ ] Create compendium pack stub: `srd35e.feats` (deferred to Phase 4 population, Phase 26 browser)
 - [ ] Add i18n keys: featType values ('feat', 'classFeat', 'trait', 'racial')
 - [ ] Add i18n keys: activation types ('passive', 'free', 'swift', 'move', 'standard', 'fullRound')
 - [ ] Add i18n keys: uses per ('day', 'encounter', 'week', 'unlimited')
@@ -190,8 +190,8 @@ When a feat is on an actor, its passive bonuses follow the Material pattern:
 - [ ] Test: Default settings apply to new feats
 
 **Localization & i18n:**
-- [ ] Add i18n key structure: dnd35e.feats.* for feat labels
-- [ ] Add i18n key: dnd35e.itemTypes.feat
+- [ ] Add i18n key structure: srd35e.feats.* for feat labels
+- [ ] Add i18n key: srd35e.itemTypes.feat
 - [ ] Add i18n keys for all feat-related labels (prerequisites, source, activation, uses, featType)
 - [ ] Add i18n keys for feat names (Weapon Focus, Power Attack, Cleave, etc.)
 - [ ] Update en.json with all keys

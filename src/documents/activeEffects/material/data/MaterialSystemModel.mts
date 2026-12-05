@@ -1,8 +1,8 @@
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import { ActiveEffectSystemModel } from '@effects/baseActiveEffect/data/ActiveEffectSystemModel.mjs';
 import type { MaterialSystemData } from '@effects/material/index.mjs';
 import { CurrencyField } from '@fields/currency/CurrencyField.mjs';
-import { requiredNumberField, useDnd35eField } from '@fields/fieldBuilders.mjs';
+import { requiredNumberField, useSrd35eField } from '@fields/fieldBuilders.mjs';
 import type { FormulaField } from '@helpers/formulae/FormulaField.mjs';
 import type { TargetContexts } from '@helpers/formulae/registry.mjs';
 
@@ -14,7 +14,7 @@ const { fields: { StringField } } = foundry.data;
 
 class MaterialSystemModel extends ActiveEffectSystemModel {
   static override targetContexts: TargetContexts = { item: ['weapon'] };
-  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.MATERIAL'];
+  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.MATERIAL'];
 
   static override defineSchema () {
     const schema = super.defineSchema();
@@ -24,10 +24,10 @@ class MaterialSystemModel extends ActiveEffectSystemModel {
       { contextName: 'Item', resolvePath: 'parent', documentType: 'Item', fallbackSubtypes: ['weapon'], aliases: ['Parent'] },
     ];
 
-    schema.price = useDnd35eField(new CurrencyField({}));
-    schema.magicEquivalency = useDnd35eField(requiredNumberField(0));
-    schema.hardness = useDnd35eField(requiredNumberField(0));
-    schema.bonusHp = useDnd35eField(requiredNumberField(0));
+    schema.price = useSrd35eField(new CurrencyField({}));
+    schema.magicEquivalency = useSrd35eField(requiredNumberField(0));
+    schema.hardness = useSrd35eField(requiredNumberField(0));
+    schema.bonusHp = useSrd35eField(requiredNumberField(0));
     schema.damageReductionTypes = new foundry.data.fields.SetField(
       new foundry.data.fields.StringField({ required: true }),
       { initial: [] }
@@ -46,7 +46,7 @@ class MaterialSystemModel extends ActiveEffectSystemModel {
     this.changes = this.buildChanges();
   }
 
-  buildChanges(): EffectChangeDataDnd35e[] {
+  buildChanges(): EffectChangeDataSrd35e[] {
     return buildMaterialChanges({
       materialSubtype: this.materialSubtype,
       price: this.price,

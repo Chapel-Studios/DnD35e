@@ -1,15 +1,15 @@
 import type { ActorType } from '@actors/actorTypes.mjs';
-import type { ActorDnd35e } from '@actors/baseActor/ActorDnd35e.mjs';
+import type { ActorSrd35e } from '@actors/baseActor/ActorSrd35e.mjs';
 import type { DatabaseUpdateOperation } from '@common/abstract/_types.mjs';
 import { MASKED_EDIT_STRATEGY, type MaskedEditStrategy } from '@constants/fields.mjs';
 import { setPreparationWarningBanner } from '@documents/document/preparationWarningPreferences.mjs';
 import type { PreparationWarning } from '@documents/document/preparationWarnings.mjs';
-import type { ActiveEffectDnd35e, EffectType } from '@effects/index.mjs';
+import type { ActiveEffectSrd35e, EffectType } from '@effects/index.mjs';
 import { addOrUpdatePlayerEditMask, findOrCreatePlayerEditSecret } from '@effects/secret/playerEditSecret.mjs';
 import { getSchemaField } from '@fields/getSchemaField.mjs';
 import { buildDocumentFamiliar } from '@helpers/formulae/index.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 import type { ItemType } from '@items/itemTypes.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import type {
@@ -52,7 +52,7 @@ interface UseDocumentStoreOptions {
   renderModeStore?: RenderModeStore;
 }
 
-type SheetDocument = ItemDnd35e | ActiveEffectDnd35e | ActorDnd35e;
+type SheetDocument = ItemSrd35e | ActiveEffectSrd35e | ActorSrd35e;
 
 type DocumentSheetStoreUtils<TDocument extends SheetDocument> = FieldOverridesStoreUtils & {
   document: ShallowRef<TDocument>;
@@ -261,7 +261,7 @@ const useDocumentSheetStore = <TDocument extends SheetDocument>(
         }
 
         if (Object.keys(playerMaskFields).length > 0) {
-          const maskHost = document.value as unknown as ItemDnd35e | ActorDnd35e;
+          const maskHost = document.value as unknown as ItemSrd35e | ActorSrd35e;
           const secret = await findOrCreatePlayerEditSecret(maskHost);
           for (const [fieldPath, value] of Object.entries(playerMaskFields)) {
             await addOrUpdatePlayerEditMask(secret, fieldPath, value);
@@ -493,7 +493,7 @@ const useDocumentSheetStore = <TDocument extends SheetDocument>(
       isPreparationWarningUpdatePending.value = true;
       try {
         if (!canManagePreparationWarnings.value) {
-          throw new Error(game.i18n.localize('dnd35e.COMMON.PreparationWarningManagementDenied'));
+          throw new Error(game.i18n.localize('srd35e.COMMON.PreparationWarningManagementDenied'));
         }
         await setPreparationWarningBanner(warning, banner);
         await refreshDocument();

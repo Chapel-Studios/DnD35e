@@ -11,13 +11,13 @@ Secret AE (type: 'secret')
   └─ MASK changes (type: 'mask', key: 'system.hp.value', value: '???')
        │
        ▼
-ItemDnd35e._buildMasks()          ← called in prepareDerivedData(), before _prepareDerivedItemData()
+ItemSrd35e._buildMasks()          ← called in prepareDerivedData(), before _prepareDerivedItemData()
   │ Filters: active Secret AEs only
   │ Sorts: highest priority first
   │ First-write-wins per field path
   │
   ▼
-ItemDnd35e._masks = { 'system.hp.value': '???' }   ← runtime-only, rebuilt every prep cycle
+ItemSrd35e._masks = { 'system.hp.value': '???' }   ← runtime-only, rebuilt every prep cycle
        │
        ▼
 DocumentSheetStore.getViewAwareFieldValue(path)
@@ -56,15 +56,15 @@ if (masks && fieldPath in masks) {
 - Does not participate in Active Effect stacking/resolution
 - Does not affect edit mode (display masking is in play mode; true mode is unmasked)
 - Does not persist — no database writes
-- Top-level item `name` and `img` also need mask propagation for player-visible play mode. `ItemDnd35e` projects `_masks.name` / `_masks.img` through document accessors so sidebar and menu consumers see masked values without mutating persisted source data.
-- Name masking is canonicalized onto `system.nameFormula` at runtime. Whether a Secret masks `name`, `system.nameFormula`, or its subfields, `ItemDnd35e` synthesizes a masked `FormulaData` view plus a masked top-level `name`, so display-name consumers stay aligned with the system's formula-based naming model.
+- Top-level item `name` and `img` also need mask propagation for player-visible play mode. `ItemSrd35e` projects `_masks.name` / `_masks.img` through document accessors so sidebar and menu consumers see masked values without mutating persisted source data.
+- Name masking is canonicalized onto `system.nameFormula` at runtime. Whether a Secret masks `name`, `system.nameFormula`, or its subfields, `ItemSrd35e` synthesizes a masked `FormulaData` view plus a masked top-level `name`, so display-name consumers stay aligned with the system's formula-based naming model.
 
 
 
 ## Related
 
-- `src/documents/items/baseItem/ItemDnd35e.mts` — `_buildMasks()`, `_masks` property
+- `src/documents/items/baseItem/ItemSrd35e.mts` — `_buildMasks()`, `_masks` property
 - `src/documents/document/sheet/DocumentSheetStore.mts` — `getViewAwareFieldValue()` masks check
 - `src/documents/activeEffects/secret/` — Secret AE type that carries MASK changes
 - `foundry-type-augmentation.md` — How MASK type is registered in the type system
-- `dnd35e-naming-convention.md` — Why const is `DND35E_CHANGE_TYPE.MASK` not `SYSTEM_CHANGE_TYPE.MASK`
+- `srd35e-naming-convention.md` — Why const is `SRD35E_CHANGE_TYPE.MASK` not `SYSTEM_CHANGE_TYPE.MASK`

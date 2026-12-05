@@ -18,7 +18,7 @@ class RangedAttackRollDialogConfig extends useWeaponAttackRollDialogConfig<Range
     {
       // `{id}` substituted with a per-instance uniqueId — lets any number of these dialogs
       // (and save/melee/other roll dialogs) stay open simultaneously. See RollDialogConfigBase.
-      id: 'dnd35e-ranged-attack-roll-dialog-{id}',
+      id: 'srd35e-ranged-attack-roll-dialog-{id}',
     },
     { inplace: false }
   );

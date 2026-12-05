@@ -1,6 +1,6 @@
 <template>
   <NumberFormGroup
-    :label="'dnd35e.WEAPON.ACTIONS.Fields.critRange.label'"
+    :label="'srd35e.WEAPON.ACTIONS.Fields.critRange.label'"
     :value="critRange"
     :min="2"
     :max="20"

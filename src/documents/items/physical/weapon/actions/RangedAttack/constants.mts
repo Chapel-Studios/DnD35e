@@ -21,8 +21,8 @@ const RANGED_ATTACK_TYPE = {
 };
 
 const RANGED_ATTACK_TYPE_LOCALIZED = {
-  [RANGED_ATTACK_TYPE_PROJECTILE]: 'dnd35e.WEAPON.ACTIONS.projectile',
-  [RANGED_ATTACK_TYPE_THROWN]: 'dnd35e.WEAPON.ACTIONS.thrown',
+  [RANGED_ATTACK_TYPE_PROJECTILE]: 'srd35e.WEAPON.ACTIONS.projectile',
+  [RANGED_ATTACK_TYPE_THROWN]: 'srd35e.WEAPON.ACTIONS.thrown',
 };
 
 // Properties
@@ -54,11 +54,11 @@ const RANGED_WEAPON_PROPERTY = {
 
 const RANGED_WEAPON_PROPERTY_LOCALIZED: Record<RangedWeaponProperty, string> = {
   ...WEAPON_PROPERTY_LOCALIZED,
-  [WEAPON_PROPERTY_RANGED_USES_STR_ATTACK]: 'dnd35e.WEAPON.Property.rangedUsesStrForAtk',
-  [WEAPON_PROPERTY_RANGED_USES_STR_DAMAGE]: 'dnd35e.WEAPON.Property.rangedUsesStrForDmg',
-  [WEAPON_PROPERTY_RANGED_SPLASH_ATTACK]: 'dnd35e.WEAPON.Property.splash',
-  [WEAPON_PROPERTY_RANGED_RETURNING]: 'dnd35e.WEAPON.Property.returning',
-  [WEAPON_PROPERTY_RANGED_CAN_USE_PRONE]: 'dnd35e.WEAPON.Property.canUseProne',
+  [WEAPON_PROPERTY_RANGED_USES_STR_ATTACK]: 'srd35e.WEAPON.Property.rangedUsesStrForAtk',
+  [WEAPON_PROPERTY_RANGED_USES_STR_DAMAGE]: 'srd35e.WEAPON.Property.rangedUsesStrForDmg',
+  [WEAPON_PROPERTY_RANGED_SPLASH_ATTACK]: 'srd35e.WEAPON.Property.splash',
+  [WEAPON_PROPERTY_RANGED_RETURNING]: 'srd35e.WEAPON.Property.returning',
+  [WEAPON_PROPERTY_RANGED_CAN_USE_PRONE]: 'srd35e.WEAPON.Property.canUseProne',
 };
 
 const rangedWeaponPropertySelectOptions: SelectOption<RangedWeaponProperty>[] = RANGED_WEAPON_PROPERTIES.map((value) => ({

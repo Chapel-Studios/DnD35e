@@ -5,7 +5,7 @@
 
     <!-- XP bar -->
     <div class="xp-bar-row">
-      <span class="xp-label">{{ localize('dnd35e.ACTOR.header.xp') }}</span>
+      <span class="xp-label">{{ localize('srd35e.ACTOR.header.xp') }}</span>
       <div class="xp-bar-wrap">
         <div class="xp-bar" :style="{ width: '0%' }"></div>
       </div>

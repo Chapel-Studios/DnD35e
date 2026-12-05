@@ -5,14 +5,14 @@
         v-if="changes.length"
         type="button"
         class="system-effect-expand"
-        :title="localize(expanded ? 'dnd35e.EFFECT.CollapseDetails' : 'dnd35e.EFFECT.ExpandDetails')"
+        :title="localize(expanded ? 'srd35e.EFFECT.CollapseDetails' : 'srd35e.EFFECT.ExpandDetails')"
         @click="expanded = !expanded"
       >
         <i class="fas" :class="expanded ? 'fa-chevron-down' : 'fa-chevron-right'" />
       </button>
       <img :src="icon" class="system-effect-icon" alt="">
       <span class="effect-name">{{ label }}</span>
-      <span class="system-effect-tag">{{ localize('dnd35e.EFFECT.System') }}</span>
+      <span class="system-effect-tag">{{ localize('srd35e.EFFECT.System') }}</span>
     </td>
   </tr>
   <EffectChangeRow
@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-  import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/index.mjs';
+  import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/index.mjs';
   import EffectChangeRow from '@vc/effects/EffectChangeRow.vue';
   import { ref } from 'vue';
 
@@ -35,7 +35,7 @@
     icon?: string;
     /** The concrete changes this system effect represents - there is no AE sheet to open
      * for these (no backing document), so they're shown expanded in place instead. */
-    changes?: EffectChangeDataDnd35e[];
+    changes?: EffectChangeDataSrd35e[];
   }>();
 
   const localize = (key: string) => game.i18n.localize(key);

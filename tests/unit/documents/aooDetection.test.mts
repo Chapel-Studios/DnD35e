@@ -5,8 +5,8 @@ import {
   observeProvokingMovement,
   recordStationaryProvocation,
 } from '@documents/combat/aoo/detection.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
-import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
+import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { ACTION_CHAIN_ID_SEPARATOR } from '@source/dice/chatCards/attackRollCard/actionChainSteps.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -30,7 +30,7 @@ function setup() {
     id: 'shooter', uuid: 'Scene.scene.Token.shooter', parent: scene, actor: shooter,
     x: 100, y: 0, width: 1, height: 1, elevation: 0, disposition: 1,
     testUserPermission: vi.fn(() => true),
-  } as unknown as TokenDocumentDnd35e;
+  } as unknown as TokenDocumentSrd35e;
   const enemyToken = {
     id: 'enemy', uuid: 'Scene.scene.Token.enemy', parent: scene, actor: enemy,
     x: 0, y: 0, width: 1, height: 1, elevation: 0, disposition: -1,
@@ -45,11 +45,11 @@ function setup() {
     started: true, round: 1, scene, turns: combatants, combatants: new Map(combatants.map(combatant => [combatant.id, combatant])),
     getFlag: (_scope: string, key: string) => flags[key],
     update: vi.fn(async (changes: Record<string, unknown>) => {
-      await write('dnd35e', 'aooProvocations', changes['flags.dnd35e.aooProvocations']);
-      flags.bonusRounds = changes['flags.dnd35e.bonusRounds'];
+      await write('srd35e', 'aooProvocations', changes['flags.srd35e.aooProvocations']);
+      flags.bonusRounds = changes['flags.srd35e.bonusRounds'];
     }),
     setFlag: write, getCombatantsByToken: (id: string) => combatants.filter(combatant => combatant.token.id === id),
-  } as unknown as CombatDnd35e;
+  } as unknown as CombatSrd35e;
   const attackFlags = {
     attackerTokenUuid: token.uuid,
     actionChainId: ['Actor.shooter', 'Actor.shooter.Item.bow', 'shot'].join(ACTION_CHAIN_ID_SEPARATOR),

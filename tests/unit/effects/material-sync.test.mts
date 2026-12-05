@@ -58,7 +58,7 @@ function mkMasterworkAe (opts: Partial<FakeAe> = {}): FakeAe {
 function mkSystemManagedBrokenAe (opts: Partial<FakeAe> = {}): FakeAe {
   return mkBrokenAe({
     id: 'ae-broken-sys',
-    getFlag: (scope, key) => scope === 'dnd35e' && key === 'systemManaged' ? true : undefined,
+    getFlag: (scope, key) => scope === 'srd35e' && key === 'systemManaged' ? true : undefined,
     ...opts,
   });
 }
@@ -66,7 +66,7 @@ function mkSystemManagedBrokenAe (opts: Partial<FakeAe> = {}): FakeAe {
 function mkSystemManagedMasterworkAe (opts: Partial<FakeAe> = {}): FakeAe {
   return mkMasterworkAe({
     id: 'ae-mw-sys',
-    getFlag: (scope, key) => scope === 'dnd35e' && key === 'systemManaged' ? true : undefined,
+    getFlag: (scope, key) => scope === 'srd35e' && key === 'systemManaged' ? true : undefined,
     ...opts,
   });
 }
@@ -178,7 +178,7 @@ describe('isSystemManagedBrokenAe', () => {
 
   it('returns false for a non-broken AE even with the flag', () => {
     const ae = mkMasterworkAe({
-      getFlag: (scope, key) => scope === 'dnd35e' && key === 'systemManaged' ? true : undefined,
+      getFlag: (scope, key) => scope === 'srd35e' && key === 'systemManaged' ? true : undefined,
     });
     expect(isSystemManagedBrokenAe(ae as unknown as ActiveEffect)).toBe(false);
   });

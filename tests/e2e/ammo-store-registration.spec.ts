@@ -11,12 +11,12 @@ import { dismissOverlays } from './helpers/ui.mjs';
  * `AmmoInventoryRow.vue`'s row-scoped store is created via
  * `useAmmoStore(context, { registerGlobally: false, ... })` (see
  * `itemRowStoreRegistry.mts`'s `createItemRowStore()`) — it must NOT touch
- * `game.dnd35e.stores.Item[uuid]`, the same slot a standalone ammo sheet
+ * `game.srd35e.stores.Item[uuid]`, the same slot a standalone ammo sheet
  * registers itself into. Before the fix, `useAmmoStore()` unconditionally
  * registered globally regardless of the option, so opening an actor's
  * inventory (which creates a row store for the same ammo) after the ammo's
  * own standalone sheet was already open would silently overwrite that slot.
- * `ItemDnd35e._onUpdate()` then refreshed the wrong store on the next update,
+ * `ItemSrd35e._onUpdate()` then refreshed the wrong store on the next update,
  * leaving the open standalone sheet stale — not just unrefreshed, but
  * irrecoverably decoupled from further updates until manually re-rendered.
  */
@@ -52,7 +52,7 @@ test.describe('ammo store registration', () => {
     await updateDocument(page, ammoUuid, { 'system.quantity': 5 });
 
     // No manual re-render - the standalone sheet's own store must still be the
-    // one `ItemDnd35e._onUpdate()` refreshes.
+    // one `ItemSrd35e._onUpdate()` refreshes.
     await expect(quantityInput).toHaveValue('5');
   });
 });

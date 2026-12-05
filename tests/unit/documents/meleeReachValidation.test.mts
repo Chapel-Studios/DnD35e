@@ -1,13 +1,13 @@
 import { Creature } from '@actors/creature/Creature.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { MELEE_WEAPON_PROPERTY } from '@items/physical/weapon/actions/MeleeAttack/constants.mjs';
 import { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeAttack/MeleeAttackDataModel.mjs';
 import type { UseWeaponAttackContext } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@items/baseItem/actions/logic/actionParticipant.mjs', () => ({
-  participantToken: (token: TokenDnd35e) => token,
-  participantActor: (token: TokenDnd35e) => token.actor,
+  participantToken: (token: TokenSrd35e) => token,
+  participantActor: (token: TokenSrd35e) => token.actor,
   participantName: () => 'target',
 }));
 

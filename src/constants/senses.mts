@@ -27,12 +27,12 @@ const SENSE_TYPE = {
 } as const;
 
 const SENSE_TYPES_LOCALIZED = {
-  [DARKVISION]: 'dnd35e.ACTOR.sense.darkvision',
-  [LOW_LIGHT_VISION]: 'dnd35e.ACTOR.sense.lowLight',
-  [TREMORSENSE]: 'dnd35e.ACTOR.sense.tremorsense',
-  [BLINDSIGHT]: 'dnd35e.ACTOR.sense.blindsight',
-  [SCENT]: 'dnd35e.ACTOR.sense.scent',
-  [TRAP_SENSE]: 'dnd35e.ACTOR.sense.trapSense',
+  [DARKVISION]: 'srd35e.ACTOR.sense.darkvision',
+  [LOW_LIGHT_VISION]: 'srd35e.ACTOR.sense.lowLight',
+  [TREMORSENSE]: 'srd35e.ACTOR.sense.tremorsense',
+  [BLINDSIGHT]: 'srd35e.ACTOR.sense.blindsight',
+  [SCENT]: 'srd35e.ACTOR.sense.scent',
+  [TRAP_SENSE]: 'srd35e.ACTOR.sense.trapSense',
 } as const satisfies Record<SenseType, string>;
 
 const SENSE_TYPES_OPTIONS: SelectOption<SenseType>[] = SENSE_TYPES.map(value => ({

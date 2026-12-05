@@ -1,12 +1,12 @@
 import type { PreparationWarningHost } from '@documents/document/preparationWarnings.mjs';
 import { pushPreparationWarningToHosts } from '@documents/document/preparationWarnings.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import { EFFECT_CHANGE_TARGET } from '@effects/baseActiveEffect/data/constants.mjs';
 import { getSchemaField } from '@fields/getSchemaField.mjs';
 import { buildDocumentDataMap, FormulaData } from '@helpers/formulae/index.mjs';
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 
-import type { ActiveEffectDnd35e } from '../ActiveEffectDnd35e.mjs';
+import type { ActiveEffectSrd35e } from '../ActiveEffectSrd35e.mjs';
 
 const {
   BooleanField,
@@ -14,7 +14,7 @@ const {
   NumberField,
 } = foundry.data.fields;
 
-type SupportedEffectParent = foundry.documents.Actor | ItemDnd35e | null;
+type SupportedEffectParent = foundry.documents.Actor | ItemSrd35e | null;
 
 /**
  * Resolve an effect's owning item/actor from its parent chain — shared by
@@ -23,10 +23,10 @@ type SupportedEffectParent = foundry.documents.Actor | ItemDnd35e | null;
  * for translating a `$conditional(...)` branch's `#context.property` target into a raw
  * accessPath).
  */
-function getEffectParents(effect: ActiveEffectDnd35e): { item: ItemDnd35e | null; actor: SupportedEffectParent } {
+function getEffectParents(effect: ActiveEffectSrd35e): { item: ItemSrd35e | null; actor: SupportedEffectParent } {
   const parent = effect.parent as SupportedEffectParent;
   const item = parent?.documentName === 'Item'
-    ? parent as ItemDnd35e
+    ? parent as ItemSrd35e
     : null;
   const actor = parent?.documentName === 'Actor'
     ? parent
@@ -35,8 +35,8 @@ function getEffectParents(effect: ActiveEffectDnd35e): { item: ItemDnd35e | null
 }
 
 function getEffectContexts(
-  effect: ActiveEffectDnd35e,
-  change: EffectChangeDataDnd35e
+  effect: ActiveEffectSrd35e,
+  change: EffectChangeDataSrd35e
 ): {
   targetDocument: foundry.abstract.Document | null;
   schemaField?: foundry.data.fields.DataField;
@@ -97,8 +97,8 @@ function tryEvaluateNumber(expression: string): number | null {
 const FORMULA_RESOLUTION_FAILED = Symbol('formulaResolutionFailed');
 
 function resolveActiveEffectChangeValue(
-  effect: ActiveEffectDnd35e,
-  change: EffectChangeDataDnd35e,
+  effect: ActiveEffectSrd35e,
+  change: EffectChangeDataSrd35e,
   warnHost?: PreparationWarningHost | PreparationWarningHost[]
 ): unknown {
   const rawValue = change.value;
@@ -112,7 +112,7 @@ function resolveActiveEffectChangeValue(
       pushPreparationWarningToHosts(
         [warnHost ?? (targetDocument as unknown as PreparationWarningHost | null), effect as unknown as PreparationWarningHost],
         change.key,
-        game.i18n.format('dnd35e.COMMON.PreparationWarningValueContextMissing', {
+        game.i18n.format('srd35e.COMMON.PreparationWarningValueContextMissing', {
           formula: rawValue,
           target: change.target ?? EFFECT_CHANGE_TARGET.ACTOR,
         }),
@@ -133,7 +133,7 @@ function resolveActiveEffectChangeValue(
     pushPreparationWarningToHosts(
       [warnHost ?? (targetDocument as unknown as PreparationWarningHost | null), effect as unknown as PreparationWarningHost],
       change.key,
-      game.i18n.format('dnd35e.COMMON.PreparationWarningValueFormulaFailed', { formula: rawValue, reason }),
+      game.i18n.format('srd35e.COMMON.PreparationWarningValueFormulaFailed', { formula: rawValue, reason }),
       'warning',
       { id: `change:${change.id ?? change.key}:value:formula` }
     );
@@ -156,8 +156,8 @@ function resolveActiveEffectChangeValue(
 }
 
 function resolveMaskedActiveEffectChangeValue(
-  effect: ActiveEffectDnd35e,
-  change: EffectChangeDataDnd35e
+  effect: ActiveEffectSrd35e,
+  change: EffectChangeDataSrd35e
 ): unknown {
   const resolvedValue = resolveActiveEffectChangeValue(effect, change);
   if (resolvedValue === FORMULA_RESOLUTION_FAILED) return undefined;
@@ -174,7 +174,7 @@ function resolveMaskedActiveEffectChangeValue(
       current: unknown,
       delta: unknown,
       model: foundry.abstract.DataModel,
-      change: EffectChangeDataDnd35e
+      change: EffectChangeDataSrd35e
     ) => unknown;
   };
 
@@ -202,14 +202,14 @@ function resolveMaskedActiveEffectChangeValue(
 
 /**
  * @returns The change with its `value` resolved, or `null` if the value formula failed to
- *   resolve — callers must skip applying the change entirely (see `ActorDnd35e`/
- *   `ItemDnd35e.applyActiveEffects()`), a `PreparationWarning` has already been recorded.
+ *   resolve — callers must skip applying the change entirely (see `ActorSrd35e`/
+ *   `ItemSrd35e.applyActiveEffects()`), a `PreparationWarning` has already been recorded.
  */
 function resolveActiveEffectChange(
-  effect: ActiveEffectDnd35e,
-  change: EffectChangeDataDnd35e,
+  effect: ActiveEffectSrd35e,
+  change: EffectChangeDataSrd35e,
   warnHost?: PreparationWarningHost | PreparationWarningHost[]
-): EffectChangeDataDnd35e | null {
+): EffectChangeDataSrd35e | null {
   const resolvedValue = resolveActiveEffectChangeValue(effect, change, warnHost);
   if (resolvedValue === FORMULA_RESOLUTION_FAILED) return null;
   if (resolvedValue === change.value) return change;

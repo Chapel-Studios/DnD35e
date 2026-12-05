@@ -4,8 +4,8 @@ import { ACTOR_EFFECT_TARGET, EFFECT_TARGET } from '@effects/effectTypes.mjs';
 type ActiveEffectTarget = EffectTarget;
 
 const ACTIVE_EFFECT_TARGETS = {
-  [EFFECT_TARGET]: 'dnd35e.COMMON.Item',
-  [ACTOR_EFFECT_TARGET]: 'dnd35e.COMMON.Actor',
+  [EFFECT_TARGET]: 'srd35e.COMMON.Item',
+  [ACTOR_EFFECT_TARGET]: 'srd35e.COMMON.Actor',
 } as const satisfies Record<ActiveEffectTarget, string>;
 
 type ActiveEffectTargetLocalizationValues = typeof ACTIVE_EFFECT_TARGETS[keyof typeof ACTIVE_EFFECT_TARGETS];
@@ -21,8 +21,8 @@ const EFFECT_CHANGE_TARGET = {
 type EffectChangeTarget = typeof EFFECT_CHANGE_TARGET[keyof typeof EFFECT_CHANGE_TARGET];
 
 const EFFECT_CHANGE_TARGETS = {
-  [EFFECT_CHANGE_TARGET.ITEM]: 'dnd35e.EFFECT.ChangeTarget.Item',
-  [EFFECT_CHANGE_TARGET.ACTOR]: 'dnd35e.EFFECT.ChangeTarget.Actor',
+  [EFFECT_CHANGE_TARGET.ITEM]: 'srd35e.EFFECT.ChangeTarget.Item',
+  [EFFECT_CHANGE_TARGET.ACTOR]: 'srd35e.EFFECT.ChangeTarget.Actor',
 } as const satisfies Record<EffectChangeTarget, string>;
 
 /**
@@ -58,7 +58,7 @@ const ALL_CHANGE_TYPES = [
 
 const INITIAL_EFFECT_CHANGE_PHASE = 'initial';
 const FINAL_EFFECT_CHANGE_PHASE = 'final';
-// Runs after 'final' has fully applied (see ActorDnd35e#prepareData / ItemDnd35e#prepareDerivedData).
+// Runs after 'final' has fully applied (see ActorSrd35e#prepareData / ItemSrd35e#prepareDerivedData).
 // Reserved for changes that derive a stat from OTHER stats that are themselves settled only at
 // the end of 'final' (e.g. a save total built from an ability mod that encumbrance may have
 // downgraded in the same 'final' pass) - 'final'-phase changes cannot reliably read each other's

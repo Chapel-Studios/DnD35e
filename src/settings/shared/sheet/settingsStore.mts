@@ -32,10 +32,10 @@ const useSettingsStore = (): SettingsStore => {
   const measurement = {
     unitOfMeasure,
     weightDisplayLabel: computed(() => {
-      return game.i18n.localize(`dnd35e.MEASUREMENT.${unitOfMeasure.value}.weight.label`);
+      return game.i18n.localize(`srd35e.MEASUREMENT.${unitOfMeasure.value}.weight.label`);
     }),
     weightDisplayShortLabel: computed(() => {
-      return game.i18n.localize(`dnd35e.MEASUREMENT.${unitOfMeasure.value}.weight.abbreviation`);
+      return game.i18n.localize(`srd35e.MEASUREMENT.${unitOfMeasure.value}.weight.abbreviation`);
     }),
     convertToLocalizedWeight: (storedWeight: number) => {
       const unitOfMeasure = game.settings.get(SYSTEM_ID, DISPLAY_WORLD_KEYS.UNITS) ?? imperialUnitOfMeasure;
@@ -56,10 +56,10 @@ const useSettingsStore = (): SettingsStore => {
       }
     },
     distanceDisplayLabel: computed(() => {
-      return game.i18n.localize(`dnd35e.MEASUREMENT.${unitOfMeasure.value}.distance.label`);
+      return game.i18n.localize(`srd35e.MEASUREMENT.${unitOfMeasure.value}.distance.label`);
     }),
     distanceDisplayShortLabel: computed(() => {
-      return game.i18n.localize(`dnd35e.MEASUREMENT.${unitOfMeasure.value}.distance.abbreviation`);
+      return game.i18n.localize(`srd35e.MEASUREMENT.${unitOfMeasure.value}.distance.abbreviation`);
     }),
     // Canonical storage unit is squares (universal, world-setting-independent). These
     // always translate squares <-> the world's configured localized unit (ft or m) — there

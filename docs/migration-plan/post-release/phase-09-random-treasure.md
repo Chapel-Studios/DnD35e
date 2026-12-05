@@ -25,7 +25,7 @@ Automated treasure generation: select CR or encounter level, roll on SRD treasur
 
 ## Deferred Feature: Random-Price Items via `priceFormula`
 
-> **Relocated from POC Phase 5 (Compendium Foundation).** The mechanism this builds on (`Dnd35eDocumentMixin._preCreate()` formula resolution) is established in Phase 1. Phase 5 doesn't need to demonstrate it — it lives here, alongside the user-facing random treasure feature it most naturally supports.
+> **Relocated from POC Phase 5 (Compendium Foundation).** The mechanism this builds on (`Srd35eDocumentMixin._preCreate()` formula resolution) is established in Phase 1. Phase 5 doesn't need to demonstrate it — it lives here, alongside the user-facing random treasure feature it most naturally supports.
 
 ### The Scenario
 
@@ -33,7 +33,7 @@ A GM prepares a compendium of art objects for random treasure. When a player loo
 
 ### How It Works
 
-The `price` field on `PhysicalItemSystemModel` is a `CurrencyField` (not a `FormulaField`), so price itself doesn't support formulas directly. Instead, the item uses the **`_preCreate` formula resolution** that already exists on `Dnd35eDocumentMixin`:
+The `price` field on `PhysicalItemSystemModel` is a `CurrencyField` (not a `FormulaField`), so price itself doesn't support formulas directly. Instead, the item uses the **`_preCreate` formula resolution** that already exists on `Srd35eDocumentMixin`:
 
 1. **Compendium source**: The art object's `system.price` is set to a placeholder value (e.g., `0 srd_gp`)
 2. **Price formula field**: Add a `priceFormula: FormulaField` to `PhysicalItemSystemModel` that holds a dice expression like `2d6 * 100`
@@ -51,7 +51,7 @@ The `price` field on `PhysicalItemSystemModel` is a `CurrencyField` (not a `Form
      },
    }
    ```
-4. **On creation**: `Dnd35eDocumentMixin._preCreate()` iterates `registeredFormulas`, evaluates each, and calls `this.updateSource()` — the price is rolled and persisted before the item ever hits the database
+4. **On creation**: `Srd35eDocumentMixin._preCreate()` iterates `registeredFormulas`, evaluates each, and calls `this.updateSource()` — the price is rolled and persisted before the item ever hits the database
 5. **Result**: The owned item on the character has a concrete price (e.g., `800 srd_gp`). The `priceFormula` stays on the item for reference but doesn't re-evaluate on updates
 
 ### Implementation Notes

@@ -165,7 +165,7 @@ function buildDocumentFamiliar(document: DocumentContext, preferredAlias?: Prefe
   if (hasFamiliarSchema(docType, subtype)) {
     // Derive localized display label for the "Self" context from the i18n system.
     // Lazy call — always runs after i18nInit since builders are lazy.
-    const defaultSelfLabel = (game as unknown as { i18n?: { localize?(k: string): string } }).i18n?.localize?.('dnd35e.Formula.Context.Self') ?? 'Self';
+    const defaultSelfLabel = (game as unknown as { i18n?: { localize?(k: string): string } }).i18n?.localize?.('srd35e.Formula.Context.Self') ?? 'Self';
     const normalizedDefaultSelf = normalizeLabel(defaultSelfLabel) ?? 'Self';
     const selfLabel = preferredAlias?.label ?? defaultSelfLabel;
     const normalizedSelf = normalizeLabel(selfLabel) ?? 'Self';

@@ -18,7 +18,7 @@ const PLAYER_EDIT_MASK_PRIORITY = 3001;
  * No static `targetContexts` declaration needed.
  */
 class SecretSystemModel extends ActiveEffectSystemModel {
-  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.EFFECT.Secret'];
+  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.EFFECT.Secret'];
 
   static override defineSchema (): Record<string, any> {
     const superSchema = super.defineSchema();

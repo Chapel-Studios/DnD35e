@@ -8,30 +8,30 @@ Conditions in D&D 3.5e (Blinded, Prone, Fatigued, etc.) are predefined Active Ef
 
 ## Predefined AE Templates
 
-Each condition is a complete AE definition stored in `CONFIG.DND35E.conditions`:
+Each condition is a complete AE definition stored in `CONFIG.SRD35E.conditions`:
 
 ```typescript
-CONFIG.DND35E.conditions = {
+CONFIG.SRD35E.conditions = {
   blinded: {
-    name: 'DND35E.ConditionBlinded',    // i18n key
+    name: 'SRD35E.ConditionBlinded',    // i18n key
     icon: 'icons/conditions/blinded.svg',
     changes: [
       { key: 'system.defense.armorClass', value: -2, bonusType: 'Penalty', operator: 'ADD' },
       { key: 'combat.attack', value: -4, bonusType: 'Penalty', operator: 'ADD' }
       // ... additional mechanical effects
     ],
-    flags: { dnd35e: { conditionType: 'blinded' } }
+    flags: { srd35e: { conditionType: 'blinded' } }
   },
 
   prone: {
-    name: 'DND35E.ConditionProne',
+    name: 'SRD35E.ConditionProne',
     icon: 'icons/conditions/prone.svg',
     changes: [
       { key: 'system.defense.armorClass', value: -4, bonusType: 'Penalty', operator: 'ADD' },
       { key: 'system.defense.armorClass', value: 4, bonusType: 'Circumstance', operator: 'ADD' },
       { key: 'combat.attack.melee', value: -4, bonusType: 'Penalty', operator: 'ADD' }
     ],
-    flags: { dnd35e: { conditionType: 'prone' } }
+    flags: { srd35e: { conditionType: 'prone' } }
   },
 
   fatigued: { /* ... */ },
@@ -52,8 +52,8 @@ The manager is the single API for condition operations:
 
 ```typescript
 class ConditionManager {
-  static applyCondition(actor: Dnd35eActor, conditionName: string): Promise<ActiveEffect> {
-    const template = CONFIG.DND35E.conditions[conditionName];
+  static applyCondition(actor: Srd35eActor, conditionName: string): Promise<ActiveEffect> {
+    const template = CONFIG.SRD35E.conditions[conditionName];
     if (!template) throw new Error(`Unknown condition: ${conditionName}`);
 
     // Check interaction rules before applying
@@ -62,9 +62,9 @@ class ConditionManager {
     return actor.createEmbeddedDocuments('ActiveEffect', [template]);
   }
 
-  static removeCondition(actor: Dnd35eActor, conditionName: string): Promise<void> { /* ... */ }
-  static hasCondition(actor: Dnd35eActor, conditionName: string): boolean { /* ... */ }
-  static getActiveConditions(actor: Dnd35eActor): string[] { /* ... */ }
+  static removeCondition(actor: Srd35eActor, conditionName: string): Promise<void> { /* ... */ }
+  static hasCondition(actor: Srd35eActor, conditionName: string): boolean { /* ... */ }
+  static getActiveConditions(actor: Srd35eActor): string[] { /* ... */ }
 }
 ```
 
@@ -98,7 +98,7 @@ Some conditions cannot coexist:
 Creature types can be immune to specific conditions:
 
 ```typescript
-CONFIG.DND35E.conditionImmunities = {
+CONFIG.SRD35E.conditionImmunities = {
   construct: ['fatigued', 'exhausted', 'asleep', 'poisoned', 'paralyzed', 'stunned'],
   undead: ['fatigued', 'exhausted', 'asleep', 'poisoned', 'paralyzed', 'stunned', 'sickened'],
   // ...
@@ -150,4 +150,4 @@ This registry is used by:
 | [Bonus Stacking](bonus-stacking.md) | Condition penalties use `Penalty` bonus type (always applies) |
 | [Action System](action-system.md) | Actions can apply conditions (trip → prone); recovery costs action budget |
 | [Data Preparation](data-preparation-pipeline.md) | Condition registry built during `prepareDerivedData()` |
-| [Area Effects](area-effects.md) | Regions can apply conditions via `dnd35eApplyEffect` behavior |
+| [Area Effects](area-effects.md) | Regions can apply conditions via `srd35eApplyEffect` behavior |

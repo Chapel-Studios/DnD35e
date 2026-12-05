@@ -11,9 +11,9 @@ import { CurrencySettingsConfig } from './sheet/index.mjs';
  */
 function registerCurrencyMenu(): void {
   game.settings.registerMenu(SYSTEM_ID, CURRENCY_MENU, {
-    name: 'dnd35e.SETTINGS.Currency.Name',
-    label: 'dnd35e.SETTINGS.Currency.Label',
-    hint: 'dnd35e.SETTINGS.Currency.Hint',
+    name: 'srd35e.SETTINGS.Currency.Name',
+    label: 'srd35e.SETTINGS.Currency.Label',
+    hint: 'srd35e.SETTINGS.Currency.Hint',
     icon: 'fas fa-coins',
     type: CurrencySettingsConfig as unknown as ConstructorOf<foundry.applications.api.ApplicationV2>,
     restricted: true,
@@ -26,7 +26,7 @@ function registerCurrencyMenu(): void {
 function registerCurrencySettings(): void {
   registerCurrencyMenu();
   game.settings.register(SYSTEM_ID, CURRENCY_KEY, {
-    name: 'dnd35e.SETTINGS.CurrencyConfig',
+    name: 'srd35e.SETTINGS.CurrencyConfig',
     scope: 'world',
     config: false,
     type: Object,

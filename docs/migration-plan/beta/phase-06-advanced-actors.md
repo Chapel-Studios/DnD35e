@@ -53,7 +53,7 @@ ActorSystemModelBase (optional companion fields)
 │   ├── actorId: StringField (UUID of bonded-to actor)
 │   ├── bondType: StringField ('familiar' | 'animalCompanion' | 'mount' | 'summon' | 'cohort' | 'commanded')
 │   └── sharedInitiative: BooleanField (default true — shares init with controller)
-└── bonds: ActorDnd35e[] (derived — reverse lookup of all actors bonded to this one)
+└── bonds: ActorSrd35e[] (derived — reverse lookup of all actors bonded to this one)
 ```
 
 - A familiar wolf = NPC actor with `bond: { actorId: wizardUUID, bondType: 'familiar' }`
@@ -187,7 +187,7 @@ ActorSystemModelBase (optional companion fields)
 - [ ] Test: Trap resets after time
 
 **Trap Sheet Component:**
-- [ ] Create `src/vue/components/sheets/TrapSheetDnd35e.vue`
+- [ ] Create `src/vue/components/sheets/TrapSheetSrd35e.vue`
 - [ ] Display trap properties: AC, HP, hardness, searchDC, disableDeviceDC, attackDC, saveDC
 - [ ] Display trigger description
 - [ ] Display damage/effect
@@ -246,7 +246,7 @@ ActorSystemModelBase (optional companion fields)
   - Object destroyed if HP <= 0
 
 **Object Sheet Component:**
-- [ ] Create `src/vue/components/sheets/ObjectSheetDnd35e.vue`
+- [ ] Create `src/vue/components/sheets/ObjectSheetSrd35e.vue`
 - [ ] Display object properties: AC, HP, hardness, breakDC, size, material
 - [ ] Display immunities
 - [ ] Show status: "Intact/Damaged/Destroyed"
@@ -264,7 +264,7 @@ ActorSystemModelBase (optional companion fields)
   - bondType (StringField with choices: 'familiar', 'animalCompanion', 'mount', 'summon', 'cohort', 'commanded')
   - sharedInitiative (BooleanField, default true \u2014 shares initiative with controller in combat)
 - [ ] Add field: specialAbilities (ArrayField of SchemaField for familiar-specific abilities: Alertness, Improved Evasion, Share Spells, etc.)
-- [ ] Add derived field: controller (ActorDnd35e | null, resolved from bond.actorId)
+- [ ] Add derived field: controller (ActorSrd35e | null, resolved from bond.actorId)
 - [ ] Implement familiar stat derivation: if bondType === 'familiar', derive HP from controller's HD, BAB from controller, saves from controller (use better of own or controller)
 - [ ] Implement animal companion stat derivation: uses own HD/BAB/saves but gains bonus HD/natural armor/STR/DEX from druid level
 - [ ] Test: Create companion with bond to character actor
@@ -283,7 +283,7 @@ ActorSystemModelBase (optional companion fields)
 - [ ] Test: Circular bond prevention
 
 **Companion Sheet:**
-- [ ] Create `src/vue/components/sheets/CompanionSheetDnd35e.vue`
+- [ ] Create `src/vue/components/sheets/CompanionSheetSrd35e.vue`
 - [ ] Display bond info in header: controller name (linked), bond type, shared initiative toggle
 - [ ] Display familiar-specific tabs if bondType === 'familiar': special abilities, share spells
 - [ ] Display animal companion tabs if bondType === 'animalCompanion': tricks, bonus HD progression

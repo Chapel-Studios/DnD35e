@@ -3,9 +3,9 @@ import { applyChargedAE, applyDefensiveFightingAE } from '@actors/creature/logic
 import { BOTH_HANDS_EQUIP_SLOT, WIELD_HANDS } from '@constants/equipmentSlots.mjs';
 import { getBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
 import { canUseAoO, canUseHandAttack, getActionEconomy, markMovedAfterAttack, setTwoWeaponFightingChoice, spendAoO, spendAttackAction, spendHandBab } from '@documents/combat/combatant/combatantActionEconomy.mjs';
-import type { CombatantDnd35e } from '@documents/combat/combatant/CombatantDnd35e.mjs';
-import type { CombatDnd35e } from '@documents/combat/CombatDnd35e.mjs';
-import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
+import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { requestGm } from '@helpers/gmRequests.mjs';
 import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
@@ -72,7 +72,7 @@ function isBonusAttackReservation(value: unknown): value is BonusAttackReservati
 }
 
 async function reserveBonusAttack(data: BonusAttackReservation, userId: string): Promise<void> {
-  const combat = game.combats.get(data.combatId) as CombatDnd35e | undefined;
+  const combat = game.combats.get(data.combatId) as CombatSrd35e | undefined;
   if (!combat) throw new Error('Bonus attack combat is unavailable.');
   await runBonusRoundTask(combat, async () => {
     const { combatant, actor, token, budgetId } = requireBonusTurnParticipant(
@@ -82,12 +82,12 @@ async function reserveBonusAttack(data: BonusAttackReservation, userId: string):
     const round = getActiveBonusRound(combat)!;
     const detected = round.aoo ? getDetectedAoOAttack(combat, round, combatant.id, data.actionChainId) : undefined;
     const target = data.targetTokenUuid
-      ? foundry.utils.fromUuidSync<TokenDocumentDnd35e>(data.targetTokenUuid)
+      ? foundry.utils.fromUuidSync<TokenDocumentSrd35e>(data.targetTokenUuid)
       : null;
     if (!user || (!user.isGM && data.isFree) || token.uuid !== data.tokenUuid || budgetId !== data.budgetId
       || data.aooProvocationId !== round.aoo?.provocationId
       || (round.aoo && (!data.isAoO || !detected || detected.target.uuid !== data.targetTokenUuid))) {
-      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
+      throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
     }
     if (data.isAoO) {
       if (
@@ -100,7 +100,7 @@ async function reserveBonusAttack(data: BonusAttackReservation, userId: string):
         || target.uuid === token.uuid
         || hasAoOAttack(combat, combatant.id, budgetId, round.aoo?.provocationId)
       ) {
-        throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
+        throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
       }
     }
     if (getBonusAttackReceipt(combat, data.messageId)) throw new Error('Duplicate bonus attack message ID.');
@@ -117,7 +117,7 @@ async function reserveBonusAttack(data: BonusAttackReservation, userId: string):
 
 async function requestBonusAttackReservation(messageId: string, flags: AttackCardFlags): Promise<void> {
   const bonus = flags.bonusSettlement;
-  const combat = bonus && foundry.utils.fromUuidSync<CombatDnd35e>(bonus.combatUuid);
+  const combat = bonus && foundry.utils.fromUuidSync<CombatSrd35e>(bonus.combatUuid);
   if (!bonus || !combat?.id || !flags.attackerTokenUuid || !game.user?.id) {
     throw new Error('Bonus attack reservation is unavailable.');
   }
@@ -136,7 +136,7 @@ async function settleBonusAttack(messageId: string, userId: string): Promise<voi
   const message = game.messages.get(messageId);
   const initial = message?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
   const settlement = initial?.bonusSettlement ? { ...initial.bonusSettlement } : undefined;
-  const combat = settlement?.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(settlement.combatUuid) : null;
+  const combat = settlement?.combatUuid ? foundry.utils.fromUuidSync<CombatSrd35e>(settlement.combatUuid) : null;
   if (!message || !settlement || !combat) throw new Error('Original bonus attack is unavailable.');
 
   await runBonusRoundTask(combat, async () => {
@@ -156,7 +156,7 @@ async function settleBonusAttack(messageId: string, userId: string): Promise<voi
       || typeof current.isFree !== 'boolean' || typeof current.charge !== 'boolean' || typeof current.defensiveFighting !== 'boolean'
       || typeof current.isAoO !== 'boolean'
       || (current.twoWeaponFighting !== null && typeof current.twoWeaponFighting !== 'boolean')) {
-      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
+      throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
     }
     const receipt = getBonusAttackReceipt(combat, messageId);
     if (receipt?.status === 'settled' && current.status === 'settled') return;
@@ -174,20 +174,20 @@ async function settleBonusAttack(messageId: string, userId: string): Promise<voi
       || current.status !== 'pending'
       || flags.actionEconomySpent
     ) {
-      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AttackRecoveryRequired'));
+      throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.AttackRecoveryRequired'));
     }
     const round = getActiveBonusRound(combat)!;
     const detected = round.aoo ? getDetectedAoOAttack(combat, round, combatant.id, flags.actionChainId) : undefined;
     if (flags.aooProvocationId !== round.aoo?.provocationId
       || !isSameAoOAttack(receipt.aoo, detected?.snapshot)
       || (round.aoo && (!current.isAoO || !detected || detected.target.uuid !== receipt.targetTokenUuid))) {
-      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
+      throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.AoOUnavailable'));
     }
     if (current.isAoO) {
       const targetTokenUuid = flags.targets.length === 1 ? flags.targets[0].tokenUuid : null;
       const overridden = !!flags.aooOverrideTargetTokenUuid;
       const target = targetTokenUuid
-        ? foundry.utils.fromUuidSync<TokenDocumentDnd35e>(targetTokenUuid)
+        ? foundry.utils.fromUuidSync<TokenDocumentSrd35e>(targetTokenUuid)
         : null;
       if (
         current.isFree
@@ -209,7 +209,7 @@ async function settleBonusAttack(messageId: string, userId: string): Promise<voi
         || target.actor.uuid !== flags.targets[0].actorUuid
         || target.uuid === token.uuid
       ) {
-        throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
+        throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
       }
     }
     const system = actor.system;
@@ -217,21 +217,21 @@ async function settleBonusAttack(messageId: string, userId: string): Promise<voi
       throw new Error('Bonus attack has no valid base attack bonus.');
     }
     if (!current.isAoO && !current.isFree && !canUseHandAttack(combatant, flags.hand, budgetId)) {
-      throw new Error(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
+      throw new Error(game.i18n.localize('srd35e.COMBAT.NoActionAvailable'));
     }
     try {
       const newReceipt = { ...receipt, status: 'settling' as const };
       await setBonusAttackReceipt(combat, messageId, newReceipt);
-      await message.update({ 'flags.dnd35e.attackCard.bonusSettlement.status': 'processing' });
+      await message.update({ 'flags.srd35e.attackCard.bonusSettlement.status': 'processing' });
       if (current.isAoO) {
         if (current.defensiveFighting) await applyDefensiveFightingAE(actor);
-        if (!await spendAoO(combatant)) throw new Error(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
+        if (!await spendAoO(combatant)) throw new Error(game.i18n.localize('srd35e.COMBAT.NoActionAvailable'));
         await setBonusAttackReceipt(combat, messageId, {
           ...newReceipt, status: 'settled', spent: null, turnSnapshot: getCombatTurnSnapshot(combat),
         });
         await message.update({
-          'flags.dnd35e.attackCard.actionEconomySpent': null,
-          'flags.dnd35e.attackCard.bonusSettlement.status': 'settled',
+          'flags.srd35e.attackCard.actionEconomySpent': null,
+          'flags.srd35e.attackCard.bonusSettlement.status': 'settled',
         });
         return;
       }
@@ -242,9 +242,9 @@ async function settleBonusAttack(messageId: string, userId: string): Promise<voi
       if (!current.isFree) {
         const economy = getActionEconomy(combatant, budgetId);
         const charged = economy.used.chargedThisTurn;
-        if (charged && economy.used.movedAfterAttack) throw new Error(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
+        if (charged && economy.used.movedAfterAttack) throw new Error(game.i18n.localize('srd35e.COMBAT.NoActionAvailable'));
         const actionSpent = charged ? { standardActionSpent: false } : await spendAttackAction(combatant, budgetId);
-        if (!actionSpent) throw new Error(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
+        if (!actionSpent) throw new Error(game.i18n.localize('srd35e.COMBAT.NoActionAvailable'));
         await syncMovementCardSpend(combatant, budgetId);
         const hand = charged || !current.twoWeaponFighting ? BOTH_HANDS_EQUIP_SLOT : flags.hand;
         const babSpent = charged ? system.bab : 5;
@@ -256,11 +256,11 @@ async function settleBonusAttack(messageId: string, userId: string): Promise<voi
         ...newReceipt, status: 'settled', spent: actionEconomySpent, turnSnapshot: getCombatTurnSnapshot(combat),
       });
       await message.update({
-        'flags.dnd35e.attackCard.actionEconomySpent': actionEconomySpent,
-        'flags.dnd35e.attackCard.bonusSettlement.status': 'settled',
+        'flags.srd35e.attackCard.actionEconomySpent': actionEconomySpent,
+        'flags.srd35e.attackCard.bonusSettlement.status': 'settled',
       });
     } catch (error) {
-      ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AttackRecoveryRequired'));
+      ui.notifications.error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.AttackRecoveryRequired'));
       throw error;
     }
   });
@@ -287,16 +287,16 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
     const target = row ? foundry.utils.fromUuidSync<Creature>(row.actorUuid) : null;
     const selfDefense = !!game.settings.get(SYSTEM_ID, COMBAT_KEYS.PLAYER_SELF_DEFENSE);
     if (!user || !row || !target || (!user.isGM && !(selfDefense && target.testUserPermission(user, 'OWNER')))) {
-      throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
+      throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
     }
   }
   if (!actor || !user) {
-    throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
+    throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
   }
   authorizeTarget(flags);
 
   if (flags.bonusSettlement) {
-    const combat = foundry.utils.fromUuidSync<CombatDnd35e>(flags.bonusSettlement.combatUuid);
+    const combat = foundry.utils.fromUuidSync<CombatSrd35e>(flags.bonusSettlement.combatUuid);
     if (!combat || !message.id) throw new Error('Original bonus attack is unavailable.');
     const attemptId = foundry.utils.randomID();
     await runBonusRoundTask(combat, async () => {
@@ -308,10 +308,10 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
           ? game.messages.get(current.lastResolutionMessageId)?.getFlag(SYSTEM_ID, 'resolutionCard') as typeof previous
           : undefined;
         const settlement = current?.bonusSettlement;
-        const combatant = combat.combatants.get(receipt.combatantId) as CombatantDnd35e | undefined;
+        const combatant = combat.combatants.get(receipt.combatantId) as CombatantSrd35e | undefined;
         const targetRow = current?.targets.length === 1 ? current.targets[0] : undefined;
         const target = targetRow?.tokenUuid
-          ? foundry.utils.fromUuidSync<TokenDocumentDnd35e>(targetRow.tokenUuid)
+          ? foundry.utils.fromUuidSync<TokenDocumentSrd35e>(targetRow.tokenUuid)
           : null;
         const turnSnapshot = getCombatTurnSnapshot(combat);
         const laterUnrefunded = receipt.status === 'unrefunded' && oldResolution?.actionRefunded === false
@@ -344,37 +344,37 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
               || !isCurrentAoOTargetInReach(combat, receipt.combatantId, receipt.actionChainId, target.uuid))
             : (receipt.targetTokenUuid !== target.uuid || receipt.targetActorUuid !== target.actor.uuid
               || !!receipt.aooOverrideTargetTokenUuid))) {
-          throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
+          throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
         }
         try {
-          await message.update({ 'flags.dnd35e.attackCard.replayStatus': 'processing' });
+          await message.update({ 'flags.srd35e.attackCard.replayStatus': 'processing' });
           await setBonusAttackReceipt(combat, messageId, {
             ...receipt, status: 'settling', attemptId, spent: null, turnSnapshot,
           });
           if (!isSameCombatTurn(combat, turnSnapshot) || !await spendAoO(combatant)) {
-            throw new Error(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
+            throw new Error(game.i18n.localize('srd35e.COMBAT.NoActionAvailable'));
           }
           if (!isSameCombatTurn(combat, turnSnapshot)) {
-            throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
+            throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
           }
           await setBonusAttackReceipt(combat, messageId, {
             ...receipt, status: 'settled', attemptId, spent: null, turnSnapshot,
           });
           await message.update({
-            'flags.dnd35e.attackCard.attackAttemptId': attemptId,
-            'flags.dnd35e.attackCard.replayAvailable': false,
-            'flags.dnd35e.attackCard.replayStatus': null,
-            'flags.dnd35e.attackCard.actionEconomySpent': null,
-            'flags.dnd35e.attackCard.bonusRefundStatus': null,
+            'flags.srd35e.attackCard.attackAttemptId': attemptId,
+            'flags.srd35e.attackCard.replayAvailable': false,
+            'flags.srd35e.attackCard.replayStatus': null,
+            'flags.srd35e.attackCard.actionEconomySpent': null,
+            'flags.srd35e.attackCard.bonusRefundStatus': null,
           });
         } catch (error) {
-          ui.notifications.error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.AttackRecoveryRequired'));
+          ui.notifications.error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.AttackRecoveryRequired'));
           throw error;
         }
         return;
       }
       if (receipt && !isSameCombatTurn(combat, receipt.turnSnapshot)) {
-        throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
+        throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
       }
       if (!current?.replayAvailable || current.attackAttemptId !== flags!.attackAttemptId
         || current.bonusSettlement?.status !== 'settled' || !receipt || receipt.status !== 'refunded'
@@ -383,22 +383,22 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
       }
       requireBonusTurnParticipant(combat, current.bonusSettlement.combatantId, current.bonusSettlement.sequenceId,
         current.bonusSettlement.roundRevision, game.user.id);
-      await message.update({ 'flags.dnd35e.attackCard.replayStatus': 'processing' });
+      await message.update({ 'flags.srd35e.attackCard.replayStatus': 'processing' });
       await setBonusAttackReceipt(combat, messageId, {
         ...receipt, status: 'reserved', attemptId, spent: null, turnSnapshot: getCombatTurnSnapshot(combat),
       });
       await message.update({
-        'flags.dnd35e.attackCard.attackAttemptId': attemptId,
-        'flags.dnd35e.attackCard.replayAvailable': false,
-        'flags.dnd35e.attackCard.actionEconomySpent': null,
-        'flags.dnd35e.attackCard.bonusSettlement.status': 'pending',
-        'flags.dnd35e.attackCard.bonusRefundStatus': null,
+        'flags.srd35e.attackCard.attackAttemptId': attemptId,
+        'flags.srd35e.attackCard.replayAvailable': false,
+        'flags.srd35e.attackCard.actionEconomySpent': null,
+        'flags.srd35e.attackCard.bonusSettlement.status': 'pending',
+        'flags.srd35e.attackCard.bonusRefundStatus': null,
       });
     });
     const receipt = getBonusAttackReceipt(combat, messageId);
     if (!receipt?.isAoO) {
       await settleBonusAttack(messageId, game.user.id);
-      await message.update({ 'flags.dnd35e.attackCard.replayStatus': null });
+      await message.update({ 'flags.srd35e.attackCard.replayStatus': null });
     }
     return;
   }
@@ -419,16 +419,16 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
         || !currentResolution?.undone || currentResolution.attackAttemptId !== current.attackAttemptId) {
         throw new Error('Original attack action receipt is stale.');
       }
-      await message!.update({ 'flags.dnd35e.attackCard.replayStatus': 'processing' });
+      await message!.update({ 'flags.srd35e.attackCard.replayStatus': 'processing' });
       await message!.update({
-        'flags.dnd35e.attackCard.attackAttemptId': foundry.utils.randomID(),
-        'flags.dnd35e.attackCard.replayAvailable': false,
-        'flags.dnd35e.attackCard.replayStatus': null,
+        'flags.srd35e.attackCard.attackAttemptId': foundry.utils.randomID(),
+        'flags.srd35e.attackCard.replayAvailable': false,
+        'flags.srd35e.attackCard.replayStatus': null,
       });
     });
     return;
   }
-  const combat = spent?.combatUuid ? foundry.utils.fromUuidSync<CombatDnd35e>(spent.combatUuid) : null;
+  const combat = spent?.combatUuid ? foundry.utils.fromUuidSync<CombatSrd35e>(spent.combatUuid) : null;
   const combatantId = spent?.combatantId;
   if (!spent || !combat || !combatantId) throw new Error('Original attack action receipt is unavailable.');
   const attemptId = foundry.utils.randomID();
@@ -438,28 +438,28 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
     if (!flags?.replayAvailable || flags.attackAttemptId !== previous.attackAttemptId) {
       throw new Error('Original attack action receipt is stale.');
     }
-    const combatant = combat.combatants.get(combatantId) as CombatantDnd35e | undefined;
+    const combatant = combat.combatants.get(combatantId) as CombatantSrd35e | undefined;
     const turn = combat.turn;
     if (!combatant || !actor || turn === null || turn === undefined || combat.turns[turn]?.id !== combatant.id
       || combatant.actor?.uuid !== actor.uuid || !canUseHandAttack(combatant, spent.hand)) {
-      throw new Error(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
+      throw new Error(game.i18n.localize('srd35e.COMBAT.NoActionAvailable'));
     }
     const economy = getActionEconomy(combatant);
     const charged = economy.used.chargedThisTurn;
-    if (charged && economy.used.movedAfterAttack) throw new Error(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
-    await message.update({ 'flags.dnd35e.attackCard.replayStatus': 'processing' });
+    if (charged && economy.used.movedAfterAttack) throw new Error(game.i18n.localize('srd35e.COMBAT.NoActionAvailable'));
+    await message.update({ 'flags.srd35e.attackCard.replayStatus': 'processing' });
     const actionSpent = charged ? { standardActionSpent: false } : await spendAttackAction(combatant);
-    if (!actionSpent) throw new Error(game.i18n.localize('dnd35e.COMBAT.NoActionAvailable'));
+    if (!actionSpent) throw new Error(game.i18n.localize('srd35e.COMBAT.NoActionAvailable'));
     const hand = spent.hand;
     const babSpent = charged ? actor.system.bab : 5;
     await spendHandBab(combatant, hand, babSpent);
     await syncMovementCardSpend(combatant);
     if (charged) await markMovedAfterAttack(combatant);
     await message.update({
-      'flags.dnd35e.attackCard.attackAttemptId': attemptId,
-      'flags.dnd35e.attackCard.replayAvailable': false,
-      'flags.dnd35e.attackCard.replayStatus': null,
-      'flags.dnd35e.attackCard.actionEconomySpent': {
+      'flags.srd35e.attackCard.attackAttemptId': attemptId,
+      'flags.srd35e.attackCard.replayAvailable': false,
+      'flags.srd35e.attackCard.replayStatus': null,
+      'flags.srd35e.attackCard.actionEconomySpent': {
         ...actionSpent, hand, babSpent, combatUuid: combat.uuid, combatantId: combatant.id,
         turnSnapshot: getCombatTurnSnapshot(combat),
       },

@@ -3,7 +3,7 @@ import type { EquipSlot } from '@constants/equipmentSlots.mjs';
 import { SIZES } from '@constants/sizes.mjs';
 import { EFFECT_CHANGE_TYPE } from '@effects/baseActiveEffect/index.mjs';
 import { materialEffectType } from '@effects/material/materialEffectType.mjs';
-import { derivedBooleanField, requiredBooleanField, useDnd35eField } from '@fields/fieldBuilders.mjs';
+import { derivedBooleanField, requiredBooleanField, useSrd35eField } from '@fields/fieldBuilders.mjs';
 import { STACK_RESULT_APPLIED } from '@helpers/stacking.mjs';
 import { PhysicalItemSystemModel } from '@items/physical/physicalItem/data/PhysicalItemSystemModel.mjs';
 
@@ -16,7 +16,7 @@ const { fields: { ArrayField, StringField } } = foundry.data;
  * Inherits physical + identifiable fields and adds equipment slot, meld, and size fields.
  */
 abstract class EquippableItemSystemModel extends PhysicalItemSystemModel {
-  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'dnd35e.EQUIPPABLE'];
+  static override LOCALIZATION_PREFIXES = [...super.LOCALIZATION_PREFIXES, 'srd35e.EQUIPPABLE'];
 
   static override defineSchema (): Record<string, any> {
     const schema = super.defineSchema();
@@ -32,7 +32,7 @@ abstract class EquippableItemSystemModel extends PhysicalItemSystemModel {
       { initial: [], required: true }
     );
     schema.isMelded = requiredBooleanField(false);
-    schema.designedForSize = useDnd35eField(new StringField({ choices: SIZES, initial: 'medium', required: true }));
+    schema.designedForSize = useSrd35eField(new StringField({ choices: SIZES, initial: 'medium', required: true }));
     schema.isWeightlessWhenEquipped = requiredBooleanField(false);
 
     // Derived fields (persisted: false) — initialized each cycle, never saved to DB.
@@ -55,11 +55,11 @@ abstract class EquippableItemSystemModel extends PhysicalItemSystemModel {
         {
           fieldPath: systemWeight,
           value: 0,
-          effectName: game.i18n.localize('dnd35e.ITEM.EQUIPPABLE.FIELDS.isWeightlessWhenEquipped.label'),
+          effectName: game.i18n.localize('srd35e.ITEM.EQUIPPABLE.FIELDS.isWeightlessWhenEquipped.label'),
           type: EFFECT_CHANGE_TYPE.OVERRIDE,
           bonusType: BONUS_TYPE_UNTYPED,
           stackResult: STACK_RESULT_APPLIED,
-          stackReason: game.i18n.localize('dnd35e.ITEM.EQUIPPABLE.FIELDS.isWeightlessWhenEquipped.hint'),
+          stackReason: game.i18n.localize('srd35e.ITEM.EQUIPPABLE.FIELDS.isWeightlessWhenEquipped.hint'),
         },
       ];
     }

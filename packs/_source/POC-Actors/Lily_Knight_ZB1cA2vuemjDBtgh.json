@@ -2,10 +2,10 @@
   "name": "Lily Knight",
   "type": "character",
   "_id": "ZB1cA2vuemjDBtgh",
-  "img": "systems/dnd35e/assets/lily.svg",
+  "img": "systems/srd35e/assets/lily.svg",
   "prototypeToken": {
     "actorLink": true,
-    "texture": { "src": "systems/dnd35e/assets/lily.svg" }
+    "texture": { "src": "systems/srd35e/assets/lily.svg" }
   },
   "system": {
     "origin": { "migrationVersion": "14.0.0-dev.1" },
@@ -94,7 +94,7 @@
               "expectedType": "rollFormula",
               "resolvedValue": null
             },
-            "damageTypes": ["dnd35e.DAMAGE_TYPES.Slashing"],
+            "damageTypes": ["srd35e.DAMAGE_TYPES.Slashing"],
             "critRange": 19,
             "critMultiplier": 2
           }
@@ -127,7 +127,7 @@
                 "phase": "final",
                 "target": "item",
                 "isSystem": false,
-                "bonusType": "dnd35e.BONUS_TYPES.Enhancement",
+                "bonusType": "srd35e.BONUS_TYPES.Enhancement",
                 "condition": null
               },
               {
@@ -139,7 +139,7 @@
                 "phase": "final",
                 "target": "item",
                 "isSystem": false,
-                "bonusType": "dnd35e.BONUS_TYPES.Enhancement",
+                "bonusType": "srd35e.BONUS_TYPES.Enhancement",
                 "condition": null
               },
               {
@@ -169,7 +169,7 @@
           "flags": {},
           "_stats": {
             "coreVersion": "14.359",
-            "systemId": "dnd35e",
+            "systemId": "srd35e",
             "systemVersion": "14.0.0-dev.1",
             "createdTime": 1791787209300,
             "modifiedTime": 1791787209300,
@@ -187,7 +187,7 @@
       "flags": {},
       "_stats": {
         "coreVersion": "14.359",
-        "systemId": "dnd35e",
+        "systemId": "srd35e",
         "systemVersion": "14.0.0-dev.1",
         "createdTime": 1791787209300,
         "modifiedTime": 1791787209300,
@@ -226,7 +226,7 @@
             "phase": "final",
             "target": "actor",
             "isSystem": false,
-            "bonusType": "dnd35e.BONUS_TYPES.Untyped",
+            "bonusType": "srd35e.BONUS_TYPES.Untyped",
             "condition": null
           },
           {
@@ -238,7 +238,7 @@
             "phase": "initial",
             "target": "actor",
             "isSystem": false,
-            "bonusType": "dnd35e.BONUS_TYPES.Untyped",
+            "bonusType": "srd35e.BONUS_TYPES.Untyped",
             "condition": null
           },
           {
@@ -250,7 +250,7 @@
             "phase": "initial",
             "target": "actor",
             "isSystem": false,
-            "bonusType": "dnd35e.BONUS_TYPES.Untyped",
+            "bonusType": "srd35e.BONUS_TYPES.Untyped",
             "condition": null
           }
         ]
@@ -268,7 +268,7 @@
       "flags": {},
       "_stats": {
         "coreVersion": "14.359",
-        "systemId": "dnd35e",
+        "systemId": "srd35e",
         "systemVersion": "14.0.0-dev.1",
         "createdTime": 1791787209300,
         "modifiedTime": 1791787209300,
@@ -286,7 +286,7 @@
   "flags": {},
   "_stats": {
     "coreVersion": "14.359",
-    "systemId": "dnd35e",
+    "systemId": "srd35e",
     "systemVersion": "14.0.0-dev.1",
     "createdTime": 1791787209300,
     "modifiedTime": 1791787209300,

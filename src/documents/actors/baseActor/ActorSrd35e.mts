@@ -5,14 +5,14 @@ import { registerActionEvents } from '@actors/baseActor/events/registerActionEve
 import type { DocumentConstructionContext } from '@common/_types.mjs';
 import type { DatabaseCreateCallbackOptions } from '@common/abstract/_types.mjs';
 import type EmbeddedCollection from '@common/abstract/embedded-collection.mjs';
-import { DocumentMixin } from '@documents/document/DocumentDnd35e.mjs';
+import { DocumentMixin } from '@documents/document/DocumentSrd35e.mjs';
 import { DocumentLifeCycle } from '@documents/document/events/DocumentLifeCycle.mjs';
 import { ensureNameFormulaOnCreate, getDisplayName, type NameFormulaDocument } from '@documents/document/logic/index.mjs';
 import type { PreparationWarning, PreparationWarningHost } from '@documents/document/preparationWarnings.mjs';
 import { pushPreparationWarningToHosts } from '@documents/document/preparationWarnings.mjs';
 import { getDocumentMasks } from '@documents/document/sheet/maskMap.mjs';
-import type { ActiveEffectDnd35e } from '@effects/baseActiveEffect/ActiveEffectDnd35e.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { ActiveEffectSrd35e } from '@effects/baseActiveEffect/ActiveEffectSrd35e.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import {
   EFFECT_CHANGE_TARGET,
   EFFECT_CHANGE_TYPE,
@@ -27,9 +27,9 @@ import { DocumentEventEmitter } from '@helpers/documentEvents/DocumentEventEmitt
 import { buildDocumentDataMap, expandChangeTargetGroups } from '@helpers/formulae/index.mjs';
 import { LogHelper } from '@helpers/LogHelper.mjs';
 import type { Override } from '@helpers/stacking.mjs';
-import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+import type { ItemSrd35e } from '@items/baseItem/index.mjs';
 import type { ItemType } from '@items/itemTypes.mjs';
-import type { TokenDocumentDnd35e } from '@scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { TokenDocumentSrd35e } from '@scene/tokenDocument/TokenDocumentSrd35e.mjs';
 
 import type { ActorSystemData } from './index.mjs';
 import { buildPrototypeTokenDefaults } from './logic/buildPrototypeTokenDefaults.mjs';
@@ -47,13 +47,13 @@ const ActorDocumentBase = DocumentMixin(Actor) as unknown as typeof Actor;
 
 type AppliedActorEffectChange = ResolvedEffectChange;
 
-class ActorDnd35e<
-  TToken extends TokenDocumentDnd35e | null = TokenDocumentDnd35e | null,
+class ActorSrd35e<
+  TToken extends TokenDocumentSrd35e | null = TokenDocumentSrd35e | null,
   TActorType extends ActorType = ActorType,
   TSystemData extends ActorSystemData = ActorSystemData
 > extends ActorDocumentBase<TToken> {
-  declare readonly effects: EmbeddedCollection<ActiveEffectDnd35e>;
-  declare readonly items: EmbeddedCollection<ItemDnd35e<ItemType, this>>;
+  declare readonly effects: EmbeddedCollection<ActiveEffectSrd35e>;
+  declare readonly items: EmbeddedCollection<ItemSrd35e<ItemType, this>>;
   declare type: TActorType;
   declare system: TSystemData;
   declare events: DocumentEventEmitter<this>;
@@ -73,7 +73,7 @@ class ActorDnd35e<
   );
 
   /**
-   * Field-path -> contributing-effect history, mirroring ItemDnd35e's `effectOverrides`
+   * Field-path -> contributing-effect history, mirroring ItemSrd35e's `effectOverrides`
    * shape. Populated by the shared stacking engine in `applyActiveEffects()` (see
    * `applyStackedActiveEffectChanges`). Deliberately named differently from core's own
    * `overrides: ActorOverrides` (a deep-partial-value shape) - that core property is left
@@ -96,27 +96,27 @@ class ActorDnd35e<
   declare _preparationWarnings: PreparationWarning[];
 
   get localizedType (): string {
-    return ACTOR_TYPES_LOCALIZED[this.type as ActorType] ?? 'dnd35e.COMMON.Actor';
+    return ACTOR_TYPES_LOCALIZED[this.type as ActorType] ?? 'srd35e.COMMON.Actor';
   }
 
   /**
    * Viewer-aware display name (poc.10 Story I: "Secrets as a Character capability", HUD
-   * extension). Unlike `ItemDnd35e`'s `_masks`-cached `get name()` (gated by a single
+   * extension). Unlike `ItemSrd35e`'s `_masks`-cached `get name()` (gated by a single
    * `isIdentified` boolean, same mask for every viewer until identified), actor masking is
    * per-field and per-viewer: a GM always sees the true name; a non-GM sees a masked `name`
    * if an active Secret AE provides one. Computed live via `getDocumentMasks()` rather than
    * a cached `_masks` field — this getter is read far more often (canvas nameplate redraws,
    * directory sorting, chat) than the sheet-only consumers `getDocumentMasks()` was first
    * built for, but mirrors the exact fallback branch already exercised by
-   * `TokenHudDnd35e`'s concealment check.
+   * `TokenHudSrd35e`'s concealment check.
    *
-   * Everything that reads `actor.name` (canvas nameplate via `Token#name`/`TokenDocumentDnd35e#name`,
+   * Everything that reads `actor.name` (canvas nameplate via `Token#name`/`TokenDocumentSrd35e#name`,
    * chat card name resolution, tooltips, compendium/directory listings) inherits masking for
    * free from this single override — no per-surface patching needed, same principle as
-   * `ItemDnd35e`'s existing override.
+   * `ItemSrd35e`'s existing override.
    *
    * The "true" name is resolved through `system.nameFormula` via `getDisplayName()` (same
-   * helper `ItemDnd35e#name` uses), not just the raw stored `name` field: an ordinary
+   * helper `ItemSrd35e#name` uses), not just the raw stored `name` field: an ordinary
    * (non-`mask`-type) `override` AE targeting `name` gets redirected by `remapNameKey()`
    * (`resolveChangeKey.mts`) onto `system.nameFormula.formula`, since this getter has no
    * writable backing value for core's `ActiveEffect.applyChangeField()` to assign into.
@@ -126,7 +126,7 @@ class ActorDnd35e<
    * crashed Foundry's own `DocumentIndex._addLeaves()` directory-search indexing during
    * `_onCreate()` (a real bug caught by the e2e suite, not a hypothetical): whatever core's
    * own `name` getter does at that exact point in the lifecycle isn't safe to re-enter from
-   * a subclass override. `ItemDnd35e#name` already avoids `super.name` for the same reason.
+   * a subclass override. `ItemSrd35e#name` already avoids `super.name` for the same reason.
    */
   override get name (): string {
     const fallbackName = this._source?.name ?? '';
@@ -174,19 +174,19 @@ class ActorDnd35e<
     const ActiveEffect = foundry.documents.ActiveEffect;
     if ( !(phase in ActiveEffect.CHANGE_PHASES) ) {
       const error = new Error(`"${phase}" is not a registered ActiveEffect application phase.`);
-      Hooks.onError('ActorDnd35e#applyActiveEffects', error, { log: 'error' });
+      Hooks.onError('ActorSrd35e#applyActiveEffects', error, { log: 'error' });
       return;
     }
     if ( this._completedActiveEffectPhases.has(phase) ) {
       const error = new Error(`ActiveEffect application phase "${phase}" has already completed and cannot be run again in this Actor's data-preparation cycle.`);
-      Hooks.onError('ActorDnd35e#applyActiveEffects', error, { log: 'error' });
+      Hooks.onError('ActorSrd35e#applyActiveEffects', error, { log: 'error' });
       return;
     }
     this._completedActiveEffectPhases.add(phase);
 
     // Organize non-disabled effects by their application priority
     const changes: AppliedActorEffectChange[] = [];
-    for ( const effect of this.allApplicableEffectsDnd35e() ) {
+    for ( const effect of this.allApplicableEffectsSrd35e() ) {
       if ( !effect.active ) continue;
       for ( const change of effect.system.changes ) {
         // Only apply actor-targeted changes (default to actor for backwards compatibility with base Foundry effects)
@@ -200,7 +200,7 @@ class ActorDnd35e<
           || (change.type === SYSTEM_CHANGE_TYPE.MASK)
         ) continue;
         // An item-owned effect applying an actor-targeted change (`effect.transfer === true`,
-        // see `allApplicableEffectsDnd35e()` above) warns BOTH this actor and the owning item —
+        // see `allApplicableEffectsSrd35e()` above) warns BOTH this actor and the owning item —
         // otherwise a broken change on e.g. a weapon's buff would only ever surface on the actor
         // sheet, never on the weapon's own item sheet where it was actually authored.
         const effectParent = effect.parent;
@@ -225,12 +225,12 @@ class ActorDnd35e<
           const resolvedChange = resolveActiveEffectChange(effect, changeWithResolvedKey, warnHosts);
           if (!resolvedChange) continue; // value formula failed to resolve — skip, warning already recorded
           const copy = foundry.utils.deepClone(resolvedChange) as AppliedActorEffectChange;
-          copy.effect = effect as ActiveEffectDnd35e;
+          copy.effect = effect as ActiveEffectSrd35e;
           copy.type ??= EFFECT_CHANGE_TYPE.ADD;
           copy.priority ??= 0;
           changes.push(copy);
         } catch (err) {
-          console.error(`ActorDnd35e#applyActiveEffects: unexpected error applying change "${change.key}"`, err);
+          console.error(`ActorSrd35e#applyActiveEffects: unexpected error applying change "${change.key}"`, err);
           pushPreparationWarningToHosts(
             [warnHosts, effect as unknown as PreparationWarningHost],
             change.key,
@@ -245,9 +245,9 @@ class ActorDnd35e<
     }
 
     const processChanges = (
-      changesToProcess: EffectChangeDataDnd35e[],
+      changesToProcess: EffectChangeDataSrd35e[],
       contextMap?: Record<string, unknown>,
-      source: ActiveEffectDnd35e | ItemDnd35e | ActorDnd35e = this
+      source: ActiveEffectSrd35e | ItemSrd35e | ActorSrd35e = this
     ) => {
       for (const change of changesToProcess) {
         if (!change.key) continue;
@@ -261,7 +261,7 @@ class ActorDnd35e<
     };
 
     // Items can also contribute actor-targeted changes with no backing AE document at
-    // all (e.g. carried-weight, equipped-status) - see `ItemDnd35e.getContributedActorChanges()`.
+    // all (e.g. carried-weight, equipped-status) - see `ItemSrd35e.getContributedActorChanges()`.
     // Already phase-filtered by the item; no `resolveActiveEffectChange()` needed since
     // these values are computed live, not read from a stored AE. Build a contextMap so a
     // `condition` on one of these live changes can resolve `#item.___`/`#actor.___` just
@@ -294,7 +294,7 @@ class ActorDnd35e<
     const expandedChanges = expandChangeTargetGroups(changes, { [EFFECT_CHANGE_TARGET.ACTOR]: this });
 
     // Resolve bonus-type stacking and apply the winners, recording Override
-    // history for every field touched (shared with ItemDnd35e.applyActiveEffects).
+    // history for every field touched (shared with ItemSrd35e.applyActiveEffects).
     applyStackedActiveEffectChanges(this, expandedChanges);
   }
 
@@ -308,7 +308,7 @@ class ActorDnd35e<
    * actor types; subclasses that add their own (e.g. `Creature`) must call
    * `super.getSelfContributedChanges(phase)` and merge in the result.
    */
-  getSelfContributedChanges(phase: string): EffectChangeDataDnd35e[] {
+  getSelfContributedChanges(phase: string): EffectChangeDataSrd35e[] {
     return this._buildPrototypeTokenSyncChanges().filter((change) => change.phase === phase);
   }
 
@@ -321,7 +321,7 @@ class ActorDnd35e<
    * `detectionModes` is excluded here — it's a keyed collection needing add/remove-by-key
    * semantics the generic per-field OVERRIDE model can't express — see `_syncPrototypeTokenDetectionModes()`.
    */
-  private _buildPrototypeTokenSyncChanges(): EffectChangeDataDnd35e[] {
+  private _buildPrototypeTokenSyncChanges(): EffectChangeDataSrd35e[] {
     if (isTokenSyncDisabled(this)) return [];
 
     const derived = buildDerivedPrototypeTokenFields(this.name, this.system.size, this.system.senses);
@@ -352,7 +352,7 @@ class ActorDnd35e<
    * NOTE: This is deliberately NOT named `allApplicableEffects` and does NOT use
    * `override`. Even with core `Actor.allApplicableEffects()` fixed upstream to use a
    * non-recursive `ActiveEffect<Actor | Item>` return type (see actor.d.mts), an
-   * override here would still narrow the return type to reference `this`/`ActiveEffectDnd35e<...>`
+   * override here would still narrow the return type to reference `this`/`ActiveEffectSrd35e<...>`
    * recursively, forcing TypeScript to re-prove `Character` satisfies core `Actor` as
    * part of checking the override itself — a circular self-reference. Using an
    * unrelated method name sidesteps the override covariance check entirely.
@@ -360,7 +360,7 @@ class ActorDnd35e<
    * effect-application pipeline, so core never calls its own `allApplicableEffects()`
    * internally for us — this rename does not change runtime behavior.
    */
-  *allApplicableEffectsDnd35e(): Generator<ActiveEffectDnd35e, void, void> {
+  *allApplicableEffectsSrd35e(): Generator<ActiveEffectSrd35e, void, void> {
     for ( const effect of this.effects ) {
       yield effect;
     }
@@ -409,7 +409,7 @@ class ActorDnd35e<
    * (`_debouncedPersistPrototypeTokenSync`) so `_source` catches up shortly after.
    *
    * Respects both the `DISABLE_TOKEN_AUTO_SYNC` world setting and this actor's own
-   * `flags.dnd35e.disableTokenSync` opt-out.
+   * `flags.srd35e.disableTokenSync` opt-out.
    */
   private _syncPrototypeTokenDetectionModes(): void {
     if (isTokenSyncDisabled(this)) return;
@@ -451,16 +451,16 @@ class ActorDnd35e<
   }
 }
 
-const ActorProxyDnd35e = new Proxy(ActorDnd35e, {
+const ActorProxySrd35e = new Proxy(ActorSrd35e, {
   construct (
     _target,
-    args: [source: PreCreate<foundry.documents.ActorSource>, context?: DocumentConstructionContext<ActorDnd35e | null>]
+    args: [source: PreCreate<foundry.documents.ActorSource>, context?: DocumentConstructionContext<ActorSrd35e | null>]
   ) {
     const [source] = args;
     const type = source?.type;
-    const ActorClass = CONFIG.dnd35e.actor.documentClasses[type] as unknown as typeof ActorDnd35e;
+    const ActorClass = CONFIG.srd35e.actor.documentClasses[type] as unknown as typeof ActorSrd35e;
     if (!ActorClass) {
-      LogHelper.error(`Actor type ${type} does not exist or is not properly supported for ActorProxyDnd35e`);
+      LogHelper.error(`Actor type ${type} does not exist or is not properly supported for ActorProxySrd35e`);
     }
     return new ActorClass(...args);
   },
@@ -469,7 +469,7 @@ const ActorProxyDnd35e = new Proxy(ActorDnd35e, {
 registerActionEvents();
 
 export {
-  ActorDnd35e,
-  ActorProxyDnd35e,
+  ActorProxySrd35e,
+  ActorSrd35e,
 };
 

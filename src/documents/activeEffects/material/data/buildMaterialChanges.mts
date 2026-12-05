@@ -1,5 +1,5 @@
 /**
- * Builds the system-managed `EffectChangeDataDnd35e[]` a Material AE applies to its
+ * Builds the system-managed `EffectChangeDataSrd35e[]` a Material AE applies to its
  * parent item based on the material's Details-tab fields (price diff, magic equivalency,
  * hardness, bonus HP, DR types). User-authored changes (`isSystem === false`) are
  * preserved verbatim; existing system changes are consulted only to preserve the
@@ -9,7 +9,7 @@
  */
 
 import type { EffectPhases } from '@common/documents/active-effect.mjs';
-import type { EffectChangeDataDnd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import type { EffectChangeTarget, EffectChangeType } from '@effects/baseActiveEffect/data/constants.mjs';
 import { EFFECT_CHANGE_TARGET, EFFECT_CHANGE_TYPE } from '@effects/baseActiveEffect/data/constants.mjs';
 import type { CurrencyData } from '@fields/currency/CurrencyData.mjs';
@@ -25,7 +25,7 @@ export type BuildMaterialChangesInput = {
   bonusHp: number;
   damageReductionTypes: ReadonlySet<string> | readonly string[];
   /** The full current `changes` array on the AE system data. */
-  existingChanges: readonly EffectChangeDataDnd35e[];
+  existingChanges: readonly EffectChangeDataSrd35e[];
 };
 
 const buildChange = (
@@ -36,7 +36,7 @@ const buildChange = (
   phase: EffectPhases = 'final',
   priority = 10,
   target: EffectChangeTarget = EFFECT_CHANGE_TARGET.ITEM
-): EffectChangeDataDnd35e => ({
+): EffectChangeDataSrd35e => ({
   key,
   type,
   value,
@@ -53,7 +53,7 @@ const buildChange = (
  * otherwise fall back to `defaultType`.
  */
 const pickType = (
-  existingChanges: readonly EffectChangeDataDnd35e[],
+  existingChanges: readonly EffectChangeDataSrd35e[],
   key: string,
   defaultType: EffectChangeType
 ): EffectChangeType => {
@@ -66,7 +66,7 @@ const pickType = (
  * non-system (user-authored) changes verbatim, then appends one change per
  * non-zero/non-empty Details-tab field.
  */
-export const buildMaterialChanges = (input: BuildMaterialChangesInput): EffectChangeDataDnd35e[] => {
+export const buildMaterialChanges = (input: BuildMaterialChangesInput): EffectChangeDataSrd35e[] => {
   const {
     materialSubtype,
     price,
@@ -77,7 +77,7 @@ export const buildMaterialChanges = (input: BuildMaterialChangesInput): EffectCh
     existingChanges,
   } = input;
 
-  const changes: EffectChangeDataDnd35e[] = [
+  const changes: EffectChangeDataSrd35e[] = [
     ...existingChanges.filter(change => !change.isSystem),
   ];
 

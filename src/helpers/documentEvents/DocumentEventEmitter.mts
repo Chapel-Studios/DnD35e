@@ -1,4 +1,4 @@
-import type { DocumentDnd35e } from '@documents/document/DocumentDnd35e.mjs';
+import type { DocumentSrd35e } from '@documents/document/DocumentSrd35e.mjs';
 
 import type { DocumentEvent, EventChecker, EventHandler, EventHandlerBundle, EventHandlerRegistration, WellKnownEventMeta } from './types.mjs';
 
@@ -22,7 +22,7 @@ type RegisteredEventCheck<TPayload> = {
  *
  * All system documents (actors, items, AEs) carry `events` via DocumentMixin.
  */
-class DocumentEventEmitter<TParent extends DocumentDnd35e<any>> {
+class DocumentEventEmitter<TParent extends DocumentSrd35e<any>> {
   readonly #listeners = new Map<string, Set<EventHandlerBundle<any>>>(); // key is event name, value is set of handlers
   // TODO: evaluate if we need the map or if a set of EventChecker is sufficient.
   private _registeredUpdateEventChecks = new Set<RegisteredEventCheck<any>>(); // key is event name, value is check function 

@@ -25,7 +25,7 @@ import { openTokenHud, selectMovementAction } from './helpers/tokenHud.mjs';
 
 /**
  * End-to-end coverage for poc.10 Story B's movement/action-economy integration
- * (`TokenDocumentDnd35e#_onUpdateMovement` → `combatantActionEconomy.mts`/
+ * (`TokenDocumentSrd35e#_onUpdateMovement` → `combatantActionEconomy.mts`/
  * `movementSession.mts` → `rollMessages.mts`'s Move Action Spent card → its Undo button —
  * see phase-10-basic-combat.md §10.6). Previously covered only by unit tests against the
  * pure-logic modules in isolation; this spec drives the real HUD/canvas/chat integration.

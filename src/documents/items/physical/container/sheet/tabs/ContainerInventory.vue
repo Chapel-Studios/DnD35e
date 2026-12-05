@@ -14,7 +14,7 @@
       :is-carried="isCarried"
       :container-uuid="documentUuid"
       :owner-uuid="parentUuid"
-      empty-label="dnd35e.CONTAINER.ContentsEmpty"
+      empty-label="srd35e.CONTAINER.ContentsEmpty"
       variant="contained"
       class="container-contents"
     />
@@ -40,7 +40,7 @@
     },
   } = inject(DocumentSheetStoreSymbol) as ContainerStore;
 
-  const title = game.i18n.localize('dnd35e.CONTAINER.Contents');
+  const title = game.i18n.localize('srd35e.CONTAINER.Contents');
 </script>
 
 <style scoped lang="scss">

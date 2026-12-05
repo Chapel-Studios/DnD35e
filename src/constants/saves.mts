@@ -8,9 +8,9 @@ const SAVE_KEYS = [FORT, REFLEX, WILL] as const;
 type SaveKey = (typeof SAVE_KEYS)[number];
 
 const SAVE_KEYS_LOCALIZED = {
-  [FORT]: 'dnd35e.ROLL.SaveNames.fort',
-  [REFLEX]: 'dnd35e.ROLL.SaveNames.reflex',
-  [WILL]: 'dnd35e.ROLL.SaveNames.will',
+  [FORT]: 'srd35e.ROLL.SaveNames.fort',
+  [REFLEX]: 'srd35e.ROLL.SaveNames.reflex',
+  [WILL]: 'srd35e.ROLL.SaveNames.will',
 } as const satisfies Record<SaveKey, string>;
 
 /** SRD default ability governing each save; no per-save override field exists yet. */

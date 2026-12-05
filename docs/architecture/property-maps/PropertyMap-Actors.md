@@ -13,7 +13,7 @@ A unified reference for all actor type compositions, inheritance chains, and fie
 ```mermaid
 erDiagram
 
-    CoreMixin["Dnd35eDocumentSystemModel ✅"] {
+    CoreMixin["Srd35eDocumentSystemModel ✅"] {
         string version
         string slug
         string derivedName
@@ -105,7 +105,7 @@ The legacy `master` field is replaced by the **Bond Pattern**: a non-transfer AE
 Characters track an immutable ledger of every level gained: `system.levelHistory: LevelRecord[]`. Each record captures the progression source, HP breakdown (die size — `null` for levels with HD overridden to 0, roll result, CON mod at that time), skill point breakdown (base, INT mod at that time, allocated skills — all 0 for HD-overridden levels), ability score increase choice (at total HD milestones 4/8/12/16/20), grants created, and choices made. The level history is the source of truth for auditing. BAB, saves, and total HP are ***derived*** from the history + progression schedules in `prepareDerivedData()` — never stored. `totalHD` = count of entries where `hp.dieSize !== null` (excludes levels where the progression's `hdOverride` set HD to 0). Soft validation: edits that break downstream prerequisites produce derived warnings but are not prevented. See Phase 12 for edit rules.
 
 ### Identifiable Architecture (Secrets)
-Identifiable redesign has landed via the Secret AE architecture. Player-visible masking is driven by Secret AE `_masks` plus `ViewMode` (`edit` / `play` / `true`), with per-field visibility/editability handled by `flags.dnd35e.fieldOverrides`. This remains a cross-cutting concern across items, actors, and active effects, but the core model is established.
+Identifiable redesign has landed via the Secret AE architecture. Player-visible masking is driven by Secret AE `_masks` plus `ViewMode` (`edit` / `play` / `true`), with per-field visibility/editability handled by `flags.srd35e.fieldOverrides`. This remains a cross-cutting concern across items, actors, and active effects, but the core model is established.
 
 ---
 
@@ -129,7 +129,7 @@ All actors inherit these fields.
 | `bond.actorId` | — | ⛔ | — | `master.id` | Bond AE carries `bondedTo` UUID in its changes |
 | `bond.bondType` | — | ⛔ | — | — | Bond AE carries `bondType` in its changes |
 | `bond.sharedInitiative` | — | ⛔ | — | — | Bond AE carries `sharedInitiative` in its changes |
-| `bonds` | ActorDnd35e[] | 📋 | Derived | — | Reverse lookup via Bond AE query |
+| `bonds` | ActorSrd35e[] | 📋 | Derived | — | Reverse lookup via Bond AE query |
 
 #### D35E `common` fields NOT carried to ActorBase
 
@@ -520,7 +520,7 @@ Special case. Needs INT/WIS/CHA but not STR/DEX/CON. Has ego score, communicatio
 Current architecture uses Secret AEs for masking and `ViewMode` for presentation:
 - `play` mode shows player-visible masked/effective values
 - `true` mode shows unmasked effective values (GM-only)
-- Field-level visibility/editability uses override metadata + `flags.dnd35e.fieldOverrides`
+- Field-level visibility/editability uses override metadata + `flags.srd35e.fieldOverrides`
 - System behavior is shared across items, actors, and active effects
 
 Future enhancements (if desired):

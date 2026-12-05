@@ -43,7 +43,7 @@ jobs:
 
       - name: Package dist
         env:
-          DIST_ZIP: dnd35e-dist-${{ github.ref_name }}.zip
+          DIST_ZIP: srd35e-dist-${{ github.ref_name }}.zip
         run: |
           test -d dist
           zip -r "$DIST_ZIP" dist -x "dist/**/*.map"
@@ -51,6 +51,6 @@ jobs:
       - name: Create GitHub Release and upload dist
         uses: softprops/action-gh-release@v2
         with:
-          files: dnd35e-dist-${{ github.ref_name }}.zip
+          files: srd35e-dist-${{ github.ref_name }}.zip
           fail_on_unmatched_files: true
           generate_release_notes: true

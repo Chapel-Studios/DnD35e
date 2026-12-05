@@ -18,7 +18,7 @@ interface TokenVisionFromSenses {
  * Low-light vision does NOT use Foundry's `lightAmplification` visionMode — that's a per-token
  * brightness re-shade (dim→bright, bright→brightest), not RAW's "see twice as far" rule. RAW
  * accuracy is instead achieved at the light-source level via `_getLightSourceData()` overrides
- * on `TokenDnd35e`/`AmbientLightDnd35e` (see `src/canvas/vision/logic/lowLightVision.mts`),
+ * on `TokenSrd35e`/`AmbientLightSrd35e` (see `src/canvas/vision/logic/lowLightVision.mts`),
  * which literally double a light's dim/bright radii for observers with low-light vision. Using
  * `lightAmplification` here as well would double-apply the effect (wider *and* brighter). So
  * low-light vision maps to plain `'basic'` sight — it never sets `sight.range` or a `basicSight`
@@ -29,7 +29,7 @@ interface TokenVisionFromSenses {
  * `detectionModes[...].range` are expressed in the scene's configured grid distance units
  * (ft or m — `registerScenes()` defaults every new scene's grid to match the world's
  * measurement setting), so the stored squares value must be converted before being used
- * here, the same way `TokenRulerDnd35e#getLocalizedBudget` converts movement budget squares.
+ * here, the same way `TokenRulerSrd35e#getLocalizedBudget` converts movement budget squares.
  */
 const buildTokenVisionFromSenses = (senses: SenseEntrySource[]): TokenVisionFromSenses => {
   const darkvision = senses.find(sense => sense.type === DARKVISION);

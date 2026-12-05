@@ -1,4 +1,4 @@
-import { requiredBooleanField, requiredNullableStringField, useDnd35eField } from '@fields/fieldBuilders.mjs';
+import { requiredBooleanField, requiredNullableStringField, useSrd35eField } from '@fields/fieldBuilders.mjs';
 import type { FormulaField } from '@helpers/formulae/FormulaField.mjs';
 import { PhysicalItemSystemModel } from '@items/physical/physicalItem/data/PhysicalItemSystemModel.mjs';
 
@@ -7,7 +7,7 @@ import type { AmmoSystemData } from './AmmoSystemData.mjs';
 class AmmoSystemModel extends PhysicalItemSystemModel {
   static override LOCALIZATION_PREFIXES = [
     ...super.LOCALIZATION_PREFIXES,
-    'dnd35e.AMMO',
+    'srd35e.AMMO',
   ];
 
   static override defineSchema() {
@@ -18,8 +18,8 @@ class AmmoSystemModel extends PhysicalItemSystemModel {
     ];
 
     schema.isAlwaysRecoverable = requiredBooleanField(false);
-    schema.isBaseAmmoType = useDnd35eField(requiredBooleanField(false));
-    schema.ammoType = useDnd35eField(
+    schema.isBaseAmmoType = useSrd35eField(requiredBooleanField(false));
+    schema.ammoType = useSrd35eField(
       requiredNullableStringField(),
       { 
         familiar: { aliases: ['subtype'] },

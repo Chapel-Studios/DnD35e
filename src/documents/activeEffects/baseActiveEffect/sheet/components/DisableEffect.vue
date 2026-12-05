@@ -2,8 +2,8 @@
   <ToggleSwitchFormGroup
     class="effect-enablement"
     field-path="disabled"
-    true-label="dnd35e.EFFECT.Disabled"
-    false-label="dnd35e.EFFECT.Enabled"
+    true-label="srd35e.EFFECT.Disabled"
+    false-label="srd35e.EFFECT.Enabled"
     flip
   />
 </template>

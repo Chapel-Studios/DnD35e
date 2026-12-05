@@ -60,7 +60,7 @@ describe('AspectPicker — hideContextHint error suppression', () => {
     await wrapper.setProps({ modelValue: 'system.unresolvable' });
     await nextTick();
     const hint = wrapper.find('input').attributes('data-hint');
-    expect(hint).toBe('dnd35e.Formula.Errors.propertyNotFound');
+    expect(hint).toBe('srd35e.Formula.Errors.propertyNotFound');
   });
 
   it('suppresses the error from its own hint when hideContextHint is true', async () => {
@@ -78,7 +78,7 @@ describe('AspectPicker — hideContextHint error suppression', () => {
     const emitted = wrapper.emitted('update:error');
     expect(emitted).toBeTruthy();
     const lastError = emitted?.[emitted.length - 1]?.[0];
-    expect(lastError).toBe('dnd35e.Formula.Errors.propertyNotFound');
+    expect(lastError).toBe('srd35e.Formula.Errors.propertyNotFound');
   });
 });
 
@@ -95,7 +95,7 @@ describe('AspectPicker — hideContextHint error suppression', () => {
  * normalized) — proving the group's parent segment always tracks whatever the real branch
  * actually resolves to, rather than a separately hardcoded string that can drift out of sync.
  * The group's own leaf label ("All") is resolved from the localization JSON at
- * `dnd35e.CREATURE.FIELDS.saves.all.familiarLabel` — mocked here the same way
+ * `srd35e.CREATURE.FIELDS.saves.all.familiarLabel` — mocked here the same way
  * `familiar-localization.test.mts` mocks `game.i18n.localize`.
  */
 
@@ -113,7 +113,7 @@ const ModelValueStub = defineComponent({
 
 const originalLocalize = game.i18n.localize.bind(game.i18n);
 const groupLabels: Record<string, string> = {
-  'dnd35e.CREATURE.FIELDS.saves.all.familiarLabel': 'All',
+  'srd35e.CREATURE.FIELDS.saves.all.familiarLabel': 'All',
 };
 
 let groupAwareContext: FamiliarContext;
@@ -168,7 +168,7 @@ describe('AspectPicker — Group Change Target display (poc §7.7)', () => {
     });
     await nextTick();
     const hint = wrapper.find('input').attributes('data-hint');
-    expect(hint ?? '').not.toBe('dnd35e.Formula.Errors.propertyNotFound');
+    expect(hint ?? '').not.toBe('srd35e.Formula.Errors.propertyNotFound');
   });
 
   it('still resolves a real field normally when the context has been extended with groups', () => {

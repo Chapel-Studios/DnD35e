@@ -2,8 +2,8 @@
   <ListFormGroup
     :value="editStacks"
     :field-path="fieldPath"
-    :add-button-title="localize('dnd35e.Currency.AddCoinStack')"
-    :remove-button-title="localize('dnd35e.Currency.RemoveCoinStack')"
+    :add-button-title="localize('srd35e.Currency.AddCoinStack')"
+    :remove-button-title="localize('srd35e.Currency.RemoveCoinStack')"
     :default-visibility="defaultVisibility"
     :default-editability="defaultEditability"
     :on-update="updateCoinStacks"
@@ -20,7 +20,7 @@
         v-if="editable && !isDisabled && hasEditStacks"
         type="button"
         class="field-control-btn consolidate-btn"
-        :title="localize('dnd35e.Currency.Consolidate')"
+        :title="localize('srd35e.Currency.Consolidate')"
         @click="consolidatePrice"
       >
         <i class="fas fa-compress-arrows-alt" />

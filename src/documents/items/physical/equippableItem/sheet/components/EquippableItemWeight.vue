@@ -27,7 +27,7 @@
   import type { EquippableDocumentStore } from '../EquippableItemStore.mjs';
 
   const { isEditMode } = inject(RenderModeStoreSymbol) as RenderModeStore;
-  const weightlessTitle = game.i18n.localize('dnd35e.EQUIPPABLE.FIELDS.isWeightlessWhenEquipped.label');
+  const weightlessTitle = game.i18n.localize('srd35e.EQUIPPABLE.FIELDS.isWeightlessWhenEquipped.label');
   const {
     documentGetters: {
       isWeightlessWhenEquipped,

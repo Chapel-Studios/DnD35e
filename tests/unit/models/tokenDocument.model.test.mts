@@ -1,16 +1,16 @@
-import { TokenDocumentDnd35e } from '@scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import { TokenDocumentSrd35e } from '@scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { describe, expect, it, vi } from 'vitest';
 
 /**
- * Unit tests for TokenDocumentDnd35e._preCreate() size-derived token dimensions.
+ * Unit tests for TokenDocumentSrd35e._preCreate() size-derived token dimensions.
  *
  * Uses Object.create to bypass the real constructor (which chains through the
  * core TokenDocument/Document machinery) and invoke _preCreate() directly with
  * a fake `actor` and a spy on `updateSource`.
  */
-describe('TokenDocumentDnd35e._preCreate size derivation', () => {
+describe('TokenDocumentSrd35e._preCreate size derivation', () => {
   const buildToken = (size: string | null, isLinked = true) => {
-    const token = Object.create(TokenDocumentDnd35e.prototype) as TokenDocumentDnd35e;
+    const token = Object.create(TokenDocumentSrd35e.prototype) as TokenDocumentSrd35e;
     Object.defineProperty(token, 'isLinked', { value: isLinked });
     (token as unknown as { actor: unknown }).actor = size ? { system: { size } } : null;
     (token as unknown as { updateSource: unknown }).updateSource = vi.fn();

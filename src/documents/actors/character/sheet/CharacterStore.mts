@@ -19,7 +19,7 @@ import { characterBioTab } from './tabs/index.mjs';
 
 /**
  * Leaf store for Character documents. Builds on the creature store and adds
- * character-specific getters; self-registration in `game.dnd35e.stores` happens
+ * character-specific getters; self-registration in `game.srd35e.stores` happens
  * here last (overwriting any registration from upstream layers).
  */
 const useCharacterStore = (
@@ -44,7 +44,7 @@ const useCharacterStore = (
     documentGetters,
   };
 
-  game.dnd35e.stores[document.value.documentName][context.document.uuid] = store;
+  game.srd35e.stores[document.value.documentName][context.document.uuid] = store;
 
   return store;
 };

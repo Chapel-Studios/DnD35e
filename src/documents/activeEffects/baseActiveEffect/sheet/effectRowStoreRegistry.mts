@@ -3,7 +3,7 @@ import { GENERAL_EFFECT_TYPE } from '@effects/effectTypes.mjs';
 import type { General } from '@effects/general/General.mjs';
 import type { GeneralStore } from '@effects/general/sheet/GeneralStore.mjs';
 import { useGeneralStore } from '@effects/general/sheet/GeneralStore.mjs';
-import type { ActiveEffectDnd35e } from '@effects/index.mjs';
+import type { ActiveEffectSrd35e } from '@effects/index.mjs';
 import type { Material } from '@effects/material/Material.mjs';
 import { materialEffectType } from '@effects/material/materialEffectType.mjs';
 import type { MaterialStore } from '@effects/material/sheet/MaterialStore.mjs';
@@ -22,7 +22,7 @@ type EffectRowStore = GeneralStore | MaterialStore | SecretStore;
  * store chain - only `document` is actually consumed. Cast rather than fully satisfying
  * `DocumentSheetConfiguration`, since nothing downstream reads it.
  */
-const buildRowContext = <TDocument extends ActiveEffectDnd35e>(effect: TDocument): VueApplicationContext<TDocument> => ({
+const buildRowContext = <TDocument extends ActiveEffectSrd35e>(effect: TDocument): VueApplicationContext<TDocument> => ({
   document: effect,
   appConfigOptions: { document: effect } as VueApplicationConfiguration<TDocument>,
   close: async () => {},
@@ -31,7 +31,7 @@ const buildRowContext = <TDocument extends ActiveEffectDnd35e>(effect: TDocument
 /**
  * Row-scoped equivalent of `createItemRowStore` (see itemRowStoreRegistry.mts) - resolves
  * a per-effect-type store instead of a component. Effect leaf stores never self-register
- * into `game.dnd35e.stores` at all (unlike item leaf stores), so there's no
+ * into `game.srd35e.stores` at all (unlike item leaf stores), so there's no
  * `registerGlobally` option here to opt out of. Row stores are owned/cached by the parent
  * Item or Actor store (see `getOrCreateEffectRowStore` on `ItemSheetStore`/`ActorSheetStore`),
  * never shared with a standalone ActiveEffect config sheet's own store instance.
@@ -43,7 +43,7 @@ const buildRowContext = <TDocument extends ActiveEffectDnd35e>(effect: TDocument
  * `containment` effects have no registered sheet/leaf store (system-generated only, never
  * user-created or user-edited) and are intentionally unhandled here.
  */
-const createEffectRowStore = (effect: ActiveEffectDnd35e, renderModeStore: RenderModeStore): EffectRowStore => {
+const createEffectRowStore = (effect: ActiveEffectSrd35e, renderModeStore: RenderModeStore): EffectRowStore => {
   switch (effect.type) {
     case GENERAL_EFFECT_TYPE:
       return useGeneralStore(buildRowContext(effect as General), { renderModeStore });

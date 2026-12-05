@@ -97,7 +97,7 @@
     }))
   );
 
-  const ignoredLabel = game.i18n.localize('dnd35e.EFFECT.StackResult.Ignored');
+  const ignoredLabel = game.i18n.localize('srd35e.EFFECT.StackResult.Ignored');
 
   // Own popup instead of Foundry's `data-tooltip-html` - that API only accepts an HTML
   // string (or a raw HTML element), which would force hand-building markup instead of a

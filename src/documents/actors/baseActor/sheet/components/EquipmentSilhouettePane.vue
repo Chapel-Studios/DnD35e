@@ -1,11 +1,11 @@
 <template>
   <aside class="equipment-pane" :class="{ open: paneStore.isOpen.value }">
     <div class="equipment-pane-header">
-      <h3>{{ localize('dnd35e.ACTOR.inventory.silhouette.title') }}</h3>
+      <h3>{{ localize('srd35e.ACTOR.inventory.silhouette.title') }}</h3>
       <button
         type="button"
         class="field-control-btn"
-        :title="localize('dnd35e.ACTOR.inventory.silhouette.action.close')"
+        :title="localize('srd35e.ACTOR.inventory.silhouette.action.close')"
         @click="paneStore.close()"
       >
         <i class="fas fa-xmark" />
@@ -50,7 +50,7 @@
               v-if="shouldShowUnequipButton(zone.id)"
               type="button"
               class="field-control-btn unequip-btn"
-              :title="localize('dnd35e.ACTOR.inventory.silhouette.action.unequip')"
+              :title="localize('srd35e.ACTOR.inventory.silhouette.action.unequip')"
               @click="unequipZone(zone.id)"
             >
               <i class="fas fa-xmark" />
@@ -75,7 +75,7 @@
     OFF_HAND_EQUIP_SLOT,
   } from '@constants/equipmentSlots.mjs';
   import { DocumentSheetStoreSymbol } from '@documents/document/index.mjs';
-  import type { ItemDnd35e } from '@items/baseItem/index.mjs';
+  import type { ItemSrd35e } from '@items/baseItem/index.mjs';
   import { computed, inject, reactive, ref } from 'vue';
 
   type EquippableItemData = {
@@ -83,7 +83,7 @@
     equippedSlotIds?: EquipSlot[];
   };
 
-  type EquippableItemDocument = ItemDnd35e & {
+  type EquippableItemDocument = ItemSrd35e & {
     system: EquippableItemData;
     performEquip?: (slotIds: EquipSlot[]) => Promise<void> | void;
   };
@@ -96,11 +96,11 @@
   const slotZones: SlotZone[] = [
     ...EQUIP_SLOTS.map((slot) => ({
       id: slot,
-      labelKey: `dnd35e.EQUIPPABLE.EquipSlot.${slot}`,
+      labelKey: `srd35e.EQUIPPABLE.EquipSlot.${slot}`,
     } as SlotZone)),
     {
       id: 'twoHands',
-      labelKey: 'dnd35e.ACTOR.inventory.silhouette.slot.twoHands',
+      labelKey: 'srd35e.ACTOR.inventory.silhouette.slot.twoHands',
     },
   ];
 
@@ -118,7 +118,7 @@
 
   const silhouetteStyle = computed(() => ({
     // Path resolves relative to the compiled module's runtime location in Foundry, not at build time.
-    '--silhouette-url': `url(${new URL(/* @vite-ignore */ '../dnd35e/assets/equip_silhouette.svg', import.meta.url).href})`,
+    '--silhouette-url': `url(${new URL(/* @vite-ignore */ '../srd35e/assets/equip_silhouette.svg', import.meta.url).href})`,
   }));
 
   const normalizeImgPath = (src: string): string => {
@@ -127,19 +127,19 @@
     return `/${src}`;
   };
 
-  const getCanonicalItemImg = (item: ItemDnd35e): string => {
+  const getCanonicalItemImg = (item: ItemSrd35e): string => {
     const sourceImg = item._source?.img;
     if (typeof sourceImg === 'string' && sourceImg.length > 0) return normalizeImgPath(sourceImg);
     const runtimeImg = item.img;
     return typeof runtimeImg === 'string' ? normalizeImgPath(runtimeImg) : '';
   };
 
-  const getItemIcon = (item: ItemDnd35e): string => {
+  const getItemIcon = (item: ItemSrd35e): string => {
     const src = getCanonicalItemImg(item) || FALLBACK_ITEM_ICON;
     return failedIconSrcByItemId[item.id] === src ? FALLBACK_ITEM_ICON : src;
   };
 
-  const onItemIconError = (item: ItemDnd35e, event: Event): void => {
+  const onItemIconError = (item: ItemSrd35e, event: Event): void => {
     const attemptedSrc = getCanonicalItemImg(item) || FALLBACK_ITEM_ICON;
     failedIconSrcByItemId[item.id] = attemptedSrc;
     const target = event.target as HTMLImageElement | null;

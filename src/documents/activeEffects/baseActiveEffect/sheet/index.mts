@@ -1,4 +1,4 @@
-import { ActiveEffectConfigDnd35e } from './ActiveEffectConfigDnd35e.mjs';
+import { ActiveEffectConfigSrd35e } from './ActiveEffectConfigSrd35e.mjs';
 import type {
   ActiveEffectConfigStore,
   ActiveEffectConfigStoreDocumentActions,
@@ -19,7 +19,7 @@ import {
 } from './tabs/index.mjs';
 
 export {
-  ActiveEffectConfigDnd35e,
+  ActiveEffectConfigSrd35e,
   EffectChanges,
   effectChangesTab,
   EffectChangeValue,

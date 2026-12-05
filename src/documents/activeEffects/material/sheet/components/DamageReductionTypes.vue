@@ -1,7 +1,7 @@
 <template>
   <MultiSelectFormGroup
     class="grid-full-row"
-    label="dnd35e.SETTINGS.DamageReductionTypes.Label"
+    label="srd35e.SETTINGS.DamageReductionTypes.Label"
     field-path="system.damageReductionTypes"
     :options="damageReductionTypeOptions"
     :read-only="props.readOnly"

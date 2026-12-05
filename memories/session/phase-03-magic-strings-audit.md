@@ -4,28 +4,28 @@
 
 ---
 
-## GROUP A: 'dnd35e' literal → use `SYSTEM_ID`
+## GROUP A: 'srd35e' literal → use `SYSTEM_ID`
 
 `SYSTEM_ID` already exists: `src/settings/shared.mts` line 8.
 
-Files that use raw `'dnd35e'` where `SYSTEM_ID` should be used:
+Files that use raw `'srd35e'` where `SYSTEM_ID` should be used:
 
 | File | Line(s) | Usage |
 |------|---------|-------|
-| `src/entities/items/registration.mts` | 17 | `registerSheet('dnd35e', ...)` |
-| `src/entities/activeEffects/registration.mts` | 53 | `registerSheet(..., 'dnd35e', ...)` |
-| `src/entities/components/CoreMixin/sheet/DocumentSheetStore.mts` | 159, 245 | `setFlag/getFlag('dnd35e', ...)` |
-| `src/entities/components/CoreMixin/sheet/stores/FieldOverridesStore.mts` | 146 | `getFlag('dnd35e', ...)` |
-| `src/vue/apps/VueItemSheet.mts` | 12 | `classes: ['dnd35e', 'vueApp']` |
-| `src/vue/apps/VueActiveEffectConfig.mts` | 12 | `classes: ['dnd35e', 'vueApp']` |
-| `src/entities/items/baseItem/sheet/BaseItemSheet.mts` | 20 | `classes: ['dnd35e', 'item-sheet']` |
-| `src/settings/skills/sheet/SkillSettingsConfig.mts` | 30 | `classes: ['dnd35e', 'vueApp', 'settings-config']` |
-| `src/settings/roll/sheet/RollSettingsConfig.mts` | 30 | `classes: ['dnd35e', 'vueApp', 'settings-config']` |
-| `src/settings/health/sheet/HealthSettingsConfig.mts` | 31 | `classes: ['dnd35e', 'vueApp', 'settings-config']` |
-| `src/settings/gameRules/sheet/GameRulesSettingsConfig.mts` | 31 | `classes: ['dnd35e', 'vueApp', 'settings-config']` |
-| `src/settings/display/sheet/DisplaySettingsConfig.mts` | 31 | `classes: ['dnd35e', 'vueApp', 'settings-config']` |
-| `src/settings/currency/sheet/CurrencySettingsConfig.mts` | 27 | `classes: ['dnd35e', 'vueApp', 'settings-config']` |
-| `src/settings/combat/sheet/CombatSettingsConfig.mts` | 30 | `classes: ['dnd35e', 'vueApp', 'settings-config']` |
+| `src/entities/items/registration.mts` | 17 | `registerSheet('srd35e', ...)` |
+| `src/entities/activeEffects/registration.mts` | 53 | `registerSheet(..., 'srd35e', ...)` |
+| `src/entities/components/CoreMixin/sheet/DocumentSheetStore.mts` | 159, 245 | `setFlag/getFlag('srd35e', ...)` |
+| `src/entities/components/CoreMixin/sheet/stores/FieldOverridesStore.mts` | 146 | `getFlag('srd35e', ...)` |
+| `src/vue/apps/VueItemSheet.mts` | 12 | `classes: ['srd35e', 'vueApp']` |
+| `src/vue/apps/VueActiveEffectConfig.mts` | 12 | `classes: ['srd35e', 'vueApp']` |
+| `src/entities/items/baseItem/sheet/BaseItemSheet.mts` | 20 | `classes: ['srd35e', 'item-sheet']` |
+| `src/settings/skills/sheet/SkillSettingsConfig.mts` | 30 | `classes: ['srd35e', 'vueApp', 'settings-config']` |
+| `src/settings/roll/sheet/RollSettingsConfig.mts` | 30 | `classes: ['srd35e', 'vueApp', 'settings-config']` |
+| `src/settings/health/sheet/HealthSettingsConfig.mts` | 31 | `classes: ['srd35e', 'vueApp', 'settings-config']` |
+| `src/settings/gameRules/sheet/GameRulesSettingsConfig.mts` | 31 | `classes: ['srd35e', 'vueApp', 'settings-config']` |
+| `src/settings/display/sheet/DisplaySettingsConfig.mts` | 31 | `classes: ['srd35e', 'vueApp', 'settings-config']` |
+| `src/settings/currency/sheet/CurrencySettingsConfig.mts` | 27 | `classes: ['srd35e', 'vueApp', 'settings-config']` |
+| `src/settings/combat/sheet/CombatSettingsConfig.mts` | 30 | `classes: ['srd35e', 'vueApp', 'settings-config']` |
 
 Import path for all: `import { SYSTEM_ID } from '@settings/shared.mjs'` (or relative `../../shared.mjs` for settings files that already use relative imports).
 

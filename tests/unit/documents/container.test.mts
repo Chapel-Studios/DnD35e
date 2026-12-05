@@ -114,21 +114,21 @@ describe('Container contents preparation and acceptance', () => {
     expect(model.allowsCurrency).toBe(true);
     expect(model.contentsWeight).toBe(0.02);
     expect(container.canAddItemToContents(makeItem())).toBe(false);
-    expect(warn).toHaveBeenCalledWith('dnd35e.CONTAINER.warnings.noItemsInPurse');
+    expect(warn).toHaveBeenCalledWith('srd35e.CONTAINER.warnings.noItemsInPurse');
   });
 
   it('rejects disallowed types and weapon base names before weight acceptance', () => {
     const { container, model } = makeContainer();
     model.allowedItemTypes = new Set([ammoItemType]);
     expect(container.canAddItemToContents(makeItem())).toBe(false);
-    expect(game.i18n.format).toHaveBeenCalledWith('dnd35e.CONTAINER.warnings.notAllowed', {
+    expect(game.i18n.format).toHaveBeenCalledWith('srd35e.CONTAINER.warnings.notAllowed', {
       type: 'TYPES.Item.weapon',
     });
 
     model.allowedItemTypes = new Set([weaponItemType]);
     model.allowedItemSubtypes.weapon = new Set(['Javelin']);
     expect(container.canAddItemToContents(makeItem())).toBe(false);
-    expect(game.i18n.format).toHaveBeenCalledWith('dnd35e.CONTAINER.warnings.notAllowedSubtype', {
+    expect(game.i18n.format).toHaveBeenCalledWith('srd35e.CONTAINER.warnings.notAllowedSubtype', {
       type: 'TYPES.Item.weapon',
       subtype: 'Battle Axe',
     });
@@ -138,7 +138,7 @@ describe('Container contents preparation and acceptance', () => {
     const { container, model } = makeContainer();
     model.contentsWeight = 6;
     expect(container.canAddItemToContents(makeItem())).toBe(false);
-    expect(game.i18n.format).toHaveBeenCalledWith('dnd35e.CONTAINER.warnings.tooHeavy', { limit: 10 });
+    expect(game.i18n.format).toHaveBeenCalledWith('srd35e.CONTAINER.warnings.tooHeavy', { limit: 10 });
 
     model.contentsWeight = 5;
     expect(container.canAddItemToContents(makeItem())).toBe(true);
@@ -238,6 +238,6 @@ describe('Container contents preparation and acceptance', () => {
     }
     expect(container.canAddItemToContents(item)).toBe(accepted);
     if (accepted) expect(warn).not.toHaveBeenCalled();
-    else expect(game.i18n.format).toHaveBeenCalledWith('dnd35e.CONTAINER.warnings.tooHeavy', { limit });
+    else expect(game.i18n.format).toHaveBeenCalledWith('srd35e.CONTAINER.warnings.tooHeavy', { limit });
   });
 });

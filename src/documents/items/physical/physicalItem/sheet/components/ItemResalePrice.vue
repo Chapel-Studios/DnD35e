@@ -1,7 +1,7 @@
 <template>
   <!-- <NumberFormGroup
     :editable="isEditViewMode"
-    label="dnd35e.PHYSICAL_ITEM.ResalePrice"
+    label="srd35e.PHYSICAL_ITEM.ResalePrice"
     :value="resalePrice"
     field-path="system.resalePrice"
     default-visibility="gmOnly"

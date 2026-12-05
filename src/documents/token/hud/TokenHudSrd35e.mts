@@ -1,6 +1,6 @@
 /**
- * TokenHudDnd35e — Vue-owned Token HUD (poc.10 §10.11). Extends core's `TokenHUD` and layers
- * `useVueAppBaseMixin` on top, exactly like `CombatTrackerDnd35e` — see that class's doc
+ * TokenHudSrd35e — Vue-owned Token HUD (poc.10 §10.11). Extends core's `TokenHUD` and layers
+ * `useVueAppBaseMixin` on top, exactly like `CombatTrackerSrd35e` — see that class's doc
  * comment for the full rationale. `BasePlaceableHUD`'s `_onSubmit`/`_postRender`/`_updatePosition`
  * and `TokenHUD`'s native `combat`/`target`/`effect`/`level` action handlers all keep running
  * unmodified: they're wired by CSS class/`data-action` against `this.element`, not against
@@ -34,7 +34,7 @@
  *
  * @module
  */
-import type { ACTORS_DND35E } from '@actors/actorTypes.mjs';
+import type { ACTORS_SRD35E } from '@actors/actorTypes.mjs';
 import { performStandUpOrDropProne } from '@actors/creature/Actions/ChangeProneStatus.mjs';
 import { Creature } from '@actors/creature/index.mjs';
 import { applyTotalDefenseAE } from '@actors/creature/logic/combatConditionAEs.mjs';
@@ -47,9 +47,9 @@ import { requestBonusTotalDefense } from '@documents/combat/bonusRoundActions.mj
 import { getActiveBonusBudgetId, getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
 import { canUseAoO, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import { getDocumentMasks } from '@documents/document/sheet/maskMap.mjs';
-import type { TokenDocumentDnd35e } from '@documents/scene/tokenDocument/TokenDocumentDnd35e.mjs';
+import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { getTokenGmViewMode, toggleTokenGmViewMode } from '@documents/token/logic/gmViewMode.mjs';
-import type { TokenDnd35e } from '@documents/token/TokenDnd35e.mjs';
+import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { addOrUpdatePlayerEditMask, findOrCreatePlayerEditSecret } from '@effects/secret/playerEditSecret.mjs';
 import { useVueAppBaseMixin } from '@vueApps/VueAppBaseMixin.mjs';
 import type { App, Component } from 'vue';
@@ -124,7 +124,7 @@ interface RawTokenHudContext extends ApplicationRenderContext {
 const TokenHUDCore = foundry.applications.hud.TokenHUD;
 const TokenHudVueBase = useVueAppBaseMixin(TokenHUDCore);
 
-class TokenHudDnd35e extends TokenHudVueBase {
+class TokenHudSrd35e extends TokenHudVueBase {
   /** Persistent reactive context handed to the Vue app; mutated in place on every render. */
   private readonly reactiveContext = reactive<TokenHudContext>({
     id: '',
@@ -178,13 +178,13 @@ class TokenHudDnd35e extends TokenHudVueBase {
     super.DEFAULT_OPTIONS,
     {
       actions: {
-        attackAction: TokenHudDnd35e.#onAttackAction,
-        adjustHp: TokenHudDnd35e.#onAdjustHp,
-        aooAttackAction: TokenHudDnd35e.#onAoOAttackAction,
-        combatManeuver: TokenHudDnd35e.#onCombatManeuver,
-        concealment: TokenHudDnd35e.#onConcealment,
-        movementAction: TokenHudDnd35e.#onMovementAction,
-        toggleGmViewMode: TokenHudDnd35e.#onToggleGmViewMode,
+        attackAction: TokenHudSrd35e.#onAttackAction,
+        adjustHp: TokenHudSrd35e.#onAdjustHp,
+        aooAttackAction: TokenHudSrd35e.#onAoOAttackAction,
+        combatManeuver: TokenHudSrd35e.#onCombatManeuver,
+        concealment: TokenHudSrd35e.#onConcealment,
+        movementAction: TokenHudSrd35e.#onMovementAction,
+        toggleGmViewMode: TokenHudSrd35e.#onToggleGmViewMode,
       },
     },
     { inplace: false }
@@ -207,7 +207,7 @@ class TokenHudDnd35e extends TokenHudVueBase {
     // work regardless of whatever attribute (if any) bar1 happens to be configured for.
     const creature = actor instanceof Creature ? actor : null;
     const hpAdjustmentPermissions = getHpAdjustmentPermissions(creature, this.document.isOwner);
-    const useDefaultHpBar = Boolean(this.document.getFlag('dnd35e', 'useDefaultHpBar'));
+    const useDefaultHpBar = Boolean(this.document.getFlag('srd35e', 'useDefaultHpBar'));
     const displayBar1 = useDefaultHpBar
       ? raw.displayBar1
       : Object.values(hpAdjustmentPermissions).some(permission => permission.visible);
@@ -287,7 +287,7 @@ class TokenHudDnd35e extends TokenHudVueBase {
       bar2Editable: raw.bar2Data?.editable ?? false,
     };
 
-    const hudToken = this.document.object as unknown as TokenDnd35e | undefined;
+    const hudToken = this.document.object as unknown as TokenSrd35e | undefined;
     const isCreature = actor && actor instanceof Creature;
     const canUseCreatureControls = !!isCreature && (game.user.isGM || this.document.isOwner);
     const weaponActions = canUseCreatureControls && isCreature && hudToken
@@ -334,7 +334,7 @@ class TokenHudDnd35e extends TokenHudVueBase {
    * wield mode/action economy/BAB from the exact token whose HUD was clicked, not a
    * re-resolved (and potentially wrong, for a linked actor with multiple placed tokens) fallback.
    */
-  static async #onAttackAction (this: TokenHudDnd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
+  static async #onAttackAction (this: TokenHudSrd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
     if (!game.user.isGM && !this.document.isOwner) {
       console.warn('Cannot attack from a token HUD without ownership.');
       return;
@@ -347,17 +347,17 @@ class TokenHudDnd35e extends TokenHudVueBase {
 
     const targetTokens = game.user?.targets ?? [];
     if (targetTokens.size === 0 && game.combat?.started) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.SelectTargetFirst'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.SelectTargetFirst'));
       return;
     }
 
-    await actor.useAction(itemId, actionId, [...targetTokens] as TokenDnd35e[], {
-      actorToken: this.document.object as unknown as TokenDnd35e | undefined,
+    await actor.useAction(itemId, actionId, [...targetTokens] as TokenSrd35e[], {
+      actorToken: this.document.object as unknown as TokenSrd35e | undefined,
     });
   }
 
   /** AoO attacks are only executable during the active participant's AoO bonus turn. */
-  static async #onAoOAttackAction (this: TokenHudDnd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
+  static async #onAoOAttackAction (this: TokenHudSrd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
     if (!game.user.isGM && !this.document.isOwner) {
       console.warn('Cannot use an attack of opportunity from a token HUD without ownership.');
       return;
@@ -366,15 +366,15 @@ class TokenHudDnd35e extends TokenHudVueBase {
     if (!itemId || !actionId || enabled === 'false') return;
 
     const actor = this.actor;
-    const hudToken = this.document.object as unknown as TokenDnd35e | undefined;
+    const hudToken = this.document.object as unknown as TokenSrd35e | undefined;
     if (!(actor instanceof Creature) || !hudToken || !isActiveAoOBonusTurn(hudToken)) return;
     const choices = await getAoOActionChoices(actor, hudToken);
     if (!choices.some(action => action.itemId === itemId && action.actionId === actionId && action.enabled)) return;
 
-    const targets = [...(game.user?.targets ?? [])] as TokenDnd35e[];
+    const targets = [...(game.user?.targets ?? [])] as TokenSrd35e[];
     const detectedRound = game.combat && getActiveBonusRound(game.combat)?.aoo;
     if (!detectedRound && (targets.length !== 1 || !targets[0].actor || targets[0].document.uuid === hudToken.document.uuid)) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.SelectSingleAoOTarget'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.SelectSingleAoOTarget'));
       return;
     }
     const combatant = getActiveCombatant(hudToken);
@@ -387,7 +387,7 @@ class TokenHudDnd35e extends TokenHudVueBase {
   }
 
   /** Compact bar1 HP widget's apply button (TokenHpUpdater.vue) — reads the amount/type staged in the button's own data attributes since the Vue tree has no document/store access here. */
-  static async #onAdjustHp (this: TokenHudDnd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
+  static async #onAdjustHp (this: TokenHudSrd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
     const actor = this.actor;
     if (!(actor instanceof Creature)) return;
 
@@ -412,7 +412,7 @@ class TokenHudDnd35e extends TokenHudVueBase {
    * to spend against, so the maneuver is a no-op with a warning (mirrors `#onAttackAction`'s
    * "select a target first" guard style).
    */
-  static async #onCombatManeuver (this: TokenHudDnd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
+  static async #onCombatManeuver (this: TokenHudSrd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
     if (!game.user.isGM && !this.document.isOwner) {
       console.warn('Cannot use combat maneuvers from a token HUD without ownership.');
       return;
@@ -422,32 +422,32 @@ class TokenHudDnd35e extends TokenHudVueBase {
     const actor = this.actor;
     if (!(actor instanceof Creature)) return;
 
-    const hudToken = this.document.object as unknown as TokenDnd35e | undefined;
+    const hudToken = this.document.object as unknown as TokenSrd35e | undefined;
     const combatant = hudToken ? getActiveCombatant(hudToken) : undefined;
     const combat = game.combat;
     if (!combatant || !combat?.started) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.Maneuver.MustBeInCombat'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.Maneuver.MustBeInCombat'));
       return;
     }
 
     const budgetId = getActiveBonusBudgetId(combat, combatant.id);
     if (budgetId === null) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
       return;
     }
     if (budgetId !== undefined) {
       try {
-        if (combatant.token?.uuid !== this.document.uuid) throw new Error(game.i18n.localize('dnd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
+        if (combatant.token?.uuid !== this.document.uuid) throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionTurnChanged'));
         await requestBonusTotalDefense(combat, combatant.id);
       } catch (error) {
-        console.error('dnd35e | Could not use Total Defense during a bonus turn', error);
+        console.error('srd35e | Could not use Total Defense during a bonus turn', error);
         ui.notifications.error(error instanceof Error ? error.message : String(error));
       }
       return;
     }
     const spent = await spendAction(combatant, [ACTION_ECONOMY.STANDARD], budgetId);
     if (spent === null) {
-      ui.notifications.warn(game.i18n.localize('dnd35e.COMBAT.Maneuver.NoStandardAction'));
+      ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.Maneuver.NoStandardAction'));
       return;
     }
 
@@ -459,7 +459,7 @@ class TokenHudDnd35e extends TokenHudVueBase {
    * 'play' (preview exactly what a non-GM viewer sees) — poc.10 Story I, added after review.
    * A no-op for non-GM users (the action is also hidden from them in the template).
    */
-  static async #onToggleGmViewMode (this: TokenHudDnd35e): Promise<void> {
+  static async #onToggleGmViewMode (this: TokenHudSrd35e): Promise<void> {
     const token = this.document;
     await toggleTokenGmViewMode(token);
   }
@@ -468,7 +468,7 @@ class TokenHudDnd35e extends TokenHudVueBase {
    * Concealment presets follow the sheet's field permissions and player-secret edit route.
    * Unmasked edits change the persisted baseline; Active Effects still layer on top.
    */
-  static async #onConcealment (this: TokenHudDnd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
+  static async #onConcealment (this: TokenHudSrd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
     const actor = this.actor;
     if (!(actor instanceof Creature) || !getConcealmentPermissions(actor, this.document.isOwner).editable) {
       console.warn('Cannot change hidden or locked HUD concealment.');
@@ -499,7 +499,7 @@ class TokenHudDnd35e extends TokenHudVueBase {
    * special-cased to an instant toggle; every other entry falls through to the same plain
    * `document.update({movementAction})` core's own (private, un-callable-through) handler does.
    */
-  static async #onMovementAction (this: TokenHudDnd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
+  static async #onMovementAction (this: TokenHudSrd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {
     if (!game.user.isGM && !this.document.isOwner) {
       console.warn('Cannot select movement actions from a token HUD without ownership.');
       return;
@@ -525,10 +525,10 @@ class TokenHudDnd35e extends TokenHudVueBase {
 }
 
 // Type-only override merged onto the class — base getters resolve through the untyped
-// Foundry `Actor`/`TokenDocument`, not `ACTORS_DND35E`/`TokenDocumentDnd35e`.
-interface TokenHudDnd35e {
-  get actor(): ACTORS_DND35E | undefined;
-  get document(): TokenDocumentDnd35e;
+// Foundry `Actor`/`TokenDocument`, not `ACTORS_SRD35E`/`TokenDocumentSrd35e`.
+interface TokenHudSrd35e {
+  get actor(): ACTORS_SRD35E | undefined;
+  get document(): TokenDocumentSrd35e;
 }
 
-export { TokenHudDnd35e };
+export { TokenHudSrd35e };

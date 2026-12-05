@@ -5,7 +5,7 @@
   used to trigger this toggle (see `movementActionGating.mts`'s `buildProneToggleMovementActionConfig()`)
   isn't real movement, so showing a "cost / budget" line for it would be meaningless.
 --}}
-<div class="dnd35e chat-card prone-toggle-card {{#if undone}}is-undone{{/if}}">
+<div class="srd35e chat-card prone-toggle-card {{#if undone}}is-undone{{/if}}">
   <header class="card-header">
     <h5 class="combatant-name">{{ combatantName }}</h5>
     <h6 class="prone-toggle-label">{{ label }}</h6>
@@ -21,9 +21,9 @@
 
   <footer class="card-footer">
     {{#if undone}}
-    <span class="undone-label">{{localize "dnd35e.ROLL.PRONE_TOGGLE_CARD.Undone"}}</span>
+    <span class="undone-label">{{localize "srd35e.ROLL.PRONE_TOGGLE_CARD.Undone"}}</span>
     {{else}}
-    <button type="button" data-action="undo-prone-toggle">{{localize "dnd35e.ROLL.PRONE_TOGGLE_CARD.Undo"}}</button>
+    <button type="button" data-action="undo-prone-toggle">{{localize "srd35e.ROLL.PRONE_TOGGLE_CARD.Undo"}}</button>
     {{/if}}
   </footer>
 </div>

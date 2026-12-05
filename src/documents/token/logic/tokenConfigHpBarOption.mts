@@ -1,8 +1,8 @@
 /**
  * Injects a "use default resource bar" checkbox into the Resources tab of Foundry's Token
  * Configuration (and Prototype Token Configuration) sheets, next to the Bar 1 attribute picker.
- * Lets users opt out of dnd35e's compact HP adjustment widget (HpUpdater.vue, compact mode) in
- * favor of the vanilla bar1 input. Flag: `flags.dnd35e.useDefaultHpBar` — read via the
+ * Lets users opt out of srd35e's compact HP adjustment widget (HpUpdater.vue, compact mode) in
+ * favor of the vanilla bar1 input. Flag: `flags.srd35e.useDefaultHpBar` — read via the
  * `getFlag`/`setFlag` "Document Compatibility Methods" shared by both `TokenDocument` and
  * `PrototypeToken`, so the same code path works for both sheets without branching.
  *
@@ -15,9 +15,9 @@
 import type PrototypeTokenConfig from '@client/applications/sheets/token/prototype-config.mjs';
 import type TokenConfig from '@client/applications/sheets/token/token-config.mjs';
 
-const FLAG_SCOPE = 'dnd35e';
+const FLAG_SCOPE = 'srd35e';
 const FLAG_KEY = 'useDefaultHpBar';
-const OPTION_CLASS = 'dnd35e-hp-bar-option';
+const OPTION_CLASS = 'srd35e-hp-bar-option';
 
 function decorateTokenConfigResourcesTab (app: TokenConfig | PrototypeTokenConfig, element: HTMLElement): void {
   element.querySelector(`.${OPTION_CLASS}`)?.remove();
@@ -35,11 +35,11 @@ function decorateTokenConfigResourcesTab (app: TokenConfig | PrototypeTokenConfi
   const group = document.createElement('div');
   group.className = `form-group ${OPTION_CLASS}`;
   group.innerHTML = `
-    <label>${game.i18n.localize('dnd35e.TOKEN.HP_BAR.UseDefaultBar.label')}</label>
+    <label>${game.i18n.localize('srd35e.TOKEN.HP_BAR.UseDefaultBar.label')}</label>
     <div class="form-fields">
       <input type="checkbox" ${useDefaultBar ? 'checked' : ''}>
     </div>
-    <p class="hint">${game.i18n.localize('dnd35e.TOKEN.HP_BAR.UseDefaultBar.hint')}</p>
+    <p class="hint">${game.i18n.localize('srd35e.TOKEN.HP_BAR.UseDefaultBar.hint')}</p>
   `;
   bar1Group.insertAdjacentElement('beforebegin', group);
 

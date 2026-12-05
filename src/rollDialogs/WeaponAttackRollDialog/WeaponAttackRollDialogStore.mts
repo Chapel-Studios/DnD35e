@@ -20,12 +20,12 @@ function useWeaponAttackRollDialogStore(context: WeaponAttackRollDialogContext) 
     ...context.data.attackRoll,
     immutableModifiers: context.data.attackRoll.immutableModifiersByHand[hand.value],
   }), () => toggleModifiers.value.flatMap(mod => mod.attackModifiers),
-  game.i18n.localize('dnd35e.ROLL.AttackSituationalModifier'));
+  game.i18n.localize('srd35e.ROLL.AttackSituationalModifier'));
   const damageRoll = useRollBreakdown(context, () => ({
     ...context.data.damageRoll,
     immutableModifiers: context.data.damageRoll.immutableModifiersByHand[hand.value],
   }), () => toggleModifiers.value.flatMap(mod => mod.damageModifiers),
-  game.i18n.localize('dnd35e.ROLL.DamageSituationalModifier'));
+  game.i18n.localize('srd35e.ROLL.DamageSituationalModifier'));
 
   const target: WeaponAttackRollDialogStoreTarget = {
     documents: computed(() => context.data.target ?? []),
@@ -36,7 +36,7 @@ function useWeaponAttackRollDialogStore(context: WeaponAttackRollDialogContext) 
       const token = context.data.targetToken;
       return canUserSeeActorName(actor, game.user, token?.document)
         ? token?.name ?? actor.token?.name ?? actor.name
-        : game.i18n.localize('dnd35e.ROLL.HiddenName');
+        : game.i18n.localize('srd35e.ROLL.HiddenName');
     }),
   };
 

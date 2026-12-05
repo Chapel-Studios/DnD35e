@@ -29,7 +29,7 @@ test.describe('e2e smoke', () => {
 
     expect(isGM).toBe(true);
     expect(userName?.toLowerCase()).toBe('gm');
-    expect(worldId).toBe('dnd35e-e2e');
+    expect(worldId).toBe('srd35e-e2e');
   });
 
   test('test world ships the expected users (gm + player)', async ({ page }) => {
@@ -52,5 +52,23 @@ test.describe('e2e smoke', () => {
     });
 
     expect(sceneNames).toContain('Test Scene');
+  });
+
+  test('GM loads the renamed system and its localized weapon compendium', async ({ page }) => {
+    await gotoGame(page);
+
+    const result = await page.evaluate(async () => {
+      const pack = game.packs.get('srd35e.weapons');
+      if (!pack) throw new Error('Weapon compendium is not registered');
+      return {
+        systemId: game.system.id,
+        localized: game.i18n.has('srd35e.COMPENDIUM.PACK.Weapons'),
+        weaponCount: (await pack.getIndex()).size,
+      };
+    });
+
+    expect(result.systemId).toBe('srd35e');
+    expect(result.localized).toBe(true);
+    expect(result.weaponCount).toBeGreaterThan(0);
   });
 });

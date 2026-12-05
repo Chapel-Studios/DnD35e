@@ -18,28 +18,28 @@
           <span class="preparation-warning-message">{{ warning.message }}</span>
           <span class="preparation-warning-status">
             {{ localize(warning.severity === 'error'
-              ? 'dnd35e.COMMON.PreparationWarningError'
-              : 'dnd35e.COMMON.PreparationWarningWarning') }}
+              ? 'srd35e.COMMON.PreparationWarningError'
+              : 'srd35e.COMMON.PreparationWarningWarning') }}
             &middot;
             {{ localize(getPreparationWarningBannerState(warning).banner
-              ? 'dnd35e.COMMON.PreparationWarningShowBanner'
-              : 'dnd35e.COMMON.PreparationWarningTabOnly') }}
+              ? 'srd35e.COMMON.PreparationWarningShowBanner'
+              : 'srd35e.COMMON.PreparationWarningTabOnly') }}
           </span>
           <span class="preparation-warning-uuid">{{ warning.sourceUuid }}</span>
         </div>
         <details v-if="canManagePreparationWarnings" class="preparation-warning-menu">
-          <summary :aria-label="localize('dnd35e.COMMON.PreparationWarningManage')" :title="localize('dnd35e.COMMON.PreparationWarningManage')">
+          <summary :aria-label="localize('srd35e.COMMON.PreparationWarningManage')" :title="localize('srd35e.COMMON.PreparationWarningManage')">
             <i class="fas fa-ellipsis-vertical" aria-hidden="true"></i>
           </summary>
           <div class="preparation-warning-menu-items">
             <button type="button" data-banner-mode="show" :disabled="pending" @click="setBanner(warning, true, $event)">
-              {{ localize('dnd35e.COMMON.PreparationWarningShowBanner') }}
+              {{ localize('srd35e.COMMON.PreparationWarningShowBanner') }}
             </button>
             <button type="button" data-banner-mode="tab" :disabled="pending" @click="setBanner(warning, false, $event)">
-              {{ localize('dnd35e.COMMON.PreparationWarningTabOnly') }}
+              {{ localize('srd35e.COMMON.PreparationWarningTabOnly') }}
             </button>
             <button type="button" data-banner-mode="default" :disabled="pending" @click="setBanner(warning, null, $event)">
-              {{ localize('dnd35e.COMMON.PreparationWarningReset') }}
+              {{ localize('srd35e.COMMON.PreparationWarningReset') }}
             </button>
           </div>
         </details>
@@ -60,7 +60,7 @@
   const localize = (key: string): string => game.i18n.localize(key);
   const pending = documentGetters.isPreparationWarningUpdatePending;
   const warnings = documentGetters.preparationWarnings;
-  const warningSummary = computed(() => game.i18n.format('dnd35e.COMMON.PreparationWarningsSummary', { count: warnings.value.length }));
+  const warningSummary = computed(() => game.i18n.format('srd35e.COMMON.PreparationWarningsSummary', { count: warnings.value.length }));
 
   async function setBanner(warning: PreparationWarning, banner: boolean | null, event: Event): Promise<void> {
     const menu = (event.currentTarget as HTMLElement).closest('details');
@@ -70,7 +70,7 @@
 
 <style lang="scss" scoped>
   .preparation-warnings-tab-intro {
-    color: var(--dnd35e-color-warning, #c9902a);
+    color: var(--srd35e-color-warning, #c9902a);
   }
 
   .preparation-warnings-list {
@@ -87,12 +87,12 @@
     align-items: flex-start;
     gap: 0.5rem;
     padding: 0.35rem 0.5rem;
-    border: 1px solid var(--dnd35e-color-warning, #c9902a);
+    border: 1px solid var(--srd35e-color-warning, #c9902a);
     border-radius: 3px;
 
     &.error {
-      border-color: var(--dnd35e-color-error, #a33);
-      color: var(--dnd35e-color-error, #a33);
+      border-color: var(--srd35e-color-error, #a33);
+      color: var(--srd35e-color-error, #a33);
     }
   }
 
@@ -154,7 +154,7 @@
   }
 
   .preparation-warning-uuid {
-    font-family: var(--dnd35e-font-mono, monospace);
+    font-family: var(--srd35e-font-mono, monospace);
     font-size: 0.7rem;
     opacity: 0.6;
   }

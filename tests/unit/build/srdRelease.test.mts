@@ -15,7 +15,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('SRD release exclusion', () => {
   it('omits the documentation pack from the production manifest but retains it in development', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dnd35e-srd-manifest-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'srd35e-srd-manifest-'));
     try {
       fs.mkdirSync(path.join(root, 'scripts'));
       fs.copyFileSync('scripts/build-system-json.mjs', path.join(root, 'scripts', 'build-system-json.mjs'));
