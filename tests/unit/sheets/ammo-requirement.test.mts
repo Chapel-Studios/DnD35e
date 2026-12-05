@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { RenderModeStoreSymbol } from '@documents/document/index.mjs';
+import { DocumentSheetStoreSymbol, RenderModeStoreSymbol } from '@documents/document/index.mjs';
 import { ActionEditorStoreSymbol } from '@items/baseItem/actions/ActionEditorStore.mjs';
 import { useAmmoTypeNames } from '@items/physical/ammo/sheet/useAmmoTypeNames.mjs';
 import AmmoRequirement from '@items/physical/weapon/sheet/components/AmmoRequirement.vue';
@@ -35,7 +35,7 @@ vi.mock('@vc/fields/index.mjs', () => ({
   },
   MultiSelectFormGroup: {
     name: 'MultiSelectFormGroup',
-    props: ['label', 'hint', 'value', 'options', 'fieldPath', 'onUpdate'],
+    props: ['label', 'hint', 'value', 'options', 'fieldPath', 'onUpdate', 'readOnly'],
     template: '<div class="multi-select-stub" />',
   },
 }));
@@ -44,6 +44,8 @@ const baseAmmoTypes = ref(new Set(['Arrow', 'Bolt']));
 
 function mountAmmoRequirement(isEditModeValue = true) {
   const isEditMode = ref(isEditModeValue);
+  const isSectionEditable = ref(true);
+  const getIsFieldEditable = vi.fn(() => computed(() => isEditMode.value && isSectionEditable.value));
   const isAmmoRequired = ref(false);
   const allowedAmmoBaseTypes = ref(new Set(['Effective Bolt']));
   const allowedAmmoBaseTypesSource = ref(new Set(['Source Arrow']));
@@ -68,6 +70,9 @@ function mountAmmoRequirement(isEditModeValue = true) {
           },
         },
         [RenderModeStoreSymbol]: { isEditMode },
+        [DocumentSheetStoreSymbol]: {
+          documentGetters: { getIsFieldEditable },
+        },
       },
     },
   });
@@ -75,6 +80,8 @@ function mountAmmoRequirement(isEditModeValue = true) {
   return {
     wrapper,
     isEditMode,
+    isSectionEditable,
+    getIsFieldEditable,
     isAmmoRequired,
     allowedAmmoBaseTypes,
     allowedAmmoBaseTypesSource,
@@ -98,7 +105,7 @@ describe('projectile ammo requirement editor', () => {
     expect(checkbox.exists()).toBe(true);
     expect(checkbox.props('label')).toBe('srd35e.WEAPON.ACTIONS.Fields.isAmmoRequired.label');
     expect(checkbox.props('hideFieldControls')).toBe(true);
-    expect(checkbox.classes()).toContain('grid-full-row');
+    expect(checkbox.classes()).toContain('ammo-req-checkbox');
     expect(wrapper.findComponent({ name: 'MultiSelectFormGroup' }).exists()).toBe(false);
 
     (checkbox.props('onUpdate') as (value: boolean) => void)(true);
@@ -109,7 +116,7 @@ describe('projectile ammo requirement editor', () => {
 
     const multiSelect = wrapper.findComponent({ name: 'MultiSelectFormGroup' });
     expect(multiSelect.exists()).toBe(true);
-    expect(multiSelect.classes()).toContain('grid-full-row');
+    expect(multiSelect.classes()).toContain('ammo-req-multi-select');
     expect(multiSelect.props('fieldPath')).toBe('system.actions.attack.allowedAmmoBaseTypes');
     expect(multiSelect.props('value')).toEqual(new Set(['Source Arrow']));
     expect(multiSelect.props('options').map((option: { value: string }) => option.value)).toEqual([
@@ -121,6 +128,24 @@ describe('projectile ammo requirement editor', () => {
 
     (multiSelect.props('onUpdate') as (value: string[]) => void)(['Bolt']);
     expect(updateActionField).toHaveBeenLastCalledWith('allowedAmmoBaseTypes', ['Bolt']);
+  });
+
+  it('forwards the section lock to the ammo type selector and reacts to unlocking', async () => {
+    const { wrapper, isAmmoRequired, isSectionEditable, getIsFieldEditable } = mountAmmoRequirement();
+    isAmmoRequired.value = true;
+    await nextTick();
+
+    const multiSelect = wrapper.findComponent({ name: 'MultiSelectFormGroup' });
+    expect(getIsFieldEditable).toHaveBeenCalledWith('system.actions.attack.isAmmoRequired');
+    expect(multiSelect.props('readOnly')).toBe(false);
+
+    isSectionEditable.value = false;
+    await nextTick();
+    expect(multiSelect.props('readOnly')).toBe(true);
+
+    isSectionEditable.value = true;
+    await nextTick();
+    expect(multiSelect.props('readOnly')).toBe(false);
   });
 
   it('shows effective ammo types outside edit mode', async () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-  import type { RenderModeStore } from '@documents/document/index.mjs';
-  import { RenderModeStoreSymbol } from '@documents/document/index.mjs';
+  import type { DocumentSheetStore, RenderModeStore } from '@documents/document/index.mjs';
+  import { DocumentSheetStoreSymbol, RenderModeStoreSymbol } from '@documents/document/index.mjs';
   import { ActionEditorStoreSymbol } from '@items/baseItem/actions/ActionEditorStore.mjs';
   import { useAmmoTypeNames } from '@items/physical/ammo/sheet/useAmmoTypeNames.mjs';
   import type { ProjectileAttackEditorStore } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackEditorStore.mjs';
@@ -20,6 +20,10 @@
     },
   } = inject(ActionEditorStoreSymbol) as ProjectileAttackEditorStore;
   const { isEditMode } = inject(RenderModeStoreSymbol) as RenderModeStore;
+  const {
+    documentGetters: { getIsFieldEditable },
+  } = inject(DocumentSheetStoreSymbol) as DocumentSheetStore;
+  const isAmmoRequirementEditable = computed(() => getIsFieldEditable(getFieldPath('isAmmoRequired')).value);
 
   const ammoTypeNames = useAmmoTypeNames(() => [
     ...allowedAmmoBaseTypes.value,
@@ -58,6 +62,7 @@
       :options="ammoTypeOptions"
       :field-path="getFieldPath('allowedAmmoBaseTypes')"
       :on-update="(value) => updateActionField('allowedAmmoBaseTypes', value)"
+      :read-only="!isAmmoRequirementEditable"
       class="ammo-req-multi-select"
     />
   </FormGroupSection>
