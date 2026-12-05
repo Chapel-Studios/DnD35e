@@ -6,7 +6,7 @@ import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
 import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { ProjectileAttack } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackDataModel.mjs';
-import type { RangedWeaponProperty } from '@items/physical/weapon/actions/RangedAttack/constants.mjs';
+import { RANGED_WEAPON_PROPERTY, type RangedWeaponProperty } from '@items/physical/weapon/actions/RangedAttack/constants.mjs';
 import type { UseWeaponAttackContext, WeaponAttackActionResult } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
 import type { FormulaContext } from '@items/physical/weapon/actions/WeaponAttack/WeaponAttackDataModel.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
@@ -61,6 +61,15 @@ class PipelineProjectile extends ProjectileAttack {
   protected override _getCombatModifiers() { return []; }
 }
 
+class CapturingPipelineProjectile extends PipelineProjectile {
+  rollDialogData: WeaponAttackRollDialogData | null = null;
+
+  protected override async _getRollDialogResult(dialogData: WeaponAttackRollDialogData) {
+    this.rollDialogData = dialogData;
+    return null;
+  }
+}
+
 function fixture() {
   const actor = Object.assign(Object.create(Character.prototype) as Character, {
     system: {
@@ -85,6 +94,42 @@ function fixture() {
   return { actor, token, target, context, action: new FixtureProjectile({}) };
 }
 
+async function prepareProjectileRollDialog(strengthModifier: number, strRating: number) {
+  const { actor, token, target, context } = fixture();
+  actor.system.abilities.str.mod = strengthModifier;
+  Object.assign(token, { document: { uuid: 'Scene.test.Token.attacker' } });
+  Object.assign(target, { document: { uuid: 'Scene.test.Token.target' } });
+
+  const action = Object.assign(new CapturingPipelineProjectile({}), {
+    rangeIncrement: 20,
+    properties: new Set<RangedWeaponProperty>([RANGED_WEAPON_PROPERTY.RANGED_USES_STR_DAMAGE]),
+    strRating,
+    critRange: 20,
+    critMultiplier: 2,
+    damageTypes: new Set(),
+    _id: 'shot',
+  });
+  const item = {
+    actor,
+    uuid: 'Actor.archer.Item.bow',
+    name: 'Bow',
+    effectOverrides: {},
+    system: { actions: [action], equippedSlotIds: ['mainHand'] },
+  };
+  Object.defineProperty(action, 'parent', { value: { parent: item } });
+
+  vi.spyOn(FormulaData, 'resolveSource').mockReturnValue('0');
+  vi.spyOn(FormulaData, 'buildFamiliarSchema').mockReturnValue({});
+  vi.spyOn(dice, 'extractFlatModifier').mockReturnValue({ flat: 0, hasDice: false });
+  vi.spyOn(dice, 'groupFlatDamageBySource').mockReturnValue([]);
+  vi.spyOn(dice, 'groupDamageDiceBySource').mockReturnValue([]);
+  vi.spyOn(dice, 'flavorDamageDiceBySource').mockReturnValue({ formula: '0', exemptDiceIndices: [] });
+  vi.spyOn(dice, 'collectDamageTypes').mockReturnValue([]);
+
+  await action.executeAction(context);
+  return action.rollDialogData;
+}
+
 beforeEach(() => {
   vi.stubGlobal('game', { ...game, combat: null });
   vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
@@ -97,6 +142,23 @@ afterEach(() => {
 });
 
 describe('projectile range handling', () => {
+  it.each([
+    { strengthModifier: 5, strRating: 3, attackPenalty: undefined, damageBonus: 3 },
+    { strengthModifier: 5, strRating: 0, attackPenalty: undefined, damageBonus: 5 },
+    { strengthModifier: 2, strRating: 3, attackPenalty: -2, damageBonus: 2 },
+    { strengthModifier: -1, strRating: 0, attackPenalty: undefined, damageBonus: -1 },
+  ])('applies the composite-bow STR-rating rules: STR $strengthModifier, rating $strRating', async ({
+    strengthModifier, strRating, attackPenalty, damageBonus,
+  }) => {
+    const dialogData = await prepareProjectileRollDialog(strengthModifier, strRating);
+    expect(dialogData).not.toBeNull();
+    const attackModifiers = dialogData!.attackRoll.immutableModifiersByHand.mainHand;
+    const strRatingModifier = attackModifiers.find(modifier => modifier.id === 'strRating');
+    expect(strRatingModifier?.value).toBe(attackPenalty);
+    expect(dialogData!.combatModifierToggles.some(toggle => toggle.id === 'strRating')).toBe(false);
+    expect(dialogData!.damageRoll.immutableModifiersByHand.mainHand.find(modifier => modifier.id === 'damageAbility')?.value).toBe(damageBonus);
+  });
+
   it('handles a zero range increment before measuring or dividing distance', async () => {
     const { token, target } = fixture();
     const { getRangeIncrement: measureRangeIncrement } = await vi.importActual<typeof import('@documents/token/logic/rangeIncrement.mjs')>('@documents/token/logic/rangeIncrement.mjs');

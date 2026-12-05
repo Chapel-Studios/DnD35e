@@ -468,8 +468,8 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     return hand === OFF_HAND_EQUIP_SLOT ? 0.5 : 1;
   }
 
-  protected _getDamageAbilityCap(): number {
-    return 0;
+  protected _getDamageAbilityCap(): number | null {
+    return null;
   }
 
   private _buildDamageData(context: UseWeaponAttackContext, formulaContext: FormulaContext): WeaponDamageRollBreakdownData {
@@ -492,7 +492,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
         ? Math.floor(formulaContext.actor.system.abilities[context.damageAbility].mod * multiplier)
         : 0;
       const abilityCap = this._getDamageAbilityCap();
-      if (abilityCap > 0) {
+      if (abilityCap !== null) {
         abilityValue = Math.min(abilityValue, abilityCap);
       }
 

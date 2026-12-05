@@ -1954,6 +1954,7 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 - [x] Seed each missing desired default action separately with a scalar `type`, preserving user-edited actions
 - [x] Dispatch context preparation through the concrete attack constructor so projectile attacks use DEX; correct action availability for inactive combat, free attacks, prepaid charge attacks, and valid tier substitutions
 - [x] Add projectile schema groundwork (`isAmmoRequired`, nonblank-name `allowedAmmoBaseTypes`, `strRating`) and ranged attack/damage modifier hooks
+- [x] Apply composite-bow STR-rating rules to projectile attacks using STR for damage: for a positive `strRating`, cap the applied STR modifier at the rating and automatically apply a fixed −2 attack modifier when the attacker's STR modifier is below it. A rating of 0 means no rating, so neither the cap nor penalty applies. Keep the attack modifier immutable in the roll dialog, not a user-editable toggle.
 - [x] Separate melee-only combat modifiers from shared/ranged modifiers; retain defensive fighting for both melee and ranged attacks and enforce the ranged prone-use property
 - [x] Supply range-increment attack penalties to the roll dialog when distance is measurable; allow missing targets/tokens with an explicit range-not-calculated warning and the existing situational modifier for manual penalties
 - [x] Pass eligible ammo options to the ranged dialog by exact base-name membership and return its selected UUID; omit the picker when `isAmmoRequired === false`

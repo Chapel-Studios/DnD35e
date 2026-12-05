@@ -42,7 +42,7 @@ class ProjectileAttack extends RangedWeaponAttack {
     });
     schema.canBeUsedAsAoO = new BooleanField({ required: true, initial: false });
     schema.isAmmoRequired = new BooleanField({ required: true, nullable: false, initial: false });
-    schema.strRating = requiredNumberField(0);
+    schema.strRating = requiredNumberField(0, 0);
     schema.allowedAmmoBaseTypes = new SetField(new StringField({ required: true, blank: false }));
     schema.properties = new SetField(new StringField({ choices: [...RANGED_WEAPON_PROPERTIES] }));
     return schema;
@@ -74,14 +74,14 @@ class ProjectileAttack extends RangedWeaponAttack {
     if (
       this.strRating > 0
       && actor.system.abilities.str.mod < this.strRating
-    )
-    
+    ) {
       modifiers.push({
         id: 'strRating',
         label: game.i18n.localize('srd35e.WEAPON.ACTIONS.strRatingPenalty'),
         value: -2,
       });
-    
+    }
+
     return modifiers;
   }
 
@@ -94,8 +94,10 @@ class ProjectileAttack extends RangedWeaponAttack {
     return 1;
   }
 
-  protected override _getDamageAbilityCap(): number {
-    return this.strRating;
+  protected override _getDamageAbilityCap(): number | null {
+    return this.strRating > 0
+      ? this.strRating
+      : null;
   }
 
   protected override async _getRollDialogResult(

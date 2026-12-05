@@ -203,6 +203,9 @@
           "rangeIncrement": {
             "label": "Range Increment"
           },
+          "strRating": {
+            "label": "Strength Rating"
+          },
           "isAmmoRequired": {
             "label": "Is Required"
           },
