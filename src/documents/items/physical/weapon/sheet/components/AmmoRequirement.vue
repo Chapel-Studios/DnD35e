@@ -9,35 +9,31 @@
   import { computed, inject } from 'vue';
 
   const {
-    getters: {
-      isAmmoRequired,
-      allowedAmmoBaseTypes,
-      allowedAmmoBaseTypesSource,
-    },
     actions: {
       updateActionField,
       getFieldPath,
+      getOverrideFieldPath,
     },
   } = inject(ActionEditorStoreSymbol) as ProjectileAttackEditorStore;
   const { isEditMode } = inject(RenderModeStoreSymbol) as RenderModeStore;
   const {
-    documentGetters: { getIsFieldEditable },
+    documentGetters: { getIsFieldEditable, getViewAwareFieldValue },
   } = inject(DocumentSheetStoreSymbol) as DocumentSheetStore;
   const isAmmoRequirementEditable = computed(() => getIsFieldEditable(getFieldPath('isAmmoRequired')).value);
+  const isAmmoRequired = computed(() => getViewAwareFieldValue<boolean>(
+    getOverrideFieldPath('isAmmoRequired'),
+    isEditMode.value
+  ));
+  const editValue = computed(() => new Set(getViewAwareFieldValue<string[] | Set<string>>(
+    getOverrideFieldPath('allowedAmmoBaseTypes'),
+    isEditMode.value
+  )));
 
-  const ammoTypeNames = useAmmoTypeNames(() => [
-    ...allowedAmmoBaseTypes.value,
-    ...(allowedAmmoBaseTypesSource.value ?? []),
-  ]);
+  const ammoTypeNames = useAmmoTypeNames(() => editValue.value);
   const ammoTypeOptions = computed<SelectOption<string>[]>(() =>
     [...ammoTypeNames.value]
       .sort((a, b) => a.localeCompare(b))
       .map(name => ({ label: name, value: name }))
-  );
-  const editValue = computed(() =>
-    isEditMode.value && allowedAmmoBaseTypesSource.value
-      ? allowedAmmoBaseTypesSource.value
-      : allowedAmmoBaseTypes.value
   );
 </script>
 <template>

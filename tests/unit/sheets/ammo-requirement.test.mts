@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { DocumentSheetStoreSymbol, RenderModeStoreSymbol } from '@documents/document/index.mjs';
+import { resolveViewAwareFieldPlan } from '@documents/document/sheet/viewAwareFieldPlan.mjs';
 import { ActionEditorStoreSymbol } from '@items/baseItem/actions/ActionEditorStore.mjs';
 import { useAmmoTypeNames } from '@items/physical/ammo/sheet/useAmmoTypeNames.mjs';
 import AmmoRequirement from '@items/physical/weapon/sheet/components/AmmoRequirement.vue';
@@ -44,12 +45,32 @@ const baseAmmoTypes = ref(new Set(['Arrow', 'Bolt']));
 
 function mountAmmoRequirement(isEditModeValue = true) {
   const isEditMode = ref(isEditModeValue);
+  const isTrueMode = ref(false);
+  const isGM = ref(true);
+  const actionIndex = ref(0);
+  const masks = ref<Record<string, unknown>>({});
   const isSectionEditable = ref(true);
   const getIsFieldEditable = vi.fn(() => computed(() => isEditMode.value && isSectionEditable.value));
   const isAmmoRequired = ref(false);
+  const sourceIsAmmoRequired = ref(false);
   const allowedAmmoBaseTypes = ref(new Set(['Effective Bolt']));
-  const allowedAmmoBaseTypesSource = ref(new Set(['Source Arrow']));
+  const allowedAmmoBaseTypesSource = ref(['Source Arrow']);
   const updateActionField = vi.fn();
+  const getViewAwareFieldValue = vi.fn((path: string, getFromSource = false): unknown => {
+    const plan = resolveViewAwareFieldPlan({
+      isEditMode: isEditMode.value,
+      isPlayMode: !isEditMode.value && !isTrueMode.value,
+      isTrueMode: isTrueMode.value,
+      isGM: isGM.value,
+    }, getFromSource);
+    if (plan.checkMasks && path in masks.value) return masks.value[path];
+    const values: Record<string, unknown> = plan.readMode === 'source'
+      ? { isAmmoRequired: sourceIsAmmoRequired.value, allowedAmmoBaseTypes: allowedAmmoBaseTypesSource.value }
+      : { isAmmoRequired: isAmmoRequired.value, allowedAmmoBaseTypes: allowedAmmoBaseTypes.value };
+    const match = /^system\.actions\.\d+\.(isAmmoRequired|allowedAmmoBaseTypes)$/.exec(path);
+    if (!match) throw new Error(`Expected a numeric action field path, got ${path}`);
+    return values[match[1]];
+  });
 
   vi.mocked(useAmmoTypeNames).mockImplementation((selectedNames = []) =>
     computed(() => new Set([...baseAmmoTypes.value, ...toValue(selectedNames)]))
@@ -67,11 +88,12 @@ function mountAmmoRequirement(isEditModeValue = true) {
           actions: {
             updateActionField,
             getFieldPath: (field: string) => `system.actions.attack.${field}`,
+            getOverrideFieldPath: (field: string) => `system.actions.${actionIndex.value}.${field}`,
           },
         },
         [RenderModeStoreSymbol]: { isEditMode },
         [DocumentSheetStoreSymbol]: {
-          documentGetters: { getIsFieldEditable },
+          documentGetters: { getIsFieldEditable, getViewAwareFieldValue },
         },
       },
     },
@@ -80,12 +102,18 @@ function mountAmmoRequirement(isEditModeValue = true) {
   return {
     wrapper,
     isEditMode,
+    isTrueMode,
+    isGM,
+    actionIndex,
+    masks,
     isSectionEditable,
     getIsFieldEditable,
     isAmmoRequired,
+    sourceIsAmmoRequired,
     allowedAmmoBaseTypes,
     allowedAmmoBaseTypesSource,
     updateActionField,
+    getViewAwareFieldValue,
   };
 }
 
@@ -95,7 +123,7 @@ describe('projectile ammo requirement editor', () => {
   });
 
   it('shows the ammo type multi-select only when ammunition is required', async () => {
-    const { wrapper, isAmmoRequired, updateActionField } = mountAmmoRequirement();
+    const { wrapper, sourceIsAmmoRequired, updateActionField, getViewAwareFieldValue } = mountAmmoRequirement();
     const formGroupSection = wrapper.findComponent({ name: 'FormGroupSection' });
     const checkbox = wrapper.findComponent({ name: 'CheckBoxFormGroup' });
 
@@ -111,7 +139,7 @@ describe('projectile ammo requirement editor', () => {
     (checkbox.props('onUpdate') as (value: boolean) => void)(true);
     expect(updateActionField).toHaveBeenCalledWith('isAmmoRequired', true);
 
-    isAmmoRequired.value = true;
+    sourceIsAmmoRequired.value = true;
     await nextTick();
 
     const multiSelect = wrapper.findComponent({ name: 'MultiSelectFormGroup' });
@@ -122,17 +150,17 @@ describe('projectile ammo requirement editor', () => {
     expect(multiSelect.props('options').map((option: { value: string }) => option.value)).toEqual([
       'Arrow',
       'Bolt',
-      'Effective Bolt',
       'Source Arrow',
     ]);
+    expect(getViewAwareFieldValue).toHaveBeenCalledWith('system.actions.0.allowedAmmoBaseTypes', true);
 
     (multiSelect.props('onUpdate') as (value: string[]) => void)(['Bolt']);
     expect(updateActionField).toHaveBeenLastCalledWith('allowedAmmoBaseTypes', ['Bolt']);
   });
 
   it('forwards the section lock to the ammo type selector and reacts to unlocking', async () => {
-    const { wrapper, isAmmoRequired, isSectionEditable, getIsFieldEditable } = mountAmmoRequirement();
-    isAmmoRequired.value = true;
+    const { wrapper, sourceIsAmmoRequired, isSectionEditable, getIsFieldEditable } = mountAmmoRequirement();
+    sourceIsAmmoRequired.value = true;
     await nextTick();
 
     const multiSelect = wrapper.findComponent({ name: 'MultiSelectFormGroup' });
@@ -149,10 +177,69 @@ describe('projectile ammo requirement editor', () => {
   });
 
   it('shows effective ammo types outside edit mode', async () => {
-    const { wrapper, isAmmoRequired } = mountAmmoRequirement(false);
+    const { wrapper, isAmmoRequired, getViewAwareFieldValue } = mountAmmoRequirement(false);
     isAmmoRequired.value = true;
     await nextTick();
 
     expect(wrapper.findComponent({ name: 'MultiSelectFormGroup' }).props('value')).toEqual(new Set(['Effective Bolt']));
+    expect(getViewAwareFieldValue).toHaveBeenCalledWith('system.actions.0.allowedAmmoBaseTypes', false);
+  });
+
+  it.each([true, false])('does not expose real ammo types to players when edit mode is %s', async (isEditMode) => {
+    const { wrapper, isGM, isAmmoRequired, sourceIsAmmoRequired, masks } = mountAmmoRequirement(isEditMode);
+    isGM.value = false;
+    isAmmoRequired.value = true;
+    sourceIsAmmoRequired.value = true;
+    masks.value = { 'system.actions.0.allowedAmmoBaseTypes': ['Masked Ammo'] };
+    await nextTick();
+
+    const multiSelect = wrapper.findComponent({ name: 'MultiSelectFormGroup' });
+    expect(multiSelect.props('value')).toEqual(new Set(['Masked Ammo']));
+    expect(multiSelect.props('options').map((option: { value: string }) => option.value)).toEqual([
+      'Arrow', 'Bolt', 'Masked Ammo',
+    ]);
+  });
+
+  it('uses the source requirement for authoring and the effective requirement in Play/True', async () => {
+    const { wrapper, isEditMode, isTrueMode, sourceIsAmmoRequired, getViewAwareFieldValue } = mountAmmoRequirement();
+    sourceIsAmmoRequired.value = true;
+    await nextTick();
+
+    expect(wrapper.findComponent({ name: 'CheckBoxFormGroup' }).props('value')).toBe(true);
+    expect(wrapper.findComponent({ name: 'MultiSelectFormGroup' }).exists()).toBe(true);
+    expect(getViewAwareFieldValue).toHaveBeenCalledWith('system.actions.0.isAmmoRequired', true);
+
+    isEditMode.value = false;
+    await nextTick();
+    expect(wrapper.findComponent({ name: 'CheckBoxFormGroup' }).props('value')).toBe(false);
+    expect(wrapper.findComponent({ name: 'MultiSelectFormGroup' }).exists()).toBe(false);
+
+    isTrueMode.value = true;
+    await nextTick();
+    expect(wrapper.findComponent({ name: 'CheckBoxFormGroup' }).props('value')).toBe(false);
+    expect(wrapper.findComponent({ name: 'MultiSelectFormGroup' }).exists()).toBe(false);
+  });
+
+  it.each([true, false])('uses a masked requirement for players when edit mode is %s', async (isEditMode) => {
+    const { wrapper, isGM, isAmmoRequired, sourceIsAmmoRequired, masks } = mountAmmoRequirement(isEditMode);
+    isGM.value = false;
+    isAmmoRequired.value = true;
+    sourceIsAmmoRequired.value = true;
+    masks.value = { 'system.actions.0.isAmmoRequired': false };
+    await nextTick();
+
+    expect(wrapper.findComponent({ name: 'CheckBoxFormGroup' }).props('value')).toBe(false);
+    expect(wrapper.findComponent({ name: 'MultiSelectFormGroup' }).exists()).toBe(false);
+  });
+
+  it('resolves fields at the current numeric index when the action index changes', async () => {
+    const { wrapper, sourceIsAmmoRequired, actionIndex, getViewAwareFieldValue } = mountAmmoRequirement();
+    sourceIsAmmoRequired.value = true;
+    actionIndex.value = 2;
+    await nextTick();
+
+    expect(wrapper.findComponent({ name: 'MultiSelectFormGroup' }).exists()).toBe(true);
+    expect(getViewAwareFieldValue).toHaveBeenCalledWith('system.actions.2.isAmmoRequired', true);
+    expect(getViewAwareFieldValue).toHaveBeenCalledWith('system.actions.2.allowedAmmoBaseTypes', true);
   });
 });

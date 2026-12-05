@@ -178,6 +178,10 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
     if (remove) {
       return await removeChainLink(actionId, link.actionId);
     }
+    if (!topLevelAction.chain.some((currentLink) => currentLink.actionId === link.actionId)) {
+      console.warn(`Cannot update action link ${link.actionId}: it no longer exists in action ${actionId}.`);
+      return false;
+    }
     return await updateActionNow(actionId, (action) => ({
       isSystemCreated: false,
       chain: [

@@ -1,3 +1,7 @@
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import { EFFECT_CHANGE_TARGET } from '@effects/baseActiveEffect/data/constants.mjs';
+import { useActionEditorStoreCreator } from '@items/baseItem/actions/ActionEditorStore.mjs';
+import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { WeaponAction } from '@items/baseItem/actions/types.mjs';
 import { useEquippableItemStore } from '@items/physical/equippableItem/index.mjs';
 import { useWeaponStore } from '@items/physical/weapon/sheet/WeaponStore.mjs';
@@ -226,6 +230,32 @@ describe('weapon action mutations', () => {
     ]);
   });
 
+  it('updates the trigger of a link that still exists', async () => {
+    const { store, document } = fixture([action('root', ['child']), action('child')]);
+
+    await expect(store.documentActions.updateLink('root', { actionId: 'child', trigger: 'onFailure' })).resolves.toBe(true);
+    expect(document.value.system.actions[0].chain).toEqual([{ actionId: 'child', trigger: 'onFailure' }]);
+  });
+
+  it('does not restore a stale chain link when its trigger edit follows child deletion', async () => {
+    const { store, document, updateDocument, persistUpdate } = fixture([
+      action('root', ['child']), action('child'),
+    ]);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const release = delayFirstSave(updateDocument, persistUpdate);
+    const deletion = store.documentActions.deleteAction('child');
+    const triggerEdit = store.documentActions.updateLink('root', { actionId: 'child', trigger: 'onFailure' });
+    await Promise.resolve();
+    release();
+
+    expect(await Promise.all([deletion, triggerEdit])).toEqual([true, false]);
+    expect(updateDocument).toHaveBeenCalledOnce();
+    expect(document.value.system.actions.map(({ _id }) => _id)).toEqual(['root']);
+    expect(document.value.system.actions[0].chain).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('no longer exists'));
+    warn.mockRestore();
+  });
+
   it('continues after a failed save without applying the unsaved mutation', async () => {
     const { store, document, updateDocument } = fixture([action('existing')]);
     updateDocument.mockResolvedValueOnce(false);
@@ -237,7 +267,3 @@ describe('weapon action mutations', () => {
     expect(document.value.system.actions).toHaveLength(2);
   });
 });
-import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
-import { EFFECT_CHANGE_TARGET } from '@effects/baseActiveEffect/data/constants.mjs';
-import { useActionEditorStoreCreator } from '@items/baseItem/actions/ActionEditorStore.mjs';
-import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
