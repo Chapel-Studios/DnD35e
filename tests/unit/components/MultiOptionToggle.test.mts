@@ -56,4 +56,70 @@ describe('MultiOptionToggle', () => {
 
     expect(wrapper.findAll('button')[1]!.attributes('disabled')).toBeDefined();
   });
+
+  it('hides gm-only options from non-GMs', () => {
+    const wrapper = mount(MultiOptionToggle, {
+      props: {
+        isGM: false,
+        isOwner: true,
+        value: 'none',
+        options: [
+          { value: 'none', label: 'None', visibility: 'everyone' },
+          { value: 'gm', label: 'GM Only', visibility: 'gmOnly' },
+        ],
+      },
+    });
+
+    expect(wrapper.findAll('button')).toHaveLength(1);
+  });
+
+  it('shows gm-only options to GMs', () => {
+    const wrapper = mount(MultiOptionToggle, {
+      props: {
+        isGM: true,
+        isOwner: false,
+        value: 'gm',
+        options: [
+          { value: 'none', label: 'None', visibility: 'everyone' },
+          { value: 'gm', label: 'GM Only', visibility: 'gmOnly' },
+        ],
+      },
+    });
+
+    expect(wrapper.findAll('button')).toHaveLength(2);
+  });
+
+  it('disables gm-only editability for non-GMs', async () => {
+    const wrapper = mount(MultiOptionToggle, {
+      props: {
+        isGM: false,
+        isOwner: true,
+        value: 'none',
+        options: [
+          { value: 'none', label: 'None', editability: 'gmOnly' },
+        ],
+      },
+    });
+
+    const button = wrapper.find('button');
+    expect(button.attributes('disabled')).toBeDefined();
+    await button.trigger('click');
+    expect(wrapper.emitted('update')).toBeUndefined();
+  });
+
+  it('allows owner editability for normal options', async () => {
+    const wrapper = mount(MultiOptionToggle, {
+      props: {
+        isGM: false,
+        isOwner: true,
+        value: 'none',
+        options: [
+          { value: 'none', label: 'None', editability: 'normal' },
+        ],
+      },
+    });
+
+    await wrapper.find('button').trigger('click');
+    expect(wrapper.emitted('update')).toEqual([['none']]);
+  });
 });
