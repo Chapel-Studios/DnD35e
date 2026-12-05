@@ -1,4 +1,4 @@
-import { getRangeIncrement } from '@documents/token/logic/rangeIncrement.mjs';
+import { getRangeIncrement, getRangeIncrementForDistance } from '@documents/token/logic/rangeIncrement.mjs';
 import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +12,16 @@ const token = (bounds: [number, number, number, number], center = { x: 0, y: 0 }
 afterEach(() => vi.unstubAllGlobals());
 
 describe('ranged increment measurement', () => {
+  it.each([
+    [30, 6, 0],
+    [31, 6, 1],
+    [60, 6, 1],
+    [61, 6, 2],
+    [10, 0, 0],
+  ])('calculates the live range penalty increment at %i localized units for a %i-square range', (distance, stepSize, expected) => {
+    expect(getRangeIncrementForDistance(distance, stepSize)).toBe(expected);
+  });
+
   it('uses the closest corners of both footprints and the grid distance rule', () => {
     const measurePath = vi.fn(([a, b]: GridOffset[]) => {
       const di = Math.abs(a.i - b.i);

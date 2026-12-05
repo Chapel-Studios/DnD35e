@@ -152,7 +152,7 @@
         "thrown": "Thrown",
         "projectile": "Projectile",
         "rangePenalty": "Range Penalty",
-        "rangeNotCalculated": "Range could not be calculated without placed attacker and target tokens. Apply any range penalty using the situational modifier.",
+        "rangeNotCalculated": "Range could not be calculated without placed attacker and target tokens. Enter or adjust the target distance to calculate the range penalty.",
         "strRatingPenalty": "STR Rating Penalty",
         "outOfRange": "Target is beyond the weapon's maximum range.",
         "cannotUseProne": "Cannot use while prone",

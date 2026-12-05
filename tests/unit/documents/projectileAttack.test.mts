@@ -1,6 +1,6 @@
 import { Character } from '@actors/character/Character.mjs';
 import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
-import { getRangeIncrement } from '@documents/token/logic/rangeIncrement.mjs';
+import { getRangeIncrement, getTokenDistance } from '@documents/token/logic/rangeIncrement.mjs';
 import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
 import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
@@ -10,6 +10,7 @@ import type { RangedWeaponProperty } from '@items/physical/weapon/actions/Ranged
 import type { UseWeaponAttackContext, WeaponAttackActionResult } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
 import type { FormulaContext } from '@items/physical/weapon/actions/WeaponAttack/WeaponAttackDataModel.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
+import * as settings from '@settings/index.mjs';
 import * as dice from '@source/dice/index.mjs';
 import * as rollModifiers from '@source/dice/rollModifiers.mjs';
 import type { RollModifier } from '@source/dice/types.mjs';
@@ -18,7 +19,11 @@ import { RollDefenseDialogConfig } from '@source/rollDialogs/RollDefenseDialog/R
 import type { WeaponAttackRollDialogData } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@documents/token/logic/rangeIncrement.mjs', () => ({ getRangeIncrement: vi.fn(() => 2) }));
+vi.mock('@documents/token/logic/rangeIncrement.mjs', () => ({
+  getRangeIncrement: vi.fn(() => 2),
+  getRangeIncrementForDistance: vi.fn(() => 0),
+  getTokenDistance: vi.fn(() => 10),
+}));
 vi.mock('@documents/combat/attackResolutionLock.mjs', () => ({
   requestResolutionClaim: vi.fn(async () => {}),
   resolutionSnapshot: vi.fn(() => 'snapshot'),
@@ -45,6 +50,10 @@ class FixtureProjectile extends ProjectileAttack {
 
   openDialog(data: WeaponAttackRollDialogData, formulaContext: FormulaContext) {
     return this._getRollDialogResult(data, formulaContext, {});
+  }
+
+  dialogData(context: UseWeaponAttackContext) {
+    return this._getAttackRollDialogData(context);
   }
 }
 
@@ -80,6 +89,7 @@ beforeEach(() => {
   vi.stubGlobal('game', { ...game, combat: null });
   vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
   vi.mocked(getRangeIncrement).mockReset().mockReturnValue(2);
+  vi.mocked(getTokenDistance).mockReset().mockReturnValue(10);
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -115,7 +125,7 @@ describe('projectile range handling', () => {
     vi.spyOn(rollModifiers, 'buildModifiersD20Formula').mockReturnValue({ formula: '1d20', displayFormula: '1d20' });
     vi.spyOn(rollModifiers, 'buildModifiersDamageFormula').mockReturnValue({ formula: '0', exemptDiceIndices: [] });
     const dialog = vi.spyOn(RangedAttackRollDialogConfig, 'roll').mockResolvedValue({
-      rollMode: 'publicroll', wieldMode: 'mainHand', attackModifiers: [], damageModifiers: [], combatModifiers: [],
+      rollMode: 'publicroll', wieldMode: 'mainHand', attackModifiers: [], damageModifiers: [], combatModifiers: [], targetDistance: 15,
     });
     let flags: dice.AttackCardFlags | undefined;
     const message = Object.assign(Object.create(null) as ChatMessage, { getFlag: () => flags, update: vi.fn() });
@@ -129,9 +139,14 @@ describe('projectile range handling', () => {
       const result = await action.executeAction(context);
       const warnings = ['srd35e.WEAPON.ACTIONS.outOfRange'];
       expect(result).toMatchObject({ cancelled: false, warnings });
-      expect(dialog).toHaveBeenCalledWith(expect.objectContaining({ warnings }), expect.anything(), expect.anything());
+      expect(dialog).toHaveBeenCalledWith(expect.objectContaining({
+        warnings,
+        rangeIncrement: 20,
+        targetDistance: 10,
+      }), expect.anything(), expect.anything());
       expect(card).toHaveBeenCalledOnce();
       expect(flags?.warnings).toEqual(warnings);
+      expect(flags?.targetDistance).toBe(15);
       expect(message.update).not.toHaveBeenCalled();
     } finally {
       Reflect.deleteProperty(dice.D20Roll.prototype, 'evaluate');
@@ -139,13 +154,13 @@ describe('projectile range handling', () => {
   });
 
   it.each([9, 10, 12])('warns without cancellation only beyond the maximum: %s increments', async increments => {
-    const { context, action } = fixture();
+    const { context, action, token, target } = fixture();
     vi.mocked(getRangeIncrement).mockReturnValue(increments);
     const result = await action.executeAction(context);
     expect(result.cancelled).toBe(false);
     expect(result.warnings).toEqual(increments >= 10 ? ['srd35e.WEAPON.ACTIONS.outOfRange'] : []);
     expect(ui.notifications.warn).toHaveBeenCalledTimes(increments >= 10 ? 1 : 0);
-    expect(action.modifiers).toContainEqual(expect.objectContaining({ id: 'rangePenalty', value: increments * -2 }));
+    expect(getRangeIncrement).toHaveBeenCalledWith(token, target, 20);
   });
 
   it.each([
@@ -206,13 +221,20 @@ describe('projectile range handling', () => {
     expect(action.modifiers.some(mod => mod.id === 'rangePenalty')).toBe(false);
   });
 
-  it('retains the measured range penalty when both placed tokens are available', async () => {
-    const { context, token, target, action } = fixture();
-    const result = await action.executeAction(context);
-    expect(result).toMatchObject({ cancelled: false, warnings: [] });
-    expect(getRangeIncrement).toHaveBeenCalledWith(token, target, 20);
-    expect(action.modifiers).toContainEqual(expect.objectContaining({ id: 'rangePenalty', value: -4 }));
-    expect(ui.notifications.warn).not.toHaveBeenCalled();
+  it('passes measured target distance and the weapon range increment into the dialog', () => {
+    const { context, action } = fixture();
+    vi.mocked(getTokenDistance).mockReturnValue(35);
+    expect(action.dialogData(context)).toEqual({ rangeIncrement: 20, targetDistance: 35 });
+  });
+
+  it('defaults the dialog target distance to 10 feet when no target is available', () => {
+    const { context, action } = fixture();
+    context.target = [];
+    vi.spyOn(settings, 'useSettingsStore').mockReturnValue({
+      measurement: { convertToLocalizedDistance: (squares: number) => squares * 5 },
+    } as ReturnType<typeof settings.useSettingsStore>);
+
+    expect(action.dialogData(context)).toEqual({ rangeIncrement: 20, targetDistance: 10 });
   });
 });
 

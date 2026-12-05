@@ -1,3 +1,4 @@
+import { getRangeIncrementForDistance } from '@documents/token/logic/rangeIncrement.mjs';
 import type { ComputedRef, WritableComputedRef } from 'vue';
 import { computed } from 'vue';
 
@@ -7,32 +8,50 @@ import { useWeaponAttackRollDialogStore } from '../WeaponAttackRollDialog/Weapon
 import type { AmmoOption, RangedAttackRollDialogData, RangedAttackRollDialogResult } from './types.mjs';
 
 /**
- * Store for the ranged weapon attack roll dialog (poc.10 Story D refactor) — everything
- * `WeaponAttackRollDialogStore` provides, plus an optional ammo select. `ammoOptions` is
- * reserved for Story F (not yet implemented) — until then callers omit it and the field
- * stays hidden (see `RangedAttackRollDialog.vue`).
+ * Store for ranged-only ammo selection and live range-distance modifiers, composed with
+ * the shared weapon attack roll dialog store.
  */
 function useRangedAttackRollDialogStore(
   context: RollDialogContext<RangedAttackRollDialogData, RangedAttackRollDialogResult>
 ): RangedAttackRollDialogStore {
-  const baseStore = useWeaponAttackRollDialogStore(context);
+  const getRangeModifiers = () => {
+    const { targetDistance, rangeIncrement } = context.data;
+    if (targetDistance === undefined || rangeIncrement === undefined) return [];
+
+    const increments = getRangeIncrementForDistance(targetDistance, rangeIncrement);
+    return increments > 0
+      ? [{
+        id: 'rangePenalty',
+        label: game.i18n.localize('srd35e.WEAPON.ACTIONS.rangePenalty'),
+        value: increments * -2,
+      }]
+      : [];
+  };
+  const baseStore = useWeaponAttackRollDialogStore(context, getRangeModifiers);
 
   const ammoOptions = computed(() => context.data.ammoOptions ?? []);
   const ammo = computed({
     get: () => context.data.ammo ?? null,
     set: (value: string | null) => { context.data.ammo = value; },
   });
+  const targetDistance = computed({
+    get: () => context.data.targetDistance ?? null,
+    set: (value: number | null) => {
+      if (value !== null && Number.isFinite(value)) context.data.targetDistance = Math.max(0, value);
+    },
+  });
 
   const rollAction = (): void => {
     context.resolve({
       ...baseStore.actions.getResult(),
       ammo: context.data.ammo ?? null,
+      ...(context.data.targetDistance !== undefined ? { targetDistance: context.data.targetDistance } : {}),
     });
   };
 
   return {
     ...baseStore,
-    ranged: { ammoOptions, ammo },
+    ranged: { ammoOptions, ammo, targetDistance },
     actions: { ...baseStore.actions, roll: rollAction },
   };
 }
@@ -40,6 +59,7 @@ function useRangedAttackRollDialogStore(
 type RangedAttackRollDialogRangedStore = {
   ammoOptions: ComputedRef<AmmoOption[]>;
   ammo: WritableComputedRef<string | null>;
+  targetDistance: WritableComputedRef<number | null>;
 };
 
 interface RangedAttackRollDialogStore extends WeaponAttackRollDialogStore {

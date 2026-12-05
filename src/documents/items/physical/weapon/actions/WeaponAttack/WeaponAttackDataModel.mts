@@ -217,6 +217,10 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     formulaContexts: FamiliarSchema
   ): Promise<AttackRollDialogResult | null>;
 
+  protected _getAttackRollDialogData(_context: UseWeaponAttackContext): Partial<WeaponAttackRollDialogData> {
+    return {};
+  }
+
   protected async _resolveAttackRollDialog(
     context: UseWeaponAttackContext,
     formulaContext: FormulaContext,
@@ -252,6 +256,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       damageRoll,
       combatModifierToggles,
       warnings,
+      ...this._getAttackRollDialogData(context),
     };
 
     const formulaContexts = FormulaData.buildFamiliarSchema(formulaContext, [], buildAttackerSelfAlias());
@@ -624,6 +629,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       critConfirmTotal: critConfirmRoll?.total ?? null,
       damageType: this._resolveLiveDamageTypes(formulaContext),
       targets: targetRows,
+      ...(dialog.targetDistance !== undefined ? { targetDistance: dialog.targetDistance } : {}),
       actionEconomySpent: null,
       ...(context.bonusRoundId && context.bonusCombatUuid && context.bonusSequenceId
         && context.bonusRoundRevision !== undefined && combatant

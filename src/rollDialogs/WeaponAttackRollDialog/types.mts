@@ -33,6 +33,10 @@ interface WeaponDamageRollBreakdownData extends WeaponRollBreakdownData {
 interface WeaponAttackRollDialogData extends RollDialogData {
   target: ACTORS_SRD35E[] | null;
   targetToken?: TokenSrd35e | null;
+  /** Initial target distance in the world's localized measurement unit, used by ranged attacks. */
+  targetDistance?: number;
+  /** Weapon range increment in canonical squares, used by ranged attacks. */
+  rangeIncrement?: number;
   attackRoll: WeaponRollBreakdownData;
   damageRoll: WeaponDamageRollBreakdownData;
   combatModifierToggles: WeaponAttackModifierToggle[];
@@ -44,6 +48,8 @@ interface WeaponAttackRollDialogResult extends RollDialogResult {
   wieldMode: WieldedHand;
   attackModifiers: RollModifier[];
   damageModifiers: WeaponDamageRollModifier[];
+  /** Chosen ranged target distance in the world's localized measurement unit. */
+  targetDistance?: number;
   /** Choices with non-numeric consequences, including zero-penalty nonlethal attacks. */
   combatModifiers: Pick<ModifierToggle, 'id' | 'checked'>[];
 }

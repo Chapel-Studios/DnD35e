@@ -6,7 +6,7 @@ interface AmmoOption {
 }
 
 interface RangedAttackRollDialogData extends WeaponAttackRollDialogData {
-  /** Reserved Ammo select slot (poc.10 Story D/F) — populated by Story F; empty/undefined hides the field. */
+  /** Action-eligible ammunition choices. */
   ammoOptions?: AmmoOption[];
   ammo?: string | null;
 }

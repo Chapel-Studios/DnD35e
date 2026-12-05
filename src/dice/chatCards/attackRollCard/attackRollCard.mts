@@ -74,6 +74,8 @@ interface AttackCardFlags {
   attackerTokenUuid: string | null;
   attackerImage: string;
   weaponName: string;
+  /** Editable ranged distance chosen in the attack dialog, in the world's localized measurement unit. */
+  targetDistance?: number;
   hand: WieldedHand;
   nonLethal: boolean;
   /** Unrolled damage formula (STR term included), snapshotted at attack-roll time — actually rolled by Story E's `_continue()`. */

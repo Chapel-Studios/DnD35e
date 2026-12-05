@@ -1,8 +1,8 @@
 /**
  * Vue-based ranged weapon attack roll dialog (poc.10 Story D refactor) — everything
- * `MeleeAttackRollDialogConfig` has, plus an ammo select (reserved for Story F). Both
- * extend `WeaponAttackRollDialogConfig`; Ranged supplies its own wider `TData`/`TResult`
- * (adds ammo) since Melee's defaults don't include it.
+ * `MeleeAttackRollDialogConfig` has, plus ranged distance and ammo selection. Both extend
+ * `WeaponAttackRollDialogConfig`; Ranged supplies its own wider `TData`/`TResult` since
+ * Melee's defaults don't include ranged-specific state.
  */
 import type { DocumentContext } from '@helpers/formulae/index.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';

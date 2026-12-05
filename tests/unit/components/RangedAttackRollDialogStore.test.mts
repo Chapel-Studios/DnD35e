@@ -1,0 +1,67 @@
+import { useRangedAttackRollDialogStore } from '@source/rollDialogs/RangedAttackRollDialog/RangedAttackRollDialogStore.mjs';
+import type { RangedAttackRollDialogData, RangedAttackRollDialogResult } from '@source/rollDialogs/RangedAttackRollDialog/types.mjs';
+import type { RollDialogContext } from '@source/rollDialogs/RollDialog/types.mjs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { markRaw, shallowReactive } from 'vue';
+
+vi.mock('@settings/index.mjs', () => ({
+  useSettingsStore: () => ({
+    measurement: {
+      convertToLocalizedDistance: (squares: number) => squares * 5,
+    },
+  }),
+}));
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('ranged attack roll dialog distance', () => {
+  it('updates the range penalty as the target distance changes and returns the chosen distance', () => {
+    vi.stubGlobal('game', { i18n: { localize: (key: string) => key } });
+    vi.stubGlobal('foundry', { utils: { deepClone: (value: unknown) => structuredClone(value) } });
+
+    const actor = markRaw(Object.assign(Object.create(null), { name: 'Archer', img: '' })) as RollDialogContext<RangedAttackRollDialogData, RangedAttackRollDialogResult>['data']['actor'];
+    const resolve = vi.fn();
+    const data = shallowReactive<RangedAttackRollDialogData>({
+      actor,
+      title: 'Ranged Attack',
+      rollMode: 'publicroll',
+      target: null,
+      attackRoll: {
+        label: 'Attack',
+        immutableModifiersByHand: { mainHand: [], offHand: [], bothHands: [] },
+      },
+      damageRoll: {
+        label: 'Damage',
+        immutableModifiersByHand: { mainHand: [], offHand: [], bothHands: [] },
+      },
+      combatModifierToggles: [],
+      wieldedHand: 'mainHand',
+      handBab: { mainHand: 1, offHand: 1, bothHands: 1 },
+      targetDistance: 10,
+      rangeIncrement: 20,
+    });
+    const context: RollDialogContext<RangedAttackRollDialogData, RangedAttackRollDialogResult> = {
+      data,
+      formulaContext: {},
+      familiarSchema: {},
+      resolve,
+      cancel: vi.fn(),
+    };
+
+    const store = useRangedAttackRollDialogStore(context);
+    expect(store.attackRoll.modifiers.value).toEqual([]);
+
+    store.ranged.targetDistance.value = 101;
+    expect(store.attackRoll.modifiers.value).toEqual([{
+      id: 'rangePenalty',
+      label: 'srd35e.WEAPON.ACTIONS.rangePenalty',
+      value: -2,
+    }]);
+
+    store.actions.roll();
+    expect(resolve).toHaveBeenCalledWith(expect.objectContaining({
+      targetDistance: 101,
+      attackModifiers: [expect.objectContaining({ id: 'rangePenalty', value: -2 })],
+    }));
+  });
+});

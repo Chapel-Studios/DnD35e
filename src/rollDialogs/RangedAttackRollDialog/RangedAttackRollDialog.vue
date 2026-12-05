@@ -1,5 +1,9 @@
 <template>
   <WeaponAttackRollDialog>
+    <div v-if="targetDistance !== null" class="form-group subgrid">
+      <label for="target-distance">{{ format('srd35e.COMBAT.TargetDistance', { unit: distanceUnit }) }}</label>
+      <input id="target-distance" v-model.number="targetDistance" type="number" min="0" step="any">
+    </div>
     <div v-if="ammoOptions.length" class="form-group subgrid">
       <label for="ammo-select">{{ localize('srd35e.COMBAT.Ammo') }}</label>
       <select id="ammo-select" v-model="ammo">
@@ -12,6 +16,7 @@
 </template>
 
 <script setup lang="ts">
+  import { useSettingsStore } from '@settings/index.mjs';
   import { provide } from 'vue';
 
   import { RollDialogStoreSymbol } from '../RollDialog/RollDialogStore.mjs';
@@ -25,11 +30,16 @@
   }>();
 
   const store = useRangedAttackRollDialogStore(props.context);
-  const { ammoOptions, ammo } = store.ranged;
+  const { ammoOptions, ammo, targetDistance } = store.ranged;
+  const { measurement: { distanceDisplayShortLabel: distanceUnit } } = useSettingsStore();
   provide(RollDialogStoreSymbol, store);
 
   function localize(key: string): string {
     return game.i18n.localize(key);
+  }
+
+  function format(key: string, data: Record<string, string>): string {
+    return game.i18n.format(key, data);
   }
 </script>
 

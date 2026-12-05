@@ -1963,7 +1963,7 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 #### Follow-up 1 — Projectile action editor
 
 - [ ] Complete projectile/ranged field authoring, including STR rating (visible only when Use STR for Damage is enabled), range increment, and properties, with view-aware values and permission-aware controls; existing editor/store scaffolding is not a finished editor. `AmmoRequirement.vue` already conditionally shows allowed ammo-type choices when `isAmmoRequired` is enabled; retain this behavior rather than reimplementing it.
-- [ ] Add the editable target-distance field to the ranged Attack Roll Dialog: populate it from measured distance when available, default to 10 ft when there is no target, and update the range modifier immediately when edited.
+- [x] Add the editable target-distance field to the ranged Attack Roll Dialog: populate it from measured distance when available, default to 10 ft when there is no target, and update the range modifier immediately when edited.
 - [ ] Include the firing-into-melee penalty in ranged attack modifiers; investigate and implement its automatic detection against the existing token/threat geometry.
 
 #### Follow-up 2 — Projectile chat cards and Roll Defense Dialog

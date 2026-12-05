@@ -155,6 +155,7 @@
       "Target": {
         "Label": "Target"
       },
+      "TargetDistance": "Target Distance ({unit})",
       "Ammo": "Ammunition",
       "BaseAttackBonus": "Base Attack Bonus",
       "AbilityModifier": "{ability} Modifier",
