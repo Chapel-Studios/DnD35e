@@ -39,7 +39,7 @@ interface ActionEditorStoreParams<T extends ActionDataModel> {
    * the action can't be found (shouldn't normally happen).
    */
   actionIndex: ComputedRef<number>;
-  updateAction: (actionId: string, update: (action: T) => Partial<T>) => Promise<boolean>;
+  updateAction: (actionId: string, update: (action: T['_source']) => Partial<T['_source']>) => Promise<boolean>;
   deleteAction: (actionId: string) => Promise<boolean>;
   addChainLink: (parentActionId: string, subActionType: T['type']) => Promise<boolean>;
   displaySettings: ActionEditorDisplaySettings;
@@ -54,7 +54,7 @@ interface ActionEditorStoreCreatorParams<T extends ActionDataModel> {
   sourceActions: Ref<Record<string, unknown>[]>;
   actionTypeOptions: SelectOption<ActionType>[];
   updateLink: (actionId: string, link: ActionChainLinkModel, remove?: boolean) => Promise<boolean>;
-  updateAction: (actionId: string, update: (action: T) => Partial<T>, remove?: boolean) => Promise<boolean>;
+  updateAction: (actionId: string, update: (action: T['_source']) => Partial<T['_source']>, remove?: boolean) => Promise<boolean>;
   deleteAction: (actionId: string) => Promise<boolean>;
   addChainLink: (parentActionId: string, subActionType: T['type']) => Promise<boolean>;
 }

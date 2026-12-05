@@ -25,19 +25,21 @@ vi.mock('@items/physical/weapon/sheet/tabs/index.mjs', () => ({
   weaponDetailsTab: {},
 }));
 
-function action(_id: string, chain: string[] = [], isSystemCreated = false): WeaponAction {
+type SourceAction = WeaponAction['_source'];
+
+function action(_id: string, chain: string[] = [], isSystemCreated = false): SourceAction {
   return {
     _id,
     type: 'melee_weapon_attack',
     chain: chain.map((actionId) => ({ actionId, trigger: 'onSuccess' })),
     isSystemCreated,
     isTopLevel: true,
-  } as unknown as WeaponAction;
+  } as unknown as SourceAction;
 }
 
 type Change = Pick<EffectChangeDataSrd35e, 'key' | 'target' | 'value'> & { id: string };
 type Update = {
-  system: { actions: WeaponAction[] };
+  system: { actions: SourceAction[] };
   effects?: { _id: string; system: { changes: Change[] } }[];
 };
 
@@ -50,22 +52,28 @@ function effect(id: string, changes: Change[]) {
   return { id, source, toObject: () => source };
 }
 
-function fixture(actions: WeaponAction[], effects: ReturnType<typeof effect>[] = [], masks: Record<string, unknown> = {}) {
+function fixture(
+  actions: SourceAction[],
+  effects: ReturnType<typeof effect>[] = [],
+  masks: Record<string, unknown> = {},
+  prepareActions: (actions: SourceAction[]) => SourceAction[] = (actions) => foundry.utils.deepClone(actions)
+) {
+  const sourceActions = foundry.utils.deepClone(actions);
   const document = shallowRef({
     documentName: 'Item',
     _masks: masks,
     system: {
-      actions,
+      actions: prepareActions(sourceActions),
       isBaseWeaponType: false,
       weaponType: 'simple',
       weaponSubtype: 'light',
     },
     effects,
-    _source: { system: { actions } },
+    _source: { system: { actions: sourceActions } },
   });
   const persistUpdate = (update: Update): boolean => {
-    document.value.system.actions = update.system.actions;
-    document.value._source.system.actions = update.system.actions;
+    document.value._source.system.actions = foundry.utils.deepClone(update.system.actions);
+    document.value.system.actions = prepareActions(document.value._source.system.actions);
     for (const updatedEffect of update.effects ?? []) {
       const existing = document.value.effects.find((entry) => entry.id === updatedEffect._id);
       if (!existing) throw new Error(`Effect ${updatedEffect._id} not found`);
@@ -119,7 +127,7 @@ describe('weapon action mutations', () => {
     const result = await store.documentActions.deleteAction('root');
 
     expect(result).toBe(true);
-    const updatedActions = (updateDocument.mock.calls[0][0].system as { actions: WeaponAction[] }).actions;
+    const updatedActions = updateDocument.mock.calls[0][0].system.actions;
     expect(updatedActions.map(({ _id }) => _id)).toEqual(['unrelated']);
     expect(updatedActions[0].chain).toEqual([]);
     expect(updatedActions[0].isSystemCreated).toBe(false);
@@ -375,5 +383,55 @@ describe('weapon action mutations', () => {
 
     expect(await Promise.all([edit, deletion])).toEqual([false, true]);
     expect(updateDocument).toHaveBeenCalledOnce();
+  });
+
+  it('keeps additive prepared values out of repeated ammunition edits and untouched actions', async () => {
+    const projectile = Object.assign(action('projectile', [], true), { maxTargets: 1, isAmmoRequired: false });
+    const other = Object.assign(action('other'), { maxTargets: 5 });
+    const prepare = (actions: SourceAction[]) => actions.map((action) => ({ ...action, maxTargets: action.maxTargets! + 2 }));
+    const { store, document } = fixture([projectile, other], [], {}, prepare);
+    expect(document.value.system.actions.map((action) => action.maxTargets)).toEqual([3, 7]);
+
+    await store.documentActions.updateViewAwareActionField('projectile', 'isAmmoRequired', true);
+    await store.documentActions.updateViewAwareActionField('projectile', 'isAmmoRequired', false);
+
+    expect(document.value._source.system.actions[0]).toMatchObject({ maxTargets: 1, isAmmoRequired: false, isSystemCreated: false });
+    expect(document.value._source.system.actions[1].maxTargets).toBe(5);
+    expect(document.value.system.actions.map((action) => action.maxTargets)).toEqual([3, 7]);
+  });
+
+  it('deletes linked children without persisting prepared values on surviving actions', async () => {
+    const root = Object.assign(action('root', ['child'], true), { maxTargets: 1 });
+    const other = Object.assign(action('other'), { maxTargets: 5 });
+    const prepare = (actions: SourceAction[]) => actions.map((action) => ({ ...action, maxTargets: (action.maxTargets ?? 0) + 2 }));
+    const { store, document } = fixture([root, action('child'), other], [], {}, prepare);
+
+    await store.documentActions.updateLink('root', { actionId: 'child', trigger: 'onSuccess' }, true);
+
+    expect(document.value._source.system.actions.map((action) => action._id)).toEqual(['root', 'other']);
+    expect(document.value._source.system.actions[0]).toMatchObject({ maxTargets: 1, chain: [], isSystemCreated: false });
+    expect(document.value._source.system.actions[1].maxTargets).toBe(5);
+    expect(document.value.system.actions.map((action) => action.maxTargets)).toEqual([3, 7]);
+  });
+
+  it.each(['addAction', 'addChainLink', 'updateLink'] as const)('preserves source values when performing %s', async (operation) => {
+    const root = Object.assign(action('root', ['child'], true), { maxTargets: 1 });
+    const other = Object.assign(action('other'), { maxTargets: 5 });
+    const prepare = (actions: SourceAction[]) => actions.map((action) => ({ ...action, maxTargets: (action.maxTargets ?? 0) + 2 }));
+    const { store, document } = fixture([root, action('child'), other], [], {}, prepare);
+
+    if (operation === 'addAction') {
+      await store.documentActions.addAction(ACTION_TYPE.PROJECTILE);
+    } else if (operation === 'addChainLink') {
+      const { addChainLink } = vi.mocked(useActionEditorStoreCreator).mock.calls[0][0];
+      await addChainLink('root', ACTION_TYPE.PROJECTILE);
+    } else {
+      await store.documentActions.updateLink('root', { actionId: 'child', trigger: 'onFailure' });
+    }
+
+    expect(document.value._source.system.actions.find((action) => action._id === 'root')?.maxTargets).toBe(1);
+    expect(document.value._source.system.actions.find((action) => action._id === 'other')?.maxTargets).toBe(5);
+    expect(document.value.system.actions.find((action) => action._id === 'root')?.maxTargets).toBe(3);
+    expect(document.value.system.actions.find((action) => action._id === 'other')?.maxTargets).toBe(7);
   });
 });

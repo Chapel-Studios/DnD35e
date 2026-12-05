@@ -11,10 +11,11 @@ interface WeaponSystemSource {
   weaponType: WeaponType;
   weaponSubtype: WeaponSubtype;
   weaponBaseType: string;
-  actions: WeaponAction[];
+  actions: WeaponAction['_source'][];
 }
 
-type WeaponSystemData = WeaponSystemSource
+type WeaponSystemData = Omit<WeaponSystemSource, 'actions'>
+  & { actions: WeaponAction[] }
   & ItemSystemData
   & EquippableItemSystemData;
 

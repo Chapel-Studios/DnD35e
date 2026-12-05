@@ -46,6 +46,8 @@ DocumentSheetStore.getViewAwareFieldValue(path)
 
 Mode-aware reads alone are not sufficient when a custom field callback writes to a masked field: the callback must also preserve the view-aware write route. Weapon action fields use `WeaponStore.documentActions.updateViewAwareActionField(actionId, field, value)` for this purpose. It serializes the operation with action-array mutations, resolves the stable action ID to its current numeric index when the queued operation starts, rejects an action that was deleted, and routes non-GM writes to a masked path through `getViewAwareFieldUpdater(path)`. Ordinary writes go through `updateActionNow` by stable ID (and mark the action as user-edited), rather than persisting a potentially stale numeric path.
 
+Whole-array action authoring is source-based: each queued mutation reads the current `document._source.system.actions` through `getSourceActions()` when that mutation starts, and builds its update from that source array—not from prepared `document.system.actions`. This prevents prepared values, including Active Effect contributions, from being baked into persisted action source. Update callbacks receive `WeaponAction['_source']`; `WeaponSystemSource.actions` is source-shaped, while `WeaponSystemData.actions` contains runtime models. The masked owner-field route remains the exception: it uses the shared view-aware updater at the action's current prepared numeric path.
+
 ## Access Pattern
 
 ```typescript
