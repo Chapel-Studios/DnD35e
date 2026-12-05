@@ -64,4 +64,45 @@ describe('ranged attack roll dialog distance', () => {
       attackModifiers: [expect.objectContaining({ id: 'rangePenalty', value: -2 })],
     }));
   });
+
+  it('returns a snapshot of the selected ammo option', () => {
+    vi.stubGlobal('game', { i18n: { localize: (key: string) => key } });
+    vi.stubGlobal('foundry', { utils: { deepClone: (value: unknown) => structuredClone(value) } });
+
+    const actor = markRaw(Object.assign(Object.create(null), { name: 'Archer', img: '' })) as RollDialogContext<RangedAttackRollDialogData, RangedAttackRollDialogResult>['data']['actor'];
+    const resolve = vi.fn();
+    const data = shallowReactive<RangedAttackRollDialogData>({
+      actor,
+      title: 'Ranged Attack',
+      rollMode: 'publicroll',
+      target: null,
+      attackRoll: {
+        label: 'Attack',
+        immutableModifiersByHand: { mainHand: [], offHand: [], bothHands: [] },
+      },
+      damageRoll: {
+        label: 'Damage',
+        immutableModifiersByHand: { mainHand: [], offHand: [], bothHands: [] },
+      },
+      combatModifierToggles: [],
+      wieldedHand: 'mainHand',
+      handBab: { mainHand: 1, offHand: 1, bothHands: 1 },
+      ammo: 'Item.arrows',
+      ammoOptions: [{ itemUuid: 'Item.arrows', name: 'Fire Arrows' }],
+    });
+    const context: RollDialogContext<RangedAttackRollDialogData, RangedAttackRollDialogResult> = {
+      data,
+      formulaContext: {},
+      familiarSchema: {},
+      resolve,
+      cancel: vi.fn(),
+    };
+
+    useRangedAttackRollDialogStore(context).actions.roll();
+
+    expect(resolve).toHaveBeenCalledWith(expect.objectContaining({
+      ammo: 'Item.arrows',
+      selectedAmmo: { itemUuid: 'Item.arrows', name: 'Fire Arrows' },
+    }));
+  });
 });

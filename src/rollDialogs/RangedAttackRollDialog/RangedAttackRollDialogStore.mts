@@ -42,9 +42,13 @@ function useRangedAttackRollDialogStore(
   });
 
   const rollAction = (): void => {
+    const selectedAmmo = context.data.ammoOptions?.find(option => option.itemUuid === context.data.ammo);
     context.resolve({
       ...baseStore.actions.getResult(),
       ammo: context.data.ammo ?? null,
+      selectedAmmo: selectedAmmo
+        ? { itemUuid: selectedAmmo.itemUuid, name: selectedAmmo.name }
+        : null,
       ...(context.data.targetDistance !== undefined ? { targetDistance: context.data.targetDistance } : {}),
     });
   };

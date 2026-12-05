@@ -1937,7 +1937,7 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 **Routing**: Lead dev (attack models, execution/resolution, ammo consumption) + Jr dev (action editor, dialog/card UI)
 **Depends on**: Story C (action hierarchy), Story D (Attack Roll Dialog and attack-card infrastructure), Story E (defense/resolution infrastructure). In the agreed execution order, also consumes Story H's severity tiers and Story J's typed-damage behavior.
 
-The projectile model is **partly done**, not a completed model awaiting only UI polish. This delivery stops at roll-dialog groundwork. Remaining Story F work covers **(1) ranged action authoring and distance/modifier handling, (2) projectile chat cards and Roll Defense Dialog integration, and (3) ammo choice, validation, and consumption**. Story U separately owns ammo recovery; Story T separately covers thrown weapon attacks. Existing melee cards/defense remain baseline infrastructure; none of the projectile card/defense work is marked complete by this branch.
+The projectile model is **partly done**, not a completed model awaiting only UI polish. This delivery stops at roll-dialog groundwork. Remaining Story F work covers **(1) ranged action authoring and distance/modifier handling, (2) projectile chat cards and Roll Defense Dialog integration, and (3) ammo choice, validation, and consumption**. Story U separately owns ammo recovery; Story T separately covers thrown weapon attacks. Existing melee cards/defense remain baseline infrastructure; projectile Attack-card behavior is covered below, while projectile-specific defense and resolution remain open.
 
 #### Completed foundations
 
@@ -1963,13 +1963,13 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 
 #### Follow-up 1 — Projectile action editor
 
-- [ ] Complete projectile/ranged field authoring, including STR rating (visible only when Use STR for Damage is enabled), range increment, and properties, with view-aware values and permission-aware controls; existing editor/store scaffolding is not a finished editor. `AmmoRequirement.vue` already conditionally shows allowed ammo-type choices when `isAmmoRequired` is enabled; retain this behavior rather than reimplementing it.
+- [x] Complete projectile/ranged field authoring, including STR rating (visible only when Use STR for Damage is enabled), range increment, and properties, with view-aware values and permission-aware controls; existing editor/store scaffolding is not a finished editor. `AmmoRequirement.vue` already conditionally shows allowed ammo-type choices when `isAmmoRequired` is enabled; retain this behavior rather than reimplementing it.
 - [x] Add the editable target-distance field to the ranged Attack Roll Dialog: populate it from measured distance when available, default to 10 ft when there is no target, and update the range modifier immediately when edited.
 - [x] Include the firing-into-melee penalty in ranged attack modifiers; automatically detect whether the target is engaged with a visible friendly token by checking either participant's current melee reach, and expose it as an auto-detected combat-status toggle.
 
 #### Follow-up 2 — Projectile chat cards and Roll Defense Dialog
 
-- [ ] Work through **all projectile Attack card behavior**: snapshots/flags, selected ammunition, ranged modifiers, untargeted attacks, and target changes; the existing melee card is not evidence this is complete
+- [x] Work through **all projectile Attack card behavior**: snapshot and display selected ammunition; preserve ammunition, ranged modifiers, target distance, warnings, and resolution history through retargeting; support untargeted attacks. Focused tests cover these behaviors; the existing melee card alone is not evidence this is complete.
 - [ ] Work through **all projectile Roll Defense Dialog behavior** and its context/modifier/critical handling
 - [ ] Work through **all projectile Resolution card behavior**, including damage, application, and Undo; preserve typed-damage behavior while adapting the melee pipeline
 - [ ] Implement ammo consumption: decrement the **selected** `Ammo` item's quantity per attack (hit or miss), snapshot its reference for resolution/recovery, and skip consumption for `isAmmoRequired === false`
@@ -1977,8 +1977,10 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 - [ ] Snapshot ranged modifiers, editable target distance, selected ammo, and ammo availability violations on the Attack card; preserve them through retargeting and resolution
 
 **Container verification**: a disallowed type/subtype drop warns without adding the item; an accepted world-item drop appears without reopening the sheet. Clearing the type selection removes restrictions. Purses reject items and retain their coin field. Disabling Allow Currency hides the coin field and excludes coins from rollups without clearing their stored stacks. Focused unit tests cover preparation/acceptance, drop routing/refresh, and base-name cache/lifecycle; these are not full live-Foundry verification of every control.
+- [ ] Ensure items inside of quivers are treated the same as those not in containers (quick draw effect)
+- [ ] add option to limit number of items in a container, e.g. a sheath can only hold 1 sword
 
-**Projectile boundary verification**: focused unit/component regressions cover concrete STR/DEX context dispatch, availability, shared defensive fighting, known/unknown range, exact ammo-name filtering, and saved selector values surviving incomplete caches without writes. Live Foundry reaches `game.ready`; its real schema accepts original/uncached nonblank ammo names and rejects blank names. A temporary projectile precheck uses DEX and permits an untargeted attack with the explicit range warning and no automatic range penalty. This does **not** verify projectile chat cards, defense, damage application, or an end-to-end ammo lifecycle.
+**Projectile boundary verification**: focused unit/component regressions cover concrete STR/DEX context dispatch, availability, shared defensive fighting, known/unknown range, exact ammo-name filtering, and saved selector values surviving incomplete caches without writes. Attack-card tests cover selected-ammo snapshots, untargeted cards, retargeting, and preservation of ranged distance/modifier snapshots. Live Foundry reaches `game.ready`; its real schema accepts original/uncached nonblank ammo names and rejects blank names. A temporary projectile precheck uses DEX and permits an untargeted attack with the explicit range warning and no automatic range penalty. This does **not** verify projectile-specific defense, resolution, damage application, or an end-to-end ammo lifecycle.
 
 **Remaining Story F verification**: finish ranged action authoring; prove the editable distance field and live range modifier, the firing-into-melee modifier, and projectile Attack → Roll Defense → Resolution (including untargeted/retargeted cases). Verify the ammo choice appears only when required, includes zero-quantity stacks and their counts, allows attacks with an ammo violation recorded on the card, consumes only a still-viable selected stack per attempt, and skips consumption when ammo is not required. Verify ranged-provocation emission for Story G. Ammo recovery is verified separately in Story U.
 

@@ -52,6 +52,11 @@ interface AttackCardTargetRow {
   resolutionMessageId?: string;
 }
 
+type AmmoSelection = {
+  itemUuid: string;
+  name: string;
+} | null;
+
 /**
  * Persisted in `message.flags.srd35e.attackCard` — everything needed to re-render the card
  * (Change Target(s)) or, in Story E, resolve the hit. `actionChainId` is `buildActionChainId()`'s
@@ -76,6 +81,8 @@ interface AttackCardFlags {
   weaponName: string;
   /** Editable ranged distance chosen in the attack dialog, in the world's localized measurement unit. */
   targetDistance?: number;
+  /** Selected projectile ammunition, captured at roll time so later retargeting cannot change it. */
+  selectedAmmo?: AmmoSelection;
   hand: WieldedHand;
   nonLethal: boolean;
   /** Unrolled damage formula (STR term included), snapshotted at attack-roll time — actually rolled by Story E's `_continue()`. */
@@ -179,6 +186,8 @@ function buildAttackCardContent(roll: D20Roll, flags: AttackCardFlags, diceRollH
     nonLethal: flags.nonLethal,
     targets: flags.targets,
     warnings: flags.warnings,
+    ammoLabel: game.i18n.localize('srd35e.COMBAT.Ammo'),
+    selectedAmmo: flags.selectedAmmo ?? null,
   });
 }
 
@@ -485,5 +494,21 @@ function wireAttackRollCardButton(message: ChatMessage, html: HTMLElement): void
   });
 }
 
-export { advanceActionChain, AOO_RETARGET_REQUEST, appendAttackCardWarnings, ATTACK_RETARGET_REQUEST, buildAttackCard, buildAttackCardContent, markTargetRowResolved, resolveVisibleActorName, retargetAoOAttack, retargetAttack, wireAttackRollCardButton };
-export type { AttackCardFlags, AttackCardTargetRow };
+export {
+  advanceActionChain,
+  AOO_RETARGET_REQUEST,
+  appendAttackCardWarnings,
+  ATTACK_RETARGET_REQUEST,
+  buildAttackCard,
+  buildAttackCardContent,
+  markTargetRowResolved,
+  resolveVisibleActorName,
+  retargetAoOAttack,
+  retargetAttack,
+  wireAttackRollCardButton,
+};
+export type {
+  AmmoSelection,
+  AttackCardFlags,
+  AttackCardTargetRow,
+};

@@ -14,6 +14,10 @@ interface RangedAttackRollDialogData extends WeaponAttackRollDialogData {
 interface RangedAttackRollDialogResult extends WeaponAttackRollDialogResult {
   /** The selected ammo for the ranged attack — present only when `RangedAttackRollDialogData.ammoOptions` was provided. */
   ammo?: string | null;
+  selectedAmmo?: {
+    itemUuid: string;
+    name: string;
+  } | null;
 }
 
 export type {

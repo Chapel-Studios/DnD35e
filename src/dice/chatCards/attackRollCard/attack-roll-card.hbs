@@ -68,6 +68,13 @@
     </ul>
   {{/if}}
 
+  {{#if selectedAmmo}}
+  <div class="attack-card-ammo">
+    <span class="label">{{ ammoLabel }}:</span>
+    <span class="value">{{ selectedAmmo.name }}</span>
+  </div>
+  {{/if}}
+
   {{#if hasDamagePreview}}
   <div class="damage-preview">
     {{!-- The summary row is the click handle (not the whole box, unlike resolution-card.hbs's

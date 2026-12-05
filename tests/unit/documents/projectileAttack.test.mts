@@ -187,7 +187,14 @@ describe('projectile range handling', () => {
     vi.spyOn(rollModifiers, 'buildModifiersD20Formula').mockReturnValue({ formula: '1d20', displayFormula: '1d20' });
     vi.spyOn(rollModifiers, 'buildModifiersDamageFormula').mockReturnValue({ formula: '0', exemptDiceIndices: [] });
     const dialog = vi.spyOn(RangedAttackRollDialogConfig, 'roll').mockResolvedValue({
-      rollMode: 'publicroll', wieldMode: 'mainHand', attackModifiers: [], damageModifiers: [], combatModifiers: [], targetDistance: 15,
+      rollMode: 'publicroll',
+      wieldMode: 'mainHand',
+      attackModifiers: [],
+      damageModifiers: [],
+      combatModifiers: [],
+      targetDistance: 15,
+      ammo: 'Item.fire-arrows',
+      selectedAmmo: { itemUuid: 'Item.fire-arrows', name: 'Fire Arrows' },
     });
     let flags: dice.AttackCardFlags | undefined;
     const message = Object.assign(Object.create(null) as ChatMessage, { getFlag: () => flags, update: vi.fn() });
@@ -209,6 +216,7 @@ describe('projectile range handling', () => {
       expect(card).toHaveBeenCalledOnce();
       expect(flags?.warnings).toEqual(warnings);
       expect(flags?.targetDistance).toBe(15);
+      expect(flags?.selectedAmmo).toEqual({ itemUuid: 'Item.fire-arrows', name: 'Fire Arrows' });
       expect(message.update).not.toHaveBeenCalled();
     } finally {
       Reflect.deleteProperty(dice.D20Roll.prototype, 'evaluate');

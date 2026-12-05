@@ -50,6 +50,7 @@ import type { ActionParticipant } from '@items/baseItem/actions/logic/actionPart
 import { participantActor, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
+import type { AmmoSelection } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import { syncMovementCardSpend } from '@source/dice/chatCards/moveActionCard/moveActionCard.mjs';
 import { evaluateDefense } from '@source/dice/chatCards/resolutionCard/evaluateDefense.mjs';
 import type { AttackCardFlags, AttackCardTargetRow, ResolutionCardData, RollModifier } from '@source/dice/index.mjs';
@@ -519,6 +520,20 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     };
   }
 
+  private _getSelectedAmmoSnapshot(dialog: AttackRollDialogResult): AmmoSelection {
+    if (!('selectedAmmo' in dialog)) return null;
+    const selectedAmmo = dialog.selectedAmmo;
+    if (
+      typeof selectedAmmo !== 'object'
+      || selectedAmmo === null
+      || !('itemUuid' in selectedAmmo)
+      || typeof selectedAmmo.itemUuid !== 'string'
+      || !('name' in selectedAmmo)
+      || typeof selectedAmmo.name !== 'string'
+    ) return null;
+    return { itemUuid: selectedAmmo.itemUuid, name: selectedAmmo.name };
+  }
+
   protected override async _executeCheck(context: UseWeaponAttackContext, warnings: readonly string[] = []): Promise<WeaponAttackActionResult> {
     const cancelled: WeaponAttackActionResult = { cancelled: true, reason: '', warnings: [] };
     
@@ -598,12 +613,14 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       : null;
 
     const damage = buildModifiersDamageFormula(dialog.damageModifiers);
+    const selectedAmmo = this._getSelectedAmmoSnapshot(dialog);
 
     const targetRows: AttackCardTargetRow[] = (context.target ?? []).map(participant => {
       const target = participantActor(participant);
       const token = participantToken(participant) ?? target.getActiveTokens()[0] as TokenSrd35e | undefined;
       return { actorUuid: target.uuid, tokenUuid: token?.document.uuid ?? null, targetImage: target.img ?? '', resolved: false, hit: null };
     });
+
     const flags: AttackCardFlags = {
       attackAttemptId: foundry.utils.randomID(),
       replayAvailable: false,
@@ -615,6 +632,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       attackerTokenUuid: participantToken(context.actor)?.document.uuid ?? null,
       attackerImage: actor.img ?? '',
       weaponName: attackName,
+      ...(selectedAmmo ? { selectedAmmo } : {}),
       hand: dialog.wieldMode,
       nonLethal: isNonLethal,
       damageModifiers: dialog.damageModifiers,
