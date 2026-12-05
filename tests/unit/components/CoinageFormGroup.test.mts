@@ -129,6 +129,18 @@ describe('CoinageFormGroup', () => {
     expect(getViewAwareFieldValue).toHaveBeenCalledWith(FIELD_PATH);
   });
 
+  it('uses projected stacks in Play mode instead of source stacks', () => {
+    const { wrapper } = mountCoinage({
+      isGM: false,
+      isEditMode: false,
+      isMasked: true,
+      projected: { stacks: [{ coinId: 'srd_sp', count: 1 }] },
+      source: { stacks: [{ coinId: 'srd_gp', count: 2 }] },
+    });
+
+    expect(wrapper.find('.list-stub').attributes('data-value')).toContain('srd_sp');
+  });
+
   it('maps stack updates to PriceSource and writes via getViewAwareFieldUpdater by default', async () => {
     const projected = { stacks: [] };
     const source = { stacks: [] };

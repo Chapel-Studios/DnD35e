@@ -22,7 +22,7 @@
       >
         <i class="fas fa-feather" />
       </button>
-      <slot name="controls" />
+      <slot name="controls" :editable="editable" />
     </template>
 
     <!-- Editable: prose-mirror when editing, enriched HTML otherwise -->
@@ -62,12 +62,13 @@
   import type { RichTextEditorFormGroupProps } from './types.mts';
   const props = defineProps<RichTextEditorFormGroupProps>();
 
-  const { isEditMode } = inject(RenderModeStoreSymbol) as RenderModeStore;
+  const { isEditMode, isGM } = inject(RenderModeStoreSymbol) as RenderModeStore;
   const {
     documentGetters: {
       documentUuid,
       getViewAwareFieldValue,
       getIsFieldEditable,
+      hasMaskForField,
     },
     documentActions: { getViewAwareFieldUpdater },
     _storeUtils: {
@@ -87,17 +88,16 @@
     getViewAwareFieldValue<string>(props.fieldPath) ?? ''
   );
 
-  // Editor value: when a source property exists, edit the source data.
-  // Otherwise use the effective value.
   const editorValue = computed(() => {
-    if (!sourceRawValue) return effectiveValue.value;
+    if (!isEditMode.value || !sourceRawValue) return effectiveValue.value;
+    if (!isGM.value && hasMaskForField(props.fieldPath).value) return effectiveValue.value;
     return sourceRawValue.value ?? '';
   });
 
   const fieldUpdater = getViewAwareFieldUpdater(props.fieldPath);
   const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'RichTextEditorFormGroup#onSave');
   const isDisabled = computed(() => (
-    props.disabled
+    props.disabled || props.readOnly
     || !getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit).value
   ));
 
@@ -124,8 +124,7 @@
     }
     const target = event.target as HTMLElement & { value?: string };
     if (target.value !== undefined) {
-      await safeFieldUpdater(target.value);
-      isEditing.value = false;
+      if (await safeFieldUpdater(target.value)) isEditing.value = false;
     }
   }
 

@@ -25,6 +25,7 @@
 - [x] [E.1 / 11.25](#task-1125--resolve-phase-1-licensing-and-foundry-types-provenance) Review project licensing and Foundry type-definition provenance.
 - [x] [E.2](#e2--srdogl-licensing) Review SRD/OGL licensing.
 - [x] [E.3](#e3--remove-placeholder-roll-cursor) Disable the unfinished roll cursor.
+- [x] [A.3 / 11.24](#a3--formgroup-permissions-and-masked-editing) Check FormGroup permissions and masked editing, coordinating with 11.11 and 11.13; fix actual gaps.
 
 ### 🔶 In Progress
 - None yet.
@@ -33,7 +34,6 @@
 
 - [x] [A.1 / 11.1](#a1--formgroup-update-correctness) Check FormGroup updates for lost writes or unsurfaced errors; fix any actual failures.
 - [x] [A.2 / 11.13](#task-1113--review-multi-option-toggle-permissions) Review multi-option toggle visibility and editability handling.
-- [ ] [A.3 / 11.24](#a3--formgroup-permissions-and-masked-editing) Check FormGroup permissions and masked editing, coordinating with 11.11 and 11.13; fix actual gaps.
 - [ ] [B.1 / 11.8](#task-118--token-hud-store-integration-and-shared-hp-bars) Reuse the character-sheet HP bar presentation for token HP bars, including negative HP.
 - [ ] [B.2 / 11.11](#task-1111--reassess-skipped-actor-hp-mask-test) Check masked actor HP behavior and fix any missing intended functionality.
 - [ ] [B.3 / 11.21](#task-1121--hp-driven-conditions) Automate HP-driven conditions and their mechanics using the built-in condition system.
@@ -151,6 +151,8 @@ Fix test flakiness before release if it blocks the required pipeline. The [Advan
 #### A.3 — FormGroup permissions and masked editing
 
 **Objective**: Check FormGroup permissions, view modes, and masked editing and fix actual gaps, coordinating with A.2 (Task 11.13) and B.2 (Task 11.11). The remaining audit and API migration are tracked in H.2 (Task 11.24).
+
+Forced editors use view-aware values outside Edit mode; masked player rich-text and formula editors do not expose source values. Read-only control slots and formula editing honor field editability. Actor HP mask round-trip verification remains in B.2.
 
 ---
 

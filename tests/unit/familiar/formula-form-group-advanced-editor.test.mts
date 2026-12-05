@@ -17,7 +17,7 @@ vi.mock('@documents/document/sheet/stores/RenderModeStore.mjs', () => ({
 import FormulaFormGroup from '@helpers/formulae/FormulaFormGroup.vue';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
 
-import { createMockRenderModeStore, makeGlobalProvide } from '../components/setup';
+import { createMockDocumentStore, createMockRenderModeStore, makeGlobalProvide } from '../components/setup';
 
 /**
  * Regression tests for poc §7.10 Half 2: the advanced (multiline) formula editor
@@ -63,6 +63,110 @@ const mountFormulaFormGroup = (options: { hideAdvancedEditor?: boolean; value?: 
 };
 
 describe('FormulaFormGroup — advanced (multiline) editor modal', () => {
+  it('does not expose a masked source formula to a player in Edit mode', () => {
+    const wrapper = mount(FormulaFormGroup, {
+      props: {
+        fieldPath: 'system.formula',
+        value: 'visible',
+        sourceValue: 'secret',
+        contexts: schema,
+      },
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: createMockDocumentStore({
+            masks: { 'system.formula': 'visible' },
+            sourceValues: { 'system.formula': 'visible' },
+          }),
+          renderModeStore: createMockRenderModeStore({ isGM: false, isEditMode: true }),
+        }),
+        stubs: {
+          FormGroup: { template: '<div><slot /></div>' },
+          FamiliarOverlayInput: { template: '<div><slot name="decoration" /></div>' },
+          FormulaMultilineModal: {
+            props: ['formula'],
+            template: '<div class="modal-stub" :data-formula="formula" />',
+          },
+        },
+      },
+    });
+
+    expect(wrapper.get('.modal-stub').attributes('data-formula')).toBe('visible');
+  });
+
+  it('displays the formula from a masked FormulaData object', () => {
+    const maskedFormula = { formula: 'visible', resolvedValue: null, expectedType: 'string' };
+    const wrapper = mount(FormulaFormGroup, {
+      props: {
+        fieldPath: 'system.nameFormula',
+        value: 'secret',
+        sourceValue: 'secret',
+        contexts: schema,
+      },
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: createMockDocumentStore({
+            masks: { 'system.nameFormula': maskedFormula },
+            sourceValues: { 'system.nameFormula': maskedFormula },
+          }),
+          renderModeStore: createMockRenderModeStore({ isGM: false, isEditMode: true }),
+        }),
+        stubs: {
+          FormGroup: { template: '<div><slot /></div>' },
+          FamiliarOverlayInput: { template: '<div><slot name="decoration" /></div>' },
+          FormulaMultilineModal: {
+            props: ['formula'],
+            template: '<div class="modal-stub" :data-formula="formula" />',
+          },
+        },
+      },
+    });
+
+    expect(wrapper.get('.modal-stub').attributes('data-formula')).toBe('visible');
+  });
+
+  it('uses the mask for a locked player field in Edit mode', () => {
+    const wrapper = mount(FormulaFormGroup, {
+      props: { fieldPath: 'system.formula', value: 'secret', sourceValue: 'secret', contexts: schema },
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: createMockDocumentStore({
+            fieldEditability: { 'system.formula': false },
+            masks: { 'system.formula': 'visible' },
+            sourceValues: { 'system.formula': 'visible' },
+          }),
+          renderModeStore: createMockRenderModeStore({ isGM: false, isEditMode: true }),
+        }),
+        stubs: {
+          FormGroup: { template: '<div><slot name="readonly" /></div>' },
+          FamiliarOverlayInput: true,
+          FormulaMultilineModal: true,
+        },
+      },
+    });
+
+    expect(wrapper.text()).toContain('visible');
+    expect(wrapper.text()).not.toContain('secret');
+  });
+
+  it('does not expose the advanced editor for a locked field', () => {
+    const wrapper = mount(FormulaFormGroup, {
+      props: { fieldPath: 'system.formula', value: 'visible', contexts: schema },
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: createMockDocumentStore({ fieldEditability: { 'system.formula': false } }),
+          renderModeStore: createMockRenderModeStore({ isGM: false, isEditMode: true }),
+        }),
+        stubs: {
+          FormGroup: { template: '<div><slot /></div>' },
+          FamiliarOverlayInput: { template: '<div><slot name="decoration" /></div>' },
+          FormulaMultilineModal: true,
+        },
+      },
+    });
+
+    expect(wrapper.find('.field-control-btn').exists()).toBe(false);
+  });
+
   it('renders the advanced editor button by default', () => {
     const wrapper = mountFormulaFormGroup();
     expect(wrapper.find('.field-control-btn').exists()).toBe(true);

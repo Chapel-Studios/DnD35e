@@ -69,7 +69,7 @@
 
   <FormulaMultilineModal
     v-if="!props.hideAdvancedEditor"
-    :open="isModalOpen"
+    :open="isModalOpen && isEditable"
     :formula="displayFormula"
     :contexts="contexts"
     :expected-type="resolvedExpectedType"
@@ -174,7 +174,8 @@
     'update:error': [error: string | null];
   }>();
 
-  const { isEditMode } = inject(RenderModeStoreSymbol) as RenderModeStore;
+  const { isEditMode, isGM } = inject(RenderModeStoreSymbol) as RenderModeStore;
+  const sheetStore = inject(DocumentSheetStoreSymbol, null) as DocumentSheetStore | null;
 
   // Effective formula — from FormulaData, or legacy value prop
   const effectiveFormula = computed(() => {
@@ -184,11 +185,21 @@
     return props.value || '';
   });
 
-  // Formula actually shown/edited in the input+modal: edit mode shows the true authored
-  // source text (when the caller provided one) instead of the AE-merged effective value;
-  // play/true mode always shows the effective value (see `readonlyDisplayHtml`).
+  // Masked player edits must not expose authored source text.
   const displayFormula = computed(() => {
-    if (isEditMode.value && props.sourceValue !== undefined) return props.sourceValue;
+    if (isEditMode.value && !isGM.value && sheetStore?.documentGetters.hasMaskForField(props.fieldPath).value) {
+      const value = sheetStore.documentGetters.getViewAwareFieldValue<unknown>(props.fieldPath);
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object' && 'formula' in value && typeof value.formula === 'string') {
+        return value.formula;
+      }
+      if (value != null) console.warn(`[FormulaFormGroup] Invalid masked formula value for ${props.fieldPath}`, value);
+      return '';
+    }
+    if (
+      isEditMode.value
+      && props.sourceValue !== undefined
+    ) return props.sourceValue;
     return effectiveFormula.value;
   });
 
@@ -257,10 +268,10 @@
   const getDropdownMenuElement = (): HTMLElement | undefined => overlayRef.value?.getDropdownMenuElement();
 
   // Read isEditable from the store, with disabled prop as override
-  const sheetStore = inject(DocumentSheetStoreSymbol, null) as DocumentSheetStore | null;
+  const fieldEditable = sheetStore?.documentGetters.getIsFieldEditable(props.fieldPath, props.defaultEditability);
   const isEditable = computed(() => {
     if (props.disabled) return false;
-    return isEditMode.value;
+    return isEditMode.value && (fieldEditable?.value ?? true);
   });
 
   const resolvedPlaceholder = computed(() => props.placeholder ?? game.i18n.localize('srd35e.Formula.DefaultPlaceholder'));
@@ -277,6 +288,9 @@
   });
 
   const readonlyDisplayHtml = computed(() => {
+    if (isEditMode.value && !isGM.value && sheetStore?.documentGetters.hasMaskForField(props.fieldPath).value) {
+      return renderFormulaDisplayHTML(displayFormula.value, contexts.value);
+    }
     if (!effectiveFormula.value) {
       return props.formulaData?.resolvedValue ?? props.value ?? '';
     }

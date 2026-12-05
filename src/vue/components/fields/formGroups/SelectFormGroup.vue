@@ -75,7 +75,7 @@
   const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
   const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'SelectFormGroup#onChange');
   const editValue = computed(() => {
-    if (props.value !== undefined || !sourceValue) return resolvedValue.value;
+    if (!isEditMode.value || props.value !== undefined || !sourceValue) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) return resolvedValue.value;
     return sourceValue.value ?? resolvedValue.value;
   });

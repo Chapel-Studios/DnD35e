@@ -130,7 +130,7 @@
     // If consumer provided an explicit value, trust it — they've already resolved
     // any source/derived/mask logic (e.g. when fieldPath points to a wrapper object
     // rather than the array itself).
-    if (props.value !== undefined) return resolvedValue.value;
+    if (!isEditMode.value || props.value !== undefined) return resolvedValue.value;
     if (!sourceValue) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) {
       return resolvedValue.value;

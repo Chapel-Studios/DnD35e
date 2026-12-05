@@ -143,7 +143,7 @@
   }));
 
   const baseEditStacks = computed((): CoinStack[] => {
-    if (props.value !== undefined) return projectedValue.value.stacks ?? [];
+    if (!isEditMode.value || props.value !== undefined) return projectedValue.value.stacks ?? [];
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) {
       return projectedValue.value?.stacks ?? [];
     }

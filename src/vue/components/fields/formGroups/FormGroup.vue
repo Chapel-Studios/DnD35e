@@ -13,9 +13,9 @@
         :default-visibility="props.defaultVisibility"
         :read-only="props.readOnly"
       >
-        <slot name="controls" :editable="isFieldEditable" />
+        <slot name="controls" :editable="controlsEditable" />
         <template #edit-only v-if="$slots.editOnlyControls">
-          <slot name="edit-only-controls" :editable="isFieldEditable" />
+          <slot name="edit-only-controls" :editable="controlsEditable" />
         </template>
       </FieldControls>
     </div>
@@ -38,7 +38,7 @@
       :default-visibility="props.defaultVisibility"
       :read-only="props.readOnly"
     >
-      <slot name="controls" :editable="isFieldEditable" />
+      <slot name="controls" :editable="controlsEditable" />
     </FieldControls>
   </div>
 </template>
@@ -114,6 +114,7 @@
   const isFieldVisible = getIsFieldVisible(props.fieldPath, props.defaultVisibility);
 
   const isFieldEditable = getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit);
+  const controlsEditable = computed(() => !props.readOnly && isFieldEditable.value);
   const showDefaultSlot = computed(() => !props.readOnly && (isFieldEditable.value || props.forceEdit));
   
 

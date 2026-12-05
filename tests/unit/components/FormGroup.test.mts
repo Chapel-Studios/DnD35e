@@ -2,6 +2,7 @@
 
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { h } from 'vue';
 
 // FormGroup imports `DocumentSheetStoreSymbol` from the heavy `@documents/document/index.mjs`
 // barrel, which transitively pulls in document mixins, sheet stores, and Vue app classes
@@ -60,6 +61,20 @@ const mountFormGroup = (options: {
 };
 
 describe('FormGroup — visibility cascade smoke test', () => {
+  it('reports readonly fields as not editable to control slots', () => {
+    const wrapper = mount(FormGroup, {
+      props: { fieldPath: 'system.hp.value', label: 'HP', readOnly: true },
+      slots: {
+        controls: ({ editable }: { editable: boolean }) => h('button', { 'data-editable': String(editable) }),
+      },
+      global: {
+        provide: makeGlobalProvide({ documentStore: createMockDocumentStore() }),
+        stubs: { FieldControls: { template: '<div><slot /></div>' } },
+      },
+    });
+
+    expect(wrapper.get('button').attributes('data-editable')).toBe('false');
+  });
   it('hides the field for a non-GM user when getIsFieldVisible returns false', () => {
     const wrapper = mountFormGroup({ isGM: false, visible: false });
     const root = wrapper.find('.form-group');
