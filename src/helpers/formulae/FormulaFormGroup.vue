@@ -268,10 +268,12 @@
   const getDropdownMenuElement = (): HTMLElement | undefined => overlayRef.value?.getDropdownMenuElement();
 
   // Read isEditable from the store, with disabled prop as override
-  const fieldEditable = sheetStore?.documentGetters.getIsFieldEditable(props.fieldPath, props.defaultEditability);
+  const fieldEditable = computed(() => (
+    sheetStore?.documentGetters.getIsFieldEditable(props.fieldPath, props.defaultEditability)
+  ));
   const isEditable = computed(() => {
     if (props.disabled) return false;
-    return isEditMode.value && (fieldEditable?.value ?? true);
+    return isEditMode.value && (fieldEditable.value?.value ?? true);
   });
 
   const resolvedPlaceholder = computed(() => props.placeholder ?? game.i18n.localize('srd35e.Formula.DefaultPlaceholder'));

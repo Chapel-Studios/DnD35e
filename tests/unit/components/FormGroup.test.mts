@@ -61,6 +61,36 @@ const mountFormGroup = (options: {
 };
 
 describe('FormGroup — visibility cascade smoke test', () => {
+  it('updates visibility and editability when the field path changes', async () => {
+    const editablePath = 'system.changes.0.value';
+    const restrictedPath = 'system.changes.1.value';
+    const wrapper = mount(FormGroup, {
+      props: { fieldPath: editablePath },
+      slots: { default: '<input class="test-input" />', readonly: '<span>Read only</span>' },
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: createMockDocumentStore({
+            fieldVisibility: { [editablePath]: true, [restrictedPath]: false },
+            fieldEditability: { [editablePath]: true, [restrictedPath]: false },
+          }),
+        }),
+        stubs: { FieldControls: true, MaskedBadge: true },
+      },
+    });
+
+    expect(wrapper.attributes('hidden')).toBeUndefined();
+    expect(wrapper.find('.test-input').exists()).toBe(true);
+
+    await wrapper.setProps({ fieldPath: restrictedPath });
+    expect(wrapper.attributes('hidden')).toBeDefined();
+    expect(wrapper.find('.test-input').exists()).toBe(false);
+    expect(wrapper.text()).toContain('Read only');
+
+    await wrapper.setProps({ fieldPath: editablePath });
+    expect(wrapper.attributes('hidden')).toBeUndefined();
+    expect(wrapper.find('.test-input').exists()).toBe(true);
+  });
+
   it('reports readonly fields as not editable to control slots', () => {
     const wrapper = mount(FormGroup, {
       props: { fieldPath: 'system.hp.value', label: 'HP', readOnly: true },

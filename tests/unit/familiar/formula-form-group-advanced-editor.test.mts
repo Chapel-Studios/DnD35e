@@ -63,6 +63,41 @@ const mountFormulaFormGroup = (options: { hideAdvancedEditor?: boolean; value?: 
 };
 
 describe('FormulaFormGroup — advanced (multiline) editor modal', () => {
+  it('updates formula editability when a keyed row changes its field path', async () => {
+    const editablePath = 'system.changes.0.value';
+    const lockedPath = 'system.changes.1.value';
+    const wrapper = mount(FormulaFormGroup, {
+      props: { fieldPath: lockedPath, value: '1', contexts: schema },
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: createMockDocumentStore({
+            fieldEditability: { [editablePath]: true, [lockedPath]: false },
+          }),
+          renderModeStore: createMockRenderModeStore({ isGM: false, isEditMode: true }),
+        }),
+        stubs: {
+          FormGroup: { template: '<div><slot /></div>' },
+          FamiliarOverlayInput: {
+            props: ['disabled'],
+            template: '<div><input :disabled="disabled" /><slot name="decoration" /></div>',
+          },
+          FormulaMultilineModal: true,
+        },
+      },
+    });
+
+    expect(wrapper.get('input').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('.field-control-btn').exists()).toBe(false);
+
+    await wrapper.setProps({ fieldPath: editablePath });
+    expect(wrapper.get('input').attributes('disabled')).toBeUndefined();
+    expect(wrapper.find('.field-control-btn').exists()).toBe(true);
+
+    await wrapper.setProps({ fieldPath: lockedPath });
+    expect(wrapper.get('input').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('.field-control-btn').exists()).toBe(false);
+  });
+
   it('does not expose a masked source formula to a player in Edit mode', () => {
     const wrapper = mount(FormulaFormGroup, {
       props: {
