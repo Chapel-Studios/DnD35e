@@ -55,7 +55,8 @@ const mountFormulaFormGroup = (options: { hideAdvancedEditor?: boolean; value?: 
           props: ['open', 'formula', 'contexts', 'expectedType', 'label', 'onCommit'],
           emits: ['close'],
           template: '<div class="modal-stub" :data-open="open" :data-formula="formula">'
-            + '<button class="modal-stub-close" @click="$emit(\'close\')"></button></div>',
+            + '<button class="modal-stub-close" @click="$emit(\'close\')"></button>'
+            + '<button class="modal-stub-commit" @click="onCommit(\'2\')"></button></div>',
         },
       },
     },
@@ -63,6 +64,24 @@ const mountFormulaFormGroup = (options: { hideAdvancedEditor?: boolean; value?: 
 };
 
 describe('FormulaFormGroup — advanced (multiline) editor modal', () => {
+  it('uses the current custom updater when one is added, replaced, or removed', async () => {
+    const wrapper = mountFormulaFormGroup();
+    const firstUpdater = vi.fn();
+    const secondUpdater = vi.fn();
+    await wrapper.setProps({ onUpdate: firstUpdater });
+    await wrapper.get('.modal-stub-commit').trigger('click');
+    await wrapper.setProps({ onUpdate: secondUpdater });
+    await wrapper.get('.modal-stub-commit').trigger('click');
+    expect(firstUpdater).toHaveBeenCalledOnce();
+    expect(firstUpdater).toHaveBeenCalledWith('2');
+    expect(secondUpdater).toHaveBeenCalledWith('2');
+
+    await wrapper.setProps({ onUpdate: undefined });
+    await wrapper.get('.modal-stub-commit').trigger('click');
+    expect(secondUpdater).toHaveBeenCalledOnce();
+    wrapper.unmount();
+  });
+
   it('updates formula editability when a keyed row changes its field path', async () => {
     const editablePath = 'system.changes.0.value';
     const lockedPath = 'system.changes.1.value';

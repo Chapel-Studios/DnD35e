@@ -96,11 +96,13 @@
     return !getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit).value;
   });
 
-  const sourceValue = getSourceProperty<Selection>(props.fieldPath);
-  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
-  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'MultiSelectFormGroup#onToggle');
+  const sourceValue = computed(() => getSourceProperty<Selection>(props.fieldPath).value);
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: TValue[]) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'MultiSelectFormGroup#onToggle'
+  );
   const editValue = computed(() => {
-    if (props.value !== undefined || !sourceValue || !isEditMode.value) return resolvedValue.value;
+    if (props.value !== undefined || !isEditMode.value) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) return resolvedValue.value;
     return toArray(sourceValue.value ?? resolvedValue.value);
   });

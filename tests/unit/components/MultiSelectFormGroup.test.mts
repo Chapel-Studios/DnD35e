@@ -92,6 +92,36 @@ describe('MultiSelectFormGroup — passthrough smoke test', () => {
   });
 
   describe('MultiSelectFormGroup store selections', () => {
+    it('uses the current path for both the selection and its replacement write', async () => {
+      const firstPath = 'system.first';
+      const secondPath = 'system.second';
+      const store = createMockDocumentStore({
+        sourceValues: { [firstPath]: ['reach'], [secondPath]: ['trip'] },
+      }) as DocumentSheetStore;
+      const writes: Array<[string, unknown]> = [];
+      store.documentActions.getViewAwareFieldUpdater = (path) => async (value) => {
+        writes.push([path, value]);
+        return true;
+      };
+      const wrapper = mount(MultiSelectFormGroup, {
+        props: { fieldPath: firstPath, options: OPTIONS },
+        global: {
+          provide: makeGlobalProvide({
+            documentStore: store,
+            renderModeStore: createMockRenderModeStore({ isGM: true, isEditMode: true }),
+          }),
+          stubs: { FieldControls: true },
+        },
+      });
+
+      await wrapper.setProps({ fieldPath: secondPath });
+      expect((wrapper.get('input[value="reach"]').element as HTMLInputElement).checked).toBe(false);
+      expect((wrapper.get('input[value="trip"]').element as HTMLInputElement).checked).toBe(true);
+      await wrapper.get('input[value="disarm"]').setValue(true);
+      expect(writes).toEqual([[secondPath, ['trip', 'disarm']]]);
+      wrapper.unmount();
+    });
+
     it.each(['play', 'true'] as const)('renders a store-derived Set in the %s readonly view', async mode => {
       const state = mountStoreSelection();
       state.mode.value = mode;

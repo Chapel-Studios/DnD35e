@@ -71,11 +71,13 @@
   });
 
 
-  const sourceValue = getSourceProperty<TValue>(props.fieldPath);
-  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
-  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'SelectFormGroup#onChange');
+  const sourceValue = computed(() => getSourceProperty<TValue>(props.fieldPath).value);
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: TValue | null) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'SelectFormGroup#onChange'
+  );
   const editValue = computed(() => {
-    if (!isEditMode.value || props.value !== undefined || !sourceValue) return resolvedValue.value;
+    if (!isEditMode.value || props.value !== undefined) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) return resolvedValue.value;
     return sourceValue.value ?? resolvedValue.value;
   });

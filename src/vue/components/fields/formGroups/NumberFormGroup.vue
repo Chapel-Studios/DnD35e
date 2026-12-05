@@ -69,12 +69,14 @@
     return !getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit).value;
   });
 
-  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
-  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'NumberFormGroup#onChange');
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: number | null) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'NumberFormGroup#onChange'
+  );
 
-  const sourceValue = getSourceProperty<number | null>(props.fieldPath);
+  const sourceValue = computed(() => getSourceProperty<number | null>(props.fieldPath).value);
   const editValue = computed(() => {
-    if (!isEditMode.value || props.value !== undefined || !sourceValue) return resolvedValue.value;
+    if (!isEditMode.value || props.value !== undefined) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) return resolvedValue.value;
     return sourceValue.value as number | null;
   });

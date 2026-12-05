@@ -74,11 +74,13 @@
     return !getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit).value;
   });
 
-  const sourceValue = getSourceProperty<string>(props.fieldPath);
-  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
-  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'ComboBoxFormGroup#onChange');
+  const sourceValue = computed(() => getSourceProperty<string>(props.fieldPath).value);
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: string) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'ComboBoxFormGroup#onChange'
+  );
   const editValue = computed(() => {
-    if (props.value !== undefined || !sourceValue) {
+    if (props.value !== undefined) {
       return resolvedValue.value;
     }
 

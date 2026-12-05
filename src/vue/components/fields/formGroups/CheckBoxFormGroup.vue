@@ -67,12 +67,14 @@
     return !getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit).value;
   });
 
-  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
-  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'CheckBoxFormGroup#onChange');
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: boolean) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'CheckBoxFormGroup#onChange'
+  );
 
-  const sourceValue = getSourceProperty<boolean>(props.fieldPath);
+  const sourceValue = computed(() => getSourceProperty<boolean>(props.fieldPath).value);
   const editValue = computed(() => {
-    if (!isEditMode.value || props.value !== undefined || !sourceValue) return resolvedValue.value;
+    if (!isEditMode.value || props.value !== undefined) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) return resolvedValue.value;
     return sourceValue.value as boolean;
   });

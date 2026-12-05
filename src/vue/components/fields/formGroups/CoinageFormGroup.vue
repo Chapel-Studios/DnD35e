@@ -105,21 +105,16 @@
   });
 
   // Projection callback target: coin stack UI edits are converted to PriceSource before persisting.
-  const defaultFieldUpdater = getViewAwareFieldUpdater(props.fieldPath);
-  const safeDefaultFieldUpdater = createSafeFieldUpdater(defaultFieldUpdater, 'CoinageFormGroup');
-  const safeCustomFieldUpdater = props.onUpdate
-    ? createSafeFieldUpdater(props.onUpdate, 'CoinageFormGroup')
-    : undefined;
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: PriceSource) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'CoinageFormGroup'
+  );
   const fieldUpdater = (value: PriceSource): void => {
     if (isDisabled.value) {
       console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
       return;
     }
-    if (props.onUpdate) {
-      void safeCustomFieldUpdater?.(value);
-      return;
-    }
-    void safeDefaultFieldUpdater(value);
+    void safeFieldUpdater(value);
   };
 
   // Explicit inverse mapping for projection-pair contract (CoinStack[] -> PriceSource).
@@ -134,7 +129,7 @@
       : (viewAwareValue ?? CurrencyData.toSource([]));
   });
 
-  const sourcePrice = getSourceProperty<PriceSource>(props.fieldPath);
+  const sourcePrice = computed(() => getSourceProperty<PriceSource>(props.fieldPath).value);
   const projectedStacks = ref<CoinStack[]>([]);
 
   const cloneStacks = (stacks: CoinStack[]): CoinStack[] => stacks.map((stack) => ({

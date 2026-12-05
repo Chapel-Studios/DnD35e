@@ -63,12 +63,14 @@
   const localizedTrueLabel = computed(() => props.trueLabel ? game.i18n.localize(props.trueLabel) : '');
   const localizedFalseLabel = computed(() => props.falseLabel ? game.i18n.localize(props.falseLabel) : '');
 
-  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
-  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'ToggleSwitchFormGroup#onChange');
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: boolean) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'ToggleSwitchFormGroup#onChange'
+  );
 
-  const sourceValue = getSourceProperty<boolean>(props.fieldPath);
+  const sourceValue = computed(() => getSourceProperty<boolean>(props.fieldPath).value);
   const editValue = computed(() => {
-    if (!isEditMode.value || props.value !== undefined || !sourceValue) return resolvedValue.value;
+    if (!isEditMode.value || props.value !== undefined) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) return resolvedValue.value;
     return sourceValue.value as boolean;
   });

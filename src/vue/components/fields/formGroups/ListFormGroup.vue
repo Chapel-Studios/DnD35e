@@ -120,10 +120,12 @@
     return !getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit).value;
   });
 
-  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
-  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'ListFormGroup');
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: TItem[]) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'ListFormGroup'
+  );
 
-  const sourceValue = getSourceProperty<TItem[]>(props.fieldPath);
+  const sourceValue = computed(() => getSourceProperty<TItem[]>(props.fieldPath).value);
 
   /** The items currently shown in the edit UI. */
   const editItems = computed((): TItem[] => {
@@ -131,7 +133,6 @@
     // any source/derived/mask logic (e.g. when fieldPath points to a wrapper object
     // rather than the array itself).
     if (!isEditMode.value || props.value !== undefined) return resolvedValue.value;
-    if (!sourceValue) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) {
       return resolvedValue.value;
     }

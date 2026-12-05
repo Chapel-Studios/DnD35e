@@ -231,9 +231,6 @@
       | ((value: string) => Promise<boolean>)
       | undefined;
   });
-  const safeCustomUpdater = typeof props.onUpdate === 'function'
-    ? createSafeFieldUpdater(props.onUpdate, 'FormulaFormGroup#commitFormula')
-    : undefined;
   const safeInferredUpdater = computed(() => (
     inferredUpdater.value
       ? createSafeFieldUpdater(inferredUpdater.value, 'FormulaFormGroup#commitFormula')
@@ -309,7 +306,7 @@
       return;
     }
     if (typeof props.onUpdate === 'function') {
-      void safeCustomUpdater?.(canonical);
+      void createSafeFieldUpdater(props.onUpdate, 'FormulaFormGroup#commitFormula')(canonical);
       return;
     }
 

@@ -3,7 +3,9 @@
 import type { DocumentSheetStore } from '@documents/document/index.mjs';
 import CheckBoxFormGroup from '@vc/fields/formGroups/CheckBoxFormGroup.vue';
 import ColorFormGroup from '@vc/fields/formGroups/ColorFormGroup.vue';
+import ComboBoxFormGroup from '@vc/fields/formGroups/ComboBoxFormGroup.vue';
 import ListFormGroup from '@vc/fields/formGroups/ListFormGroup.vue';
+import NumberFormGroup from '@vc/fields/formGroups/NumberFormGroup.vue';
 import RichTextEditorFormGroup from '@vc/fields/formGroups/RichTextEditorFormGroup.vue';
 import SelectFormGroup from '@vc/fields/formGroups/SelectFormGroup.vue';
 import TextFormGroup from '@vc/fields/formGroups/TextFormGroup.vue';
@@ -35,6 +37,97 @@ function makeStore(source: unknown, effective: unknown, masked = true): Document
 const fieldControls = { template: '<div><slot /></div>' };
 
 describe('forced editors in view modes', () => {
+  it.each([
+    { name: 'text', component: TextFormGroup, source: ['a', 'b'], selector: 'input', displayed: 'b', input: 'a', result: 'a' },
+    { name: 'combo', component: ComboBoxFormGroup, source: ['a', 'b'], selector: 'input', displayed: 'b', input: 'a', result: 'a' },
+    { name: 'select', component: SelectFormGroup, source: ['a', 'b'], selector: 'select', displayed: '1', input: '0', result: 'a' },
+    { name: 'number', component: NumberFormGroup, source: [1, 2], selector: 'input', displayed: '2', input: '3', result: 3 },
+    { name: 'checkbox', component: CheckBoxFormGroup, source: [false, true], selector: 'input', displayed: true, input: false, result: false },
+    { name: 'toggle', component: ToggleSwitchFormGroup, source: [false, true], selector: 'input', displayed: true, input: false, result: false },
+    { name: 'color', component: ColorFormGroup, source: ['#112233', '#445566'], selector: 'input', displayed: '#445566', input: '#778899', result: '#778899' },
+  ])('uses the current source, path and callback in the $name editor', async ({ component, source, selector, displayed, input, result }) => {
+    const firstPath = 'system.first';
+    const secondPath = 'system.second';
+    const store = createMockDocumentStore({
+      sourceValues: { [firstPath]: source[0], [secondPath]: source[1] },
+    }) as DocumentSheetStore;
+    const writes: Array<[string, unknown]> = [];
+    store.documentActions.getViewAwareFieldUpdater = (path) => async (value) => {
+      writes.push([path, value]);
+      return true;
+    };
+    const wrapper = mount(component, {
+      props: {
+        fieldPath: firstPath,
+        options: [{ value: 'a', label: 'a' }, { value: 'b', label: 'b' }],
+      },
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: store,
+          renderModeStore: createMockRenderModeStore({ isGM: true, isEditMode: true }),
+        }),
+        stubs: { FieldControls: fieldControls },
+      },
+    });
+
+    await wrapper.setProps({ fieldPath: secondPath });
+    const element = wrapper.get(selector).element as HTMLInputElement;
+    expect(typeof displayed === 'boolean' ? element.checked : element.value).toBe(displayed);
+    await wrapper.get(selector).setValue(input);
+    expect(writes).toEqual([[secondPath, result]]);
+
+    const update = vi.fn();
+    await wrapper.setProps({ onUpdate: update });
+    await wrapper.get(selector).setValue(typeof input === 'boolean' ? !input : input);
+    expect(update).toHaveBeenCalledWith(typeof result === 'boolean' ? !result : result);
+    wrapper.unmount();
+  });
+
+  it('uses the current list source and updater after its field path changes', async () => {
+    const firstPath = 'system.first';
+    const secondPath = 'system.second';
+    const store = createMockDocumentStore({
+      sourceValues: { [firstPath]: ['a', 'b'], [secondPath]: ['x', 'y'] },
+    }) as DocumentSheetStore;
+    store.isGM = computed(() => true);
+    const writes: Array<[string, unknown]> = [];
+    store.documentActions.getViewAwareFieldUpdater = (path) => async (value) => {
+      writes.push([path, value]);
+      return true;
+    };
+    const wrapper = mount(ListFormGroup, {
+      props: {
+        fieldPath: firstPath,
+        addButtonTitle: 'add',
+        removeButtonTitle: 'remove',
+        addItem: () => {},
+      },
+      slots: {
+        'item-edit': ({ item, updateItem }: { item: unknown; updateItem: (v: string) => void }) =>
+          h('button', { class: 'value', onClick: () => updateItem('changed') }, String(item)),
+        'item-readonly': ({ item }: { item: unknown }) => h('span', String(item)),
+      },
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: store,
+          renderModeStore: createMockRenderModeStore({ isGM: true, isEditMode: true }),
+        }),
+        stubs: { FieldControls: fieldControls },
+      },
+    });
+
+    await wrapper.setProps({ fieldPath: secondPath });
+    expect(wrapper.findAll('.value').map(item => item.text())).toEqual(['x', 'y']);
+    await wrapper.findAll('.remove-item-btn')[1]!.trigger('click');
+    expect(writes).toEqual([[secondPath, ['x']]]);
+
+    const update = vi.fn();
+    await wrapper.setProps({ onUpdate: update });
+    await wrapper.get('.value').trigger('click');
+    expect(update).toHaveBeenCalledWith(['changed', 'y']);
+    wrapper.unmount();
+  });
+
   it.each([
     { name: 'player Edit', isGM: false, isEditMode: true, isPlayMode: false, masked: true, expected: 'visible' },
     { name: 'GM Edit', isGM: true, isEditMode: true, isPlayMode: false, masked: true, expected: 'secret' },
@@ -124,6 +217,44 @@ describe('forced editors in view modes', () => {
 });
 
 describe('rich-text masked editing', () => {
+  it('opens and saves the current field after its path changes', async () => {
+    const firstPath = 'system.first';
+    const secondPath = 'system.second';
+    const store = createMockDocumentStore({
+      sourceValues: { [firstPath]: '<p>first</p>', [secondPath]: '<p>second</p>' },
+    }) as DocumentSheetStore;
+    const writes: Array<[string, unknown]> = [];
+    store.documentActions.getViewAwareFieldUpdater = (path) => async (value) => {
+      writes.push([path, value]);
+      return true;
+    };
+    store.documentGetters.documentUuid = computed(() => 'Actor.test');
+    store._storeUtils.getSchemaField = () => undefined;
+    store._storeUtils.enrichHTML = async value => value;
+    const proseMirror = defineComponent({
+      props: { value: String },
+      setup: props => () => h('div', { class: 'prose-value' }, props.value),
+    });
+    const wrapper = mount(RichTextEditorFormGroup, {
+      props: { fieldPath: firstPath, label: 'Description' },
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: store,
+          renderModeStore: createMockRenderModeStore({ isGM: true, isEditMode: true }),
+        }),
+        stubs: { FieldControls: fieldControls, 'prose-mirror': proseMirror },
+      },
+    });
+
+    await wrapper.setProps({ fieldPath: secondPath });
+    await wrapper.get('.edit-button').trigger('click');
+    expect(wrapper.get('.prose-value').text()).toBe('<p>second</p>');
+    wrapper.getComponent(proseMirror).vm.$emit('save', { target: { value: '<p>edited</p>' } });
+    await flushPromises();
+    expect(writes).toEqual([[secondPath, '<p>edited</p>']]);
+    wrapper.unmount();
+  });
+
   it('opens the masked value for a player in Edit mode', async () => {
     const store = makeStore('<p>secret</p>', '<p>visible</p>');
     const update = vi.fn(async () => true);
