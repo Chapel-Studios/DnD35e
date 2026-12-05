@@ -1481,7 +1481,7 @@ Implemented through the roll-dialog boundary:
 ### Range, attack modifiers & ammo consumption
 
 - **Range penalty**: range-increment penalty is `-2` for each increment beyond the first, using the action's `rangeIncrement`. On square grids, range is measured between the closest squares of the attacker's and target's footprints; other grids retain center-to-center measurement. The first increment includes its exact endpoint, and the maximum range includes the endpoint of the last permitted increment. Add an editable target-distance field to the ranged Attack Roll Dialog, populate it from measured token distance when available, and default it to 10 ft when there is no target. Editing distance updates the range modifier immediately. If target geometry cannot be measured, retain a manual distance entry and surface the existing warning.
-- **Firing into melee**: include the ranged attack penalty in the attack modifiers. Research and implement automatic detection during Story F, using the current token/threat geometry; the exact eligibility logic is to be resolved during implementation.
+- **Firing into melee**: when a ranged attack's target is engaged in melee with a visible creature sharing the attacker's token disposition, apply the automatic −4 penalty. Engagement is detected when either participant's current top-level melee reach threatens the other, using footprint geometry on square grids and the existing localized-distance reach check on other grids. No automatic detection is made without placed tokens or opposed dispositions. Present it as an auto-detected combat-status toggle so it can be corrected in the dialog.
 - **Ammo consumption**: on a projectile action requiring ammo, decrement 1 from the selected `Ammo` item's quantity per attack attempt (hit or miss). Carry the selected item reference through the Attack card and resolution. If ammo is unavailable, unselected, stale, or depleted, allow the attack but add the existing violation to the Attack card and do not consume a nonexistent/empty stack.
 - `isAmmoRequired` is the action-level flag: `false` omits the ammo choice and skips consumption. Thrown weapons consume their own item quantity under Story T.
 
@@ -1965,7 +1965,7 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 
 - [ ] Complete projectile/ranged field authoring, including STR rating (visible only when Use STR for Damage is enabled), range increment, and properties, with view-aware values and permission-aware controls; existing editor/store scaffolding is not a finished editor. `AmmoRequirement.vue` already conditionally shows allowed ammo-type choices when `isAmmoRequired` is enabled; retain this behavior rather than reimplementing it.
 - [x] Add the editable target-distance field to the ranged Attack Roll Dialog: populate it from measured distance when available, default to 10 ft when there is no target, and update the range modifier immediately when edited.
-- [ ] Include the firing-into-melee penalty in ranged attack modifiers; investigate and implement its automatic detection against the existing token/threat geometry.
+- [x] Include the firing-into-melee penalty in ranged attack modifiers; automatically detect whether the target is engaged with a visible friendly token by checking either participant's current melee reach, and expose it as an auto-detected combat-status toggle.
 
 #### Follow-up 2 — Projectile chat cards and Roll Defense Dialog
 

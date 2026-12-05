@@ -2,8 +2,8 @@ import { DEX } from '@constants/abilities.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
 import { BOTH_HANDS_EQUIP_SLOT } from '@constants/equipmentSlots.mjs';
 import { getOpportunityReachResult } from '@documents/combat/aoo/positions.mjs';
-import { getMeleeReach, getMeleeReachResult, type MeleeReachResult } from '@documents/token/logic/meleeThreat.mjs';
-import { isWithinReach } from '@documents/token/logic/reach.mjs';
+import { getMeleeReach, type MeleeReachResult } from '@documents/token/logic/meleeThreat.mjs';
+import { getMeleeTokenReachResult } from '@documents/token/logic/reach.mjs';
 import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { useSrd35eField } from '@fields/fieldBuilders.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
@@ -184,31 +184,14 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
     const attackerToken = participantToken(context.actor);
     const attackerActor = participantActor(context.actor);
     const reach = getMeleeReach(attackerActor.system.size, this);
-    // `reachLength` is authored as the weapon's total effective reach (defaults to
-    // double the wielder's size at creation - see weaponActionSync.mts - but stays
-    // editable for homebrew reach weapons longer than the standard double).
-    const effectiveReach = reach.hasReach ? reach.reachLength : reach.baseReach;
 
     for (const targetParticipant of context.target ?? []) {
       const targetToken = participantToken(targetParticipant);
       if (!attackerToken || !targetToken) continue;
 
-      let reachResult: MeleeReachResult;
-      if (context.aoo) {
-        reachResult = getOpportunityReachResult(attackerToken.document, context.aoo.opportunity, reach);
-      } else if (canvas.grid.isSquare) {
-        reachResult = getMeleeReachResult(
-          canvas.grid.getOffsetRange(attackerToken.bounds),
-          canvas.grid.getOffsetRange(targetToken.bounds),
-          reach
-        );
-      } else if (!isWithinReach(attackerToken, targetToken, effectiveReach)) {
-        reachResult = 'outOfReach';
-      } else if (reach.hasReach && !reach.threatensAdjacent && isWithinReach(attackerToken, targetToken, reach.baseReach)) {
-        reachResult = 'reachDeadZone';
-      } else {
-        reachResult = 'inReach';
-      }
+      const reachResult: MeleeReachResult = context.aoo
+        ? getOpportunityReachResult(attackerToken.document, context.aoo.opportunity, reach)
+        : getMeleeTokenReachResult(attackerToken, targetToken, reach);
       if (reachResult === 'outOfReach') {
         ui.notifications.warn(game.i18n.format('srd35e.COMBAT.TargetOutOfReach', { target: participantName(targetParticipant) }));
         result.cancelled = true;
