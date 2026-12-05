@@ -182,13 +182,22 @@ const useDocumentSheetStore = <TDocument extends SheetDocument>(
     data: Record<string, unknown>,
     options: Partial<DatabaseUpdateOperation<TDocument>> = {}
   ) => {
-    const updatedDoc = await document.value.update(data, options) as TDocument;
-    if (updatedDoc) {
-      document.value = updatedDoc;
-      triggerRef(document);
-      return true;
+    try {
+      const updatedDoc = await document.value.update(data, options) as TDocument;
+      if (updatedDoc) {
+        document.value = updatedDoc;
+        triggerRef(document);
+        return true;
+      }
+      return false;
+    } catch (error) {
+      Hooks.onError(
+        'DocumentSheetStore#updateDocument',
+        error instanceof Error ? error : new Error(String(error)),
+        { log: 'error', notify: 'error' }
+      );
+      return false;
     }
-    return false;
   };
 
   const updateFlag = async (key: string, value: unknown): Promise<boolean> => {
@@ -222,62 +231,71 @@ const useDocumentSheetStore = <TDocument extends SheetDocument>(
     updateData: Record<string, unknown>,
     options: Partial<DatabaseUpdateOperation<TDocument>> = {}
   ) => {
-    if (document.value.documentName === 'Item' || document.value.documentName === 'Actor') {
-      const masks = documentMasks.value;
-      if (masks) {
-        const normalFields: Record<string, unknown> = {};
-        const playerMaskFields: Record<string, unknown> = {};
+    try {
+      if (document.value.documentName === 'Item' || document.value.documentName === 'Actor') {
+        const masks = documentMasks.value;
+        if (masks) {
+          const normalFields: Record<string, unknown> = {};
+          const playerMaskFields: Record<string, unknown> = {};
 
-        for (const [fieldPath, nextValue] of Object.entries(updateData)) {
-          const hasMask = fieldPath in masks;
+          for (const [fieldPath, nextValue] of Object.entries(updateData)) {
+            const hasMask = fieldPath in masks;
 
-          if (
-            !hasMask
-            || !isFieldMaskable(fieldPath)
-          ) {
-            normalFields[fieldPath] = nextValue;
-            continue;
+            if (
+              !hasMask
+              || !isFieldMaskable(fieldPath)
+            ) {
+              normalFields[fieldPath] = nextValue;
+              continue;
+            }
+
+            const strategy = getFieldMaskedEditStrategy(fieldPath);
+            const routed = routeMaskedFieldEdit({
+              strategy,
+              isPlayMode: isPlayMode.value,
+              nextValue,
+              sourceValue: foundry.utils.getProperty(document.value, `_source.${fieldPath}`),
+              maskValue: masks[fieldPath],
+            });
+
+            if (routed.usedFallback) {
+              console.warn(`[DocumentSheetStore] deltaMirror requires numeric values at ${fieldPath}; falling back to default routing.`);
+            }
+
+            if (routed.normalValue !== undefined) {
+              normalFields[fieldPath] = routed.normalValue;
+            }
+            if (routed.playerMaskValue !== undefined) {
+              playerMaskFields[fieldPath] = routed.playerMaskValue;
+            }
           }
 
-          const strategy = getFieldMaskedEditStrategy(fieldPath);
-          const routed = routeMaskedFieldEdit({
-            strategy,
-            isPlayMode: isPlayMode.value,
-            nextValue,
-            sourceValue: foundry.utils.getProperty(document.value, `_source.${fieldPath}`),
-            maskValue: masks[fieldPath],
-          });
-
-          if (routed.usedFallback) {
-            console.warn(`[DocumentSheetStore] deltaMirror requires numeric values at ${fieldPath}; falling back to default routing.`);
+          if (Object.keys(playerMaskFields).length > 0) {
+            const maskHost = document.value as unknown as ItemSrd35e | ActorSrd35e;
+            const secret = await findOrCreatePlayerEditSecret(maskHost);
+            for (const [fieldPath, value] of Object.entries(playerMaskFields)) {
+              await addOrUpdatePlayerEditMask(secret, fieldPath, value);
+            }
           }
 
-          if (routed.normalValue !== undefined) {
-            normalFields[fieldPath] = routed.normalValue;
+          if (Object.keys(normalFields).length > 0) {
+            return await updateDocument(normalFields, options);
           }
-          if (routed.playerMaskValue !== undefined) {
-            playerMaskFields[fieldPath] = routed.playerMaskValue;
+          if (Object.keys(playerMaskFields).length > 0) {
+            return true;
           }
-        }
-
-        if (Object.keys(playerMaskFields).length > 0) {
-          const maskHost = document.value as unknown as ItemSrd35e | ActorSrd35e;
-          const secret = await findOrCreatePlayerEditSecret(maskHost);
-          for (const [fieldPath, value] of Object.entries(playerMaskFields)) {
-            await addOrUpdatePlayerEditMask(secret, fieldPath, value);
-          }
-        }
-
-        if (Object.keys(normalFields).length > 0) {
-          return await updateDocument(normalFields, options);
-        }
-        if (Object.keys(playerMaskFields).length > 0) {
-          return true;
         }
       }
-    }
 
-    return await updateDocument(updateData, options);
+      return await updateDocument(updateData, options);
+    } catch (error) {
+      Hooks.onError(
+        'DocumentSheetStore#viewModeAwareUpdateDocument',
+        error instanceof Error ? error : new Error(String(error)),
+        { log: 'error', notify: 'error' }
+      );
+      return false;
+    }
   };
 
   // --- Overridable implementations (replaced by extending stores via _storeUtils) ---

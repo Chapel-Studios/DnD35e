@@ -37,6 +37,7 @@
 
   import ToggleSwitch from '../ToggleSwitch.vue';
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { ToggleSwitchFormGroupProps } from './types.mts';
 
   const props = defineProps<ToggleSwitchFormGroupProps>();
@@ -62,17 +63,24 @@
   const localizedTrueLabel = computed(() => props.trueLabel ? game.i18n.localize(props.trueLabel) : '');
   const localizedFalseLabel = computed(() => props.falseLabel ? game.i18n.localize(props.falseLabel) : '');
 
-  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: boolean) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'ToggleSwitchFormGroup#onChange'
+  );
 
-  const sourceValue = getSourceProperty<boolean>(props.fieldPath);
+  const sourceValue = computed(() => getSourceProperty<boolean>(props.fieldPath).value);
   const editValue = computed(() => {
-    if (props.value !== undefined || !sourceValue) return resolvedValue.value;
+    if (!isEditMode.value || props.value !== undefined) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) return resolvedValue.value;
     return sourceValue.value as boolean;
   });
 
   function onChange(val: boolean) {
-    fieldUpdater(val);
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
+    void safeFieldUpdater(val);
   }
 </script>
 

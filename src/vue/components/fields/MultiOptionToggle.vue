@@ -4,11 +4,11 @@
     :class="derivedClass"
   >
     <button
-      v-for="option in props.options"
+      v-for="option in visibleOptions"
       :key="option.value"
       type="button"
       :class="getOptionClass(option)"
-      :disabled="option.disabled || props.disabled"
+      :disabled="isOptionDisabled(option)"
       :aria-pressed="option.value === props.value"
       :aria-label="props.iconOnly ? localize(option.label) : undefined"
       :title="props.iconOnly ? localize(option.label) : undefined"
@@ -33,21 +33,39 @@
     disabled?: boolean;
     /** Render only the option icons (label becomes a hover tooltip instead of visible text). */
     iconOnly?: boolean;
+    /** Current user is a GM. */
+    isGM?: boolean;
+    /** Current user can edit the containing document. */
+    isOwner?: boolean;
   }
 </script>
 
 <script setup lang="ts" generic="TType extends string">
   import { computed } from 'vue';
 
+  import { gmOnlyEditability, gmOnlyVisibility } from './formGroups/fieldPermissions.mjs';
+
   const localize = (key: string) => game.i18n.localize(key);
   const props = defineProps<MultiOptionToggleProps<TType>>();
+  const visibleOptions = computed(() => props.options.filter((option) => {
+    if (!option.visibility || option.visibility === 'everyone') return true;
+    if (option.visibility === gmOnlyVisibility) return props.isGM === true;
+    return props.isGM === true || props.isOwner === true;
+  }));
+
+  const isOptionDisabled = (option: SelectOption<TType>): boolean => {
+    if (option.disabled || props.disabled) return true;
+    if (option.editability === gmOnlyEditability) return props.isGM !== true;
+    if (option.editability) return props.isGM !== true && props.isOwner !== true;
+    return false;
+  };
 
   const emit = defineEmits<{
     update: [value: TType];
   }>();
 
   const handleClick = (option: SelectOption<TType>) => {
-    if (!option.disabled && !props.disabled) {
+    if (!isOptionDisabled(option)) {
       emit('update', option.value);
     }
   };
@@ -55,15 +73,14 @@
   const derivedClass = computed(() => {
     return {
       disabled: props.disabled
-        || props.options.every(option => option.disabled),
+        || visibleOptions.value.every(option => isOptionDisabled(option)),
     };
   });
 
   const getOptionClass = (option: SelectOption<TType>) => {
     return {
       active: option.value === props.value,
-      disabled: option.disabled,
-      // todo: add visibility and editability handling
+      disabled: isOptionDisabled(option),
     };
   };
 </script>

@@ -54,6 +54,7 @@ function mountCoinage(options: {
   isMasked: boolean;
   projected: { stacks: Array<{ coinId: string; count: number }> };
   source: { stacks: Array<{ coinId: string; count: number }> };
+  otherSource?: { stacks: Array<{ coinId: string; count: number }> };
   onUpdate?: (v: unknown) => void;
 }) {
   const updater = vi.fn();
@@ -81,7 +82,9 @@ function mountCoinage(options: {
             getViewAwareFieldUpdater,
           },
           _storeUtils: {
-            getSourceProperty: vi.fn((_path: string) => computed(() => options.source)),
+            getSourceProperty: vi.fn((path: string) => computed(() => (
+              path === FIELD_PATH ? options.source : options.otherSource
+            ))),
           },
         },
         [RenderModeStoreSymbol]: makeRenderModeStore({ isEditMode: options.isEditMode }),
@@ -129,6 +132,18 @@ describe('CoinageFormGroup', () => {
     expect(getViewAwareFieldValue).toHaveBeenCalledWith(FIELD_PATH);
   });
 
+  it('uses projected stacks in Play mode instead of source stacks', () => {
+    const { wrapper } = mountCoinage({
+      isGM: false,
+      isEditMode: false,
+      isMasked: true,
+      projected: { stacks: [{ coinId: 'srd_sp', count: 1 }] },
+      source: { stacks: [{ coinId: 'srd_gp', count: 2 }] },
+    });
+
+    expect(wrapper.find('.list-stub').attributes('data-value')).toContain('srd_sp');
+  });
+
   it('maps stack updates to PriceSource and writes via getViewAwareFieldUpdater by default', async () => {
     const projected = { stacks: [] };
     const source = { stacks: [] };
@@ -148,5 +163,48 @@ describe('CoinageFormGroup', () => {
       stacks: [{ coinId: 'srd_gp', count: 3 }],
       srdEquivalent: 3,
     });
+  });
+
+  it('uses current custom callbacks and the current default path', async () => {
+    const { wrapper, updater, getViewAwareFieldUpdater } = mountCoinage({
+      isGM: true,
+      isEditMode: true,
+      isMasked: false,
+      projected: { stacks: [] },
+      source: { stacks: [] },
+    });
+    const firstUpdater = vi.fn();
+    const secondUpdater = vi.fn();
+    const price = { stacks: [{ coinId: 'srd_gp', count: 3 }], srdEquivalent: 3 };
+
+    await wrapper.setProps({ fieldPath: 'system.otherPrice', onUpdate: firstUpdater });
+    await wrapper.get('button.emit-update').trigger('click');
+    await wrapper.setProps({ onUpdate: secondUpdater });
+    await wrapper.get('button.emit-update').trigger('click');
+    expect(firstUpdater).toHaveBeenCalledOnce();
+    expect(firstUpdater).toHaveBeenCalledWith(price);
+    expect(secondUpdater).toHaveBeenCalledWith(price);
+
+    await wrapper.setProps({ onUpdate: undefined });
+    await wrapper.get('button.emit-update').trigger('click');
+    expect(getViewAwareFieldUpdater).toHaveBeenLastCalledWith('system.otherPrice');
+    expect(updater).toHaveBeenCalledWith(price);
+    wrapper.unmount();
+  });
+
+  it('shows the source stacks for the current field path', async () => {
+    const { wrapper } = mountCoinage({
+      isGM: true,
+      isEditMode: true,
+      isMasked: false,
+      projected: { stacks: [] },
+      source: { stacks: [{ coinId: 'srd_gp', count: 2 }] },
+      otherSource: { stacks: [{ coinId: 'srd_sp', count: 4 }] },
+    });
+
+    await wrapper.setProps({ fieldPath: 'system.otherPrice' });
+    expect(wrapper.get('.list-stub').attributes('data-value')).toContain('srd_sp');
+    expect(wrapper.get('.list-stub').attributes('data-value')).not.toContain('srd_gp');
+    wrapper.unmount();
   });
 });

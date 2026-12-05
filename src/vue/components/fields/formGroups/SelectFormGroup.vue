@@ -40,6 +40,7 @@
   import { computed, inject } from 'vue';
 
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { SelectFormGroupProps } from './types.mts';
 
   const props = defineProps<SelectFormGroupProps<TValue>>();
@@ -70,9 +71,13 @@
   });
 
 
-  const sourceValue = getSourceProperty<TValue>(props.fieldPath);
+  const sourceValue = computed(() => getSourceProperty<TValue>(props.fieldPath).value);
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: TValue | null) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'SelectFormGroup#onChange'
+  );
   const editValue = computed(() => {
-    if (props.value !== undefined || !sourceValue) return resolvedValue.value;
+    if (!isEditMode.value || props.value !== undefined) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) return resolvedValue.value;
     return sourceValue.value ?? resolvedValue.value;
   });
@@ -96,10 +101,11 @@
     const select = event.target as HTMLSelectElement;
     const selectedOption = props.options[select.selectedIndex];
     const value = selectedOption ? selectedOption.value : null;
-    const updater = props.onUpdate
-      ?? getViewAwareFieldUpdater(props.fieldPath);
-
-    updater(value);
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
+    void safeFieldUpdater(value);
   }
 </script>
 

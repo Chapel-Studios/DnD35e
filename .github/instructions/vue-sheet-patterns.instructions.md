@@ -89,6 +89,10 @@ When `value` is omitted, Play/True modes use the view-aware getter; Edit mode us
 the source selection except for masked player fields. Explicit values remain
 caller-controlled, so their callers must supply mode-aware values.
 
+Resolve source getters and write targets from the current `fieldPath` and `onUpdate`
+props. Keyed components can be reused with a new path or callback; capturing either
+at setup can display or write the previous field.
+
 ## Field Permissions & Overrides
 
 GMs can per-field control visibility and editability via field overrides.

@@ -38,6 +38,7 @@
   import { computed, inject, useSlots } from 'vue';
 
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { TextFormGroupProps } from './types.mts';
 
   const slots = useSlots();
@@ -61,16 +62,23 @@
     return !getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit).value;
   });
 
-  const sourceValue = getSourceProperty<string>(props.fieldPath);
+  const sourceValue = computed(() => getSourceProperty<string>(props.fieldPath).value);
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: string) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'TextFormGroup#onChange'
+  );
   const editValue = computed(() => {
-    if (props.value !== undefined || !sourceValue) return resolvedValue.value;
+    if (!isEditMode.value || props.value !== undefined) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) return resolvedValue.value;
     return sourceValue.value as string;
   });
 
   function onChange(val: string) {
-    const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
-    fieldUpdater(val);
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
+    void safeFieldUpdater(val);
   }
 
   const readonlyLabel = computed(() => {

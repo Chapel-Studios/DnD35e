@@ -22,7 +22,7 @@
       >
         <i class="fas fa-feather" />
       </button>
-      <slot name="controls" />
+      <slot name="controls" :editable="editable" />
     </template>
 
     <!-- Editable: prose-mirror when editing, enriched HTML otherwise -->
@@ -58,14 +58,17 @@
   import { computed, inject, onMounted, ref, watch } from 'vue';
 
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { RichTextEditorFormGroupProps } from './types.mts';
   const props = defineProps<RichTextEditorFormGroupProps>();
 
-  const { isEditMode } = inject(RenderModeStoreSymbol) as RenderModeStore;
+  const { isEditMode, isGM } = inject(RenderModeStoreSymbol) as RenderModeStore;
   const {
     documentGetters: {
       documentUuid,
       getViewAwareFieldValue,
+      getIsFieldEditable,
+      hasMaskForField,
     },
     documentActions: { getViewAwareFieldUpdater },
     _storeUtils: {
@@ -77,7 +80,7 @@
   } = inject(DocumentSheetStoreSymbol) as DocumentSheetStore;
 
   // Source value for editing (pre-active-effect data)
-  const sourceRawValue = getSourceProperty<string>(props.fieldPath);
+  const sourceRawValue = computed(() => getSourceProperty<string>(props.fieldPath).value);
 
   // Effective value considering view mode (shows override when viewing as unidentified)
   // Ensure it's always a string to avoid Vue patching errors with null
@@ -85,14 +88,20 @@
     getViewAwareFieldValue<string>(props.fieldPath) ?? ''
   );
 
-  // Editor value: when a source property exists, edit the source data.
-  // Otherwise use the effective value.
   const editorValue = computed(() => {
-    if (!sourceRawValue) return effectiveValue.value;
+    if (!isEditMode.value) return effectiveValue.value;
+    if (!isGM.value && hasMaskForField(props.fieldPath).value) return effectiveValue.value;
     return sourceRawValue.value ?? '';
   });
 
-  const fieldUpdater = getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: string) => getViewAwareFieldUpdater(props.fieldPath)(value),
+    'RichTextEditorFormGroup#onSave'
+  );
+  const isDisabled = computed(() => (
+    props.disabled || props.readOnly
+    || !getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit).value
+  ));
 
   // Editing state
   const isEditing = ref(false);
@@ -111,10 +120,13 @@
   });
 
   async function onSave(event: Event) {
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
     const target = event.target as HTMLElement & { value?: string };
     if (target.value !== undefined) {
-      await fieldUpdater(target.value);
-      isEditing.value = false;
+      if (await safeFieldUpdater(target.value)) isEditing.value = false;
     }
   }
 

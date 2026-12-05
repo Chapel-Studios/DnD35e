@@ -74,6 +74,7 @@
   import { computed, inject, ref, watch } from 'vue';
 
   import ListFormGroup from './ListFormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { CoinageFormGroupProps } from './types.mts';
 
   const props = defineProps<CoinageFormGroupProps>();
@@ -104,13 +105,16 @@
   });
 
   // Projection callback target: coin stack UI edits are converted to PriceSource before persisting.
-  const defaultFieldUpdater = getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: PriceSource) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'CoinageFormGroup'
+  );
   const fieldUpdater = (value: PriceSource): void => {
-    if (props.onUpdate) {
-      props.onUpdate(value);
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
       return;
     }
-    void defaultFieldUpdater(value);
+    void safeFieldUpdater(value);
   };
 
   // Explicit inverse mapping for projection-pair contract (CoinStack[] -> PriceSource).
@@ -125,7 +129,7 @@
       : (viewAwareValue ?? CurrencyData.toSource([]));
   });
 
-  const sourcePrice = getSourceProperty<PriceSource>(props.fieldPath);
+  const sourcePrice = computed(() => getSourceProperty<PriceSource>(props.fieldPath).value);
   const projectedStacks = ref<CoinStack[]>([]);
 
   const cloneStacks = (stacks: CoinStack[]): CoinStack[] => stacks.map((stack) => ({
@@ -134,7 +138,7 @@
   }));
 
   const baseEditStacks = computed((): CoinStack[] => {
-    if (props.value !== undefined) return projectedValue.value.stacks ?? [];
+    if (!isEditMode.value || props.value !== undefined) return projectedValue.value.stacks ?? [];
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) {
       return projectedValue.value?.stacks ?? [];
     }

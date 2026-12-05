@@ -7,6 +7,8 @@
       :options="visibleOptions"
       :value="adjustmentType"
       :disabled="controlsDisabled"
+      :is-gm="store?._storeUtils.renderModeStore.isGM.value"
+      :is-owner="store?.isOwnerOrGM.value"
       @update="onAdjustmentTypeChange"
     />
     <label v-if="!props.compact">{{ localize('srd35e.CREATURE.FIELDS.hp.adjustment.amount.label') }}</label>

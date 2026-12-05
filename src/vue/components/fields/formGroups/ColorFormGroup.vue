@@ -34,6 +34,7 @@
   import { computed, inject } from 'vue';
 
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { ColorFormGroupProps } from './types.mts';
 
   const props = defineProps<ColorFormGroupProps>();
@@ -69,11 +70,14 @@
     return !getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit).value;
   });
 
-  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: HexColorString | null) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'ColorFormGroup#onChange'
+  );
 
-  const sourceValue = getSourceProperty<string | null>(props.fieldPath);
+  const sourceValue = computed(() => getSourceProperty<string | null>(props.fieldPath).value);
   const editValue = computed(() => {
-    if (props.value !== undefined || !sourceValue) return resolvedValue.value;
+    if (!isEditMode.value || props.value !== undefined) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) return resolvedValue.value;
     return sourceValue.value as string | null;
   });
@@ -81,7 +85,11 @@
   const DEFAULT_COLOR = '#ffffff';
 
   function onChange(val: HexColorString | null) {
-    fieldUpdater(val);
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
+    void safeFieldUpdater(val);
   }
 </script>
 

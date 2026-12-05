@@ -42,10 +42,10 @@
   const fieldPath = 'system.nameFormula';
   const {
     documentActions: { getViewAwareFieldUpdater },
-    documentGetters: { name, getIsFieldVisible, getViewAwareFieldValue },
+    documentGetters: { name, getIsFieldVisible, getViewAwareFieldValue, hasMaskForField },
   } = inject(DocumentSheetStoreSymbol) as DocumentSheetStore;
   const {
-    isEditMode,
+    isEditMode, isGM,
   } = inject(RenderModeStoreSymbol) as RenderModeStore;
 
   /**
@@ -67,7 +67,10 @@
    * Save the formula string.
    */
   const onUpdate = (formula: string) => {
-    return getViewAwareFieldUpdater(`${fieldPath}.formula`)(formula || null);
+    const path = !isGM.value && hasMaskForField(fieldPath).value
+      ? fieldPath
+      : `${fieldPath}.formula`;
+    return getViewAwareFieldUpdater(path)(path === fieldPath ? formula : formula || null);
   };
 </script>
 

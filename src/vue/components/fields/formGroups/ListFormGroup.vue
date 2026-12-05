@@ -65,6 +65,7 @@
   import { computed, inject, onMounted, useSlots } from 'vue';
 
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { ListFormGroupProps } from './types.mts';
 
   const props = withDefaults(defineProps<ListFormGroupProps<TItem>>(), {
@@ -119,17 +120,19 @@
     return !getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit).value;
   });
 
-  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: TItem[]) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'ListFormGroup'
+  );
 
-  const sourceValue = getSourceProperty<TItem[]>(props.fieldPath);
+  const sourceValue = computed(() => getSourceProperty<TItem[]>(props.fieldPath).value);
 
   /** The items currently shown in the edit UI. */
   const editItems = computed((): TItem[] => {
     // If consumer provided an explicit value, trust it — they've already resolved
     // any source/derived/mask logic (e.g. when fieldPath points to a wrapper object
     // rather than the array itself).
-    if (props.value !== undefined) return resolvedValue.value;
-    if (!sourceValue) return resolvedValue.value;
+    if (!isEditMode.value || props.value !== undefined) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) {
       return resolvedValue.value;
     }
@@ -154,14 +157,22 @@
   }
 
   function updateItem(index: number, value: TItem): void {
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
     const newItems = [...editItems.value];
     newItems[index] = value;
-    fieldUpdater(newItems);
+    void safeFieldUpdater(newItems);
   }
 
   function removeItem(index: number): void {
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
     const newItems = editItems.value.filter((_, i) => i !== index);
-    fieldUpdater(newItems);
+    void safeFieldUpdater(newItems);
   }
 </script>
 

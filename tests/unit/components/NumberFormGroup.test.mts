@@ -65,9 +65,15 @@ describe('NumberFormGroup — passthrough smoke test', () => {
     expect(input.exists()).toBe(true);
   });
 
-  it.todo('forwards the FormGroup `editable` scoped-slot prop to #controls when editable');
+  it('forwards the FormGroup `editable` scoped-slot prop to #controls', () => {
+    const wrapper = mountNumberFormGroup({ editable: true });
+    expect(wrapper.find('.test-control').attributes('data-editable')).toBe('true');
+  });
 
-  it.todo('forwards a falsy `editable` scoped-slot prop when not editable');
+  it('forwards a falsy `editable` scoped-slot prop when not editable', () => {
+    const wrapper = mountNumberFormGroup({ editable: false });
+    expect(wrapper.find('.test-control').attributes('data-editable')).toBe('false');
+  });
 
   it('forceEdit shows input in play mode but keeps it disabled when resolved editable=false', () => {
     const wrapper = mount(NumberFormGroup, {

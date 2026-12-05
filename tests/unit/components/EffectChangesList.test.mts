@@ -93,7 +93,11 @@ const mountEffectChangesList = (variant: 'default' | 'mask' = 'mask') => {
     global: {
       provide: {
         [DocumentSheetStoreSymbol as symbol]: mkStore(),
-        [RenderModeStoreSymbol as symbol]: { isEditMode: computed(() => true) },
+        [RenderModeStoreSymbol as symbol]: {
+          isEditMode: computed(() => true),
+          isGM: computed(() => true),
+          isSheetEditable: computed(() => true),
+        },
       },
       stubs: {
         FormulaFormGroup: FormulaFormGroupStub,
@@ -171,7 +175,11 @@ const mountEffectChangesListReal = (changes: Partial<EffectChangeDataSrd35e>[]) 
     global: {
       provide: {
         [DocumentSheetStoreSymbol as symbol]: mkFullStore(changes),
-        [RenderModeStoreSymbol as symbol]: { isEditMode: computed(() => true) },
+        [RenderModeStoreSymbol as symbol]: {
+          isEditMode: computed(() => true),
+          isGM: computed(() => true),
+          isSheetEditable: computed(() => true),
+        },
       },
       stubs: {
         AspectPicker: AspectPickerStub,

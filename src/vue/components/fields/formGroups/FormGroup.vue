@@ -13,9 +13,9 @@
         :default-visibility="props.defaultVisibility"
         :read-only="props.readOnly"
       >
-        <slot name="controls" :editable="isFieldEditable" />
+        <slot name="controls" :editable="controlsEditable" />
         <template #edit-only v-if="$slots.editOnlyControls">
-          <slot name="edit-only-controls" :editable="isFieldEditable" />
+          <slot name="edit-only-controls" :editable="controlsEditable" />
         </template>
       </FieldControls>
     </div>
@@ -38,7 +38,7 @@
       :default-visibility="props.defaultVisibility"
       :read-only="props.readOnly"
     >
-      <slot name="controls" :editable="isFieldEditable" />
+      <slot name="controls" :editable="controlsEditable" />
     </FieldControls>
   </div>
 </template>
@@ -111,9 +111,12 @@
   const labelTooltip = computed(() => (props.tooltip ? localize(props.tooltip) : '') || getFieldHint(props.fieldPath) || undefined);
 
   // Get effective visibility: override > prop > schema default > 'everyone'
-  const isFieldVisible = getIsFieldVisible(props.fieldPath, props.defaultVisibility);
+  const fieldVisibility = computed(() => getIsFieldVisible(props.fieldPath, props.defaultVisibility));
+  const isFieldVisible = computed(() => fieldVisibility.value.value);
 
-  const isFieldEditable = getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit);
+  const fieldEditability = computed(() => getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit));
+  const isFieldEditable = computed(() => fieldEditability.value.value);
+  const controlsEditable = computed(() => !props.readOnly && isFieldEditable.value);
   const showDefaultSlot = computed(() => !props.readOnly && (isFieldEditable.value || props.forceEdit));
   
 

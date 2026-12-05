@@ -25,15 +25,16 @@
 - [x] [E.1 / 11.25](#task-1125--resolve-phase-1-licensing-and-foundry-types-provenance) Review project licensing and Foundry type-definition provenance.
 - [x] [E.2](#e2--srdogl-licensing) Review SRD/OGL licensing.
 - [x] [E.3](#e3--remove-placeholder-roll-cursor) Disable the unfinished roll cursor.
+- [x] [A.3 / 11.24](#a3--formgroup-permissions-and-masked-editing) Check FormGroup permissions and masked editing, coordinating with 11.11 and 11.13; fix actual gaps.
+- [x] [P](#story-p--system-rebrand) Rebrand the system as 3.5 SRD System (`srd35e`).
 
 ### 🔶 In Progress
 - None yet.
 
 ### ❌ Not Started — Before PoC release
 
-- [ ] [A.1 / 11.1](#a1--formgroup-update-correctness) Check FormGroup updates for lost writes or unsurfaced errors; fix any actual failures.
-- [ ] [A.2 / 11.13](#task-1113--review-multi-option-toggle-permissions) Review multi-option toggle visibility and editability handling.
-- [ ] [A.3 / 11.24](#a3--formgroup-permissions-and-masked-editing) Check FormGroup permissions and masked editing, coordinating with 11.11 and 11.13; fix actual gaps.
+- [x] [A.1 / 11.1](#a1--formgroup-update-correctness) Check FormGroup updates for lost writes or unsurfaced errors; fix any actual failures.
+- [x] [A.2 / 11.13](#task-1113--review-multi-option-toggle-permissions) Review multi-option toggle visibility and editability handling.
 - [ ] [B.1 / 11.8](#task-118--token-hud-store-integration-and-shared-hp-bars) Reuse the character-sheet HP bar presentation for token HP bars, including negative HP.
 - [ ] [B.2 / 11.11](#task-1111--reassess-skipped-actor-hp-mask-test) Check masked actor HP behavior and fix any missing intended functionality.
 - [ ] [B.3 / 11.21](#task-1121--hp-driven-conditions) Automate HP-driven conditions and their mechanics using the built-in condition system.
@@ -82,6 +83,8 @@
 - [ ] [O.10 / 11.37](#task-1137--cover-d20roll-serialization-and-save-roll-contracts) Cover D20Roll serialization and save-roll contracts.
 - [ ] [O.11 / 11.41](#task-1141--cover-token-ruler-movement-budget-feedback-in-e2e) Cover token ruler movement-budget feedback in E2E.
 - [ ] [O.12 / 11.42](#task-1142--cover-movement-action-hud-capability-gates-in-e2e) Cover movement-action HUD capability gates in E2E.
+- [ ] [Q.1](#q1--clean-up-local-and-origin-branches) Review and clean up obsolete local and origin branches.
+- [ ] [Q.2](#q2--review-code-maintainability) Review code for duplication, code smells, and tangled control flow.
 
 - [ ] Add more POC cleanup tasks as they are discovered during final POC work.
 
@@ -97,7 +100,7 @@ Add further cleanup candidates as they are discovered, with an explicit release 
 
 Release buckets are a first-pass triage, not an execution order. Existing tests still run in the release pipeline; new test backfill can follow release. Split tasks have separate references in each checklist bucket. Story letters identify work, not delivery order.
 
-Original task IDs and headings are retained for cross-references. The checklist uses story references alongside those IDs; Stories A-G are release gates and Stories H onward are post-release follow-ups.
+Original task IDs and headings are retained for cross-references. The checklist uses story references alongside those IDs; Stories A-G and P are before-release work, while Stories H-O and Q are post-release follow-ups.
 
 ---
 
@@ -120,6 +123,8 @@ Original task IDs and headings are retained for cross-references. The checklist 
 | [M](#story-m--tooling-and-document-infrastructure) | After | ESLint, event-check registration, and document ID typing. | No additional story dependency specified. |
 | [N](#story-n--sheet-presentation-and-localization) | After | Language organization, display-name accessors, and formula wrapper review. | No additional story dependency specified. |
 | [O](#story-o--testing-and-verification-backfill) | After | Deferred component, integration, manual, and E2E verification. | No additional story dependency specified. |
+| [P](#story-p--system-rebrand) | Before | System rebrand to 3.5 SRD System (`srd35e`). | Repository rename remains in G.1; release ZIP verification remains in F.3. |
+| [Q](#story-q--repository-and-code-maintenance) | After | Branch cleanup and code maintainability review. | No additional story dependency specified. |
 
 Fix test flakiness before release if it blocks the required pipeline. The [Advanced Active Effect change editor](../post-release/WISHLIST.md#advanced-active-effect-change-editor) remains on the wishlist with no assigned phase.
 
@@ -137,6 +142,8 @@ Fix test flakiness before release if it blocks the required pipeline. The [Advan
 
 **Objective**: Check FormGroup updates for lost writes or unsurfaced errors and fix actual failures. The broader updater contract is tracked in H.1 (Task 11.1).
 
+FormGroup updates report failures without a serialization queue. Rare rapid edits can overwrite earlier updates; optimistic editing is deferred to the [wishlist](../post-release/WISHLIST.md#optimistic-formgroup-updates).
+
 #### Task 11.13 — Review multi-option toggle permissions
 
 **Story reference**: A.2
@@ -151,6 +158,8 @@ Fix test flakiness before release if it blocks the required pipeline. The [Advan
 #### A.3 — FormGroup permissions and masked editing
 
 **Objective**: Check FormGroup permissions, view modes, and masked editing and fix actual gaps, coordinating with A.2 (Task 11.13) and B.2 (Task 11.11). The remaining audit and API migration are tracked in H.2 (Task 11.24).
+
+Forced editors use view-aware values outside Edit mode; masked player rich-text and formula editors do not expose source values. Read-only control slots and formula editing honor field editability. Actor HP mask round-trip verification remains in B.2.
 
 ---
 
@@ -337,8 +346,8 @@ The review and isolated package checks are complete to the extent described abov
 - Wizards' former [3.5 SRD download page](https://www.wizards.com/default.asp?x=d20/article/srd35) now redirects elsewhere. The [Wayback index](https://web.archive.org/cdx/search/cdx?url=wizards.com%2Fdefault.asp%3Fx%3Dd20%2Farticle%2Fsrd35&output=json&filter=statuscode%3A200&filter=mimetype%3Atext%2Fhtml&collapse=timestamp%3A4) records historical captures, but replay returned HTTP 503 during this review. Use the [third-party RTF collection](https://github.com/orey/DD-3e/tree/1686f078c29496815dac11a6c6482f889e024779/en/rtf-source) as the working reference for now: sampled files have Wizards of the Coast document metadata, but the collection has not been verified against an original publisher download and is not established as authoritative.
 - The working reference's [legal document](https://github.com/orey/DD-3e/blob/1686f078c29496815dac11a6c6482f889e024779/en/rtf-source/00_Legal.rtf) designates certain material as Product Identity, describes the remainder as Open Game Content, and includes the OGL and an SRD copyright notice. For distributed Open Game Content, OGL 1.0a requires identifying the content, including the license and relevant copyright notices, and marking it for use under the license. The OGL does not restrict Open Game Content to noncommercial use; keep its boundaries distinct from the project code's PolyForm terms.
 - The working reference's equipment document marks its content as OGL 1.0a material, and its legal document's Section 15 contains separate OGL and SRD copyright notices. `OGL-1.0a.txt` retains these notices and adds the project's approved original-content notice. An isolated dist build and ZIP check verified the packaged `LICENSE`, `NOTICE`, and `OGL-1.0a.txt` match their source files alongside the three production packs. Actual release verification is tracked in F.3.
-- The reference's Product Identity list includes Dungeons & Dragons and D&D. The current [system manifest template](../../../system.json.template) uses the full name as its title; rebranding to "3.5 SRD System" is being handled separately. Review remaining compatibility references against the OGL's Product Identity and trademark provisions and any separate applicable permission; the SRD license alone should not be assumed to authorize branding. Descriptive trademark use and the OGL's contractual provisions are separate questions; an unofficial disclaimer alone does not resolve them.
-- A targeted search also found user-visible D&D references in the character-sheet and theme labels, and Player's Handbook and Dungeon Master's Guide labels for diagonal movement options in `src/lang/en`. These remain on the separate `poc/11p-rebrand` branch and require review; their presence alone does not determine whether their use is permitted. The same targeted search found no matching terms in the current production-pack source JSON.
+- The reference's Product Identity list includes Dungeons & Dragons and D&D. The [system manifest template](../../../system.json.template) now uses the title "3.5 SRD System" following [Story P](#story-p--system-rebrand). Review remaining compatibility references against the OGL's Product Identity and trademark provisions and any separate applicable permission; the SRD license alone should not be assumed to authorize branding. Descriptive trademark use and the OGL's contractual provisions are separate questions; an unofficial disclaimer alone does not resolve them.
+- A targeted search also found user-visible D&D references in the character-sheet and theme labels, and Player's Handbook and Dungeon Master's Guide labels for diagonal movement options in `src/lang/en`. These remain after the rebrand and require review; their presence alone does not determine whether their use is permitted. The same targeted search found no matching terms in the production-pack source JSON at the time of review.
 - The RTF collection has not been copied into this repository. Before vendoring it, review the entire collection for source fidelity, Product Identity, embedded assets, and redistribution terms, and include the applicable license, notices, and Open Game Content identification. A sample of five files showed no RTF picture or embedded-object markers; this does not establish that the remaining files or their contents are clear to redistribute.
 - Inventory retained game data and verify any text sourced from SRD websites against the actual licensed SRD material; do not assume every page or image on an SRD website is licensed SRD content.
 - Identify Open Game Content and product identity, verify source-specific copyright notices, and include the OGL text and applicable notices with distributed Open Game Content. Do not copy the legacy D35E product declaration or copyright list wholesale without verifying applicability.
@@ -402,7 +411,7 @@ Ensure production builds include packs. Restricting non-production pack-build tr
 **Acceptance criteria**:
 - Add the PR gate for pull requests to `dev` and `main`, running install, prebuild checks, `npm run test:ci`, and `npm run coverage` so configured thresholds are enforced.
 - Update the tag-driven release workflow to validate the package version and require the test suite to pass before building and publishing release assets.
-- Rename the GitHub repository to match the planned `srd35e` system ID and update repository links, remotes, and pipeline references as appropriate; preserve required historical attribution and verify releases and CI still work.
+- Rename the GitHub repository to match the `srd35e` system ID and update repository links, remotes, and pipeline references as appropriate; preserve required historical attribution and verify releases and CI still work.
 - Reconcile or remove the legacy `version.yaml` updater workflow and script so version handling matches the chosen `package.json` source of truth.
 - Update the pipeline reference documentation to match the workflows that actually ship.
 
@@ -838,6 +847,44 @@ Duplicate registration currently attempts to delete a newly constructed object f
 - Verify crawl is unavailable while standing and available while Prone.
 - Verify jump, blink, and displace remain unavailable until their movement rules are implemented.
 - Keep combat-only action availability and movement action economy coverage in the existing poc.10 E2E tests.
+
+---
+
+### Story P — System rebrand
+
+**Timing**: Before PoC release; complete.
+
+**Scope**: Rebrand the system as 3.5 SRD System, using the `srd35e` system ID and corresponding code, configuration, and documentation names.
+
+**Result**: Implemented and merged in [PR #112](https://github.com/Chapel-Studios/DnD35e/pull/112). Validation included typecheck, production build, pack validation, a development build, and the full unit suite (1,631 passed, 12 todo). Following conflict resolution, typecheck and 18 targeted tests passed.
+
+Repository renaming remains in G.1, remaining branding and trademark references are noted in E.2, and final release ZIP verification is tracked in F.3.
+
+---
+
+### Story Q — Repository and code maintenance
+
+**Timing**: After PoC release.
+
+**Scope**: Obsolete branch cleanup and code maintainability review.
+
+#### Q.1 — Clean up local and origin branches
+
+**Objective**: Review old local and origin branches and remove those no longer needed.
+
+**Draft acceptance criteria**:
+- Inventory branches and identify merged, unmerged, active, protected, and shared branches, including any associated open PRs.
+- Present deletion candidates for approval before deleting; preserve active, protected, and unmerged work unless explicitly approved.
+- Delete only approved local and origin branches, then verify the remaining branch list.
+
+#### Q.2 — Review code maintainability
+
+**Objective**: Review the codebase for code smells, unnecessary duplication, and tangled control flow.
+
+**Draft acceptance criteria**:
+- Identify concrete areas where duplication, coupling, or control flow makes behavior difficult to understand or maintain.
+- Present prioritized findings and proposed dispositions for approval before making changes.
+- Address approved findings in scoped changes with appropriate regression verification; avoid refactoring solely for abstraction or style.
 
 ---
 

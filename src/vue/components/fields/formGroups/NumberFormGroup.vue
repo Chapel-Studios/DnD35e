@@ -38,6 +38,7 @@
   import { computed, inject, useSlots } from 'vue';
 
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { NumberFormGroupProps } from './types.mts';
 
   const slots = useSlots();
@@ -68,11 +69,14 @@
     return !getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit).value;
   });
 
-  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(
+    (value: number | null) => (props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath))(value),
+    'NumberFormGroup#onChange'
+  );
 
-  const sourceValue = getSourceProperty<number | null>(props.fieldPath);
+  const sourceValue = computed(() => getSourceProperty<number | null>(props.fieldPath).value);
   const editValue = computed(() => {
-    if (!isEditMode.value || props.value !== undefined || !sourceValue) return resolvedValue.value;
+    if (!isEditMode.value || props.value !== undefined) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) return resolvedValue.value;
     return sourceValue.value as number | null;
   });
@@ -82,7 +86,7 @@
       console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
       return;
     }
-    fieldUpdater(val === '' ? null : Number(val));
+    void safeFieldUpdater(val === '' ? null : Number(val));
   }
 </script>
 
