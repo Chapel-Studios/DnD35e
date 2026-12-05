@@ -1,7 +1,7 @@
 <template>
   <WeaponAttackActionEditor :propertyOptions="meleeWeaponPropertySelectOptions">
     <template #append>
-      <NumberFormGroup
+      <DistanceFormGroup
         :label="'srd35e.WEAPON.ACTIONS.Fields.reachLength.label'"
         :value="reachLength"
         :min="0"
@@ -14,7 +14,7 @@
 
 <script setup lang="ts">
   import { ActionEditorStoreSymbol } from '@items/baseItem/actions/ActionEditorStore.mjs';
-  import { NumberFormGroup } from '@vc/fields/index.mjs';
+  import DistanceFormGroup from '@vc/fields/formGroups/DistanceFormGroup.vue';
   import { inject } from 'vue';
 
   import { meleeWeaponPropertySelectOptions } from '../../actions/MeleeAttack/constants.mjs';

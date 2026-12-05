@@ -39,7 +39,8 @@ interface ActionEditorStoreParams<T extends ActionDataModel> {
    * the action can't be found (shouldn't normally happen).
    */
   actionIndex: ComputedRef<number>;
-  updateAction: (updatedAction: T) => Promise<boolean>;
+  updateAction: (actionId: string, update: (action: T['_source']) => Partial<T['_source']>) => Promise<boolean>;
+  deleteAction: (actionId: string) => Promise<boolean>;
   addChainLink: (parentActionId: string, subActionType: T['type']) => Promise<boolean>;
   displaySettings: ActionEditorDisplaySettings;
   linkSettings?: LinkSettings;
@@ -53,7 +54,8 @@ interface ActionEditorStoreCreatorParams<T extends ActionDataModel> {
   sourceActions: Ref<Record<string, unknown>[]>;
   actionTypeOptions: SelectOption<ActionType>[];
   updateLink: (actionId: string, link: ActionChainLinkModel, remove?: boolean) => Promise<boolean>;
-  updateAction: (updatedAction: T, remove?: boolean) => Promise<boolean>;
+  updateAction: (actionId: string, update: (action: T['_source']) => Partial<T['_source']>, remove?: boolean) => Promise<boolean>;
+  deleteAction: (actionId: string) => Promise<boolean>;
   addChainLink: (parentActionId: string, subActionType: T['type']) => Promise<boolean>;
 }
 
@@ -64,6 +66,7 @@ const useActionEditorStoreCreator = <T extends ActionDataModel>(creatorParams: A
     actionTypeOptions,
     updateLink,
     updateAction,
+    deleteAction,
     addChainLink,
   } = creatorParams;
   const activeActionEditors = ref<Set<string>>(new Set());
@@ -112,6 +115,7 @@ const useActionEditorStoreCreator = <T extends ActionDataModel>(creatorParams: A
       sourceAction: computed(() => sourceActions.value.find((a) => a._id === actionId)),
       actionIndex: computed(() => actions.value.findIndex((a) => a._id === actionId)),
       updateAction,
+      deleteAction,
       addChainLink,
       displaySettings,
       linkSettings,
@@ -135,6 +139,7 @@ const useActionEditorStore = <T extends ActionDataModel>({
   linkSettings,
   actionTypeOptions,
   createActionEditorStore,
+  deleteAction,
 }: ActionEditorStoreParams<T>): ActionEditorStore => {
   function localize(key: string): string {
     return game.i18n.localize(key);
@@ -208,13 +213,13 @@ const useActionEditorStore = <T extends ActionDataModel>({
     // NOT field-permission flags (those use `getFieldPath`'s `_id`-based path).
     getOverrideFieldPath: (field: string) => `system.actions.${actionIndex.value}.${field}`,
     updateActionField: (field: string, value: unknown) => {
-      const updatedAction = {
-        ...action.value,
+      return updateAction(action.value._id, (currentAction) => ({
+        ...currentAction,
         isSystemCreated: false,
         [field]: value,
-      };
-      return updateAction(updatedAction);
+      }));
     },
+    deleteAction: () => deleteAction(action.value._id),
     addChainLink: async (subActionType: ActionType) => {
       return addChainLink(action.value._id, subActionType);
     },
@@ -256,6 +261,7 @@ interface ActionEditorStoreActions {
   /** See `ActionEditorStoreParams.actionIndex` doc. */
   getOverrideFieldPath: (field: string) => string;
   updateActionField: (field: string, value: unknown) => Promise<boolean>;
+  deleteAction: () => Promise<boolean>;
   // updateChain: (link: ActionChainLinkModel, remove?: boolean) => Promise<boolean>;
   updateLink: (link: ActionChainLinkModel, remove?: boolean) => Promise<boolean>;
   createActionEditorStore: (actionId: string, link?: Ref<ActionChainLinkModel>, chainOwnerActionId?: string) => ActionEditorStore;

@@ -92,26 +92,20 @@ describe('action chain mutation controls', () => {
     await nextTick();
 
     expect(chain.find('.add-chain-controls').exists()).toBe(false);
-    expect(header.find('.chain-remove-btn').exists()).toBe(false);
     expect(header.findComponent(SelectStub).props('readOnly')).toBe(true);
     expect(chain.find('.chain-navigation').exists()).toBe(true);
     expect(addChainLink).not.toHaveBeenCalled();
     expect(updateLink).not.toHaveBeenCalled();
   });
 
-  it('allows adding and removing links on an editable chain', async () => {
+  it('allows adding sub-actions on an editable chain', async () => {
     const { chain, header, addChainLink, updateLink } = mountControls();
     expect(header.findComponent(SelectStub).props('readOnly')).toBe(false);
 
     await chain.get('.add-chain-btn').trigger('click');
     await chain.get('.add-chain-picker button').trigger('click');
     expect(addChainLink).toHaveBeenCalledOnce();
-
-    await header.get('.chain-remove-btn').trigger('click');
-    expect(updateLink).toHaveBeenCalledWith(
-      { actionId: 'child', trigger: ACTION_TRIGGER.ALWAYS },
-      true
-    );
+    expect(updateLink).not.toHaveBeenCalled();
   });
 
   it('removes an open picker and link mutations when the owning chain becomes restricted', async () => {
@@ -124,7 +118,6 @@ describe('action chain mutation controls', () => {
 
     expect(getIsFieldEditable).toHaveBeenCalledWith('system.actions.parent.chain');
     expect(chain.find('.add-chain-picker').exists()).toBe(false);
-    expect(header.find('.chain-remove-btn').exists()).toBe(false);
     expect(header.findComponent(SelectStub).props('readOnly')).toBe(true);
   });
 });

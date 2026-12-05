@@ -1,7 +1,12 @@
+import type { Size } from '@constants/sizes.mjs';
+import { SIZE_REACH } from '@constants/sizes.mjs';
 import type { UseDocumentStoreOptions } from '@documents/document/sheet/DocumentSheetStore.mjs';
+import type { ActiveEffectSystemSourceSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import { EFFECT_CHANGE_TARGET } from '@effects/baseActiveEffect/data/constants.mjs';
 import type { ActionEditorStore, ActionEditorStoreCreatorParams } from '@items/baseItem/actions/ActionEditorStore.mjs';
 import { useActionEditorStoreCreator } from '@items/baseItem/actions/ActionEditorStore.mjs';
 import type { ActionChainLinkModel } from '@items/baseItem/actions/ActionSourceData.mjs';
+import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import { WeaponActionTypeSelectOptions } from '@items/baseItem/actions/constants.mjs';
 import type { WeaponAction } from '@items/baseItem/actions/types.mjs';
 import type { ItemDocumentActions, ItemDocumentGetters, ItemSheetStoreUtils } from '@items/baseItem/index.mjs';
@@ -25,6 +30,86 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
     renderModeStore: options.renderModeStore,
   });
   const document = equippableStore._storeUtils.document;
+  const getSourceActions = () => (document.value._source as unknown as WeaponSource).system.actions;
+  let pendingActionMutation: Promise<void> = Promise.resolve();
+
+  const queueActionMutation = (mutation: () => Promise<boolean>): Promise<boolean> => {
+    const operation = pendingActionMutation.then(mutation);
+    pendingActionMutation = operation.then(() => {}, () => {});
+    return operation;
+  };
+
+  const addAction = (actionType: WeaponAction['type']): Promise<boolean> => queueActionMutation(async () => {
+    const newAction: Record<string, unknown> = {
+      _id: foundry.utils.randomID(),
+      type: actionType,
+      isSystemCreated: false,
+      isTopLevel: true,
+    };
+    if (actionType === ACTION_TYPE.MELEE) {
+      const baseReach = SIZE_REACH[document.value.actor?.system.size as Size] ?? 1;
+      newAction.reachLength = baseReach * 2;
+    }
+
+    return await equippableStore._storeUtils.updateDocument({
+      system: { actions: [...getSourceActions(), newAction] },
+    }, { diff: false });
+  });
+
+  const deleteActionNow = async (actionId: string): Promise<boolean> => {
+    const actions = getSourceActions();
+    if (!actions.some((action) => action._id === actionId)) return false;
+
+    const idsToRemove = new Set<string>();
+    const collectDescendants = (id: string): void => {
+      if (idsToRemove.has(id)) return;
+      idsToRemove.add(id);
+      const action = actions.find((candidate) => candidate._id === id);
+      for (const link of action?.chain ?? []) {
+        collectDescendants(link.actionId);
+      }
+    };
+    collectDescendants(actionId);
+
+    const updatedActions = actions
+      .filter((action) => !idsToRemove.has(action._id))
+      .map((action) => {
+        const chain = action.chain.filter((link) => !idsToRemove.has(link.actionId));
+        return chain.length === action.chain.length
+          ? action
+          : { ...action, isSystemCreated: false, chain };
+      });
+    const newIndices = new Map(updatedActions.map((action, index) => [action._id, index]));
+    const effectUpdates = [];
+    for (const effect of document.value.effects) {
+      const source = effect.toObject().system as ActiveEffectSystemSourceSrd35e;
+      let changed = false;
+      const changes = source.changes.flatMap((change) => {
+        if (change.target !== EFFECT_CHANGE_TARGET.ITEM) return [change];
+        const match = /^system\.actions\.(\d+)(?=\.|$)/.exec(change.key);
+        if (!match) return [change];
+        const action = actions[Number(match[1])];
+        if (!action) return [change];
+        const newIndex = newIndices.get(action._id);
+        if (newIndex === undefined) {
+          changed = true;
+          return [];
+        }
+        const key = `system.actions.${newIndex}${change.key.slice(match[0].length)}`;
+        if (key === change.key) return [change];
+        changed = true;
+        return [{ ...change, key }];
+      });
+      if (changed) effectUpdates.push({ _id: effect.id, system: { changes } });
+    }
+
+    // Embedded effect updates and array compaction must persist together.
+    return await equippableStore._storeUtils.updateDocument({
+      system: { actions: updatedActions },
+      ...(effectUpdates.length ? { effects: effectUpdates } : {}),
+    }, { diff: false });
+  };
+  const deleteAction = (actionId: string): Promise<boolean> => queueActionMutation(() => deleteActionNow(actionId));
   
   const documentGetters = {
     ...equippableStore.documentGetters,
@@ -37,8 +122,8 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
 
   // "Add to chain" only ever creates a brand-new, dedicated sub-action (never links to an
   // already-existing one) — keeps this authoring step free of cycle-detection concerns.
-  const addChainLink = async (parentActionId: string, subActionType: WeaponAction['type']): Promise<boolean> => {
-    const actions = document.value.system.actions;
+  const addChainLink = (parentActionId: string, subActionType: WeaponAction['type']): Promise<boolean> => queueActionMutation(async () => {
+    const actions = getSourceActions();
     const parentIndex = actions.findIndex((action) => action._id === parentActionId);
     if (parentIndex === -1) return false;
 
@@ -58,80 +143,89 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
         { trigger: 'onSuccess', actionId: newSubActionId },
       ],
     };
-    const updatedActions = actions.map((action, index) => (index === parentIndex ? updatedParent : action));
-    updatedActions.push(newSubAction as unknown as WeaponAction);
+    const updatedActions = [
+      ...actions.map((action, index) => (index === parentIndex ? updatedParent : action)),
+      newSubAction,
+    ];
     return await equippableStore._storeUtils.updateDocument({ system: { actions: updatedActions } }, { diff: false });
-  };
+  });
 
-  // Removing a chain link also cascade-deletes the sub-action it points to (and any of
-  // ITS OWN chained sub-actions) — "add to chain" never links to a shared/pre-existing
-  // action, so nothing else can be referencing it.
+  // Chain sub-actions are dedicated entries, so removing their link deletes the
+  // referenced action and its descendants as well.
   const removeChainLink = async (parentActionId: string, linkActionId: string): Promise<boolean> => {
-    const actions = document.value.system.actions;
+    const actions = getSourceActions();
     const parentIndex = actions.findIndex((action) => action._id === parentActionId);
     if (parentIndex === -1) return false;
     const link = actions[parentIndex].chain
       .find((link: ActionChainLinkModel) => link.actionId === linkActionId);
     if (!link) return false;
-
-    const idsToRemove = new Set<string>();
-    const collectDescendants = (actionId: string): void => {
-      if (idsToRemove.has(actionId)) return;
-      idsToRemove.add(actionId);
-      const action: WeaponAction | undefined = actions.find((a) => a._id === actionId);
-      for (const childLink of action?.chain ?? []) {
-        collectDescendants(childLink.actionId);
-      }
-    };
-    collectDescendants(link.actionId);
-
-    const updatedParent = {
-      ...actions[parentIndex],
-      isSystemCreated: false,
-      chain: actions[parentIndex].chain.filter((link: ActionChainLinkModel) => link.actionId !== linkActionId),
-    };
-    const updatedActions = actions
-      .map((action, index) => (index === parentIndex ? updatedParent : action))
-      .filter((action) => !idsToRemove.has(action._id));
-    return await equippableStore._storeUtils.updateDocument({ system: { actions: updatedActions } }, { diff: false });
+    return await deleteActionNow(link.actionId);
   };
 
-  const updateAction = async (updatedAction: WeaponAction, remove?: boolean) => {
-    const updatedActions = document.value.system.actions
-      .filter((a) => !remove || a._id !== updatedAction._id)
-      .map((a) => (a._id === updatedAction._id ? updatedAction : a));
+  const updateActionNow = async (actionId: string, update: (action: WeaponAction['_source']) => Partial<WeaponAction['_source']>) => {
+    const actions = getSourceActions();
+    if (!actions.some((action) => action._id === actionId)) {
+      console.warn(`Cannot update action ${actionId}: it no longer exists.`);
+      return false;
+    }
+    const updatedActions = actions.map((action) => (action._id === actionId ? { ...action, ...update(action) } : action));
     return await equippableStore._storeUtils
       .updateDocument({ system: { actions: updatedActions } }, { diff: false });
   };
+  const updateAction = (actionId: string, update: (action: WeaponAction['_source']) => Partial<WeaponAction['_source']>, remove?: boolean): Promise<boolean> =>
+    queueActionMutation(() => remove ? deleteActionNow(actionId) : updateActionNow(actionId, update));
 
-  const updateLink = async (actionId: string, link: ActionChainLinkModel, remove?: boolean) => {
-    const topLevelAction: WeaponAction | undefined = document.value.system.actions.find((action) => action._id === actionId);
+  const updateViewAwareActionField = (actionId: string, field: string, value: unknown): Promise<boolean> => queueActionMutation(async () => {
+    const actionIndex = document.value.system.actions.findIndex((action) => action._id === actionId);
+    if (actionIndex < 0) {
+      console.warn(`Cannot update action ${actionId}: it no longer exists.`);
+      return false;
+    }
+    const path = `system.actions.${actionIndex}.${field}`;
+    if (!game.user.isGM && path in document.value._masks) {
+      return await equippableStore.documentActions.getViewAwareFieldUpdater(path)(value);
+    }
+    return await updateActionNow(actionId, (action) => ({
+      ...action,
+      isSystemCreated: false,
+      [field]: value,
+    }));
+  });
+
+  const updateLink = (actionId: string, link: ActionChainLinkModel, remove?: boolean): Promise<boolean> => queueActionMutation(async () => {
+    const topLevelAction = getSourceActions().find((action) => action._id === actionId);
     if (!topLevelAction) return false;
     if (remove) {
       return await removeChainLink(actionId, link.actionId);
     }
-    return await updateAction({
-      ...topLevelAction,
+    if (!topLevelAction.chain.some((currentLink) => currentLink.actionId === link.actionId)) {
+      console.warn(`Cannot update action link ${link.actionId}: it no longer exists in action ${actionId}.`);
+      return false;
+    }
+    return await updateActionNow(actionId, (action) => ({
+      isSystemCreated: false,
       chain: [
-        ...topLevelAction.chain.filter(l => l.actionId !== link.actionId),
+        ...action.chain.filter(l => l.actionId !== link.actionId),
         link,
       ],
-    } as WeaponAction);
-  };
+    }));
+  });
   
   const documentActions = {
     ...equippableStore.documentActions,
+    addAction,
+    deleteAction,
     updateAction,
+    updateViewAwareActionField,
     updateLink,
   };
 
   const actionEditorStoreParams: ActionEditorStoreCreatorParams<WeaponAction> = {
     actions: computed(() => document.value.system.actions),
-    // `Weapon#_source` is typed via the generic `ItemSrd35e` base (lacks `.actions`); cast
-    // through the real `WeaponSource` shape — see `ActionEditorStoreParams.sourceAction` doc.
-    sourceActions: computed(() => ((document.value._source as unknown as WeaponSource).system.actions ?? []) as unknown as Record<string, unknown>[]),
+    sourceActions: computed(getSourceActions),
     actionTypeOptions: WeaponActionTypeSelectOptions,
     updateAction,
+    deleteAction,
     updateLink,
     addChainLink,
   };
@@ -164,7 +258,10 @@ interface WeaponGetters extends EquippableItemGetters {
 }
 
 interface WeaponActions extends EquippableItemActions {
-  updateAction: (updatedAction: WeaponAction) => Promise<boolean>;
+  addAction: (actionType: WeaponAction['type']) => Promise<boolean>;
+  deleteAction: (actionId: string) => Promise<boolean>;
+  updateAction: (actionId: string, update: (action: WeaponAction['_source']) => Partial<WeaponAction['_source']>, remove?: boolean) => Promise<boolean>;
+  updateViewAwareActionField: (actionId: string, field: string, value: unknown) => Promise<boolean>;
   updateLink: (actionId: string, link: ActionChainLinkModel, remove?: boolean) => Promise<boolean>;
 }
 

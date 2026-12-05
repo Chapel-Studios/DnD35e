@@ -5,7 +5,7 @@ import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35
 import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { getRangeIncrement } from '@documents/token/logic/rangeIncrement.mjs';
 import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
-import { requiredNumberField } from '@fields/fieldBuilders.mjs';
+import { requiredNumberField, useSrd35eField } from '@fields/fieldBuilders.mjs';
 import type { RangedActionType } from '@items/baseItem/actions/constants.mjs';
 import {
   ACTION_TYPE,
@@ -49,7 +49,9 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
       validate: (value: unknown) => 
         typeof value === 'string' && RANGED_ACTION_TYPES.includes(value as RangedActionType),
     });
-    schema.rangeIncrement = requiredNumberField(2, 0);
+    schema.rangeIncrement = useSrd35eField(requiredNumberField(2, 0), {
+      measurementUnit: 'distance',
+    });
     schema.properties = new SetField(new StringField({ choices: [...RANGED_WEAPON_PROPERTIES] }));
     return schema;
   }

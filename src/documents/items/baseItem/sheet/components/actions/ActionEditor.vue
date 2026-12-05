@@ -10,6 +10,16 @@
         <FieldControls :field-path="actionFieldPath" />
       </div>
 
+      <button
+        v-if="canDeleteAction"
+        type="button"
+        class="field-control-btn action-delete-btn"
+        :title="localize('srd35e.WEAPON.ACTIONS.DeleteAction')"
+        @click.stop="deleteAction()"
+      >
+        <i class="fa-solid fa-trash" />
+      </button>
+
       <ActionLinkHeader />
     </div>
 
@@ -76,6 +86,7 @@
   const {
     getters: {
       actionFieldPath,
+      chainOwnerFieldPath,
       activationCost,
       displayName,
       localizedActionTypeLabel,
@@ -89,17 +100,22 @@
     },
     actions: {
       getFieldPath,
+      deleteAction,
       toggleActionEditor,
       updateActionField,
     },
   } = inject(ActionEditorStoreSymbol) as ActionEditorStore;
 
   const {
-    documentGetters: { getIsFieldVisible },
+    documentGetters: { getIsFieldVisible, getIsFieldEditable },
   } = inject(DocumentSheetStoreSymbol) as DocumentSheetStore;
 
   // Overrides cascade from ancestors, so a GM-only `system.actions` also hides this row.
   const isActionVisible = computed(() => getIsFieldVisible(actionFieldPath.value).value);
+  const canDeleteAction = computed(() => {
+    const permissionPath = chainOwnerFieldPath.value ?? actionFieldPath.value;
+    return getIsFieldEditable(permissionPath).value;
+  });
 
   function localize(key: string): string {
     return game.i18n.localize(key);

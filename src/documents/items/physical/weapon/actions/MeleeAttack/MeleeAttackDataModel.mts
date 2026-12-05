@@ -5,6 +5,7 @@ import { getOpportunityReachResult } from '@documents/combat/aoo/positions.mjs';
 import { getMeleeReach, getMeleeReachResult, type MeleeReachResult } from '@documents/token/logic/meleeThreat.mjs';
 import { isWithinReach } from '@documents/token/logic/reach.mjs';
 import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
+import { useSrd35eField } from '@fields/fieldBuilders.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { ACTION_TYPE, WEAPON_ACTION_TYPES } from '@items/baseItem/actions/constants.mjs';
 import { type ActionParticipant,participantActor, participantName, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
@@ -63,11 +64,11 @@ class MeleeWeaponAttack extends WeaponAttackDataModel {
     // this DataModel directly without going through `weaponActionSync.mts`, which seeds
     // the real default (double the wielding actor's size-based reach) at creation time
     // - stays editable afterward for homebrew weapons with more than double reach.
-    schema.reachLength = new NumberField({
+    schema.reachLength = useSrd35eField(new NumberField({
       required: true,
       initial: 1,
       min: 0,
-    });
+    }), { measurementUnit: 'distance' });
     // Weapon Properties (§10.4) — finesse/reach/threatensAdjacent/nonLethal/nonLethalNoPenalty.
     schema.properties = new SetField(new StringField({ choices: [...MELEE_WEAPON_PROPERTIES] }));
     
