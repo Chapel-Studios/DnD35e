@@ -2,7 +2,7 @@ import type { WeaponAction } from '@items/baseItem/actions/types.mjs';
 import { useEquippableItemStore } from '@items/physical/equippableItem/index.mjs';
 import { useWeaponStore } from '@items/physical/weapon/sheet/WeaponStore.mjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ref } from 'vue';
+import { shallowRef } from 'vue';
 
 vi.mock('@items/baseItem/actions/ActionEditorStore.mjs', () => ({
   useActionEditorStoreCreator: vi.fn(() => () => ({})),
@@ -31,7 +31,63 @@ function action(_id: string, chain: string[] = [], isSystemCreated = false): Wea
   } as unknown as WeaponAction;
 }
 
-describe('weapon action deletion', () => {
+type Change = Pick<EffectChangeDataSrd35e, 'key' | 'target' | 'value'> & { id: string };
+type Update = {
+  system: { actions: WeaponAction[] };
+  effects?: { _id: string; system: { changes: Change[] } }[];
+};
+
+function change(key: string, target: Change['target'] = EFFECT_CHANGE_TARGET.ITEM): Change {
+  return { id: key, key, target, value: '2' };
+}
+
+function effect(id: string, changes: Change[]) {
+  const source = { name: id, disabled: true, system: { changes } };
+  return { id, source, toObject: () => source };
+}
+
+function fixture(actions: WeaponAction[], effects: ReturnType<typeof effect>[] = []) {
+  const document = shallowRef({
+    system: {
+      actions,
+      isBaseWeaponType: false,
+      weaponType: 'simple',
+      weaponSubtype: 'light',
+    },
+    effects,
+    _source: { system: { actions } },
+  });
+  const persistUpdate = (update: Update): boolean => {
+    document.value.system.actions = update.system.actions;
+    document.value._source.system.actions = update.system.actions;
+    for (const updatedEffect of update.effects ?? []) {
+      const existing = document.value.effects.find((entry) => entry.id === updatedEffect._id);
+      if (!existing) throw new Error(`Effect ${updatedEffect._id} not found`);
+      existing.source.system.changes = updatedEffect.system.changes;
+    }
+    return true;
+  };
+  const updateDocument = vi.fn(async (update: Update) => persistUpdate(update));
+  vi.mocked(useEquippableItemStore).mockReturnValue({
+    _storeUtils: { document, updateDocument },
+    documentGetters: { getViewAwareFieldValue: vi.fn() },
+    documentActions: {},
+  } as never);
+  const store = useWeaponStore({} as never, { registerGlobally: false });
+  return { store, document, updateDocument, persistUpdate };
+}
+
+function delayFirstSave(updateDocument: ReturnType<typeof fixture>['updateDocument'], persistUpdate: (update: Update) => boolean) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  updateDocument.mockImplementationOnce(async (update) => {
+    await gate;
+    return persistUpdate(update);
+  });
+  return release;
+}
+
+describe('weapon action mutations', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -43,23 +99,7 @@ describe('weapon action deletion', () => {
       action('grandchild'),
       action('unrelated', ['child'], true),
     ];
-    const document = ref({
-      system: {
-        actions,
-        isBaseWeaponType: false,
-        weaponType: 'simple',
-        weaponSubtype: 'light',
-      },
-      _source: { system: { actions } },
-    });
-    const updateDocument = vi.fn().mockResolvedValue(true);
-    vi.mocked(useEquippableItemStore).mockReturnValue({
-      _storeUtils: { document, updateDocument },
-      documentGetters: { getViewAwareFieldValue: vi.fn() },
-      documentActions: {},
-    } as never);
-
-    const store = useWeaponStore({} as never, { registerGlobally: false });
+    const { store, updateDocument } = fixture(actions);
     const result = await store.documentActions.deleteAction('root');
 
     expect(result).toBe(true);
@@ -70,27 +110,134 @@ describe('weapon action deletion', () => {
   });
 
   it('does not update the document when the action id is missing', async () => {
-    const actions = [action('existing')];
-    const document = ref({
-      system: {
-        actions,
-        isBaseWeaponType: false,
-        weaponType: 'simple',
-        weaponSubtype: 'light',
-      },
-      _source: { system: { actions } },
-    });
-    const updateDocument = vi.fn().mockResolvedValue(true);
-    vi.mocked(useEquippableItemStore).mockReturnValue({
-      _storeUtils: { document, updateDocument },
-      documentGetters: { getViewAwareFieldValue: vi.fn() },
-      documentActions: {},
-    } as never);
-
-    const store = useWeaponStore({} as never, { registerGlobally: false });
+    const { store, updateDocument } = fixture([action('existing')]);
     const result = await store.documentActions.deleteAction('missing');
 
     expect(result).toBe(false);
     expect(updateDocument).not.toHaveBeenCalled();
   });
+
+  it('removes deleted action targets and remaps surviving targets in the same save', async () => {
+    const deleted = change('system.actions.1.damageFormula.formula');
+    const child = change('system.actions.3.attackFormula.formula');
+    const survivor = change('system.actions.2.damageFormula.formula');
+    const last = change('system.actions.4.critRange');
+    const unchanged = [
+      change('system.actions.0.attackFormula.formula'),
+      change('system.actions.root.critRange'),
+      change('#item.meleeWeaponAttacks.attackDamage'),
+      change('system.actions.2.damageFormula.formula', EFFECT_CHANGE_TARGET.ACTOR),
+      change('system.weight'),
+    ];
+    const effects = [
+      effect('mixed', [deleted, child, survivor, last, ...unchanged]),
+      effect('deleted-only', [deleted]),
+      effect('unrelated', [change('system.hardness')]),
+    ];
+    const { store, updateDocument, document } = fixture([
+      action('first'), action('root', ['child']), action('survivor'), action('child'), action('last'),
+    ], effects);
+
+    await store.documentActions.deleteAction('root');
+
+    expect(updateDocument).toHaveBeenCalledOnce();
+    expect(updateDocument).toHaveBeenCalledWith({
+      system: { actions: [action('first'), action('survivor'), action('last')] },
+      effects: [
+        { _id: 'mixed', system: { changes: [
+          { ...survivor, key: 'system.actions.1.damageFormula.formula' },
+          { ...last, key: 'system.actions.2.critRange' },
+          ...unchanged,
+        ] } },
+        { _id: 'deleted-only', system: { changes: [] } },
+      ],
+    }, { diff: false });
+    expect(document.value.effects.map(({ id }) => id)).toEqual(['mixed', 'deleted-only', 'unrelated']);
+    expect(document.value.effects[0].source.disabled).toBe(true);
+    expect(survivor.key).toBe('system.actions.2.damageFormula.formula');
+  });
+
+  it('preserves overlapping additions by reading the array after each save', async () => {
+    const { store, document, updateDocument, persistUpdate } = fixture([action('existing')]);
+    const release = delayFirstSave(updateDocument, persistUpdate);
+    const first = store.documentActions.addAction(ACTION_TYPE.MELEE);
+    const second = store.documentActions.addAction(ACTION_TYPE.PROJECTILE);
+    await Promise.resolve();
+    expect(updateDocument).toHaveBeenCalledOnce();
+    release();
+
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(document.value.system.actions.map(({ type }) => type)).toEqual([
+      ACTION_TYPE.MELEE, ACTION_TYPE.MELEE, ACTION_TYPE.PROJECTILE,
+    ]);
+    expect(new Set(document.value.system.actions.map(({ _id }) => _id)).size).toBe(3);
+  });
+
+  it('preserves overlapping deletions and remaps effects from the latest indices', async () => {
+    const original = change('system.actions.2.damageFormula.formula');
+    const { store, document, updateDocument, persistUpdate } = fixture([
+      action('first'), action('second'), action('survivor'),
+    ], [effect('survivor-effect', [original])]);
+    const release = delayFirstSave(updateDocument, persistUpdate);
+    const first = store.documentActions.deleteAction('first');
+    const second = store.documentActions.deleteAction('second');
+    await Promise.resolve();
+    expect(updateDocument).toHaveBeenCalledOnce();
+    release();
+
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(document.value.system.actions.map(({ _id }) => _id)).toEqual(['survivor']);
+    expect(document.value.effects[0].source.system.changes).toEqual([
+      { ...original, key: 'system.actions.0.damageFormula.formula' },
+    ]);
+  });
+
+  it('keeps a queued field edit from overwriting a newly added chain link', async () => {
+    const { store, document, updateDocument, persistUpdate } = fixture([action('root')]);
+    const addChainLink = vi.mocked(useActionEditorStoreCreator).mock.calls[0][0].addChainLink;
+    const release = delayFirstSave(updateDocument, persistUpdate);
+    const first = addChainLink('root', ACTION_TYPE.PROJECTILE);
+    const second = store.documentActions.updateAction('root', (current) => ({ ...current, provokes: true }));
+    await Promise.resolve();
+    release();
+
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    const [root, child] = document.value.system.actions;
+    expect(root.provokes).toBe(true);
+    expect(root.chain.map(({ actionId }) => actionId)).toEqual([child._id]);
+    expect(child.isTopLevel).toBe(false);
+
+    await store.documentActions.updateLink('root', root.chain[0], true);
+    expect(document.value.system.actions.map(({ _id }) => _id)).toEqual(['root']);
+    expect(document.value.system.actions[0].chain).toEqual([]);
+  });
+
+  it('continues after a rejected mutation without hiding its error', async () => {
+    const { store, document, updateDocument } = fixture([action('existing')]);
+    const error = new Error('Save failed');
+    updateDocument.mockRejectedValueOnce(error);
+    const first = store.documentActions.deleteAction('existing');
+    const second = store.documentActions.addAction(ACTION_TYPE.PROJECTILE);
+
+    await expect(first).rejects.toBe(error);
+    await expect(second).resolves.toBe(true);
+    expect(document.value.system.actions.map(({ type }) => type)).toEqual([
+      ACTION_TYPE.MELEE, ACTION_TYPE.PROJECTILE,
+    ]);
+  });
+
+  it('continues after a failed save without applying the unsaved mutation', async () => {
+    const { store, document, updateDocument } = fixture([action('existing')]);
+    updateDocument.mockResolvedValueOnce(false);
+    const first = store.documentActions.deleteAction('existing');
+    const second = store.documentActions.addAction(ACTION_TYPE.PROJECTILE);
+
+    expect(await Promise.all([first, second])).toEqual([false, true]);
+    expect(document.value.system.actions.map(({ _id }) => _id)[0]).toBe('existing');
+    expect(document.value.system.actions).toHaveLength(2);
+  });
 });
+import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
+import { EFFECT_CHANGE_TARGET } from '@effects/baseActiveEffect/data/constants.mjs';
+import { useActionEditorStoreCreator } from '@items/baseItem/actions/ActionEditorStore.mjs';
+import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';

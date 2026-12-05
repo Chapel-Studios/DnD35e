@@ -385,6 +385,8 @@ Default actions are **not** computed fresh every prep cycle and never baked into
 
 `WeaponSystemModel.actions` currently holds auto-managed `MeleeWeaponAttack`/`ProjectileAttack` entries — each a normal editable row, distinguished only by a small badge/icon while `isSystemCreated === true` (informational — editing it is exactly how it becomes permanent). Follows the existing `FormGroupSection`/`FormGroup` patterns for field permissions and view-mode awareness. Projectile-specific action-editor completion and the separate thrown implementation remain Story F follow-ups. No custom-action authoring this phase (`CustomWeaponAction`, alpha.3).
 
+**Action-array mutation safety**: the weapon sheet store serializes additions, deletions, field edits, and chain mutations, reading current state when each queued operation starts. Field updates are applied to the current action by stable ID rather than replacing it with a pre-save snapshot. Deleting an action branch removes item-targeted literal ActiveEffect change keys for deleted numeric indices and remaps surviving `system.actions.<index>.*` keys. Effect-change updates and array compaction persist in one weapon update; unrelated changes and effects are retained, including effects whose changes become empty. Failed saves do not block subsequent queued operations. This queue coordinates mutations within one store, not across clients.
+
 ### FormulaFamiliar contexts
 
 The `check.formula` and `damage.formula` fields declare the following FormulaFamiliar contexts:
