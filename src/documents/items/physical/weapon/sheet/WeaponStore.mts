@@ -172,6 +172,23 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
   const updateAction = (actionId: string, update: (action: WeaponAction) => Partial<WeaponAction>, remove?: boolean): Promise<boolean> =>
     queueActionMutation(() => remove ? deleteActionNow(actionId) : updateActionNow(actionId, update));
 
+  const updateViewAwareActionField = (actionId: string, field: string, value: unknown): Promise<boolean> => queueActionMutation(async () => {
+    const actionIndex = document.value.system.actions.findIndex((action) => action._id === actionId);
+    if (actionIndex < 0) {
+      console.warn(`Cannot update action ${actionId}: it no longer exists.`);
+      return false;
+    }
+    const path = `system.actions.${actionIndex}.${field}`;
+    if (!game.user.isGM && path in document.value._masks) {
+      return await equippableStore.documentActions.getViewAwareFieldUpdater(path)(value);
+    }
+    return await updateActionNow(actionId, (action) => ({
+      ...action,
+      isSystemCreated: false,
+      [field]: value,
+    }));
+  });
+
   const updateLink = (actionId: string, link: ActionChainLinkModel, remove?: boolean): Promise<boolean> => queueActionMutation(async () => {
     const topLevelAction: WeaponAction | undefined = document.value.system.actions.find((action) => action._id === actionId);
     if (!topLevelAction) return false;
@@ -196,6 +213,7 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
     addAction,
     deleteAction,
     updateAction,
+    updateViewAwareActionField,
     updateLink,
   };
 
@@ -242,6 +260,7 @@ interface WeaponActions extends EquippableItemActions {
   addAction: (actionType: WeaponAction['type']) => Promise<boolean>;
   deleteAction: (actionId: string) => Promise<boolean>;
   updateAction: (actionId: string, update: (action: WeaponAction) => Partial<WeaponAction>, remove?: boolean) => Promise<boolean>;
+  updateViewAwareActionField: (actionId: string, field: string, value: unknown) => Promise<boolean>;
   updateLink: (actionId: string, link: ActionChainLinkModel, remove?: boolean) => Promise<boolean>;
 }
 

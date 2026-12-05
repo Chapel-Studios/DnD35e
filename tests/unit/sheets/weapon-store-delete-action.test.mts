@@ -5,7 +5,7 @@ import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { WeaponAction } from '@items/baseItem/actions/types.mjs';
 import { useEquippableItemStore } from '@items/physical/equippableItem/index.mjs';
 import { useWeaponStore } from '@items/physical/weapon/sheet/WeaponStore.mjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shallowRef } from 'vue';
 
 vi.mock('@items/baseItem/actions/ActionEditorStore.mjs', () => ({
@@ -50,8 +50,10 @@ function effect(id: string, changes: Change[]) {
   return { id, source, toObject: () => source };
 }
 
-function fixture(actions: WeaponAction[], effects: ReturnType<typeof effect>[] = []) {
+function fixture(actions: WeaponAction[], effects: ReturnType<typeof effect>[] = [], masks: Record<string, unknown> = {}) {
   const document = shallowRef({
+    documentName: 'Item',
+    _masks: masks,
     system: {
       actions,
       isBaseWeaponType: false,
@@ -72,13 +74,18 @@ function fixture(actions: WeaponAction[], effects: ReturnType<typeof effect>[] =
     return true;
   };
   const updateDocument = vi.fn(async (update: Update) => persistUpdate(update));
+  const maskedUpdate = vi.fn(async (path: string, value: unknown) => {
+    document.value._masks[path] = value;
+    return true;
+  });
+  const getViewAwareFieldUpdater = vi.fn((path: string) => (value: unknown) => maskedUpdate(path, value));
   vi.mocked(useEquippableItemStore).mockReturnValue({
     _storeUtils: { document, updateDocument },
     documentGetters: { getViewAwareFieldValue: vi.fn() },
-    documentActions: {},
+    documentActions: { getViewAwareFieldUpdater },
   } as never);
   const store = useWeaponStore({} as never, { registerGlobally: false });
-  return { store, document, updateDocument, persistUpdate };
+  return { store, document, updateDocument, persistUpdate, maskedUpdate, getViewAwareFieldUpdater };
 }
 
 function delayFirstSave(updateDocument: ReturnType<typeof fixture>['updateDocument'], persistUpdate: (update: Update) => boolean) {
@@ -92,8 +99,13 @@ function delayFirstSave(updateDocument: ReturnType<typeof fixture>['updateDocume
 }
 
 describe('weapon action mutations', () => {
+  const originalIsGM = game.user.isGM;
   beforeEach(() => {
     vi.clearAllMocks();
+    (game.user as { isGM: boolean }).isGM = true;
+  });
+  afterEach(() => {
+    (game.user as { isGM: boolean }).isGM = originalIsGM;
   });
 
   it('deletes an action branch and removes links to the deleted entries', async () => {
@@ -265,5 +277,103 @@ describe('weapon action mutations', () => {
     expect(await Promise.all([first, second])).toEqual([false, true]);
     expect(document.value.system.actions.map(({ _id }) => _id)[0]).toBe('existing');
     expect(document.value.system.actions).toHaveLength(2);
+  });
+
+  it.each([
+    { field: 'isAmmoRequired', mask: false, value: true },
+    { field: 'allowedAmmoBaseTypes', mask: ['Masked Arrow'], value: ['Bolt'] },
+  ])('routes masked owner edits of $field without replacing real action data', async ({ field, mask, value }) => {
+    (game.user as { isGM: boolean }).isGM = false;
+    const projectile = Object.assign(action('projectile', [], true), {
+      isAmmoRequired: true, allowedAmmoBaseTypes: ['Secret Arrow'],
+    });
+    const path = `system.actions.0.${field}`;
+    const { store, document, updateDocument, getViewAwareFieldUpdater, maskedUpdate } = fixture([projectile], [], { [path]: mask });
+
+    await expect(store.documentActions.updateViewAwareActionField('projectile', field, value)).resolves.toBe(true);
+
+    expect(getViewAwareFieldUpdater).toHaveBeenCalledWith(path);
+    expect(maskedUpdate).toHaveBeenCalledWith(path, value);
+    expect(document.value._masks[path]).toEqual(value);
+    expect(updateDocument).not.toHaveBeenCalled();
+    expect(document.value._source.system.actions[0]).toMatchObject({
+      isAmmoRequired: true, allowedAmmoBaseTypes: ['Secret Arrow'], isSystemCreated: true,
+    });
+  });
+
+  it.each([true, false])('retains stable-ID source updates for normal edits when GM is %s', async (isGM) => {
+    (game.user as { isGM: boolean }).isGM = isGM;
+    const path = 'system.actions.1.isAmmoRequired';
+    const masks = isGM ? { [path]: false } : {};
+    const projectile = Object.assign(action('projectile', [], true), { isAmmoRequired: false });
+    const { store, document, updateDocument, getViewAwareFieldUpdater } = fixture([action('other'), projectile], [], masks);
+
+    await expect(store.documentActions.updateViewAwareActionField('projectile', 'isAmmoRequired', true)).resolves.toBe(true);
+
+    expect(getViewAwareFieldUpdater).not.toHaveBeenCalled();
+    expect(updateDocument).toHaveBeenCalledOnce();
+    expect(document.value._source.system.actions[1]).toMatchObject({ _id: 'projectile', isAmmoRequired: true, isSystemCreated: false });
+    expect(document.value._source.system.actions[0]._id).toBe('other');
+    expect(document.value._masks).toEqual(masks);
+  });
+
+  it('resolves masked write paths after an earlier queued deletion compacts the actions', async () => {
+    (game.user as { isGM: boolean }).isGM = false;
+    const projectile = Object.assign(action('projectile'), { isAmmoRequired: true });
+    const { store, document, updateDocument, persistUpdate, getViewAwareFieldUpdater } = fixture(
+      [action('first'), projectile], [], { 'system.actions.1.isAmmoRequired': false }
+    );
+    const release = delayFirstSave(updateDocument, (update) => {
+      const result = persistUpdate(update);
+      document.value._masks = { 'system.actions.0.isAmmoRequired': false };
+      return result;
+    });
+    const deletion = store.documentActions.deleteAction('first');
+    const edit = store.documentActions.updateViewAwareActionField('projectile', 'isAmmoRequired', true);
+    await Promise.resolve();
+    expect(getViewAwareFieldUpdater).not.toHaveBeenCalled();
+    release();
+
+    expect(await Promise.all([deletion, edit])).toEqual([true, true]);
+    expect(getViewAwareFieldUpdater).toHaveBeenCalledExactlyOnceWith('system.actions.0.isAmmoRequired');
+    expect(document.value._masks['system.actions.0.isAmmoRequired']).toBe(true);
+    expect(document.value._source.system.actions[0]).toMatchObject({ _id: 'projectile', isAmmoRequired: true });
+    expect(updateDocument).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a field edit when an earlier queued deletion removes its action', async () => {
+    const { store, updateDocument, persistUpdate, getViewAwareFieldUpdater } = fixture([action('projectile')]);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const release = delayFirstSave(updateDocument, persistUpdate);
+    const deletion = store.documentActions.deleteAction('projectile');
+    const edit = store.documentActions.updateViewAwareActionField('projectile', 'isAmmoRequired', true);
+    await Promise.resolve();
+    release();
+
+    expect(await Promise.all([deletion, edit])).toEqual([true, false]);
+    expect(updateDocument).toHaveBeenCalledOnce();
+    expect(getViewAwareFieldUpdater).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('no longer exists'));
+    warn.mockRestore();
+  });
+
+  it('waits for masked persistence before starting the next array mutation', async () => {
+    (game.user as { isGM: boolean }).isGM = false;
+    const { store, maskedUpdate, updateDocument } = fixture([action('projectile')], [], { 'system.actions.0.isAmmoRequired': false });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    maskedUpdate.mockImplementationOnce(async () => {
+      await gate;
+      return false;
+    });
+    const edit = store.documentActions.updateViewAwareActionField('projectile', 'isAmmoRequired', true);
+    const deletion = store.documentActions.deleteAction('projectile');
+    await Promise.resolve();
+    expect(maskedUpdate).toHaveBeenCalledOnce();
+    expect(updateDocument).not.toHaveBeenCalled();
+    release();
+
+    expect(await Promise.all([edit, deletion])).toEqual([false, true]);
+    expect(updateDocument).toHaveBeenCalledOnce();
   });
 });

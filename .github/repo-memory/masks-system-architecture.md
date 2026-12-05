@@ -42,10 +42,14 @@ DocumentSheetStore.getViewAwareFieldValue(path)
 4. **Masks checked first in play mode** — In `getViewAwareFieldValue`, `_masks` is checked before any other lookup in play mode. This allows Secret AEs to override any field's display value.
 5. **Non-GM Edit mode also checks masks** — Edit mode is not universally unmasked: non-GM edits check masks before reading derived data, so player edits do not reveal GM truth. This mask check also remains enabled when a caller passes `getFromSource = true`; the mode decision is defined in [`resolveViewAwareFieldPlan`](../../src/documents/document/sheet/viewAwareFieldPlan.mts).
 
+## Mask-Aware Writes for Indexed Fields
+
+Mode-aware reads alone are not sufficient when a custom field callback writes to a masked field: the callback must also preserve the view-aware write route. Weapon action fields use `WeaponStore.documentActions.updateViewAwareActionField(actionId, field, value)` for this purpose. It serializes the operation with action-array mutations, resolves the stable action ID to its current numeric index when the queued operation starts, rejects an action that was deleted, and routes non-GM writes to a masked path through `getViewAwareFieldUpdater(path)`. Ordinary writes go through `updateActionNow` by stable ID (and mark the action as user-edited), rather than persisting a potentially stale numeric path.
+
 ## Access Pattern
 
 ```typescript
-// In DocumentSheetStore — cast needed since _masks is item-specific
+// In DocumentSheetStore — cast needed since _masks is item/actor-specific and not available on AE
 const masks = (document.value as unknown as { _masks?: Record<string, unknown> })._masks;
 if (masks && fieldPath in masks) {
   return masks[fieldPath] as T;
