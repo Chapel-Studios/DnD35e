@@ -1,7 +1,10 @@
+import type { Size } from '@constants/sizes.mjs';
+import { SIZE_REACH } from '@constants/sizes.mjs';
 import type { UseDocumentStoreOptions } from '@documents/document/sheet/DocumentSheetStore.mjs';
 import type { ActionEditorStore, ActionEditorStoreCreatorParams } from '@items/baseItem/actions/ActionEditorStore.mjs';
 import { useActionEditorStoreCreator } from '@items/baseItem/actions/ActionEditorStore.mjs';
 import type { ActionChainLinkModel } from '@items/baseItem/actions/ActionSourceData.mjs';
+import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import { WeaponActionTypeSelectOptions } from '@items/baseItem/actions/constants.mjs';
 import type { WeaponAction } from '@items/baseItem/actions/types.mjs';
 import type { ItemDocumentActions, ItemDocumentGetters, ItemSheetStoreUtils } from '@items/baseItem/index.mjs';
@@ -25,6 +28,52 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
     renderModeStore: options.renderModeStore,
   });
   const document = equippableStore._storeUtils.document;
+
+  const addAction = async (actionType: WeaponAction['type']): Promise<boolean> => {
+    const newAction: Record<string, unknown> = {
+      _id: foundry.utils.randomID(),
+      type: actionType,
+      isSystemCreated: false,
+      isTopLevel: true,
+    };
+    if (actionType === ACTION_TYPE.MELEE) {
+      const baseReach = SIZE_REACH[document.value.actor?.system.size as Size] ?? 1;
+      newAction.reachLength = baseReach * 2;
+    }
+
+    return await equippableStore._storeUtils.updateDocument({
+      system: { actions: [...document.value.system.actions, newAction as unknown as WeaponAction] },
+    }, { diff: false });
+  };
+
+  const deleteAction = async (actionId: string): Promise<boolean> => {
+    const actions = document.value.system.actions;
+    if (!actions.some((action) => action._id === actionId)) return false;
+
+    const idsToRemove = new Set<string>();
+    const collectDescendants = (id: string): void => {
+      if (idsToRemove.has(id)) return;
+      idsToRemove.add(id);
+      const action = actions.find((candidate) => candidate._id === id);
+      for (const link of action?.chain ?? []) {
+        collectDescendants(link.actionId);
+      }
+    };
+    collectDescendants(actionId);
+
+    const updatedActions = actions
+      .filter((action) => !idsToRemove.has(action._id))
+      .map((action) => {
+        const chain = action.chain.filter((link) => !idsToRemove.has(link.actionId));
+        return chain.length === action.chain.length
+          ? action
+          : { ...action, isSystemCreated: false, chain };
+      });
+
+    return await equippableStore._storeUtils.updateDocument({
+      system: { actions: updatedActions },
+    }, { diff: false });
+  };
   
   const documentGetters = {
     ...equippableStore.documentGetters,
@@ -63,9 +112,8 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
     return await equippableStore._storeUtils.updateDocument({ system: { actions: updatedActions } }, { diff: false });
   };
 
-  // Removing a chain link also cascade-deletes the sub-action it points to (and any of
-  // ITS OWN chained sub-actions) — "add to chain" never links to a shared/pre-existing
-  // action, so nothing else can be referencing it.
+  // Chain sub-actions are dedicated entries, so removing their link deletes the
+  // referenced action and its descendants as well.
   const removeChainLink = async (parentActionId: string, linkActionId: string): Promise<boolean> => {
     const actions = document.value.system.actions;
     const parentIndex = actions.findIndex((action) => action._id === parentActionId);
@@ -73,27 +121,7 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
     const link = actions[parentIndex].chain
       .find((link: ActionChainLinkModel) => link.actionId === linkActionId);
     if (!link) return false;
-
-    const idsToRemove = new Set<string>();
-    const collectDescendants = (actionId: string): void => {
-      if (idsToRemove.has(actionId)) return;
-      idsToRemove.add(actionId);
-      const action: WeaponAction | undefined = actions.find((a) => a._id === actionId);
-      for (const childLink of action?.chain ?? []) {
-        collectDescendants(childLink.actionId);
-      }
-    };
-    collectDescendants(link.actionId);
-
-    const updatedParent = {
-      ...actions[parentIndex],
-      isSystemCreated: false,
-      chain: actions[parentIndex].chain.filter((link: ActionChainLinkModel) => link.actionId !== linkActionId),
-    };
-    const updatedActions = actions
-      .map((action, index) => (index === parentIndex ? updatedParent : action))
-      .filter((action) => !idsToRemove.has(action._id));
-    return await equippableStore._storeUtils.updateDocument({ system: { actions: updatedActions } }, { diff: false });
+    return await deleteAction(link.actionId);
   };
 
   const updateAction = async (updatedAction: WeaponAction, remove?: boolean) => {
@@ -121,6 +149,8 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
   
   const documentActions = {
     ...equippableStore.documentActions,
+    addAction,
+    deleteAction,
     updateAction,
     updateLink,
   };
@@ -132,6 +162,7 @@ const useWeaponStore = (context: VueApplicationContext<Weapon>, options: UseDocu
     sourceActions: computed(() => ((document.value._source as unknown as WeaponSource).system.actions ?? []) as unknown as Record<string, unknown>[]),
     actionTypeOptions: WeaponActionTypeSelectOptions,
     updateAction,
+    deleteAction,
     updateLink,
     addChainLink,
   };
@@ -164,6 +195,8 @@ interface WeaponGetters extends EquippableItemGetters {
 }
 
 interface WeaponActions extends EquippableItemActions {
+  addAction: (actionType: WeaponAction['type']) => Promise<boolean>;
+  deleteAction: (actionId: string) => Promise<boolean>;
   updateAction: (updatedAction: WeaponAction) => Promise<boolean>;
   updateLink: (actionId: string, link: ActionChainLinkModel, remove?: boolean) => Promise<boolean>;
 }

@@ -8,15 +8,6 @@
       :onUpdate="(v) => updateTrigger(v ?? ACTION_TRIGGER.ALWAYS)"
       :read-only="!isChainEditable"
     />
-    <button
-      v-if="isChainEditable"
-      type="button"
-      class="field-control-btn chain-remove-btn"
-      :title="localize('srd35e.WEAPON.ACTIONS.RemoveChainLink')"
-      @click.stop="removeChainLink"
-    >
-      <i class="fa-solid fa-trash" />
-    </button>
   </div>
 </template>
 <script setup lang="ts">
@@ -30,7 +21,7 @@
 
   const {
     getters: { link, chainOwnerFieldPath },
-    actions: { updateTrigger, updateLink, getFieldPath },
+    actions: { updateTrigger, getFieldPath },
   } = inject(ActionEditorStoreSymbol) as ActionEditorStore;
 
   const {
@@ -41,12 +32,4 @@
   const isChainEditable = computed(() => !!chainOwnerFieldPath.value
     && getIsFieldEditable(chainOwnerFieldPath.value).value);
   
-  const removeChainLink = () => {
-    if (!link?.value) return;
-    updateLink(link.value, true);
-  };
-
-  function localize(key: string): string {
-    return game.i18n.localize(key);
-  }
 </script>

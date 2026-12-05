@@ -3,6 +3,7 @@ import { computed, type ComputedRef } from 'vue';
 import type { RangedAttackEditorStoreActions, RangedAttackEditorStoreGetters, RangedAttackEditorStoreParams } from '../RangedAttack/RangedAttackEditorStore.mjs';
 import { useRangedAttackEditorStore } from '../RangedAttack/RangedAttackEditorStore.mjs';
 import type { ProjectileAttack } from './ProjectileAttackDataModel.mjs';
+import type { ProjectileAttackSourceData } from './ProjectileAttackSourceData.mjs';
 
 interface ProjectileAttackEditorStoreParams extends RangedAttackEditorStoreParams<ProjectileAttack> {}
 
@@ -12,6 +13,11 @@ const useProjectileAttackEditorStore = (params: ProjectileAttackEditorStoreParam
   const getters: ProjectileAttackEditorStoreGetters = {
     ...baseStore.getters,
     isAmmoRequired: computed(() => params.action.value.isAmmoRequired),
+    allowedAmmoBaseTypes: computed(() => params.action.value.allowedAmmoBaseTypes),
+    allowedAmmoBaseTypesSource: computed(() => {
+      const sourceAction = params.sourceAction.value as Pick<ProjectileAttackSourceData, 'allowedAmmoBaseTypes'> | undefined;
+      return sourceAction ? new Set(sourceAction.allowedAmmoBaseTypes) : undefined;
+    }),
   };
 
   return {
@@ -22,6 +28,8 @@ const useProjectileAttackEditorStore = (params: ProjectileAttackEditorStoreParam
 
 interface ProjectileAttackEditorStoreGetters extends RangedAttackEditorStoreGetters {
   isAmmoRequired: ComputedRef<boolean>;
+  allowedAmmoBaseTypes: ComputedRef<Set<string>>;
+  allowedAmmoBaseTypesSource: ComputedRef<Set<string> | undefined>;
 }
 
 interface ProjectileAttackEditorStoreActions extends RangedAttackEditorStoreActions {}

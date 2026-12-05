@@ -1,13 +1,9 @@
 <template>
   <ActionEditor>
     <template #append>
-      <AttackFormula
-        class="grid-full-row"
-      />
-      <DamageFormula
-        class="grid-full-row"
-      />
-      <DamageTypes />
+      <AttackFormula class="grid-full-row" />
+      <DamageFormula class="grid-full-row" />
+      <DamageTypes class="grid-full-row" />
       <CritRange />
       <CritMultiplier />
       <CheckBoxFormGroup

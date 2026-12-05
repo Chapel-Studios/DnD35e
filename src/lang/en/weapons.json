@@ -122,7 +122,7 @@
         "sunder": "Sunder",
         "threatensAdjacent": "Threatens Adjacent",
         "trip": "Trip",
-        "splash": "Splash",
+        "splash": "Splash Damage",
         "returning": "Returning",
         "rangedUsesStrForAtk": "Uses STR for attack",
         "rangedUsesStrForDmg": "Uses STR for damage",
@@ -141,9 +141,11 @@
         "NewSubActionName": "New Action",
         "DefaultName": "Attack",
         "AutoBadge": "Auto-managed \u2014 editing detaches it from weapon-property sync",
+        "AddAction": "Add Action",
+        "AddActionType": "New Action Type",
+        "DeleteAction": "Delete Action",
         "AddToChain": "Add to Chain",
         "AddToChainType": "New Sub-Action Type",
-        "RemoveChainLink": "Remove from Chain",
         "DamageRollLabel": "Damage Roll",
         "ChainLabel": "Chain",
         "Empty": "This weapon has no actions.",
@@ -202,7 +204,14 @@
             "label": "Range Increment"
           },
           "isAmmoRequired": {
-            "label": "Requires Ammunition"
+            "label": "Is Required"
+          },
+          "ammoRequirement": {
+            "label": "Ammo Requirement"
+          },
+          "allowedAmmoBaseTypes": {
+            "label": "Allowed Ammunition Types",
+            "hint": "Only ammunition matching one of the selected types can be used."
           },
           "properties": {
             "label": "Properties"

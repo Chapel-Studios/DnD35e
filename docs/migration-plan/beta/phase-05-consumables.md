@@ -60,6 +60,8 @@ ConsumableSystemModel extends PhysicalItemSystemModel
 - [ ] Test: ConsumableSystemModel instantiation with various types
 - [ ] Test: Schema validation (consumableType in enum, charges.value <= charges.max, etc.)
 
+> **Planning note (provisional):** Splash-weapon modeling and phase ownership will be reevaluated during [Alpha Phase 3](../alpha/phase-03-action-system.md). Treat the rules below as an initial sketch, not a finalized assignment to Consumables.
+
 **Splash Weapon Rules (SRD Combat):**
 - [ ] Implement splash weapon subtype on ConsumableSystemModel: isSplash (BooleanField), splashRadius (NumberField, default 5ft), splashDamage (FormulaField)
 - [ ] Splash weapon attack: ranged touch attack against target square (AC 5 for unoccupied square)

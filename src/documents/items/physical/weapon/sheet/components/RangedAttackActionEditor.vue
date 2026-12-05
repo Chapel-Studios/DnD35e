@@ -1,7 +1,7 @@
 <template>
   <WeaponAttackActionEditor :propertyOptions="rangedWeaponPropertySelectOptions">
     <template #append>
-      <NumberFormGroup
+      <DistanceFormGroup
         :label="'srd35e.WEAPON.ACTIONS.Fields.rangeIncrement.label'"
         :value="rangeIncrement"
         :min="0"
@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
   import { ActionEditorStoreSymbol } from '@items/baseItem/actions/ActionEditorStore.mjs';
-  import { NumberFormGroup } from '@vc/fields/index.mjs';
+  import { DistanceFormGroup } from '@vc/fields/index.mjs';
   import { inject } from 'vue';
 
   import { rangedWeaponPropertySelectOptions } from '../../actions/RangedAttack/constants.mjs';
