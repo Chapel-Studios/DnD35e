@@ -38,6 +38,7 @@
   import { computed, inject, useSlots } from 'vue';
 
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { NumberFormGroupProps } from './types.mts';
 
   const slots = useSlots();
@@ -69,6 +70,7 @@
   });
 
   const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'NumberFormGroup#onChange');
 
   const sourceValue = getSourceProperty<number | null>(props.fieldPath);
   const editValue = computed(() => {
@@ -82,7 +84,7 @@
       console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
       return;
     }
-    fieldUpdater(val === '' ? null : Number(val));
+    void safeFieldUpdater(val === '' ? null : Number(val));
   }
 </script>
 

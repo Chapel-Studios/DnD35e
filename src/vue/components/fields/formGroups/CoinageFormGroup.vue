@@ -74,6 +74,7 @@
   import { computed, inject, ref, watch } from 'vue';
 
   import ListFormGroup from './ListFormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { CoinageFormGroupProps } from './types.mts';
 
   const props = defineProps<CoinageFormGroupProps>();
@@ -105,12 +106,20 @@
 
   // Projection callback target: coin stack UI edits are converted to PriceSource before persisting.
   const defaultFieldUpdater = getViewAwareFieldUpdater(props.fieldPath);
+  const safeDefaultFieldUpdater = createSafeFieldUpdater(defaultFieldUpdater, 'CoinageFormGroup');
+  const safeCustomFieldUpdater = props.onUpdate
+    ? createSafeFieldUpdater(props.onUpdate, 'CoinageFormGroup')
+    : undefined;
   const fieldUpdater = (value: PriceSource): void => {
-    if (props.onUpdate) {
-      props.onUpdate(value);
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
       return;
     }
-    void defaultFieldUpdater(value);
+    if (props.onUpdate) {
+      void safeCustomFieldUpdater?.(value);
+      return;
+    }
+    void safeDefaultFieldUpdater(value);
   };
 
   // Explicit inverse mapping for projection-pair contract (CoinStack[] -> PriceSource).

@@ -31,7 +31,7 @@
 
 ### ❌ Not Started — Before PoC release
 
-- [ ] [A.1 / 11.1](#a1--formgroup-update-correctness) Check FormGroup updates for lost writes or unsurfaced errors; fix any actual failures.
+- [x] [A.1 / 11.1](#a1--formgroup-update-correctness) Check FormGroup updates for lost writes or unsurfaced errors; fix any actual failures.
 - [ ] [A.2 / 11.13](#task-1113--review-multi-option-toggle-permissions) Review multi-option toggle visibility and editability handling.
 - [ ] [A.3 / 11.24](#a3--formgroup-permissions-and-masked-editing) Check FormGroup permissions and masked editing, coordinating with 11.11 and 11.13; fix actual gaps.
 - [ ] [B.1 / 11.8](#task-118--token-hud-store-integration-and-shared-hp-bars) Reuse the character-sheet HP bar presentation for token HP bars, including negative HP.

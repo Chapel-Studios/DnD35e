@@ -59,6 +59,7 @@
   import { computed, inject } from 'vue';
 
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { MultiSelectFormGroupProps } from './types.mts';
 
   const props = defineProps<MultiSelectFormGroupProps<TValue>>();
@@ -96,6 +97,8 @@
   });
 
   const sourceValue = getSourceProperty<Selection>(props.fieldPath);
+  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'MultiSelectFormGroup#onToggle');
   const editValue = computed(() => {
     if (props.value !== undefined || !sourceValue || !isEditMode.value) return resolvedValue.value;
     if (!isGM.value && isEditMode.value && hasMaskForField(props.fieldPath).value) return resolvedValue.value;
@@ -103,12 +106,15 @@
   });
 
   function onToggle(val: TValue, checked: boolean) {
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
     const current = editValue.value;
     const updated = checked
       ? [...current, val]
       : current.filter(v => v !== val);
-    const updater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
-    updater(updated);
+    void safeFieldUpdater(updated);
   }
 
   const selectedOptions = computed(() => props.options.filter(o => o.value !== null && resolvedValue.value.includes(o.value)));

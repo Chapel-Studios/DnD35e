@@ -89,6 +89,7 @@
   import FamiliarOverlayInput from '@vc/fields/formGroups/FamiliarOverlayInput.vue';
   import FormGroup from '@vc/fields/formGroups/FormGroup.vue';
   import HasActiveEffectsNotification from '@vc/fields/formGroups/HasActiveEffectsNotification.vue';
+  import { createSafeFieldUpdater } from '@vc/fields/formGroups/safeFieldUpdater.mjs';
   import type { PropType } from 'vue';
   import { computed, inject, ref, useAttrs, useSlots, watch } from 'vue';
 
@@ -219,6 +220,14 @@
       | ((value: string) => Promise<boolean>)
       | undefined;
   });
+  const safeCustomUpdater = typeof props.onUpdate === 'function'
+    ? createSafeFieldUpdater(props.onUpdate, 'FormulaFormGroup#commitFormula')
+    : undefined;
+  const safeInferredUpdater = computed(() => (
+    inferredUpdater.value
+      ? createSafeFieldUpdater(inferredUpdater.value, 'FormulaFormGroup#commitFormula')
+      : undefined
+  ));
 
   // Effective contexts — explicit prop > store schema > FormulaData bindings > empty
   // Then filter out excludedFields declared on the FormulaField.
@@ -279,13 +288,17 @@
 
   /** Shared commit path for both the inline single-line field and the advanced editor modal. */
   const commitFormula = (canonical: string) => {
+    if (!isEditable.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
     if (typeof props.onUpdate === 'function') {
-      props.onUpdate(canonical);
+      void safeCustomUpdater?.(canonical);
       return;
     }
 
-    if (typeof inferredUpdater.value === 'function') {
-      void inferredUpdater.value(canonical || '');
+    if (typeof safeInferredUpdater.value === 'function') {
+      void safeInferredUpdater.value(canonical || '');
       return;
     }
 

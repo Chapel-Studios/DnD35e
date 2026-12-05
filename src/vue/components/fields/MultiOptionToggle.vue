@@ -63,7 +63,8 @@
     return {
       active: option.value === props.value,
       disabled: option.disabled,
-      // todo: add visibility and editability handling
+      // Visibility and editability for document-backed options are resolved by the
+      // owning consumer; this generic control only owns enabled/disabled state.
     };
   };
 </script>

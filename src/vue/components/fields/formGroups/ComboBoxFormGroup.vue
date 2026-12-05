@@ -40,6 +40,7 @@
 
   import ComboBox from '../ComboBox.vue';
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { ComboBoxFormGroupProps } from './types.mts';
 
   const slots = useSlots();
@@ -74,6 +75,8 @@
   });
 
   const sourceValue = getSourceProperty<string>(props.fieldPath);
+  const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'ComboBoxFormGroup#onChange');
   const editValue = computed(() => {
     if (props.value !== undefined || !sourceValue) {
       return resolvedValue.value;
@@ -99,7 +102,10 @@
   });
 
   function onChange(value: string): void {
-    const updater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
-    updater(value);
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
+    void safeFieldUpdater(value);
   }
 </script>

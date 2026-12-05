@@ -34,6 +34,7 @@
   import { computed, inject } from 'vue';
 
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { ColorFormGroupProps } from './types.mts';
 
   const props = defineProps<ColorFormGroupProps>();
@@ -70,6 +71,7 @@
   });
 
   const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'ColorFormGroup#onChange');
 
   const sourceValue = getSourceProperty<string | null>(props.fieldPath);
   const editValue = computed(() => {
@@ -81,7 +83,11 @@
   const DEFAULT_COLOR = '#ffffff';
 
   function onChange(val: HexColorString | null) {
-    fieldUpdater(val);
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
+    void safeFieldUpdater(val);
   }
 </script>
 

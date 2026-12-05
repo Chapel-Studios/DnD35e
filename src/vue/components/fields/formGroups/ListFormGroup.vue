@@ -65,6 +65,7 @@
   import { computed, inject, onMounted, useSlots } from 'vue';
 
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { ListFormGroupProps } from './types.mts';
 
   const props = withDefaults(defineProps<ListFormGroupProps<TItem>>(), {
@@ -120,6 +121,7 @@
   });
 
   const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'ListFormGroup');
 
   const sourceValue = getSourceProperty<TItem[]>(props.fieldPath);
 
@@ -154,14 +156,22 @@
   }
 
   function updateItem(index: number, value: TItem): void {
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
     const newItems = [...editItems.value];
     newItems[index] = value;
-    fieldUpdater(newItems);
+    void safeFieldUpdater(newItems);
   }
 
   function removeItem(index: number): void {
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
     const newItems = editItems.value.filter((_, i) => i !== index);
-    fieldUpdater(newItems);
+    void safeFieldUpdater(newItems);
   }
 </script>
 

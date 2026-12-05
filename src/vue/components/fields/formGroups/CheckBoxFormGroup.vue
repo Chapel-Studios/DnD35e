@@ -36,6 +36,7 @@
   import { computed, inject } from 'vue';
 
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { CheckBoxFormGroupProps } from './types.mts';
 
   const props = defineProps<CheckBoxFormGroupProps>();
@@ -67,6 +68,7 @@
   });
 
   const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'CheckBoxFormGroup#onChange');
 
   const sourceValue = getSourceProperty<boolean>(props.fieldPath);
   const editValue = computed(() => {
@@ -76,7 +78,11 @@
   });
 
   function onChange(val: boolean) {
-    fieldUpdater(val);
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
+    void safeFieldUpdater(val);
   }
 </script>
 

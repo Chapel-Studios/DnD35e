@@ -58,6 +58,7 @@
   import { computed, inject, onMounted, ref, watch } from 'vue';
 
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { RichTextEditorFormGroupProps } from './types.mts';
   const props = defineProps<RichTextEditorFormGroupProps>();
 
@@ -66,6 +67,7 @@
     documentGetters: {
       documentUuid,
       getViewAwareFieldValue,
+      getIsFieldEditable,
     },
     documentActions: { getViewAwareFieldUpdater },
     _storeUtils: {
@@ -93,6 +95,11 @@
   });
 
   const fieldUpdater = getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'RichTextEditorFormGroup#onSave');
+  const isDisabled = computed(() => (
+    props.disabled
+    || !getIsFieldEditable(props.fieldPath, props.defaultEditability, !!props.forceEdit).value
+  ));
 
   // Editing state
   const isEditing = ref(false);
@@ -111,9 +118,13 @@
   });
 
   async function onSave(event: Event) {
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
     const target = event.target as HTMLElement & { value?: string };
     if (target.value !== undefined) {
-      await fieldUpdater(target.value);
+      await safeFieldUpdater(target.value);
       isEditing.value = false;
     }
   }

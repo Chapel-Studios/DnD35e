@@ -37,6 +37,7 @@
 
   import ToggleSwitch from '../ToggleSwitch.vue';
   import FormGroup from './FormGroup.vue';
+  import { createSafeFieldUpdater } from './safeFieldUpdater.mjs';
   import type { ToggleSwitchFormGroupProps } from './types.mts';
 
   const props = defineProps<ToggleSwitchFormGroupProps>();
@@ -63,6 +64,7 @@
   const localizedFalseLabel = computed(() => props.falseLabel ? game.i18n.localize(props.falseLabel) : '');
 
   const fieldUpdater = props.onUpdate ?? getViewAwareFieldUpdater(props.fieldPath);
+  const safeFieldUpdater = createSafeFieldUpdater(fieldUpdater, 'ToggleSwitchFormGroup#onChange');
 
   const sourceValue = getSourceProperty<boolean>(props.fieldPath);
   const editValue = computed(() => {
@@ -72,7 +74,11 @@
   });
 
   function onChange(val: boolean) {
-    fieldUpdater(val);
+    if (isDisabled.value) {
+      console.warn(`Cannot edit disabled field: ${props.fieldPath}`);
+      return;
+    }
+    void safeFieldUpdater(val);
   }
 </script>
 
