@@ -2,7 +2,7 @@
 
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
+import { computed, nextTick } from 'vue';
 
 // FormulaFormGroup injects these two stores via their direct module paths (not the
 // `@documents/document/index.mjs` barrel other FormGroups use), so mock those exact
@@ -14,6 +14,8 @@ vi.mock('@documents/document/sheet/stores/RenderModeStore.mjs', () => ({
   RenderModeStoreSymbol: Symbol.for('test.RenderModeStore'),
 }));
 
+import type { DocumentSheetStore } from '@documents/document/sheet/DocumentSheetStore.mjs';
+import { FormulaField } from '@helpers/formulae/FormulaField.mjs';
 import FormulaFormGroup from '@helpers/formulae/FormulaFormGroup.vue';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
 
@@ -64,6 +66,117 @@ const mountFormulaFormGroup = (options: { hideAdvancedEditor?: boolean; value?: 
 };
 
 describe('FormulaFormGroup — advanced (multiline) editor modal', () => {
+  it.each([
+    { isGM: false, masked: true, expectedPath: 'system.nameFormula' },
+    { isGM: false, masked: false, expectedPath: 'system.nameFormula.formula' },
+    { isGM: true, masked: true, expectedPath: 'system.nameFormula.formula' },
+  ])('routes inferred saves to $expectedPath', async ({ isGM, masked, expectedPath }) => {
+    const path = 'system.nameFormula';
+    const maskedFormula = { formula: 'visible', resolvedValue: null, expectedType: 'string' };
+    const store = createMockDocumentStore({
+      masks: masked ? { [path]: maskedFormula } : {},
+      sourceValues: { [path]: maskedFormula },
+    }) as DocumentSheetStore;
+    const field = new FormulaField({ expectedType: 'string' });
+    store._storeUtils.getSchemaField = fieldPath => fieldPath === path ? field : undefined;
+    const update = vi.fn(async () => true);
+    const getUpdater = vi.fn(() => update);
+    store.documentActions.getViewAwareFieldUpdater = getUpdater;
+    const wrapper = mount(FormulaFormGroup, {
+      props: { fieldPath: path, value: 'secret', contexts: schema },
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: store,
+          renderModeStore: createMockRenderModeStore({ isGM, isEditMode: true }),
+        }),
+        stubs: {
+          FormGroup: { template: '<div><slot /></div>' },
+          FamiliarOverlayInput: { template: '<div><slot name="decoration" /></div>' },
+          FormulaMultilineModal: {
+            props: ['onCommit'],
+            template: '<button class="commit" @click="onCommit(\'2\')" />',
+          },
+        },
+      },
+    });
+
+    await wrapper.get('.commit').trigger('click');
+    expect(getUpdater).toHaveBeenCalledWith(expectedPath);
+    expect(update).toHaveBeenCalledWith('2');
+    wrapper.unmount();
+  });
+
+  it('blocks parent formula editors when the leaf is locked, including custom updates', async () => {
+    const path = 'system.nameFormula';
+    const locked = computed(() => false);
+    const store = createMockDocumentStore() as DocumentSheetStore;
+    const field = new FormulaField({ expectedType: 'string' });
+    store._storeUtils.getSchemaField = fieldPath => fieldPath === path ? field : undefined;
+    store.documentGetters.getIsFieldEditable = fieldPath =>
+      fieldPath === `${path}.formula` ? locked : computed(() => true);
+    const update = vi.fn();
+    const wrapper = mount(FormulaFormGroup, {
+      props: { fieldPath: path, value: 'original', contexts: schema, onUpdate: update },
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: store,
+          renderModeStore: createMockRenderModeStore({ isGM: false, isEditMode: true }),
+        }),
+        stubs: {
+          FormGroup: { props: ['readOnly'], template: '<div :data-readonly="readOnly"><slot /></div>' },
+          FamiliarOverlayInput: {
+            props: ['disabled'],
+            template: '<div><input :disabled="disabled" /><slot name="decoration" /></div>',
+          },
+          FormulaMultilineModal: {
+            props: ['onCommit'],
+            template: '<button class="commit" @click="onCommit(\'2\')" />',
+          },
+        },
+      },
+    });
+
+    expect(wrapper.get('[data-readonly]').attributes('data-readonly')).toBe('true');
+    expect(wrapper.get('input').attributes('disabled')).toBeDefined();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await wrapper.get('.commit').trigger('click');
+    expect(update).not.toHaveBeenCalled();
+    warn.mockRestore();
+    wrapper.unmount();
+  });
+
+  it('preserves an explicit read-only restriction', async () => {
+    const update = vi.fn();
+    const wrapper = mount(FormulaFormGroup, {
+      props: { fieldPath: 'system.nameFormula', value: 'original', contexts: schema, readOnly: true, onUpdate: update },
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: createMockDocumentStore(),
+          renderModeStore: createMockRenderModeStore({ isGM: true, isEditMode: true }),
+        }),
+        stubs: {
+          FormGroup: { props: ['readOnly'], template: '<div :data-readonly="readOnly"><slot /></div>' },
+          FamiliarOverlayInput: {
+            props: ['disabled'],
+            template: '<div><input :disabled="disabled" /><slot name="decoration" /></div>',
+          },
+          FormulaMultilineModal: {
+            props: ['onCommit'],
+            template: '<button class="commit" @click="onCommit(\'2\')" />',
+          },
+        },
+      },
+    });
+
+    expect(wrapper.get('[data-readonly]').attributes('data-readonly')).toBe('true');
+    expect(wrapper.get('input').attributes('disabled')).toBeDefined();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await wrapper.get('.commit').trigger('click');
+    expect(update).not.toHaveBeenCalled();
+    warn.mockRestore();
+    wrapper.unmount();
+  });
+
   it('uses the current custom updater when one is added, replaced, or removed', async () => {
     const wrapper = mountFormulaFormGroup();
     const firstUpdater = vi.fn();

@@ -222,7 +222,7 @@ class ItemSrd35e<TItemType extends ItemType = ItemType, TParent extends ActorSrd
       const resolvedValue = typeof directMask.resolvedValue === 'string' || typeof directMask.resolvedValue === 'number'
         ? String(directMask.resolvedValue)
         : null;
-      if (formula || resolvedValue) {
+      if (formula !== null || resolvedValue !== null) {
         const effectiveText = resolvedValue ?? formula ?? '';
         return FormulaData.toSource(formula ?? effectiveText, {
           resolvedValue: effectiveText,

@@ -7,6 +7,7 @@
     :field-path="props.fieldPath"
     :default-visibility="props.defaultVisibility"
     :default-editability="props.defaultEditability"
+    :read-only="props.readOnly || !writePathEditable"
     :hide-field-controls="props.hideFieldControls"
     :hide-label="props.hideLabel"
   >
@@ -127,6 +128,7 @@
     sourceValue: { type: String, default: undefined },
     onUpdate: { type: Function as PropType<(value: string) => void>, default: undefined },
     disabled: { type: Boolean, default: false },
+    readOnly: { type: Boolean, default: false },
     /** Explicit familiar contexts. When omitted, auto-derived from the store's document. */
     contexts: { type: Object as PropType<FamiliarSchema>, default: undefined },
     fieldPath: { type: String, required: true },
@@ -226,17 +228,6 @@
     return props.fieldPath;
   });
 
-  const inferredUpdater = computed<((value: string) => Promise<boolean>) | undefined>(() => {
-    return sheetStore?.documentActions?.getViewAwareFieldUpdater?.(inferredUpdatePath.value) as
-      | ((value: string) => Promise<boolean>)
-      | undefined;
-  });
-  const safeInferredUpdater = computed(() => (
-    inferredUpdater.value
-      ? createSafeFieldUpdater(inferredUpdater.value, 'FormulaFormGroup#commitFormula')
-      : undefined
-  ));
-
   // Effective contexts — explicit prop > store schema > FormulaData bindings > empty
   // Then filter out excludedFields declared on the FormulaField.
   const contexts = computed((): FamiliarSchema => {
@@ -268,9 +259,12 @@
   const fieldEditable = computed(() => (
     sheetStore?.documentGetters.getIsFieldEditable(props.fieldPath, props.defaultEditability)
   ));
+  const writePathEditable = computed(() => (
+    sheetStore?.documentGetters.getIsFieldEditable(inferredUpdatePath.value, props.defaultEditability).value ?? true
+  ));
   const isEditable = computed(() => {
-    if (props.disabled) return false;
-    return isEditMode.value && (fieldEditable.value?.value ?? true);
+    if (props.disabled || props.readOnly) return false;
+    return isEditMode.value && (fieldEditable.value?.value ?? true) && writePathEditable.value;
   });
 
   const resolvedPlaceholder = computed(() => props.placeholder ?? game.i18n.localize('srd35e.Formula.DefaultPlaceholder'));
@@ -310,8 +304,13 @@
       return;
     }
 
-    if (typeof safeInferredUpdater.value === 'function') {
-      void safeInferredUpdater.value(canonical || '');
+    const maskedParent = !isGM.value
+      && formulaField.value
+      && sheetStore?.documentGetters.hasMaskForField(props.fieldPath).value;
+    const updatePath = maskedParent ? props.fieldPath : inferredUpdatePath.value;
+    const updater = sheetStore?.documentActions?.getViewAwareFieldUpdater?.(updatePath);
+    if (updater) {
+      void createSafeFieldUpdater(updater, 'FormulaFormGroup#commitFormula')(canonical || '');
       return;
     }
 
