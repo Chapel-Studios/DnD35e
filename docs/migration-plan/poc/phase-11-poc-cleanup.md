@@ -137,6 +137,8 @@ Fix test flakiness before release if it blocks the required pipeline. The [Advan
 
 **Objective**: Check FormGroup updates for lost writes or unsurfaced errors and fix actual failures. The broader updater contract is tracked in H.1 (Task 11.1).
 
+FormGroup updates report failures without a serialization queue. Rare rapid edits can overwrite earlier updates; optimistic editing is deferred to the [wishlist](../post-release/WISHLIST.md#optimistic-formgroup-updates).
+
 #### Task 11.13 — Review multi-option toggle permissions
 
 **Story reference**: A.2

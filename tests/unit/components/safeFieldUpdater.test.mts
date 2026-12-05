@@ -9,7 +9,7 @@ describe('createSafeFieldUpdater', () => {
     vi.stubGlobal('Hooks', { onError });
   });
 
-  it('serializes rapid updates so writes complete in call order', async () => {
+  it('starts updates without waiting for an earlier update', async () => {
     let releaseFirst!: () => void;
     const firstPending = new Promise<void>((resolve) => {
       releaseFirst = resolve;
@@ -25,13 +25,12 @@ describe('createSafeFieldUpdater', () => {
     const first = safeUpdater('first');
     const second = safeUpdater('second');
 
-    await Promise.resolve();
-    expect(calls).toEqual(['start:first']);
+    expect(calls).toEqual(['start:first', 'start:second', 'end:second']);
 
     releaseFirst();
     await expect(first).resolves.toBe(true);
     await expect(second).resolves.toBe(true);
-    expect(calls).toEqual(['start:first', 'end:first', 'start:second', 'end:second']);
+    expect(calls).toEqual(['start:first', 'start:second', 'end:second', 'end:first']);
   });
 
   it('surfaces synchronous throws', async () => {

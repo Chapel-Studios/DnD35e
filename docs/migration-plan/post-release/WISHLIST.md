@@ -13,6 +13,15 @@ Review actionable gaps in the local Foundry declarations as needed by system wor
 
 ---
 
+## Sheets & Forms
+
+### Optimistic FormGroup updates
+Consider optimistic editing for rapid successive FormGroup updates. List and multi-select fields currently submit whole-array snapshots, so edits made before earlier saves are reflected can overwrite each other; overlapping writes can also complete out of order. If implemented, reconcile pending edits with successful and failed saves, external updates, masks, and list item changes.
+
+Affects: [`ListFormGroup.vue`](../../../src/vue/components/fields/formGroups/ListFormGroup.vue), [`MultiSelectFormGroup.vue`](../../../src/vue/components/fields/formGroups/MultiSelectFormGroup.vue), and shared FormGroup update behavior.
+
+---
+
 ## Localization
 
 ### Localize compendium folder & entry names
