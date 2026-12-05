@@ -22,6 +22,9 @@
 
 ### ✅ Complete
 - [x] Create cleanup phase stub and register in roadmap tracking.
+- [x] [E.1 / 11.25](#task-1125--resolve-phase-1-licensing-and-foundry-types-provenance) Review project licensing and Foundry type-definition provenance.
+- [x] [E.2](#e2--srdogl-licensing) Review SRD/OGL licensing.
+- [x] [E.3](#e3--remove-placeholder-roll-cursor) Disable the unfinished roll cursor.
 
 ### 🔶 In Progress
 - None yet.
@@ -39,10 +42,9 @@
 - [ ] [C.3 / 11.28](#task-1128--remove-stale-player-edit-secrets-on-reveal) Remove stale Player Edit Secrets when Reveal All is used.
 - [ ] [D.1 / 11.14](#task-1114--reassess-the-equipment-slot-none-option) Correct the equipment-slot "none" option so it does not mark an item equipped.
 - [ ] [D.2 / 11.15](#task-1115--configurable-action-availability-enforcement) Add warn/allow and enforce action-availability modes with a GM bypass.
-- [ ] [E.1 / 11.25](#task-1125--resolve-phase-1-licensing-and-foundry-types-provenance) Resolve the Phase 1 project-license review and Foundry type-definition provenance.
-- [ ] [E.2](#e2--srdogl-licensing) Address SRD/OGL licensing.
 - [ ] [F.1 / 11.31](#task-1131--verify-compendium-manifest-and-folder-round-trip) Verify production manifest schema, pack exposure, and Foundry loading.
 - [ ] [F.2](#f2--production-pack-builds) Ensure production builds include packs.
+- [ ] [F.3](#f3--release-pack-data-cleanup) Update release pack data, actions, descriptions, and missing fields for the current system.
 - [ ] [G.1 / 11.38](#task-1138--add-pr-and-release-test-gates) Add PR and release test gates.
 - [ ] [G.2 / 11.39](#task-1139--add-phase-sync-and-coverage-thresholds) Add phase sync and coverage thresholds.
 - [ ] [G.3 / 11.40](#task-1140--finish-e2e-ci-and-repository-protection-setup) Finish E2E CI and repository protection setup.
@@ -108,7 +110,7 @@ Original task IDs and headings are retained for cross-references. The checklist 
 | [C](#story-c--secrets-and-effect-disclosure) | Before | Effect disclosure, secret images, and reveal cleanup. | No additional story dependency specified. |
 | [D](#story-d--equipment-and-action-availability) | Before | Equipment slot correctness and action policies. | No additional story dependency specified. |
 | [E](#story-e--licensing-and-provenance) | Before | Project and Foundry types review, plus SRD/OGL licensing. | No additional story dependency specified. |
-| [F](#story-f--production-compendium-packaging) | Before | Production pack builds, manifests, and loading. | No additional story dependency specified. |
+| [F](#story-f--production-compendium-packaging) | Before | Production pack builds, manifests, loading, and release data cleanup. | Pack data cleanup coordinates with E.2 for SRD/OGL licensing. |
 | [G](#story-g--pipeline-and-repository-protection) | Before | Release and PR gates, phase sync, and E2E CI. | Coverage and workflow/branch checks depend on G.1; phase sync and runner provisioning can proceed independently. |
 | [H](#story-h--formgroup-api-cleanup) | After | Updater contracts and remaining FormGroup audit. | No additional story dependency specified. |
 | [I](#story-i--token-hud-and-hp-test-follow-ups) | After | Token HUD store refactor and masked HP test. | No additional story dependency specified. |
@@ -291,12 +293,24 @@ The skipped test follow-up is tracked in I.2.
 
 **Why now**:
 - The project code license is PolyForm Noncommercial 1.0.0 with additional permissions described in `NOTICE`. The build copies the license and notices into the packaged system; non-code material retains its applicable terms. Review earlier grants and third-party rights separately.
+- An isolated production sourcemap identified bundled Vue packages `@vue/shared`, `@vue/reactivity`, `@vue/runtime-core`, and `@vue/runtime-dom` (all version 3.5.27 in the current lockfile). Their identical MIT license and copyright notice are included in `THIRD_PARTY_LICENSES.txt`; an isolated release ZIP check verified it is packaged alongside the other notices. Re-audit bundled dependencies and their license notices when dependencies or build configuration change.
 - `types/foundry/package.json` identifies the package as Foundry types used by PF2e and declares Apache-2.0. The original local package metadata and `common/utils/bitmask.d.mts` have identical Git blob hashes to [PF2e commit `4f678afabc`](https://github.com/foundryvtt/pf2e/tree/4f678afabc/types/foundry); that commit's repository license is Apache-2.0. Other sampled files differ, so this does not establish the exact import revision or the origin of every declaration.
 - Against [PF2e commit `f82093f9`](https://github.com/foundryvtt/pf2e/tree/f82093f9e8ab35dcb0e6592a38784d27138a5adf/types/foundry), 510 of 639 files in the initial local import match exactly, 122 differ, and 7 are absent upstream. The local repository has since modified 607 of the initially imported files; the exact upstream baseline and changes predating the local import remain unresolved.
 - The declarations include additional attribution and MIT license markers, and may contain Foundry-derived material. `types/foundry/NOTICE` records the referenced PixiJS filters MIT license and robust-predicates Unlicense; other attributions still need source review. The MIT marker on `client/canvas/layers/walls.d.mts` appears in both the [original PF2e addition](https://github.com/foundryvtt/pf2e/commit/2691e71b27c726e9e198c5b0fe55003f0e54ac54) and [Foundry's version 12 API documentation](https://foundryvtt.com/api/v12/classes/client.WallsLayer.html#identifyInteriorArea), but neither identifies the method's copyright holder. The [historical PF2e README](https://github.com/foundryvtt/pf2e/blob/4f678afabc/README.md#licenses) also cites Foundry's limited package-development license; review it separately instead of assuming the PF2e package label resolves every right.
-- [Foundry's package-development license](https://foundryvtt.com/article/license/) restricts when packages may include Foundry software code and requires them to be designed for use with licensed Foundry software. Determine whether and how those terms apply to the vendored declarations and generated stubs; the Apache package label alone is not a determination.
+- Foundry's [wall-to-region issue](https://github.com/foundryvtt/foundryvtt/issues/10710) identifies the method as part of that feature but supplies no copyright notice. The later [independent Foundry VTT Types declaration](https://github.com/League-of-Foundry-Developers/foundry-vtt-types/commit/b9cc8502330b34e8af7066846d0734e3131faf8f) attributes the MIT marker to Foundry, without naming a copyright holder. Neither resolves the notice.
+- Declaration comments also cite Paul Bourke's line-intersection work, Wikipedia's HSV conversion formulas, Clipper's CleanPolygon function, and Rob Spencer's spline article. These references are indexed in `types/foundry/NOTICE`; the declarations do not establish whether source implementation or prose was copied, or which terms would apply. The Clipper version is unspecified.
+- [Foundry's package-development license](https://foundryvtt.com/article/license/) restricts when packages may include Foundry software code and requires them to be designed for use with licensed Foundry software. Whether and how those terms apply to the vendored declarations and generated stubs remains uncertain; the Apache package label alone is not a determination.
+- The project owner chose to retain the declarations and proceed with the attribution gathered so far, without asserting that the remaining uncertainties are resolved or seeking a prior Foundry determination. Respond to any rights-holder clarification or request and update the notices as needed.
+- The locally installed D35E system includes a GPL license file and an OGL file with a game-content designation and copyright notices. This is a limited comparison of its packaged notices, not evidence that its terms or attribution establish rights for this project.
 - An isolated dist build's `main.mjs.map` contained no `types/foundry` sources. Production builds omit the vendored directory, including its license and notice; development builds retain the license and notice. The declarations and generated stubs remain in the public source repository and its source archives; this release-bundle finding does not resolve their source-distribution rights or rule out Foundry-derived material elsewhere.
 - `types/foundry/LICENSE` now includes Apache-2.0 and `types/foundry/NOTICE` records the PF2e attribution and upstream copyright notice. The 607 files changed since the initial local import now carry prominent modification notices. Of the 32 unchanged since import, 26 match one of the two PF2e snapshots above. The other six `.mjs` files match TypeScript's transpilation of their accompanying `.mts` files from the initial local import, ignoring comments and formatting; they are marked as generated adaptations.
+- Production assets include eight image files: two SVGs attributed to Andy Ronding, five SVGs from Game-icons.net, and `roll-cursor.png`. The project confirmed it has distribution rights to the unfinished cursor; it remains packaged but is no longer used under E.3.
+- The `rolling-dices.svg` artwork closely matches [Rolling dice by Delapouite](https://game-icons.net/1x1/delapouite/rolling-dices.html), licensed CC BY 3.0. The local SVG differs in path encoding and styling; its attribution names the artist, links the original and license, and identifies the visible adaptations.
+- The artwork path in `gladius.svg` matches [Gladius by Skoll](https://game-icons.net/1x1/skoll/gladius.html), licensed CC BY 3.0. Its attribution now names the artist, links the original and license, and identifies the styling adaptations.
+- The artwork path in `shield-badge.svg` matches [Crenulated shield by Lorc](https://game-icons.net/1x1/lorc/crenulated-shield.html), licensed CC BY 3.0. Its attribution links the original and identifies the styling adaptations.
+- The artwork paths in `crown.svg` and `lily.svg` match [Crown](https://game-icons.net/1x1/lorc/crown.html) and [Trefoil lily](https://game-icons.net/1x1/lorc/trefoil-lily.html) by Lorc, both licensed CC BY 3.0. Their attribution links the originals and notes the added SVG dimensions.
+- `shield.svg` and `equip_silhouette.svg` are attributed to Andy Ronding. The project confirmed Andy permits distributing both as project contributions; the same understanding applies to Andy's other artwork. No explicit terms for modifications or independent third-party reuse were provided, so the attribution does not claim those permissions.
+- An isolated dist build and ZIP check verified that all eight production images and the updated attribution file are packaged, while SRD journal diagrams are excluded. Release-pack references to `icons/svg/` point to Foundry assets rather than files included in the system package.
 - The separate SRD/OGL licensing work in E.2 concerns shipped game content and does not resolve the project-license or type-definition provenance questions.
 
 **Acceptance criteria**:
@@ -305,14 +319,34 @@ The skipped test follow-up is tracked in I.2.
 - Trace the `types/foundry` import as far as possible, including applicable upstream and third-party notices and Foundry terms; retain it with required license copies, attribution, preserved notices, and prominent notices in modified files, or replace declarations only if the review requires it.
 - If replacement is required, limit the rewrite to the Foundry API surface used by this system and verify with `npm run typecheck`.
 - Review asset provenance and per-asset permissions separately; preserve existing licenses and obtain permission or remove/replace assets whose redistribution rights cannot be established.
-- Ensure release artifacts include the applicable license texts, notices, and attribution; verify the contents of the actual release package.
+- Verify an isolated production package includes the applicable license texts, notices, and attribution.
+
+The review and isolated package checks are complete to the extent described above. Actual release ZIP verification remains under [F.3](#f3--release-pack-data-cleanup); no project release was available to inspect at the time of this review.
 
 #### E.2 — SRD/OGL licensing
 
 - The documentation pack and its SRD diagrams are excluded from production/dist builds, but retained for development. An isolated production build and ZIP check verified their absence; the source remains in the repository and automatically generated source archives. Reintroduction into packaged releases requires separate text and image provenance and redistribution review.
+- The production weapons pack currently contains 37 weapons and 5 ammunition items. All 42 have empty descriptions and no embedded effects, so there is no weapon-description prose to compare with the SRD. The entries contain names and structured statistics; their images reference Foundry's `icons/svg/item-bag.svg`.
+- A comparison against the working reference's equipment table found all 37 weapon names, prices, weights, first medium damage dice, critical ranges and multipliers, proficiency categories, handedness categories, and listed damage-type sets agree, accounting for table footnotes and name order. This does not verify all action mechanics or establish provenance. Four of the five ammunition entries match the table's per-unit prices and weights; the Dart entry does not. Quarterstaff's second damage component and the distinction between alternative and combined damage types also need mechanics review under F.3.
+- A recursive review of release-pack JSON found nine non-empty `description` fields: seven in Crown Knight and two in Lily Knight, all on embedded effects. They describe PoC test effects, masks, and formulas; no descriptions were found in the weapons or materials packs. Git history attributes all nine current description lines to PoC fixture changes (`63a88277`, `d3818cff`, `95fdd237`, `dc62c495`, and `3bfee75e`). Their project-specific content and history support treating them as project contributions, but do not independently prove authorship or establish provenance for other release text, including localization and names. Artwork remains a separate review.
+- Example data boundaries: the Longsword entry combines rules statistics and an attack action with system-specific JSON fields and a Foundry icon reference; Broken Weapon contains system-managed effect configuration; Crown Knight includes a project-specific effect description and references a separate image asset. Pack membership alone does not establish ownership or make every field Open Game Content, and an asset path does not grant rights to the referenced image.
+- The project confirmed authority to contribute its original game-data contributions and chose OGL 1.0a for the game-content portions of release packs, including project-authored descriptions and actions. Code, artwork, and technical metadata remain outside that choice; third-party material retains its applicable terms. The chosen original-content notice is "3.5 System Game Content, Copyright 2026, Rev. Jake Blackwell".
+- Project-original character and item names, such as Crown Knight, Lily Knight, Crownguard, and Regent's Thorn, are excluded from the project's Open Game Content designation. This decision does not change the existing terms for generic SRD names.
+- `NOTICE` designates rules descriptions, statistics, and embedded action/effect mechanics in current and future production packs as Open Game Content, subject to the stated rights and exclusions for original character and item names, code, images, and technical metadata. Verify third-party provenance and required notices whenever pack contents change.
+- English localization contains 1,698 strings. A review of all 129 strings at least 70 characters long, plus 43 rule-related strings at least 55 characters long, found interface guidance and short rules summaries rather than an identifiable block of website prose; condition entries are labels only. This is a screening, not proof of provenance for every string or a comparison against an authoritative 3.5 SRD.
+- Wizards' former [3.5 SRD download page](https://www.wizards.com/default.asp?x=d20/article/srd35) now redirects elsewhere. The [Wayback index](https://web.archive.org/cdx/search/cdx?url=wizards.com%2Fdefault.asp%3Fx%3Dd20%2Farticle%2Fsrd35&output=json&filter=statuscode%3A200&filter=mimetype%3Atext%2Fhtml&collapse=timestamp%3A4) records historical captures, but replay returned HTTP 503 during this review. Use the [third-party RTF collection](https://github.com/orey/DD-3e/tree/1686f078c29496815dac11a6c6482f889e024779/en/rtf-source) as the working reference for now: sampled files have Wizards of the Coast document metadata, but the collection has not been verified against an original publisher download and is not established as authoritative.
+- The working reference's [legal document](https://github.com/orey/DD-3e/blob/1686f078c29496815dac11a6c6482f889e024779/en/rtf-source/00_Legal.rtf) designates certain material as Product Identity, describes the remainder as Open Game Content, and includes the OGL and an SRD copyright notice. For distributed Open Game Content, OGL 1.0a requires identifying the content, including the license and relevant copyright notices, and marking it for use under the license. The OGL does not restrict Open Game Content to noncommercial use; keep its boundaries distinct from the project code's PolyForm terms.
+- The working reference's equipment document marks its content as OGL 1.0a material, and its legal document's Section 15 contains separate OGL and SRD copyright notices. `OGL-1.0a.txt` retains these notices and adds the project's approved original-content notice. An isolated dist build and ZIP check verified the packaged `LICENSE`, `NOTICE`, and `OGL-1.0a.txt` match their source files alongside the three production packs. Actual release verification is tracked in F.3.
+- The reference's Product Identity list includes Dungeons & Dragons and D&D. The current [system manifest template](../../../system.json.template) uses the full name as its title; rebranding to "3.5 SRD System" is being handled separately. Review remaining compatibility references against the OGL's Product Identity and trademark provisions and any separate applicable permission; the SRD license alone should not be assumed to authorize branding. Descriptive trademark use and the OGL's contractual provisions are separate questions; an unofficial disclaimer alone does not resolve them.
+- A targeted search also found user-visible D&D references in the character-sheet and theme labels, and Player's Handbook and Dungeon Master's Guide labels for diagonal movement options in `src/lang/en`. These remain on the separate `poc/11p-rebrand` branch and require review; their presence alone does not determine whether their use is permitted. The same targeted search found no matching terms in the current production-pack source JSON.
+- The RTF collection has not been copied into this repository. Before vendoring it, review the entire collection for source fidelity, Product Identity, embedded assets, and redistribution terms, and include the applicable license, notices, and Open Game Content identification. A sample of five files showed no RTF picture or embedded-object markers; this does not establish that the remaining files or their contents are clear to redistribute.
 - Inventory retained game data and verify any text sourced from SRD websites against the actual licensed SRD material; do not assume every page or image on an SRD website is licensed SRD content.
 - Identify Open Game Content and product identity, verify source-specific copyright notices, and include the OGL text and applicable notices with distributed Open Game Content. Do not copy the legacy D35E product declaration or copyright list wholesale without verifying applicability.
-- Resolve how project-authored data is identified and licensed under the preferred OGL direction, subject to confirmed rights and appropriate review.
+- Keep the Open Game Content designation and copyright notices current when production data changes; do not assume future additions share the provenance of the reviewed entries.
+
+#### E.3 — Remove placeholder roll cursor
+
+Rollable controls use the normal pointer instead of the unfinished custom cursor. The project has distribution rights to `roll-cursor.png`, so the asset remains packaged for future use.
 
 ---
 
@@ -320,7 +354,7 @@ The skipped test follow-up is tracked in I.2.
 
 **Timing**: Before PoC release.
 
-**Scope**: Production pack builds, manifests, and loading.
+**Scope**: Production pack builds, manifests, loading, and release data cleanup.
 
 #### Task 11.31 — Verify compendium manifest and folder round-trip
 
@@ -330,7 +364,7 @@ The skipped test follow-up is tracked in I.2.
 
 **Acceptance criteria**:
 - Validate the generated production `system.json` manifest against Foundry's `PackageCompendiumData` schema.
-- Verify production builds exclude development-only packs and the production documentation pack remains registered.
+- Verify production builds exclude development-only packs, including the documentation pack.
 - In Foundry, verify registered production packs load.
 
 Development manifest and folder round-trip verification are tracked in L.1.
@@ -338,6 +372,18 @@ Development manifest and folder round-trip verification are tracked in L.1.
 #### F.2 — Production pack builds
 
 Ensure production builds include packs. Restricting non-production pack-build triggers is tracked in L.2.
+
+#### F.3 — Release pack data cleanup
+
+**Objective**: Before release, update shipped compendium data to match the system's current data models and action functionality.
+
+**Acceptance criteria**:
+- Review production pack entries and update outdated data and applicable actions to work with the system as it exists at release.
+- Check the Dart ammunition entry's price and weight against the working SRD reference. Review Quarterstaff's second damage component and whether Dagger, Halberd, and Scythe correctly implement alternative rather than combined damage types.
+- Add missing descriptions and other applicable data, including for weapons, ammunition, and material effects.
+- Use the working SRD reference in E.2 to check SRD-derived content; coordinate licensing and attribution with E.2, and do not assume website additions or images are SRD content.
+- Validate the updated pack data and verify representative entries and actions in the built system.
+- After the rebrand and pack cleanup, inspect the actual release ZIP for applicable license texts, notices, artwork attribution, production packs, and exclusion of the SRD journal and diagrams. Check additional third-party notices as needed.
 
 ---
 
@@ -356,6 +402,7 @@ Ensure production builds include packs. Restricting non-production pack-build tr
 **Acceptance criteria**:
 - Add the PR gate for pull requests to `dev` and `main`, running install, prebuild checks, `npm run test:ci`, and `npm run coverage` so configured thresholds are enforced.
 - Update the tag-driven release workflow to validate the package version and require the test suite to pass before building and publishing release assets.
+- Rename the GitHub repository to match the planned `srd35e` system ID and update repository links, remotes, and pipeline references as appropriate; preserve required historical attribution and verify releases and CI still work.
 - Reconcile or remove the legacy `version.yaml` updater workflow and script so version handling matches the chosen `package.json` source of truth.
 - Update the pipeline reference documentation to match the workflows that actually ship.
 

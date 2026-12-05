@@ -25,6 +25,11 @@ marks this method MIT:
 https://foundryvtt.com/api/v12/classes/client.WallsLayer.html#identifyInteriorArea
 The method's copyright holder and any additional applicable notice have not
 been identified; the marker alone does not establish those details.
+Foundry's issue records the method as part of its wall-to-region feature:
+https://github.com/foundryvtt/foundryvtt/issues/10710
+The independent Foundry VTT Types project also notes that Foundry marked the
+method MIT, but does not identify a copyright holder:
+https://github.com/League-of-Foundry-Developers/foundry-vtt-types/commit/b9cc8502330b34e8af7066846d0734e3131faf8f
 
 The glow and outline filter declarations cite PixiJS filters as inspiration
 and carry MIT license markers. The referenced project provides the following
@@ -56,3 +61,18 @@ THE SOFTWARE.
 The geometry declarations cite robust-predicates as an adaptation source.
 That project is distributed under the Unlicense:
 https://github.com/mourner/robust-predicates/blob/5f104142d05709c1d29a68491cb1d3c0873c2504/LICENSE
+
+Other declaration comments reference sources for underlying algorithms:
+- common/utils/geometry.d.mts cites Paul Bourke's line-intersection material:
+  https://paulbourke.net/geometry/pointlineplane/
+- common/utils/helpers.d.mts and common/utils/color.d.mts cite Wikipedia's
+  HSV color-space conversion formulas:
+  https://en.wikipedia.org/wiki/HSL_and_HSV
+- client/canvas/geometry/clockwise-sweep.d.mts refers to Clipper's
+  CleanPolygon function, without identifying a version or source URL.
+- client/canvas/placeables/drawing.d.mts cites Rob Spencer's spline article:
+  https://scaledinnovation.com/analytics/splines/aboutSplines.html
+
+These are references preserved in declarations, not confirmation that the
+referenced implementation code or article text is included in this directory.
+The references alone do not establish the terms applicable to each source.
