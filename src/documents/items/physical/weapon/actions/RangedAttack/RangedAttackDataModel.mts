@@ -34,11 +34,6 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
   declare properties: RangedAttackData['properties'];
   declare abstract maxRange: number;
 
-  /** Story F will enable roll-formula diagnostics for ranged actions; H proves melee first. */
-  protected override get preparationRollFormulaFields(): readonly string[] {
-    return [];
-  }
-
   static override defineSchema(): Record<string, any> {
     const schema = super.defineSchema();
     schema.type = new StringField({

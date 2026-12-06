@@ -1,10 +1,10 @@
 <template>
   <WeaponAttackRollDialog>
-    <div v-if="targetDistance !== null" class="form-group subgrid">
+    <div v-if="targetDistance !== null" class="form-group subgrid half">
       <label for="target-distance">{{ format('srd35e.COMBAT.TargetDistance', { unit: distanceUnit }) }}</label>
       <input id="target-distance" v-model.number="targetDistance" type="number" min="0" step="any">
     </div>
-    <div v-if="requiresAmmo" class="form-group subgrid">
+    <div v-if="requiresAmmo" class="form-group subgrid half">
       <label for="ammo-select">{{ localize('srd35e.COMBAT.Ammo') }}</label>
       <select id="ammo-select" v-model="ammo">
         <option :value="null">{{ localize('srd35e.COMBAT.AmmoNoneSelected') }}</option>
@@ -54,5 +54,13 @@
       font-weight: 500;
       font-size: 0.9rem;
     }
+  }
+
+  .half.subgrid {
+    display: grid;
+    grid-column: auto;
+    grid-auto-flow: column;
+    grid-template-columns: minmax(min-content, 50%);
+    padding: 0 1rem;
   }
 </style>

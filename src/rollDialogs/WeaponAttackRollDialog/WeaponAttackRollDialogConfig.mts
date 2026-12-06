@@ -24,7 +24,7 @@ function useWeaponAttackRollDialogConfig<
         ],
         position: {
           width: 666,
-          height: 550,
+          height: 575,
         },
       },
       { inplace: false }
