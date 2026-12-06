@@ -71,7 +71,7 @@ You are the **skeptic and safety officer**. Your job is to find what could go wr
 - ⚠️ PROCEED WITH CAUTION: Manageable risks, spike/pilot recommended
 - 🛑 BLOCKED: Blocker risk, prerequisite missing, scope unclear
 
-## Risk Taxonomy for D&D 3.5e
+## Risk Taxonomy for 3.5e
 
 ### HIGH IMPACT Risks
 - **Missing infrastructure**: Phase N requires Phase M infrastructure not yet built

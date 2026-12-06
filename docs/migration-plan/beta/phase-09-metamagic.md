@@ -106,7 +106,7 @@ When casting a spell, the PreRollDialog (Phase 8, §18.8) offers available metam
 - [ ] Support multi-select: allow stacking multiple metamagic feats
   - Display running total of level adjustment (e.g., "+2 Empower +1 Extend = +3 total")
   - Recalculate available slots for adjusted level on each toggle
-  - Warn if total adjustment exceeds 10 (arbitrary D&D 3.5e soft limit)
+  - Warn if total adjustment exceeds 10 (arbitrary 3.5e soft limit)
 - [ ] When casting, pass selected metamagic feats to spell execution engine
 - [ ] Test: Open PreRollDialog for spell cast
 - [ ] Test: Available metamagic feats displayed

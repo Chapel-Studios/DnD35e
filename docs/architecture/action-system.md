@@ -113,7 +113,7 @@ interface ActionExecutionContext {
 
 ## Turn Economy (TurnActionBudget)
 
-Combat turns use a state machine on the `Combatant` to track action consumption. D&D 3.5e's progressive full-attack commitment — where a player can take a single attack as a standard action, then decide mid-turn to commit to a full attack — requires stateful tracking.
+Combat turns use a state machine on the `Combatant` to track action consumption. 3.5e's progressive full-attack commitment — where a player can take a single attack as a standard action, then decide mid-turn to commit to a full attack — requires stateful tracking.
 
 ### State Machine
 
@@ -280,7 +280,7 @@ interface TriggerEffect {
 
 ## Item-on-Creature Targeting
 
-Some spells and effects target **items**, not creatures. D&D 3.5e has a whole class of these:
+Some spells and effects target **items**, not creatures. 3.5e has a whole class of these:
 
 | Spell | Targets | Effect |
 |-------|---------|--------|

@@ -1,6 +1,6 @@
 # Conditions Reference
 
-Quick-reference table for D&D 3.5e conditions and their mechanical effects as implemented in the system.
+Quick-reference table for 3.5e conditions and their mechanical effects as implemented in the system.
 
 > For architecture details, see [Condition System](../architecture/condition-system.md).
 

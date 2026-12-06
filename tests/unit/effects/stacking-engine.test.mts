@@ -256,7 +256,7 @@ describe('resolveActiveEffectChanges — MASK changes upstream filter', () => {
 //   3. Add a test below mirroring the untyped-stack tests for that type
 
 // ---------------------------------------------------------------------------
-// RAW coverage — D&D 3.5 SRD Glossary § Stacking:
+// RAW coverage — 3.5 SRD Glossary § Stacking:
 //
 //   "In most cases, modifiers to a given check or roll stack if they come from
 //    different sources and have different types (or no type at all), but do not

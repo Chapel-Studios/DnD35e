@@ -639,7 +639,7 @@ export const SIZE_REACH: Record<Size, number> = {
 };
 ```
 
-Values are in **grid squares** — the system's canonical storage unit for every distance-bearing field (`speed.*`, `senses[].distance`, `rangeIncrement`, etc.; 1 square = 5 ft = 1.5 m, per phase 07 §7.2d's `$fromFeet`/`$fromMeters` architecture change), not feet. Based on D&D 3.5e SRD Table 8-4 (5 ft reach = 1 square for Small/Medium, 10 ft = 2 squares for Large, etc.).
+Values are in **grid squares** — the system's canonical storage unit for every distance-bearing field (`speed.*`, `senses[].distance`, `rangeIncrement`, etc.; 1 square = 5 ft = 1.5 m, per phase 07 §7.2d's `$fromFeet`/`$fromMeters` architecture change), not feet. Based on 3.5e SRD Table 8-4 (5 ft reach = 1 square for Small/Medium, 10 ft = 2 squares for Large, etc.).
 
 ### Target validation
 

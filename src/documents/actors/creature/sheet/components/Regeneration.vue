@@ -1,7 +1,7 @@
 <template>
   <NumberFormGroup
     field-path="system.hp.regeneration"
-    readonly
+    read-only
   />
 </template>
 

@@ -311,7 +311,7 @@ Still-unresolved open questions carried forward unchanged from the original Stor
 - [ ] Test: Edit race properties → persists
 
 **POC Race Content - Human:**
-- [ ] Create template: Human race with standard D&D 3.5e attributes
+- [ ] Create template: Human race with standard 3.5e attributes
   - Size: Medium
   - Speed: 30 ft land
   - Ability adjustments: none

@@ -10,7 +10,7 @@
 
 ## 32.1 Why Module Integration Matters
 
-The D&D 3.5e community relies on popular modules for:
+The 3.5e community relies on popular modules for:
 - **Combat enhancements**: Initiative trackers, mass roll integrations
 - **Character management**: Sheet enhancements, auto-leveling, item management
 - **Content expansion**: Compendium additions, homebrew tools
@@ -42,7 +42,7 @@ Target **minimum 10-15 modules**, focusing on:
 ### Utility & Quality of Life
 - **Monk's Little Details** — UI improvements
 - **FXMaster** — visual effects
-- **D&D Beyond Importer** (if applicable)
+- **External character importers** (if applicable)
 - **Bluetooth Dice** (Pixel/Chessex/etc.) — physical Bluetooth dice integration
 
 ### Avoid Initially
@@ -501,7 +501,7 @@ export function onItemPrepareData(item: Srd35eItem, callback: () => void) {
     ```
   - **System Requirements** section: Foundry version, srd35e version
   - **Installation Instructions**: How to install/enable modules safely
-  - **Recommended Modules** list: Best modules for D&D 3.5e
+  - **Recommended Modules** list: Best modules for 3.5e
   - **Known Incompatibilities** section: What NOT to use
   - **Community Contributions**: How to report compatibility issues
   - Updated: monthly or when new module found incompatible

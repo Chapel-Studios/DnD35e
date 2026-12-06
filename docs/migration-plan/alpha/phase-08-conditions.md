@@ -22,7 +22,7 @@ Trip action chain (Phase 8)
   → Standing up = move action (TurnActionBudget cost)
 ```
 
-Beta Phase 3 (Buff AE Expansion & Conditions Full) builds on this foundation to implement all 25+ D&D 3.5e conditions.
+Beta Phase 3 (Buff AE Expansion & Conditions Full) builds on this foundation to implement all 25+ 3.5e conditions.
 
 ---
 
@@ -158,7 +158,7 @@ Everything listed here is deferred to beta.3 (Buff AE Expansion & Conditions Ful
 ### ❌ Not Started (All Tasks for Phase 13)
 
 **Foundry v14 Condition Registration:**
-- [ ] Set `CONFIG.statusEffects` in `init` hook — replace Foundry defaults with D&D 3.5e conditions:
+- [ ] Set `CONFIG.statusEffects` in `init` hook — replace Foundry defaults with 3.5e conditions:
   ```typescript
   CONFIG.statusEffects = [
     { id: 'prone', name: 'SRD35E.Condition.Prone', img: 'systems/srd35e/icons/conditions/prone.svg' },

@@ -2,7 +2,7 @@
 description: "Use when understanding srd35e architecture, component composition chains, DataModel patterns, or system conventions."
 ---
 
-# D&D 3.5e System Architecture Patterns
+# 3.5e System Architecture Patterns
 
 ## Component Composition Chain
 

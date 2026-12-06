@@ -303,7 +303,7 @@ After completing all 6 levels, the character has 4 HD, BAB +6, and can take stan
 | Create | `src/entities/actor/LevelUpManager.mts` — Level-up pipeline, level history management |
 | Expand | Actor `prepareDerivedData()` — BAB, saves, HD, skill points from class AEs + level history |
 | Expand | Actor data model — skills with full SkillData, `levelHistory: LevelRecord[]` |
-| Create | `src/constants/skills.mts` — all 40+ D&D 3.5 skills |
+| Create | `src/constants/skills.mts` — all 40+ 3.5 skills |
 | Create | Scene control button — GM party level-up (left sidebar) |
 | Expand | System settings — `advancementMode` setting, XP/level table editor |
 | Modify | `system.json` — register class type |
@@ -319,7 +319,7 @@ After completing all 6 levels, the character has 4 HD, BAB +6, and can take stan
 
 **Skills Constants:**
 - [ ] Create `src/constants/skills.mts` file
-- [ ] Define all 36 D&D 3.5e skills with metadata: { key, name, ability, armored?, trained?, description }
+- [ ] Define all 36 3.5e skills with metadata: { key, name, ability, armored?, trained?, description }
 - [ ] Skills: Appraise, Balance, Bluff, Climb, Concentration, Craft (×5), Decipher Script, Diplomacy, Disable Device, Disguise, Escape Artist, Forgery, Gather Information, Handle Animal, Heal, Hide, Intimidate, Jump, Knowledge (×8), Listen, Move Silently, Perform (×5), Profession (×5), Ride, Search, Sense Motive, Sleight of Hand, Speak Language, Spellcraft, Spot, Survival, Swim, Tumble, Use Magic Device, Use Rope
 - [ ] Mark which skills are armored (affected by armor check penalty): Balance, Climb, Escape Artist, Hide, Jump, Move Silently, Sleight of Hand, Swim, Tumble, Use Rope
 - [ ] Mark which skills require training to use at all (Disable Device, Heal, Profession, Spellcraft, Use Magic Device, Knowledge variants)
@@ -463,7 +463,7 @@ After completing all 6 levels, the character has 4 HD, BAB +6, and can take stan
   - ability (StringField, derived: which ability this skill uses)
   - armorCheckPenalty (BooleanField, true if affected by armor ACP)
   - total (NumberField, derived formula)
-- [ ] Populate `system.skills` with all 36 D&D 3.5e skills during actor creation
+- [ ] Populate `system.skills` with all 36 3.5e skills during actor creation
 - [ ] Implement skill total calculation: `ranks + ability mod + (classSkill && ranks > 0 ? 3 : 0) + misc bonus - armor check penalty`
 - [ ] Make total derived during `prepareDerivedData()`: each skill recalculates
 - [ ] Test: Actor with 2 ranks in Climb (class skill) with STR +3 → total 2 + 3 + 3 = 8
@@ -542,7 +542,7 @@ After completing all 6 levels, the character has 4 HD, BAB +6, and can take stan
 - [ ] Test: Permanent INT increase (level-up ability increase at step 4) DOES increase skill points for that level
 
 **POC Classes - Fighter:**
-- [ ] Create Fighter template with standard D&D 3.5e specs:
+- [ ] Create Fighter template with standard 3.5e specs:
   - classType: 'base'
   - progression.hdSize: 10
   - progression.babRate: 'high'
