@@ -2,7 +2,7 @@
 
 > Source phases: 2, 5, 10, 15, 20, 28
 
-D&D 3.5e has strict rules about which bonuses stack. The stacking engine is a centralized resolution system that enforces these rules during data preparation, records every decision, and exposes that history for transparency.
+3.5e has strict rules about which bonuses stack. The stacking engine is a centralized resolution system that enforces these rules during data preparation, records every decision, and exposes that history for transparency.
 
 ---
 

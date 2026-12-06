@@ -2,7 +2,7 @@
 
 > Source phases: 10, 11, 12, 22
 
-The progression system handles everything related to character advancement: class and racial progressions, level history, feature grants, BAB/save computation, and multiclass stacking. D&D 3.5e has notably complex leveling rules — monster class progressions, favored classes, multiclass XP penalties — so the system uses an immutable ledger pattern to keep history auditable.
+The progression system handles everything related to character advancement: class and racial progressions, level history, feature grants, BAB/save computation, and multiclass stacking. 3.5e has notably complex leveling rules — monster class progressions, favored classes, multiclass XP penalties — so the system uses an immutable ledger pattern to keep history auditable.
 
 ---
 
@@ -70,7 +70,7 @@ interface GrantChoice {
 
 ### Why Permanent Snapshots?
 
-CON and INT modifiers are captured at the time of leveling because D&D 3.5e rules make HP and skill points dependent on the modifier *at the time the level is gained*. Later CON changes don't retroactively alter past HP rolls (though some tables house-rule this). The snapshot enables both interpretations — retroactive recalculation is a setting toggle, not an architecture decision.
+CON and INT modifiers are captured at the time of leveling because 3.5e rules make HP and skill points dependent on the modifier *at the time the level is gained*. Later CON changes don't retroactively alter past HP rolls (though some tables house-rule this). The snapshot enables both interpretations — retroactive recalculation is a setting toggle, not an architecture decision.
 
 ---
 

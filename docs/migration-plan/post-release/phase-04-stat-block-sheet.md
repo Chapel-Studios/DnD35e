@@ -5,13 +5,13 @@
 | **Status** | 📄 Stub |
 | **Milestone** | Post-Release |
 | **Dependencies** | Phase 23 (Advanced Actor Types) |
-| **Goal** | Read-only stat block layout for NPC actors, matching traditional D&D 3.5e stat block format. |
+| **Goal** | Read-only stat block layout for NPC actors, matching traditional 3.5e stat block format. |
 
 ---
 
 ## Overview
 
-An alternate sheet view for NPC actors that displays stats in the traditional D&D 3.5e stat block format. Read-only — editing is done through the normal sheet.
+An alternate sheet view for NPC actors that displays stats in the traditional 3.5e stat block format. Read-only — editing is done through the normal sheet.
 
 ---
 

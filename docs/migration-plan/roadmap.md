@@ -98,9 +98,9 @@
 
 ### Beta — Full System Coverage
 
-**Goal**: Expand from one-of-everything to complete D&D 3.5e system coverage. All item types, NPC/Object/Trap actor types, full condition/buff system, full spellcasting, equipment with AC, full enhancements, companions, psionics.
+**Goal**: Expand from one-of-everything to complete 3.5e system coverage. All item types, NPC/Object/Trap actor types, full condition/buff system, full spellcasting, equipment with AC, full enhancements, companions, psionics.
 
-**Progression philosophy**: Alpha built the engine and proved the architecture handles real D&D complexity. Beta puts more content through it — more item types, more conditions, more feat patterns, full spellcasting. Each new content type proves a variation of the existing architecture, not a new architecture.
+**Progression philosophy**: Alpha built the engine and proved the architecture handles real 3.5e complexity. Beta puts more content through it — more item types, more conditions, more feat patterns, full spellcasting. Each new content type proves a variation of the existing architecture, not a new architecture.
 
 > **📌 Milestone placement notes**:
 > - **Epic Level Rules**: Release — SRD content that exists in D35E. Lands in the release wave alongside other SRD-completion phases.
@@ -223,7 +223,7 @@ Dependencies use `wave.N` notation (e.g. `poc.1`, `alpha.3`, `beta.2`).
 
 `docs/migration-plan/beta/` | beta.1–beta.11
 
-**Goal**: Expand from one-of-everything to complete D&D 3.5e system coverage. All item types, NPC/Object/Trap actor types, full condition/buff system, full spellcasting, equipment with AC, full enhancements, companions, psionics.
+**Goal**: Expand from one-of-everything to complete 3.5e system coverage. All item types, NPC/Object/Trap actor types, full condition/buff system, full spellcasting, equipment with AC, full enhancements, companions, psionics.
 
 | # | Phase | Status | Dependencies | Notes |
 |---|-------|--------|--------------|-------|

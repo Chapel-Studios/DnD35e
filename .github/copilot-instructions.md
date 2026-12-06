@@ -1,7 +1,15 @@
 # srd35e System — Copilot Instructions
 
+## Git & GitHub Authorization (Global)
+
+- **Never commit, push, create or merge a PR, edit a PR (including retargeting), create/update/delete tags, or publish a release without the user's explicit instruction for that operation.** This rule applies to all agents and skills; workflow defaults are not authorization.
+- A single explicit instruction may authorize multiple clearly named operations. Authorization for one operation does not authorize another. Work/fix approval, staging, section completion, or a broad "go ahead" does not imply permission for these operations. If ambiguous, ask before acting.
+- **No automatic stage-all** (`git add -A`, `git add .`, or equivalent). Stage only explicitly authorized, scoped changes when instructed; preserve existing staged changes, commits, and unrelated work. The user will normally stage changes themselves as a showing of approving the code changes and part of their review of completed work.
+- See [SilverSmith branch/PR guidance](agents/silversmith.agent.md#branch--pull-request-conventions) and [branching conventions](repo-memory/branching-convention.md) for defaults that apply only after authorization.
+
 ## Project Overview
-FoundryVTT v14 game system for D&D 3.5e. TypeScript 5.9, Vue 3.5, Vite, Pinia.
+FoundryVTT v14 game system for 3.5e. TypeScript 5.9, Vue 3.5, Vite, Pinia.
+- Public-facing descriptions and project prose must avoid the full trademarked game name and its ampersand abbreviation; use “3.5e,” “3.5 SRD System,” or the existing “DnD35e” project name as context appropriate.
 
 ## Repo Memory
 Short, durable notes about verified codebase facts, conventions, and process rules live in [`.github/repo-memory/`](repo-memory/README.md). Consult before working on stacking, masks, ActiveEffect changes, FormulaFamiliar, type augmentation, phase docs, branching, or PowerShell command construction.

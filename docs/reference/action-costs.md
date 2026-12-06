@@ -1,6 +1,6 @@
 # Action Costs Reference
 
-Quick-reference for the D&D 3.5e turn economy as implemented in the TurnActionBudget state machine.
+Quick-reference for the 3.5e turn economy as implemented in the TurnActionBudget state machine.
 
 > For architecture details, see [Action System Architecture](../architecture/action-system.md).
 

@@ -118,7 +118,7 @@ ActorSystemModelBase (optional companion fields)
 - [ ] Lite sheet: condensed, just key stats (AC, HP, initiative)
   - Used for quick reference in combat
   - Show: name, AC, HP, initiative, senses, special abilities (reduced detail)
-- [ ] Monster sheet: formatted like D&D 3.5e monster manual stat block
+- [ ] Monster sheet: formatted like 3.5e monster manual stat block
   - Header: name, size/type, CR, XP
   - Header: AC, HP, initiative
   - Body: abilities (STR-CHA scores/modifiers)
@@ -425,7 +425,7 @@ ActorSystemModelBase (optional companion fields)
 - [ ] Bond fields available on all creature types (Character + NPC) via CreatureSystemModel — no type registration needed for companion functionality
 
 **NPC Stat Block Import (Stub for Phase 27):**
-- [ ] Framework for importing D&D 3.5e NPCs from SRD
+- [ ] Framework for importing 3.5e NPCs from SRD
 - [ ] Stub: JSON import format defined, actual SRD data in Phase 27
 - [ ] Allows importing pre-made NPC stat blocks (MM1, MM2, etc.)
 

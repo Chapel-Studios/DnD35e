@@ -49,7 +49,7 @@ EnhancementSystemModel extends Srd35eActiveEffectSystemModel
 - [ ] Define schema: enhancementType (StringField with choices: 'weapon', 'armor', 'shield', 'misc')
 - [ ] Define schema: enhancementBonus (NumberField, 0-5, enhancement bonus value)
 - [ ] Define schema: price (SchemaField with amount: NumberField, currency: "gp")
-  - Enhancement price per D&D 3.5e pricing table:
+  - Enhancement price per 3.5e pricing table:
     - +1: 1,000 gp base (weapon), 500 gp base (armor)
     - +2: 4,000 gp base
     - +3: 9,000 gp base
@@ -128,7 +128,7 @@ EnhancementSystemModel extends Srd35eActiveEffectSystemModel
 - [ ] Test: +3 Shield improves AC by 3
 
 **Special Weapon Abilities:**
-- [ ] Define all D&D 3.5e special weapon abilities (partial list, full in Phase 27):
+- [ ] Define all 3.5e special weapon abilities (partial list, full in Phase 27):
   1. **Flaming**: deals additional 1d6 fire damage each hit
   2. **Shock/Lightning**: deals additional 1d6 electrical damage each hit
   3. **Flaming Burst**: on critical hit, deals 2d6 fire damage instead of 1d6
@@ -141,7 +141,7 @@ EnhancementSystemModel extends Srd35eActiveEffectSystemModel
   10. **Dancing**: weapon can fight on its own (stub for Phase 26+)
   11. **Vorpal**: on natural 20, decapitate target (instant kill, most creatures)
   12. **Wounding**: dealt damage doesn't heal naturally
-  - Full list: 27 listed in D&D 3.5e, others deferred to Phase 27
+  - Full list: 27 listed in 3.5e, others deferred to Phase 27
 - [ ] Implement ability effects as AE changes:
   - Flaming: adds 1d6 fire damage to damage formula
   - Keen: modifier to critical threat range
@@ -161,7 +161,7 @@ EnhancementSystemModel extends Srd35eActiveEffectSystemModel
 - [ ] Test: Vorpal instant kills on natural 20
 
 **Special Armor Abilities:**
-- [ ] Define D&D 3.5e special armor/shield abilities (partial list):
+- [ ] Define 3.5e special armor/shield abilities (partial list):
   1. **Fortification**: chance to ignore critical hits
      - Light: 25% ignore crit
      - Medium: 50% ignore crit

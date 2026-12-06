@@ -1,6 +1,6 @@
 ---
 name: pr-feedback-review
-description: 'Assess pasted PR/code-review feedback for validity against this codebase before fixing it. Use when the user pastes one or more review comments, review threads, or reviewer feedback sections and wants a critique of whether each item is valid for srd35e, followed by approval-gated fixes and a single commit (no push). Cross-checks instruction files, skills, and docs/migration-plan, and consults d35e-reference/system-comparison/foundry-reference when feedback claims something about legacy D35E or Foundry core behavior.'
+description: 'Assess pasted PR/code-review feedback for validity against this codebase before fixing it. Use when the user pastes one or more review comments, review threads, or reviewer feedback sections and wants a critique of whether each item is valid for srd35e, followed by approval-gated fixes and, only on explicit commit instruction, a single commit (no automatic push). Staging or fix approval alone does not authorize a commit. Cross-checks instruction files, skills, and docs/migration-plan, and consults d35e-reference/system-comparison/foundry-reference when feedback claims something about legacy D35E or Foundry core behavior.'
 ---
 
 # PR Feedback Review
@@ -70,17 +70,24 @@ Make the approved edits following the matching `.instructions.md` conventions fo
 touched (e.g. `vue-sheet-patterns`, `srd35e-field`, `srd35e-patterns`). Keep changes scoped to
 what was approved — don't expand into adjacent cleanup the reviewer didn't ask for.
 
-### 6. Wait for staging, then commit only
-The user stages the approved changes themselves as their final approval gate. Once they
-indicate it's staged:
-- Create exactly one commit covering the whole approved batch from this feedback pass
-  (even if it touches several files/items) — see `branching-convention.md` repo memory for
-  branch/commit norms.
+### 6. Wait for explicit commit instruction
+The user stages the approved changes themselves. Staging, notification that changes are
+staged, fix approval, or a broad "go ahead" does **not** authorize a commit. Report the
+completed fixes and wait unless the user explicitly instructs you to commit.
+- Only on explicit commit instruction, create exactly one commit covering the approved
+  batch from this feedback pass (even if it touches several files/items). Verify the staged
+  scope first; preserve unrelated staged changes and ask if the scope is ambiguous. Do not
+  automatically stage all or stage additional files. See [branching conventions](../../repo-memory/branching-convention.md)
+  for branch/commit norms.
 - Write a plain, imperative commit message describing the change itself, matching existing
   repo history style (e.g. `Gate action chain mutation controls by chain editability`). Do
   not reference "review", "PR", or reviewer names in the message.
-- Do **not** run `git push` under any circumstances in this flow, even after committing —
-  only push when the user explicitly asks for it in that moment.
+- Do **not** automatically run `git push`, even after an authorized commit — only push
+  when explicitly instructed. Commit authorization does not authorize a push.
+- Follow the [global authorization rule](../../copilot-instructions.md#git--github-authorization-global):
+  PR creation, merging, edits (including retargeting), tag creation/updates/deletion, and
+  release publishing also require explicit instruction. A single instruction may authorize
+  multiple clearly named operations; approval of one never authorizes another. Ask if ambiguous.
 
 ## Non-goals
 - Not for fetching PR comments from GitHub automatically — feedback is always pasted by the

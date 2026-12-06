@@ -1,7 +1,7 @@
 <template>
   <NumberFormGroup
     field-path="system.hp.fastHealing"
-    readonly
+    read-only
   />
 </template>
 

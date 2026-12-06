@@ -344,7 +344,7 @@ Shared by Character and NPC.
 
 | D35E Field | Reason |
 |-----------|--------|
-| `attributes.prof` | D&D 5e concept, not 3.5e |
+| `attributes.prof` | 5e concept, not 3.5e |
 | `attributes.hd.base/max._deprecated` | Deprecated in D35E already |
 | `noSkillSynergy` | Setting, not system data |
 | `bonusSkillRankFormula` | Skill phase will handle differently |
@@ -427,9 +427,9 @@ The registry is rebuilt every `prepareDerivedData()` cycle — never persisted. 
 
 Extends Creature. Covers **all** non-player creatures: goblins, dragons, NPCs with class levels, mindless undead — including named villain NPCs and anonymous merchants.
 
-> **SRD analysis confirms**: No mechanical distinction between "NPC" and "monster" in D&D 3.5e. Both use identical ability scores, saves, BAB, feats, and skills. CR, Environment, Treasure, and Advancement are informational extras that monsters happen to have, not a schema boundary. A merchant NPC is just a human with Commoner/Expert class levels. A dragon is a creature with racial HD progression. Both advance through the same `Progression` component. **One type, two sheet presentations.**
+> **SRD analysis confirms**: No mechanical distinction between "NPC" and "monster" in 3.5e. Both use identical ability scores, saves, BAB, feats, and skills. CR, Environment, Treasure, and Advancement are informational extras that monsters happen to have, not a schema boundary. A merchant NPC is just a human with Commoner/Expert class levels. A dragon is a creature with racial HD progression. Both advance through the same `Progression` component. **One type, two sheet presentations.**
 >
-> Lair/legendary actions do not exist in D&D 3.5e (5e only). No schema reason to split.
+> Lair/legendary actions do not exist in 3.5e (5e only). No schema reason to split.
 
 | Field | Type | Phase | Stored/Derived | D35E Source | Notes |
 |-------|------|-------|----------------|-------------|-------|

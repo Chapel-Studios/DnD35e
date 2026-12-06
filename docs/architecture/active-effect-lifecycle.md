@@ -55,7 +55,7 @@ interface Srd35eEffectChangeData extends EffectChangeData {
 
 ## Srd35eEffectChangeData
 
-The system extends Foundry's base `EffectChangeData` with fields needed for D&D 3.5e:
+The system extends Foundry's base `EffectChangeData` with fields needed for 3.5e:
 
 ```typescript
 interface Srd35eEffectChangeData extends EffectChangeData {

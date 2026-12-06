@@ -25,7 +25,7 @@ This skill helps you:
 
 > **Terminology**
 > - **D35E** = the legacy Foundry VTT system (system ID `D35E`, last known version ~2.4.3) we are rebuilding from
-> - **dnd5e** = the official Foundry D&D 5e system by Atropos et al.
+> - **dnd5e** = the official Foundry 5e system by Atropos et al.
 > - **PF2e** = the official Foundry Pathfinder 2e system
 > - **srd35e** = our new system (what we are building)
 

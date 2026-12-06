@@ -8,7 +8,7 @@
 
 > **Milestone**: Beta  
 > **Dependencies**: Phase 13 (Conditions POC), Phase 15 (Equipment)  
-> **Goal**: A `buff` Active Effect type for temporary bonuses, and full implementation of all D&D 3.5e conditions. Builds on the minimal condition infrastructure from Phase 13 (Prone) to add all 25+ conditions, ability damage/drain, fear track, and duration-based expiry.
+> **Goal**: A `buff` Active Effect type for temporary bonuses, and full implementation of all 3.5e conditions. Builds on the minimal condition infrastructure from Phase 13 (Prone) to add all 25+ conditions, ability damage/drain, fear track, and duration-based expiry.
 
 ---
 
@@ -74,7 +74,7 @@ Energy drain applies -1 per negative level to: attack rolls, saves, skill checks
 | Create | `src/constants/conditions.mts` — all 25 conditions with AE change definitions |
 | Expand | Actor ability score model — damage, drain, penalty, userPenalty, checkMod per ability |
 | Expand | Actor model — add `energyDrain` (negative levels) NumberField |
-| Expand | Bonus type enum — add all 27 D&D 3.5 bonus types |
+| Expand | Bonus type enum — add all 27 3.5 bonus types |
 | Modify | `system.json` — register buff effect type |
 
 ---
@@ -87,7 +87,7 @@ Energy drain applies -1 per negative level to: attack rolls, saves, skill checks
 ### ❌ Not Started (All Tasks for Phase 20)
 
 **Full Bonus Type System (Expansion of Phase 2):**
-- [ ] Extend BonusType enum in Phase 2 to include all 27 D&D 3.5e types:
+- [ ] Extend BonusType enum in Phase 2 to include all 27 3.5e types:
   - Enhancement (from Phase 2)
   - Inherent (from Phase 2)
   - Morale (from Phase 2)
@@ -214,7 +214,7 @@ Energy drain applies -1 per negative level to: attack rolls, saves, skill checks
 
 **Condition Constants & Configuration:**
 - [ ] Create `src/constants/conditions.mts` central condition definition file
-- [ ] Define all 25+ D&D 3.5e conditions:
+- [ ] Define all 25+ 3.5e conditions:
   1. Asleep
   2. Blinded
   3. Broken

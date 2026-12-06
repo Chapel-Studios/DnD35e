@@ -4,7 +4,7 @@
 
 > **Milestone**: Alpha  
 > **Dependencies**: poc.2 (Active Effect on Item — stacking engine, phase system, GeneralSystemModel), poc.6 (Actor Foundation — Buff AEs live on actors). Soft sibling: alpha.8 (Conditions) — both use the "AE subtype with its own SystemModel + actor placement" pattern.  
-> **Goal**: Introduce the **Buff Active Effect subtype** with the minimum surface needed for Paladin alpha spells (Bless, Protection from Evil, Divine Favor). Buff AEs are *AE subtype documents*, not item documents — `Buff` is **not** a D&D 3.5e item type in srd35e. A spell's cast action creates a Buff AE **directly on the target actor**; the buff carries `bonusType`-tagged changes that flow through the Phase 2 stacking engine; the buff can be toggled on/off; it ticks down with combat rounds and expires.
+> **Goal**: Introduce the **Buff Active Effect subtype** with the minimum surface needed for Paladin alpha spells (Bless, Protection from Evil, Divine Favor). Buff AEs are *AE subtype documents*, not item documents — `Buff` is **not** a 3.5e item type in srd35e. A spell's cast action creates a Buff AE **directly on the target actor**; the buff carries `bonusType`-tagged changes that flow through the Phase 2 stacking engine; the buff can be toggled on/off; it ticks down with combat rounds and expires.
 
 ---
 
@@ -137,7 +137,7 @@ Buffs with `rounds === 0` are treated as **indefinite** (no tick) — used by pa
 
 ### 9.4b Expiry Trigger Points (schema now, remaining evaluation logic beta.3)
 
-D&D 3.5e duration wording maps to three distinct turn-boundary checks, not just one — `expiryTrigger` picks which:
+3.5e duration wording maps to three distinct turn-boundary checks, not just one — `expiryTrigger` picks which:
 
 | `expiryTrigger` | SRD wording it matches | Evaluated where | Alpha.9 status |
 |---|---|---|---|
@@ -153,7 +153,7 @@ An on-expiry **and per-round-while-active action** hook is explicitly out of sco
 
 ### 9.4c Recurring / On-Expiry Action Hook (deferred design)
 
-alpha.9/beta.3's duration system (§9.4b) only ever *deletes or deactivates* a buff on expiry. Many D&D 3.5e buffs and poisons need to *do* something every round they're active (and/or once on expiry), not just vanish — damage-over-time poisons, fast healing/regeneration buffs, etc.
+alpha.9/beta.3's duration system (§9.4b) only ever *deletes or deactivates* a buff on expiry. Many 3.5e buffs and poisons need to *do* something every round they're active (and/or once on expiry), not just vanish — damage-over-time poisons, fast healing/regeneration buffs, etc.
 
 **Confirmed legacy precedent** (verified against real source, `Data/systems/D35E/module/actor/entity.js` `applyOnRoundBuffActions()`): D35E buffs carry `system.perRoundActions[]`, an array of `{ action: string }` mini-DSL strings (e.g. `"Regenerate 5 on self;"`, `"SelfDamage -2 on self;"`, `@roundDelta` substitution) executed every round the buff is active. These are **not** silently auto-applied — they're posted as a chat card with one clickable button per action (`action: 'customAction'`) that the GM/player clicks to confirm, matching the same click-to-apply pattern the rest of D35E's roll/damage flow uses.
 

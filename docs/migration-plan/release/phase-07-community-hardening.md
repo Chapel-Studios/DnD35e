@@ -225,9 +225,9 @@ Example:
 - [ ] Survey distribution channels:
   - Email to Foundry module authors (cross-promotion)
   - Post in Foundry community Discord
-  - Post in D&D 3.5e communities online
+  - Post in 3.5e communities online
   - Reddit r/FoundryVTT
-  - Direct outreach to known D&D 3.5e campaign runners
+  - Direct outreach to known 3.5e campaign runners
 - [ ] Target: 100+ responses over 4-8 weeks
 - [ ] Set up response collection (Google Forms, Typeform, or custom webapp)
 - [ ] Test: Survey loads and accepts responses without errors
