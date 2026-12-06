@@ -30,6 +30,8 @@ describe('SRD release exclusion', () => {
         ]);
         return JSON.parse(fs.readFileSync(path.join(root, 'system.json'), 'utf8')) as {
           version: string;
+          manifest: string;
+          download: string;
           packs: Array<{ name: string }>;
           packFolders: Array<{ packs: string[] }>;
         };
@@ -37,6 +39,9 @@ describe('SRD release exclusion', () => {
 
       const production = buildManifest(false);
       expect(production.version).toBe('14.2.3');
+      expect(production.manifest).toBe('https://github.com/Chapel-Studios/DnD35e/releases/download/v14.2.3/system.json');
+      expect(production.download).toBe('https://github.com/Chapel-Studios/DnD35e/releases/download/v14.2.3/srd35e-dist-v14.2.3.zip');
+      expect(JSON.stringify(production)).not.toContain('{{VERSION}}');
       expect(production.packs.some(pack => pack.name === 'documentation')).toBe(false);
       expect(production.packFolders.some(folder => folder.packs.includes('documentation'))).toBe(false);
       expect(production.packs.some(pack => pack.name === 'weapons')).toBe(true);
