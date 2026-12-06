@@ -21,7 +21,7 @@ import type { ProneToggleCardFlags } from '@source/dice/chatCards/proneToggleCar
 import { getActiveBonusBudgetId, runBonusRoundTask } from '../bonusRoundStore.mjs';
 import { canUseAoO } from '../combatant/combatantActionEconomy.mjs';
 import type { CombatSrd35e } from '../CombatSrd35e.mjs';
-import { getAoOProvocations } from './eligibility.mjs';
+import { getAoOProvocations, isAoOProvocationPending } from './eligibility.mjs';
 import { getPosition, getSquareGrid } from './positions.mjs';
 import {
   type AoOProvocation,
@@ -134,7 +134,8 @@ async function recordStationaryProvocation(
   token: TokenDocumentSrd35e,
   id: string,
   kind: 'standUp' | 'ranged',
-  bonusBudgetId?: string
+  bonusBudgetId?: string,
+  attackSource?: { messageId: string; attemptId: string }
 ): Promise<void> {
   const combatant = combat.getCombatantsByToken(token.id)[0];
   if (!combat.started || !combatant || combatant.token?.uuid !== token.uuid
@@ -143,14 +144,17 @@ async function recordStationaryProvocation(
   await runBonusRoundTask(combat, async () => {
     const records = getAoOProvocations(combat);
     if (records.some(record => record.id === id)) return;
-    await persistAoOProvocations(combat, [...records, {
+    const record = {
       id, kind, round: combat.round, provokerCombatantId: combatant.id, provokerTokenUuid: token.uuid,
       bonusBudgetId: bonusBudgetId ?? null, state: 'pending', segments: [], opportunities,
-    } satisfies AoOProvocation]);
+      ...(attackSource ? { attackMessageId: attackSource.messageId, attackAttemptId: attackSource.attemptId } : {}),
+    } satisfies AoOProvocation;
+    if (!isAoOProvocationPending(record)) return;
+    await persistAoOProvocations(combat, [...records, record]);
   });
 }
 
-async function consumeRangedProvocation(messageId: string, userId: string): Promise<void> {
+async function consumeRangedProvocation(messageId: string, userId: string, attemptId: string): Promise<void> {
   const message = game.messages.get(messageId);
   const flags = message?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
   const user = game.users.get(userId);
@@ -158,29 +162,69 @@ async function consumeRangedProvocation(messageId: string, userId: string): Prom
   const token = flags?.attackerTokenUuid ? await fromUuid<TokenDocumentSrd35e>(flags.attackerTokenUuid) : null;
   const combat = game.combat;
   const actor = token?.actor;
-  if (!message || !user || !parsed || !token || !combat || !(actor instanceof Creature)
-    || (!user.isGM && (message.author?.id !== userId || !token.testUserPermission(user, 'OWNER')))
+  if (
+    !message
+    || !user
+    || !parsed
+    || !token
+    || !combat
+    || !(actor instanceof Creature)
+    || !flags.provokesRanged
+    || !attemptId
+    || flags.attackAttemptId !== attemptId
+    || flags.replayAvailable
+    || flags.replayStatus === 'processing'
+    || flags.ammoSpend?.status === 'pending'
+    || (flags.bonusSettlement && flags.bonusSettlement.status !== 'settled')
+    || (
+      !user.isGM
+      && (
+        message.author?.id !== userId
+        || !token.testUserPermission(user, 'OWNER')
+      )
+    )
     || parsed.actorUuid !== actor.uuid
-    || !Object.values(actor.system.actions).some(action => action.id === parsed.actionId
-      && action.itemUuid === parsed.itemUuid && action.type === WEAPON_ACTION_TYPE.PROJECTILE && action.isTopLevel)) {
+    || !Object.values(actor.system.actions).some(action =>
+      action.id === parsed.actionId
+      && action.itemUuid === parsed.itemUuid
+      && action.type === WEAPON_ACTION_TYPE.PROJECTILE
+    )
+  ) {
     throw new Error('Invalid ranged-provocation signal.');
   }
-  await recordStationaryProvocation(combat, token, messageId, 'ranged', flags?.bonusSettlement?.budgetId);
+  await recordStationaryProvocation(
+    combat,
+    token,
+    `ranged:${messageId}:${flags.attackAttemptId}`,
+    'ranged',
+    flags.bonusSettlement?.budgetId,
+    {
+      messageId,
+      attemptId: flags.attackAttemptId,
+    }
+  );
 }
 
 /** Story F calls this after committing a provoking ranged attack; detection does not emit that signal itself. */
-async function requestRangedProvocation(messageId: string): Promise<void> {
+async function requestRangedProvocation(messageId: string, attemptId: string): Promise<void> {
   if (!game.user?.id) throw new Error('Ranged provocation requires a user.');
-  if (game.user.isGM && game.users.activeGM?.id === game.user.id) await consumeRangedProvocation(messageId, game.user.id);
-  else await requestGm(RANGED_PROVOCATION_REQUEST, { messageId });
+  if (game.user.isGM && game.users.activeGM?.id === game.user.id) await consumeRangedProvocation(messageId, game.user.id, attemptId);
+  else await requestGm(RANGED_PROVOCATION_REQUEST, { messageId, attemptId });
 }
 
 function registerProvocationDetection(): void {
   registerGmRequest(RANGED_PROVOCATION_REQUEST, async (payload, userId) => {
-    if (!payload || typeof payload !== 'object' || !('messageId' in payload) || typeof payload.messageId !== 'string') {
+    if (
+      !payload
+      || typeof payload !== 'object'
+      || !('messageId' in payload)
+      || typeof payload.messageId !== 'string'
+      || !('attemptId' in payload)
+      || typeof payload.attemptId !== 'string'
+    ) {
       throw new Error('Invalid ranged-provocation request.');
     }
-    await consumeRangedProvocation(payload.messageId, userId);
+    await consumeRangedProvocation(payload.messageId, userId, payload.attemptId);
   });
   Hooks.on('createChatMessage', message => {
     if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) return;

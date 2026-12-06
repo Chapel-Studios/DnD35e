@@ -37,6 +37,8 @@ interface AoOProvocation {
   round: number;
   provokerCombatantId: string;
   provokerTokenUuid: string;
+  attackMessageId?: string;
+  attackAttemptId?: string;
   bonusBudgetId: string | null;
   state: 'protected' | 'pending' | 'cancelled';
   segments: { movementId: string; pathLength: number; cost: number; action: string; protected: boolean }[];

@@ -15,6 +15,7 @@ import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/atta
 import { syncMovementCardSpend } from '@source/dice/chatCards/moveActionCard/moveActionCard.mjs';
 
 import { getDetectedAoOAttack, getIndexedAoOAction, hasAoOAttack, isCurrentAoOTargetInReach, isSameAoOAttack } from './aoo/attack.mjs';
+import { consumeRangedProvocation, reportProvocationError } from './aoo/detection.mjs';
 import { getBonusAttackReceipt, setBonusAttackReceipt } from './bonusAttackReceipt.mjs';
 import { requireBonusTurnParticipant } from './bonusRoundActions.mjs';
 import { getActiveBonusRound, runBonusRoundTask } from './bonusRoundStore.mjs';
@@ -301,6 +302,16 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
     if (!message.author?.id) throw new Error('Original attack author is unavailable.');
     await settleProjectileAmmo(messageId, message.author.id);
   };
+  const signalReplayProvocation = async (): Promise<void> => {
+    const current = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+    if (!game.combat?.started || !current?.provokesRanged || !current.attackerTokenUuid) return;
+    try {
+      await consumeRangedProvocation(messageId, game.user.id, current.attackAttemptId);
+    } catch (error) {
+      reportProvocationError(error);
+      throw error;
+    }
+  };
 
   if (flags.bonusSettlement) {
     const combat = foundry.utils.fromUuidSync<CombatSrd35e>(flags.bonusSettlement.combatUuid);
@@ -408,6 +419,7 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
       await settleBonusAttack(messageId, game.user.id);
       await settleReplayAmmo();
       await message.update({ 'flags.srd35e.attackCard.replayStatus': null });
+      await signalReplayProvocation();
     }
     return;
   }
@@ -437,6 +449,7 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
       await settleReplayAmmo();
       await message!.update({ 'flags.srd35e.attackCard.replayStatus': null });
     });
+    await signalReplayProvocation();
     return;
   }
   const combat = spent?.combatUuid ? foundry.utils.fromUuidSync<CombatSrd35e>(spent.combatUuid) : null;
@@ -478,6 +491,7 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
     await settleReplayAmmo();
     await message.update({ 'flags.srd35e.attackCard.replayStatus': null });
   });
+  await signalReplayProvocation();
 }
 
 async function requestBonusAttackSettlement(message: ChatMessage): Promise<void> {

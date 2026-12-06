@@ -111,6 +111,27 @@ describe('AoO invitation rounds', () => {
     expect(getBonusRounds(combat)[0]).toMatchObject({ status: 'pending', aoo: { optedIn: ['first'] } });
   });
 
+  it('blocks an undone ranged attack before cleanup and persists its cancellation', async () => {
+    const { combat, record, persist } = setup();
+    record.kind = 'ranged';
+    record.attackMessageId = 'attack';
+    record.attackAttemptId = 'attempt1';
+    const attack = { attackAttemptId: 'attempt1', replayAvailable: false, lastResolutionMessageId: 'resolution' };
+    const resolution = { attackAttemptId: 'attempt1', undone: false, operationStatus: 'idle' };
+    const originalMessages = game.messages;
+    vi.stubGlobal('game', { ...game, messages: { get: (id: string) =>
+      id === 'attack' ? { getFlag: () => attack }
+        : id === 'resolution' ? { getFlag: () => resolution }
+          : originalMessages.get(id) } });
+    await persist();
+    await respondToAoOCard('card', 'first', true, 'first');
+    resolution.operationStatus = 'undoing';
+    await expect(respondToAoOCard('card', 'second', true, 'second')).rejects.toThrow('cannot respond');
+    resolution.undone = true;
+    await runBonusRoundTask(combat, () => reconcileStandingProvocations(combat));
+    expect(combat.getFlag('srd35e', 'aooProvocations')).toMatchObject([{ state: 'cancelled' }]);
+  });
+
   it.each(['removed', 'replaced', 'provoker', 'disposition', 'scene', 'index'] as const)(
     'rejects a stale %s opportunity at start without spending or activating',
     async change => {

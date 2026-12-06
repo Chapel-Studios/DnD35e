@@ -72,6 +72,7 @@ interface AttackCardFlags {
   replayStatus?: 'processing' | null;
   aooOverrideTargetTokenUuid?: string;
   aooProvocationId?: string;
+  provokesRanged?: boolean;
   /** Authoritative damage snapshot; old cards continue to use their serialized formula. */
   damageModifiers?: WeaponDamageRollModifier[];
   actionChainId: string;

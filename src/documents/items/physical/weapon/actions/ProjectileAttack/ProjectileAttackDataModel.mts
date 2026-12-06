@@ -1,5 +1,6 @@
 import { DEX } from '@constants/abilities.mjs';
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
+import { reportProvocationError, requestRangedProvocation } from '@documents/combat/aoo/detection.mjs';
 import { requiredNumberField } from '@fields/fieldBuilders.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { RANGED_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
@@ -46,13 +47,22 @@ class ProjectileAttack extends RangedWeaponAttack {
       return;
     }
     const flags = result.attackMessage.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
-    if (!flags?.ammoSpend) return;
-    try {
-      await requestProjectileAmmo(result.attackMessage);
-    } catch (error) {
-      console.error('srd35e | Could not settle projectile ammunition', error);
-      ui.notifications.error(game.i18n.localize('srd35e.COMBAT.AmmoSettlementPending'));
-      throw error;
+    if (flags?.ammoSpend) {
+      try {
+        await requestProjectileAmmo(result.attackMessage);
+      } catch (error) {
+        console.error('srd35e | Could not settle projectile ammunition', error);
+        ui.notifications.error(game.i18n.localize('srd35e.COMBAT.AmmoSettlementPending'));
+        throw error;
+      }
+    }
+    if (game.combat?.started && flags?.attackerTokenUuid && this.getCombatant(context)) {
+      try {
+        await requestRangedProvocation(result.attackMessage.id, flags.attackAttemptId);
+      } catch (error) {
+        reportProvocationError(error);
+        throw error;
+      }
     }
   }
 

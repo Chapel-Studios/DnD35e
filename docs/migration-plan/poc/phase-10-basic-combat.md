@@ -1414,7 +1414,7 @@ The current templates and handlers live under `src/dice/chatCards/attackRollCard
 
 ### Delivery boundary: Story F projectile/ranged, Story T thrown
 
-**Story F remains partial.** Story F owns projectile attacks and the generic/shared ranged behavior used across ranged attack types; Story T owns the thrown-specific leaf and behavior built on that shared infrastructure. Projectile authoring, selected-ammo expenditure and the shared attack/defense/resolution flow are implemented with focused regression tests. Preparation diagnostics and ranged-provocation emission remain open; ammunition recovery belongs to Story U. Live Foundry verification of the projectile lifecycle remains outstanding.
+**Story F remains partial.** Story F owns projectile attacks and the generic/shared ranged behavior used across ranged attack types; Story T owns the thrown-specific leaf and behavior built on that shared infrastructure. Projectile authoring, selected-ammo expenditure, ranged provocation and the shared attack/defense/resolution flow are implemented with focused regression tests. Preparation diagnostics remain open; ammunition recovery belongs to Story U. Live Foundry verification of the projectile lifecycle remains outstanding.
 
 Current runtime composition: `WeaponAttackDataModel` → abstract `RangedWeaponAttack` → concrete `ProjectileAttack` (`projectile_attack`). A dedicated thrown leaf is a later deliverable, not a property-based alias for projectile attacks. `thrown_attack` is deliberately not registered or offered for authoring until its own model exists.
 
@@ -1512,6 +1512,8 @@ Check AoO availability at card creation, opt-in, round start, and before committ
 ### Detection and historical movement
 
 Movement provokes when the creature **leaves** a threatened square, not merely when it enters one. A 5-foot step does not provoke; Withdraw protects the starting square, not later threatened squares. Standing up is a separate non-spatial provoking action. Projectile attack execution supplies the ranged-provocation signal in Story F; Story G consumes it to create opportunities. `provokes` is useful metadata, but the existing blanket Withdraw `false` and the non-spatial stand-up flow require explicit handling.
+
+Committed projectile attacks signal the active GM after action and ammunition settlement, including attacks that do not require ammunition. Detection requires a combatant token on a square-grid combat scene; other cases remain manual. Each attack attempt has a distinct provocation, duplicate signals are ignored, Undo invalidates pending opportunities, and replay can create a new opportunity. Projectile attacks cannot be used as AoO responses.
 
 AoO response eligibility is separate from provoking: `ActionDataModel.canBeUsedAsAoO` defaults to `false`; `MeleeWeaponAttack` defaults to `true`, while projectile attacks are explicitly `false`. Future thrown attacks are also `false` by default. Other action types may opt in through their own schema or authored action data.
 
@@ -1932,13 +1934,13 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 
 ### Story F — Projectile and generic ranged attacks & ammo
 **User**: Player (during combat)  
-**Status**: 🔶 Partial — attack/defense/resolution and ammo expenditure implemented; diagnostics and provocation remain open
+**Status**: 🔶 Partial — attack/defense/resolution, ammo expenditure and ranged provocation implemented; diagnostics remain open
 
 **Delivers when complete**: "Projectile attacks use generic/shared ranged behavior, allow players to choose eligible ammunition, apply ranged modifiers, and resolve through the attack/defense/resolution flow. Projectile execution provides the ranged-provocation signal consumed by Story G. Story U handles ammunition recovery; Story T implements thrown-specific behavior using Story F's shared ranged infrastructure."
 **Routing**: Lead dev (attack models, execution/resolution, ammo consumption) + Jr dev (action editor, dialog/card UI)
 **Depends on**: Story C (action hierarchy), Story D (Attack Roll Dialog and attack-card infrastructure), Story E (defense/resolution infrastructure). In the agreed execution order, also consumes Story H's severity tiers and Story J's typed-damage behavior.
 
-The projectile model is **partly done**, not yet fully verified in Foundry. Action authoring, ranged modifiers, ammo selection/expenditure and shared attack/defense/resolution integration have focused regression coverage. Preparation diagnostics and the ranged-provocation signal remain open. Story U separately owns ammo recovery; Story T separately covers thrown weapon attacks.
+The projectile model is **partly done**, not yet fully verified in Foundry. Action authoring, ranged modifiers, ammo selection/expenditure, ranged provocation and shared attack/defense/resolution integration have focused regression coverage. Preparation diagnostics remain open. Story U separately owns ammo recovery; Story T separately covers thrown weapon attacks.
 
 #### Completed foundations
 
@@ -1974,12 +1976,12 @@ The projectile model is **partly done**, not yet fully verified in Foundry. Acti
 - [x] Work through **all projectile Roll Defense Dialog behavior** and its context/modifier/critical handling
 - [x] Work through **all projectile Resolution card behavior**, including damage, application, and Undo; preserve typed-damage behavior while adapting the melee pipeline
 - [x] Implement ammo consumption: decrement the **selected** `Ammo` item's quantity per attack (hit or miss), snapshot its reference for resolution/recovery, and skip consumption for `isAmmoRequired === false`; Undo restores the shot and replay spends again.
-- [ ] Emit the ranged-provocation signal from projectile attack execution for Story G to consume; projectile attacks are not themselves eligible AoO responses
+- [x] Emit the ranged-provocation signal from projectile attack execution for Story G to consume; projectile attacks are not themselves eligible AoO responses
 - [x] Snapshot ranged modifiers, editable target distance, selected ammo, and ammo availability violations on the Attack card; preserve them through retargeting and resolution
 
 **Projectile boundary verification**: focused unit/component regressions cover concrete STR/DEX context dispatch, ranged modifiers, ammo choices including empty stacks, selected-ammo expenditure, competing attacks, Undo/replay, and projectile defense/critical outcomes and snapshots. Shared resolution and typed-damage regressions cover damage application and attribution. Live Foundry verification of the complete projectile lifecycle remains outstanding; ammo recovery is Story U.
 
-**Remaining Story F verification**: verify projectile Attack → Roll Defense → Resolution in live Foundry, including untargeted/retargeted cases and ammo spend/Undo/replay. Finish preparation diagnostics and verify ranged-provocation emission for Story G. Ammo recovery is verified separately in Story U.
+**Remaining Story F verification**: verify projectile Attack → Roll Defense → Resolution in live Foundry, including untargeted/retargeted cases, ammo spend/Undo/replay and ranged-provocation invitations. Finish preparation diagnostics. Ammo recovery is verified separately in Story U.
 
 ---
 
@@ -2108,7 +2110,7 @@ The projectile model is **partly done**, not yet fully verified in Foundry. Acti
 - [x] Extend Story O with a suspension stack: a reaction sequence started during an active bonus sequence suspends the parent and, when ended, resumes it at the same round, participant and budget, preserving spent resources (§10.10 "Nested reactions")
 - [x] Design/test permissions, multiple owners, duplicate clicks, concurrent changes, reload, stale rounds and target/token identity
 
-**Verify**: A move granted by a bonus round that leaves a threatened square creates an AoO card. Starting that AoO round suspends the parent bonus round. Ending it resumes the parent with the same participant and spent movement, without returning to or changing the normal turn. Multiple attackers at different path positions act in path order, with initiative breaking ties at a position. One attacker threatening several squares gets only its first movement opportunity against that mover in the combat round, including across separate drags; a new reactor, a later combat round, or a separate non-movement provoking action can still create an opportunity when capacity permits. A 5-foot step does not provoke; Withdraw can provoke after its starting square. Standing while threatened provokes; ranged attack production is deferred to Story F. Delayed start preserves the correct round ID, rechecks capacity, and leaves the normal turn intact.
+**Verify**: A move granted by a bonus round that leaves a threatened square creates an AoO card. Starting that AoO round suspends the parent bonus round. Ending it resumes the parent with the same participant and spent movement, without returning to or changing the normal turn. Multiple attackers at different path positions act in path order, with initiative breaking ties at a position. One attacker threatening several squares gets only its first movement opportunity against that mover in the combat round, including across separate drags; a new reactor, a later combat round, or a separate non-movement provoking action can still create an opportunity when capacity permits. A 5-foot step does not provoke; Withdraw can provoke after its starting square. Standing or making a projectile attack while threatened provokes. Delayed start preserves the correct round ID, rechecks capacity, and leaves the normal turn intact.
 
 ---
 
@@ -2273,7 +2275,7 @@ Story E is merged. Story H (✅), Story I (✅), and Story J (✅) are complete.
 - **H first** establishes advisory/banner semantics consumed by F's ranged diagnostics. *(Complete.)*
 - **I second**: exposed Secret AE authoring on Character/Creature sheets (previously engine-ready but UI-gated to items only). *(Complete — no longer a Story J prerequisite now that J no longer touches secret resolution.)*
 - **J** implements `$typed(damageType, formula)` and typed-damage display — see Story J's rescope above for why DR/resistance/disclosure moved to alpha instead. *(Complete.)*
-- **F** is partial: projectile authoring, ranged modifiers, ammo selection/expenditure, and the shared attack/defense/resolution path have focused coverage. Preparation diagnostics, ranged-provocation emission, and live lifecycle verification remain.
+- **F** is partial: projectile authoring, ranged modifiers, ammo selection/expenditure, ranged provocation, and the shared attack/defense/resolution path have focused coverage. Preparation diagnostics and live lifecycle verification remain.
 - **U** owns ammo recovery: per-ammo recovery chance, automatic/manual recovery modes, Combat Tracker controls, and out-of-combat behavior. It depends on F's consumption and hit/miss results.
 - **T** owns thrown weapon attacks and the generic Throw action, implemented separately from Story F's projectile and generic/shared ranged work.
 - **V** owns quick-access container drawing and optional item-count limits.

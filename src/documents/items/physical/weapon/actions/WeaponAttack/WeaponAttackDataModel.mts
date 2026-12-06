@@ -629,6 +629,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       attackAttemptId: foundry.utils.randomID(),
       replayAvailable: false,
       actionChainId: buildActionChainId(actor, this),
+      ...(this.type === WEAPON_ACTION_TYPE.PROJECTILE ? { provokesRanged: true } : {}),
       ...(context.aoo
         ? { aooProvocationId: context.aoo.provocationId }
         : {}

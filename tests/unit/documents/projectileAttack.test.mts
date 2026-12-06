@@ -1,11 +1,13 @@
 import { Character } from '@actors/character/Character.mjs';
 import { DAMAGE_TYPE_PIERCING } from '@constants/attacks/damageTypes.mjs';
 import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
+import * as provocationDetection from '@documents/combat/aoo/detection.mjs';
 import { getRangeIncrement, getTokenDistance } from '@documents/token/logic/rangeIncrement.mjs';
 import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { FormulaData } from '@helpers/formulae/FormulaData.mjs';
 import { ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
+import * as ammoExpenditure from '@items/physical/ammo/logic/ammoExpenditure.mjs';
 import { ProjectileAttack } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackDataModel.mjs';
 import { RANGED_WEAPON_PROPERTY, type RangedWeaponProperty } from '@items/physical/weapon/actions/RangedAttack/constants.mjs';
 import type { UseWeaponAttackContext, WeaponAttackActionResult } from '@items/physical/weapon/actions/WeaponAttack/types.mjs';
@@ -60,6 +62,10 @@ class FixtureProjectile extends ProjectileAttack {
 
 class PipelineProjectile extends ProjectileAttack {
   protected override _getCombatModifiers() { return []; }
+
+  commit(context: UseWeaponAttackContext, result: WeaponAttackActionResult) {
+    return this._postExecute(context, result);
+  }
 }
 
 class CapturingPipelineProjectile extends PipelineProjectile {
@@ -143,6 +149,44 @@ afterEach(() => {
 });
 
 describe('projectile range handling', () => {
+  it('signals a committed projectile attack after ammo settlement, including attacks without ammo', async () => {
+    const { context, token } = fixture();
+    context.isFree = true;
+    Object.assign(token, { document: { uuid: 'Scene.test.Token.attacker' } });
+    const combatant = { id: 'attacker' };
+    vi.stubGlobal('game', { ...game, combat: { started: true, getFlag: () => undefined, getCombatantsByToken: () => [combatant] } });
+    const signal = vi.spyOn(provocationDetection, 'requestRangedProvocation').mockResolvedValue();
+    const spend = vi.spyOn(ammoExpenditure, 'requestProjectileAmmo').mockResolvedValue();
+    const action = new PipelineProjectile({});
+    const flags: Record<string, unknown> = {
+      attackAttemptId: 'attempt1', attackerTokenUuid: 'Scene.test.Token.attacker', ammoSpend: { status: 'pending' },
+    };
+    const message = { id: 'shot', getFlag: () => flags } as unknown as ChatMessage;
+    const result = { cancelled: false, reason: '', warnings: [], attackMessage: message };
+    await action.commit(context, result);
+    expect(spend).toHaveBeenCalledOnce();
+    expect(signal).toHaveBeenCalledWith('shot', 'attempt1');
+    expect(spend.mock.invocationCallOrder[0]).toBeLessThan(signal.mock.invocationCallOrder[0]);
+    delete flags.ammoSpend;
+    await action.commit(context, result);
+    expect(spend).toHaveBeenCalledOnce();
+    expect(signal).toHaveBeenCalledTimes(2);
+    await action.commit(context, { ...result, cancelled: true });
+    expect(signal).toHaveBeenCalledTimes(2);
+    vi.stubGlobal('game', { ...game, combat: null });
+    await action.commit(context, result);
+    expect(signal).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects projectile attacks as AoO responses even if marked eligible', async () => {
+    const { context } = fixture();
+    context.isAoO = true;
+    const action = Object.assign(new PipelineProjectile({}), { type: ACTION_TYPE.PROJECTILE, canBeUsedAsAoO: true });
+    const result = await action.executeAction(context);
+    expect(result.cancelled).toBe(true);
+    expect(result.reason).toBe('noActionAvailable');
+  });
+
   it.each([
     { strengthModifier: 5, strRating: 3, attackPenalty: undefined, damageBonus: 3 },
     { strengthModifier: 5, strRating: 0, attackPenalty: undefined, damageBonus: 5 },
@@ -174,7 +218,7 @@ describe('projectile range handling', () => {
     vi.mocked(getRangeIncrement).mockReturnValue(12);
     const action = Object.assign(new PipelineProjectile({}), {
       rangeIncrement: 20, properties: new Set<RangedWeaponProperty>(), strRating: 0,
-      critRange: 20, damageTypes: new Set(), _id: 'shot',
+      critRange: 20, damageTypes: new Set(), _id: 'shot', type: ACTION_TYPE.PROJECTILE,
     });
     const item = { actor, uuid: 'Actor.archer.Item.bow', name: 'Bow', effectOverrides: {}, system: { actions: [action], equippedSlotIds: ['mainHand'] } };
     Object.defineProperty(action, 'parent', { value: { parent: item } });
@@ -219,6 +263,7 @@ describe('projectile range handling', () => {
       expect(flags?.targetDistance).toBe(15);
       expect(flags?.selectedAmmo).toEqual({ itemUuid: 'Item.fire-arrows', name: 'Fire Arrows' });
       expect(flags?.ammoSpend).toBeUndefined();
+      expect(flags?.provokesRanged).toBe(true);
       expect(message.update).not.toHaveBeenCalled();
     } finally {
       Reflect.deleteProperty(dice.D20Roll.prototype, 'evaluate');
