@@ -1,4 +1,4 @@
-name: Build & Release dist
+name: Release
 
 on:
   push:
@@ -6,15 +6,17 @@ on:
       - 'v*.*.*'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-and-release:
+  verify-and-build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -23,34 +25,84 @@ jobs:
           cache: 'npm'
           cache-dependency-path: 'package-lock.json'
 
-      - name: Install
-        run: npm ci
-
-      - name: Check version.yaml freshness (non-blocking)
+      - name: Validate release tag and main ancestry
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          npm run update:version
-          if git diff --quiet -- version.yaml; then
-            echo "version.yaml is up to date."
-          else
-            echo "WARNING: version.yaml is out of date with GitHub milestones."
-            git checkout -- version.yaml
+          PACKAGE_VERSION="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
+          if [[ "$RELEASE_TAG" != "v$PACKAGE_VERSION" ]]; then
+            echo "::error::Tag $RELEASE_TAG must match package.json version v$PACKAGE_VERSION."
+            exit 1
+          fi
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::The tagged commit must be on main."
+            exit 1
           fi
 
-      - name: Build
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run existing prebuild checks
+        run: |
+          npm run prebuild
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "::error::Prebuild modified the checkout (including possible lint autofixes). Commit those changes and rerun."
+            exit 1
+          fi
+
+      - name: Run CI tests
+        run: npm run test:ci
+
+      - name: Run coverage
+        run: npm run coverage
+
+      - name: Build release distribution
         run: npm run build
 
-      - name: Package dist
+      - name: Package root-layout distribution
         env:
           DIST_ZIP: srd35e-dist-${{ github.ref_name }}.zip
         run: |
           test -d dist
-          zip -r "$DIST_ZIP" dist -x "dist/**/*.map"
+          test -f dist/system.json
+          cd dist
+          zip -r "$GITHUB_WORKSPACE/$DIST_ZIP" . -x "*.map"
 
-      - name: Create GitHub Release and upload dist
-        uses: softprops/action-gh-release@v2
+      - name: Upload release assets
+        uses: actions/upload-artifact@v4
         with:
-          files: srd35e-dist-${{ github.ref_name }}.zip
+          name: release-assets
+          path: |
+            srd35e-dist-${{ github.ref_name }}.zip
+            dist/system.json
+          if-no-files-found: error
+
+  publish-draft:
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+
+      # TEMPORARY until the G.3 E2E gate is implemented: keep this as a draft
+      # prerelease. Do not publish it until that gate has been added and passed.
+      - name: Create draft prerelease (temporary until G.3 E2E gate)
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          files: |
+            srd35e-dist-${{ github.ref_name }}.zip
+            dist/system.json
           fail_on_unmatched_files: true
-          generate_release_notes: true
+          draft: true
+          prerelease: true
+          body: |
+            Temporary POC release: this remains a draft prerelease because the G.3 E2E gate is not implemented yet.
+            Do not publish until the E2E gate has been implemented and passed.

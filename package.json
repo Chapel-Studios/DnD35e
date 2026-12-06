@@ -1,6 +1,6 @@
 {
   "name": "srd35e",
-  "version": "1.0.0",
+  "version": "14.0.0",
   "description": "",
   "scripts": {
     "lint": "eslint . --fix",
@@ -16,7 +16,6 @@
     "build:dist": "npm run lint && npm run typecheck && npm run build:system-json && npm run build:test-world-json && npm run validate:packs && vite build --mode dist",
     "build:dev": "npm run lint && npm run typecheck && npm run build:system-json:dev && npm run build:test-world-json && npm run validate:packs && vite build --mode development",
     "dev:watch": "npm run build:system-json:dev && vite build --watch --mode development",
-    "update:version": "node scripts/update-version-yaml.mjs",
     "test": "vitest",
     "test:ci": "npm run typecheck && vitest run",
     "test:ui": "vitest --ui",

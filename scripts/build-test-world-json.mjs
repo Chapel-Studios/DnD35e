@@ -5,11 +5,11 @@
  * Mirrors `build-system-json.mjs`. The pristine Playwright snapshot lives at
  * `tests/e2e/fixtures/test-world/srd35e-e2e/` and its manifest must track the
  * system version we're testing against. We template the version so a
- * `version.yaml` bump doesn't require hand-editing the snapshot manifest.
+ * `package.json` bump doesn't require hand-editing the snapshot manifest.
  *
  * Generated file (`world.json`) is git-ignored — only the template is committed.
  *
- * Substitutes `{{VERSION}}` from version.yaml.
+ * Substitutes `{{VERSION}}` from package.json.
  *
  * Usage:
  *   node scripts/build-test-world-json.mjs
@@ -19,17 +19,12 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
+import { readPackageVersion } from './package-version.mjs';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
-// --- Read version from version.yaml ---
-const versionYamlPath = path.join(root, 'version.yaml');
-let version = '0.0.0';
-if (fs.existsSync(versionYamlPath)) {
-  const yaml = fs.readFileSync(versionYamlPath, 'utf8');
-  const match = yaml.match(/current:\s*"([^"]+)"/);
-  if (match) version = match[1];
-}
+const version = readPackageVersion(root);
 
 // --- Read template ---
 // Template lives one level above the world directory so it survives snapshot

@@ -1,6 +1,6 @@
 # POC Phase 11: POC Cleanup
 
-**Status**: 📝 Planned
+**Status**: 🔶 In Progress
 
 > **Milestone**: POC  
 > **Dependencies**: poc.1, poc.2, poc.3, poc.4, poc.5, poc.6, poc.7, poc.8, poc.9, poc.10  
@@ -29,7 +29,7 @@
 - [x] [P](#story-p--system-rebrand) Rebrand the system as 3.5 SRD System (`srd35e`).
 
 ### 🔶 In Progress
-- None yet.
+- [ ] [G.1 / 11.38](#task-1138--add-pr-and-release-test-gates) Add PR and release test gates. Implementation is locally verified; GitHub workflow execution remains to be verified.
 
 ### ❌ Not Started — Before PoC release
 
@@ -46,7 +46,6 @@
 - [ ] [F.1 / 11.31](#task-1131--verify-compendium-manifest-and-folder-round-trip) Verify production manifest schema, pack exposure, and Foundry loading.
 - [ ] [F.2](#f2--production-pack-builds) Ensure production builds include packs.
 - [ ] [F.3](#f3--release-pack-data-cleanup) Update release pack data, actions, descriptions, and missing fields for the current system.
-- [ ] [G.1 / 11.38](#task-1138--add-pr-and-release-test-gates) Add PR and release test gates.
 - [ ] [G.2 / 11.39](#task-1139--add-phase-sync-and-coverage-thresholds) Add phase sync and coverage thresholds.
 - [ ] [G.3 / 11.40](#task-1140--finish-e2e-ci-and-repository-protection-setup) Finish E2E CI and repository protection setup.
 
@@ -407,6 +406,8 @@ Ensure production builds include packs. Restricting non-production pack-build tr
 **Story reference**: G.1
 
 **Objective**: Complete the repository-owned PR and release workflows from poc.8, using the existing test commands.
+
+**Progress**: The [Story G plan](story-11g-pipeline-release.md) tracks the locally verified version and workflow implementation. PR execution, required checks, release E2E, and the repository-name decision remain open.
 
 **Acceptance criteria**:
 - Add the PR gate for pull requests to `dev` and `main`, running install, prebuild checks, `npm run test:ci`, and `npm run coverage` so configured thresholds are enforced.

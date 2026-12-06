@@ -130,7 +130,7 @@ test-world/
 
 ### 8. Replace `world.json` with the template, sanity-check, commit
 
-The snapshot's manifest is **templated** so it tracks `version.yaml` rather than
+The snapshot's manifest is **templated** so it tracks `package.json` rather than
 whatever version Foundry happened to write into the world the day you built the
 snapshot. The build script `scripts/build-test-world-json.mjs` (wired into
 `prebuild` and `pretest:e2e`) regenerates `srd35e-e2e/world.json` from
