@@ -47,3 +47,9 @@ $new = [regex]::Replace($content, $pattern, $replacement)
 Also avoid PowerShell 6+-only escape syntax like `` `u{00A7} `` inside replacement strings — PowerShell **5.1** doesn't support it and will insert the literal text `u{00A7}` instead of the character. Build the character via `[char]0x00A7` and concatenate it into the replacement string instead.
 
 **After any bulk non-ASCII text edit**: verify with a repo-wide scan for `[char]0xFFFD` before trusting the result — don't rely on the command's own "no errors" exit status.
+
+## Coverage threshold override through the local npm PowerShell wrapper
+
+**Verified**: 2026-12-06 — In this Windows environment, `npm run coverage -- --coverage.thresholds.lines=100` through `npm.ps1` emitted `npm warn Unknown cli config "--coverage.thresholds.lines"`, ran only `vitest run --coverage`, and exited 0; the override was not forwarded. Directly invoking `node node_modules\vitest\vitest.mjs run --coverage --coverage.thresholds.lines 100` ran the same full 171-file/1780-test suite and correctly exited 1 with `ERROR: Coverage for lines (59.06%) does not meet global threshold (100%)`.
+
+**Prevention**: When proving a gate, inspect the effective script command and require both the expected nonzero exit and its specific diagnostic. Direct Node CLI invocation avoids this observed wrapper behavior. This note describes the local npm PowerShell wrapper behavior observed here; it does not imply the same behavior across npm versions or shells.

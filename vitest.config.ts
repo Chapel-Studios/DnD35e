@@ -59,6 +59,12 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
+      thresholds: {
+        statements: 57,
+        branches: 53,
+        functions: 49,
+        lines: 59,
+      },
       include: ['src/**/*.mts', 'src/**/*.vue'],
       exclude: [
         'src/**/*.test.mts',

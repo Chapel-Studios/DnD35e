@@ -8,6 +8,14 @@ Project code, game content, and artwork have different terms. See
   [`types/foundry/NOTICE`](types/foundry/NOTICE) and
   [`types/foundry/LICENSE`](types/foundry/LICENSE) for attribution and Apache-2.0 terms.
 
+## Bugs and feedback
+
+Use the [GitHub issue forms](https://github.com/Chapel-Studios/DnD35e/issues/new/choose)
+to report a bug or share feedback/suggestions. Bug reports ask for your system
+and Foundry versions, reproduction steps, and expected versus actual behavior.
+Screenshots and logs are welcome, but remove license keys, passwords, secrets,
+and private world data before posting.
+
 ## Development Setup
 
 1. Install dependencies:
@@ -42,12 +50,16 @@ Build output is written to `<foundryRootPath>/Data/systems/srd35e/` (or `<foundr
 ### CI (GitHub Actions)
 
 - Pull requests to `dev` or `main` run prebuild checks, unit tests, and coverage.
-  Coverage thresholds are not configured yet.
+  Global coverage floors are 57% statements, 53% branches, 49% functions, and
+  59% lines. Falling below any floor fails the coverage command in PR and
+  release workflows; required-check branch protection is still pending.
 - A `v*.*.*` tag must match the numeric `package.json` version and point to a
   commit on `main`. The release workflow runs the checks before building.
-- Until the E2E release gate is implemented, the workflow creates a **draft
-  prerelease**, not a published release. Do not publish it before that gate
-  is in place and has passed.
+- The workflow creates a **draft prerelease**, not an automatically published
+  release. For the first POC, owner-approved manual publication requires testing
+  the actual ZIP in an isolated Foundry v14 installation, including a world
+  launch and production pack loading. Permanent automated E2E/publication
+  gates remain follow-up work.
 - Release assets include `srd35e-dist-<tag>.zip` and `system.json`. The ZIP
   contains the system files at its root, without source maps. For a manual
   installation, extract it into Foundry's `Data/systems/srd35e/` directory;
@@ -55,6 +67,10 @@ Build output is written to `<foundryRootPath>/Data/systems/srd35e/` (or `<foundr
 
 Node is pinned via `.nvmrc` and used by CI. The hosted manifest URL and
 automatic update flow are not configured yet.
+
+Milestones track planning goals, not release cadence. Bug patches can ship
+between milestones with a new numeric version and matching tag; do not reuse
+a published version/tag.
 
 ## Foundry Version Updates
 
