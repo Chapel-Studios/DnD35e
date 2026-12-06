@@ -33,7 +33,7 @@ This skill provides guidance on *how to use* phases to plan work. Don't copy pha
 
 ## Quick Concept: How Phases Work
 
-The srd35e roadmap breaks D&D 3.5e system implementation into major deliverables:
+The srd35e roadmap breaks 3.5e system implementation into major deliverables:
 
 **Early phases** build POC fundamentals:
 - Foundation (weapons, active effects, i18n)

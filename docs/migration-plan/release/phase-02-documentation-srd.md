@@ -4,7 +4,7 @@
 
 > **Milestone**: Post-Release  
 > **Dependencies**: Phase 28 (Community Hardening)  
-> **Goal**: Write comprehensive, hardened user guides based on Phase 28 feedback. House the complete D&D 3.5e SRD as in-game reference material. Create tutorials and troubleshooting guides. Lock down documentation for long-term maintainability.
+> **Goal**: Write comprehensive, hardened user guides based on Phase 28 feedback. House the complete 3.5e SRD as in-game reference material. Create tutorials and troubleshooting guides. Lock down documentation for long-term maintainability.
 
 ---
 
@@ -55,7 +55,7 @@ Phase 28 revealed what settings GMs actually want, which defaults felt off, and 
 - All classes (searchable)
 - All races (searchable)
 - All conditions and effects
-- Complete D&D 3.5e rules table of contents
+- Complete 3.5e rules table of contents
 
 ---
 
@@ -65,7 +65,7 @@ Phase 28 revealed what settings GMs actually want, which defaults felt off, and 
 
 ### SRD Journal Structure
 ```
-📖 D&D 3.5e System Reference Document
+📖 3.5e System Reference Document
   ├── Core Rules
   │   ├── Skills
   │   ├── Feats
@@ -232,7 +232,7 @@ Build framework for translation volunteers without implementing all translations
 **Main User Guide (Comprehensive):**
 - [ ] Create `docs/USER_GUIDE.md` (or split into multiple files)
 - [ ] **Section 1: Overview (5 pages)**
-  - System philosophy: "D&D 3.5e in Foundry VTT"
+  - System philosophy: "3.5e in Foundry VTT"
   - Comparison: D35E system vs. srd35e system
   - Key features: bonus stacking, Action System, material system, etc.
   - Expected phases: mentioned
@@ -434,7 +434,7 @@ Build framework for translation volunteers without implementing all translations
   - "How long does character creation take?"
   - "What version of Foundry is required?"
 - [ ] General questions:
-  - "Is this the official D&D 3.5e system?"
+  - "Is this the official 3.5e system?"
   - "Can Pathfinder content be used?"
   - "Is there a discord for help?"
   - "How are bugs reported?"
@@ -507,7 +507,7 @@ Build framework for translation volunteers without implementing all translations
 **SRD Journal Entry Structure:**
 - [ ] Create directory structure: `src/journals/srd-reference/`
 - [ ] Create main index journal: `srd-index.json`
-  - Title: "D&D 3.5e System Reference Document"
+  - Title: "3.5e System Reference Document"
   - Content: Top-level table of contents
   - Links to each section
 - [ ] Create section structures:

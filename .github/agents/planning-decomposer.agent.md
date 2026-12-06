@@ -189,7 +189,7 @@ high_risk_tasks:
     mitigation: "Spike first with 5 sample feats before full implementation"
 ```
 
-## Decomposition Patterns for D&D 3.5e
+## Decomposition Patterns for 3.5e
 
 ### Content Type (Feats, Spells, Abilities)
 ```yaml

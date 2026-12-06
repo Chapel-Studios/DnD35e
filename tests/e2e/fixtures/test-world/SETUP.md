@@ -50,7 +50,7 @@ In the Foundry setup screen:
 - **Click**: "Create World"
 - **Title**: `srd35e E2E Test World`
 - **Data Path / Directory Name**: `srd35e-e2e` (this becomes the folder name)
-- **Game System**: `srd35e` (D&D 3.5e)
+- **Game System**: `srd35e` (3.5e)
 - **Background**: leave default
 - **Description**: `Pristine snapshot for Playwright E2E tests. Do not edit in-place.`
 - **Next System Version**: leave blank

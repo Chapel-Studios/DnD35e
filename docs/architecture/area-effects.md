@@ -2,7 +2,7 @@
 
 > Source phase: 24 (Area Effects & Auras)
 
-Area effects — auras, AoE spells, persistent zones — use Foundry V14's native Region system with custom behaviors. Regions handle shape definition, token proximity detection, and event hooks. The system adds three custom behaviors for D&D 3.5e mechanics.
+Area effects — auras, AoE spells, persistent zones — use Foundry V14's native Region system with custom behaviors. Regions handle shape definition, token proximity detection, and event hooks. The system adds three custom behaviors for 3.5e mechanics.
 
 ---
 
@@ -10,7 +10,7 @@ Area effects — auras, AoE spells, persistent zones — use Foundry V14's nativ
 
 Foundry V14 Regions provide infrastructure the system would otherwise need to build:
 
-- **Shape primitives**: Circle, cone, line, polygon (all D&D AoE shapes)
+- **Shape primitives**: Circle, cone, line, polygon (all 3.5e AoE shapes)
 - **Token proximity**: Automatic detection of which tokens are inside a region
 - **Event hooks**: `tokenEnter`, `tokenExit`, `tokenTurnStart`, `tokenTurnEnd`
 - **Token attachment**: Regions can follow a token (for auras)

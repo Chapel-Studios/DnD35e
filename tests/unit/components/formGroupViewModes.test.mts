@@ -1,5 +1,8 @@
 // @vitest-environment happy-dom
 
+import FastHealing from '@actors/creature/sheet/components/FastHealing.vue';
+import Fortification from '@actors/creature/sheet/components/Fortification.vue';
+import Regeneration from '@actors/creature/sheet/components/Regeneration.vue';
 import type { DocumentSheetStore } from '@documents/document/index.mjs';
 import CheckBoxFormGroup from '@vc/fields/formGroups/CheckBoxFormGroup.vue';
 import ColorFormGroup from '@vc/fields/formGroups/ColorFormGroup.vue';
@@ -37,6 +40,26 @@ function makeStore(source: unknown, effective: unknown, masked = true): Document
 const fieldControls = { template: '<div><slot /></div>' };
 
 describe('forced editors in view modes', () => {
+  it.each([
+    { name: 'fast healing', component: FastHealing },
+    { name: 'fortification', component: Fortification },
+    { name: 'regeneration', component: Regeneration },
+  ])('shows the effective $name value without an editor in Edit mode', ({ component }) => {
+    const wrapper = mount(component, {
+      global: {
+        provide: makeGlobalProvide({
+          documentStore: makeStore(1, 7, false),
+          renderModeStore: createMockRenderModeStore({ isGM: true, isEditMode: true }),
+        }),
+        stubs: { FieldControls: fieldControls },
+      },
+    });
+
+    expect(wrapper.find('input').exists()).toBe(false);
+    expect(wrapper.get('.readonly-content').text()).toBe('7');
+    wrapper.unmount();
+  });
+
   it.each([
     { name: 'text', component: TextFormGroup, source: ['a', 'b'], selector: 'input', displayed: 'b', input: 'a', result: 'a' },
     { name: 'combo', component: ComboBoxFormGroup, source: ['a', 'b'], selector: 'input', displayed: 'b', input: 'a', result: 'a' },

@@ -26,9 +26,9 @@ Research into Foundry V14's Region system confirms it covers the majority of our
 | Suppress weather | `suppressWeather` | Sheltered areas inside weather regions. |
 | Teleport tokens | `teleportToken` | Portals, magical transport. |
 
-### Shape Types That Map to D&D 3.5e Spells
+### Shape Types That Map to 3.5e Spells
 
-| D&D Shape | Region Shape | Key Fields |
+| 3.5e Shape | Region Shape | Key Fields |
 |-----------|-------------|------------|
 | Burst / Emanation | `circle` | x, y, radius. gridBased for snapping. |
 | Cone | `cone` | x, y, radius, angle, rotation, curvature (round/flat/semicircle) |

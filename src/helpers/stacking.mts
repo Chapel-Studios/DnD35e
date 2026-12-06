@@ -43,7 +43,7 @@ function formatBonusTypeLabel(bonusType?: string): string | undefined {
  * The stacking engine is the foundational system for resolving which bonuses
  * apply when multiple Active Effects modify the same field.
  *
- * Stacking Rules (D&D 3.5 SRD — "Stacking", glossary):
+ * Stacking Rules (3.5 SRD — "Stacking", glossary):
  *   "In most cases, modifiers to a given check or roll stack if they come from
  *    different sources and have different types (or no type at all), but do not
  *    stack if they have the same type or come from the same source.

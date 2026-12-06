@@ -252,7 +252,7 @@ Materials were completely reimagined — from being a standalone Item type to be
 
 ### Why the Change
 
-In D&D 3.5e, a material (like Adamantine or Cold Iron) modifies the properties of the weapon it's applied to — hardness, HP, price, damage reduction types, and the weapon's name. This is fundamentally what Active Effects do: modify a parent document's properties. Making materials into effects means:
+In 3.5e, a material (like Adamantine or Cold Iron) modifies the properties of the weapon it's applied to — hardness, HP, price, damage reduction types, and the weapon's name. This is fundamentally what Active Effects do: modify a parent document's properties. Making materials into effects means:
 
 - Modifications are handled by Foundry's AE pipeline instead of custom code
 - Materials compose naturally — a weapon can have multiple material effects

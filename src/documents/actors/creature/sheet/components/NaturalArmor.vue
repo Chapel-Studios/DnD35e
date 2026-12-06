@@ -1,7 +1,7 @@
 <template>
   <NumberFormGroup
     field-path="system.defense.naturalArmor"
-    readonly
+    read-only
   />
 </template>
 

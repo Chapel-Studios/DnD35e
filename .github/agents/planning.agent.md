@@ -1,10 +1,10 @@
 ---
 name: planning
-description: "D&D 3.5e planning specialist for task decomposition, parallelization, and team allocation. Break phases into atomic tasks, identify which can run in parallel, and route work to lead dev vs. jr devs based on complexity and skill requirements."
+description: "3.5e planning specialist for task decomposition, parallelization, and team allocation. Break phases into atomic tasks, identify which can run in parallel, and route work to lead dev vs. jr devs based on complexity and skill requirements."
 tools: [search, read, vscode_listCodeUsages, agent, todo, edit, vscode.mermaid-chat-features/renderMermaidDiagram, vscode/askQuestions, execute/runInTerminal]
 ---
 
-# D&D 3.5e System Planning Agent
+# 3.5e System Planning Agent
 
 Specialist for decomposing system phases into concrete tasks, identifying parallelization opportunities, and routing work by skill level and complexity.
 
@@ -237,7 +237,7 @@ risk_5:
   type: "Explore-at-phase-start"
 ```
 
-## Decomposition Strategy for D&D 3.5e
+## Decomposition Strategy for 3.5e
 
 ### Add Content Type (Feats, Spells, etc.)
 

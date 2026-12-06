@@ -32,8 +32,8 @@
   "SETTINGS.D35ENPCWoundsAndVigorH": "Optionales Wunden und Vitalitäts-Regelsystem für Nichtspielercharaktere benutzen.",
   "SETTINGS.D35EAutoCollapseCardN": "Objektbeschreibungen im Chat zusammenklappen",
   "SETTINGS.D35EAutoCollapseCardL": "Objektbeschreibungen im Chat automatisch zusammenklappen",
-  "SETTINGS.D35EMeasureStyleN": "D&D 3.5 Messmethoden-Stil benutzen",
-  "SETTINGS.D35EMeasureStyleL": "Verwende den Messungsstil von D&D 3.5 anstelle des Standardstils von FoundryVTT",
+  "SETTINGS.D35EMeasureStyleN": "3.5 Messmethoden-Stil benutzen",
+  "SETTINGS.D35EMeasureStyleL": "Verwende den Messungsstil von 3.5 anstelle des Standardstils von FoundryVTT",
   "SETTINGS.D35ELowLightVisionModeN": "Dämmersicht muss ausgewählt werden",
   "SETTINGS.D35ELowLightVisionModeH": "Wenn ausgewählt, profitieren Spieler ohne ausgewähltes Token nicht von Dämmersicht (dies betrifft auch Dunkelsicht)",
   "SETTINGS.D35PreloadCompendiumsN": "Kompendien vorab laden",
@@ -71,7 +71,7 @@
 
   "D35E.RollsForInitiative": "{0} würfelt Initiative!",
 
-  "D35E.FlagsInstructions": "Feinkonfiguration der Charakterfähigkeiten und -eigenschaften für das Verhalten des D&D 3.5-Systems.",
+  "D35E.FlagsInstructions": "Feinkonfiguration der Charakterfähigkeiten und -eigenschaften für das Verhalten des 3.5-Systems.",
   "D35E.FlagsTitle": "Spezielle Fähigkeiten konfigurieren",
   "D35E.FlagsSave": "Spezielle Fähigkeiten aktualisieren",
 

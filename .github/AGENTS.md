@@ -1,6 +1,6 @@
-# D&D 3.5e System — Custom Agents
+# 3.5e System — Custom Agents
 
-Custom agents and skills for D&D 3.5e system planning, architecture, and knowledge curation.
+Custom agents and skills for 3.5e system planning, architecture, and knowledge curation.
 
 ## Core Agents
 
@@ -164,7 +164,7 @@ These specialized agents can be invoked directly for specific planning tasks:
 **Invoke**: Type `/system-comparison` (e.g., "How does D35E store buffs compared to dnd5e?")
 
 ### srd-lookup
-**When to use**: Looking up raw D&D 3.5e SRD rules — spells, feats, conditions, combat mechanics, class features.
+**When to use**: Looking up raw 3.5e SRD rules — spells, feats, conditions, combat mechanics, class features.
 
 **Capabilities**:
 - Reference the local SRD journal (`docs/reference/fvtt-JournalEntry-3.5-srd-working-c3lf0RUqQVJ8Pm20.json`)

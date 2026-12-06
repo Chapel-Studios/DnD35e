@@ -7,7 +7,7 @@ interface PreparationWarningOverride {
 }
 
 /**
- * Base flags structure shared across all D&D 3.5e documents.
+ * Base flags structure shared across all 3.5e documents.
  * Use this as the base for Items, Actors, and ActiveEffects.
  */
 interface BaseFlags {

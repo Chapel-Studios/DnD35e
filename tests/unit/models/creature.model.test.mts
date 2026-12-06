@@ -83,7 +83,7 @@ describe('CreatureSystemModel ability modifier', () => {
     });
   });
 
-  describe('standard D&D 3.5e reference values', () => {
+  describe('standard 3.5e reference values', () => {
     it.each([
       [1,  -5],
       [2,  -4],

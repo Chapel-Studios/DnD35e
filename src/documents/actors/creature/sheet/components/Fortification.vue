@@ -1,7 +1,7 @@
 <template>
   <NumberFormGroup
     field-path="system.defense.fortification"
-    readonly
+    read-only
   />
 </template>
 

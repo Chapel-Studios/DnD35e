@@ -2,7 +2,7 @@
 
 > Source phases: 14, 21
 
-Conditions in D&D 3.5e (Blinded, Prone, Fatigued, etc.) are predefined Active Effect templates stored in CONFIG constants. A `ConditionManager` handles application, removal, and interaction rules. Conditions are never custom AEs created from scratch — they are always instantiated from the predefined template set.
+Conditions in 3.5e (Blinded, Prone, Fatigued, etc.) are predefined Active Effect templates stored in CONFIG constants. A `ConditionManager` handles application, removal, and interaction rules. Conditions are never custom AEs created from scratch — they are always instantiated from the predefined template set.
 
 ---
 
@@ -72,7 +72,7 @@ class ConditionManager {
 
 ## Condition Interactions
 
-D&D 3.5e conditions have complex interaction rules:
+3.5e conditions have complex interaction rules:
 
 ### Severity Chains
 

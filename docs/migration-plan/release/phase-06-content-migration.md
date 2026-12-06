@@ -93,7 +93,7 @@ Users will follow this workflow to migrate their D35E worlds:
 **Transformation does NOT include** (deferred to Phase 28 or later):
 - Full D35E content SRD matching (e.g., matching "my custom Fireball to the Fireball from SRD compendium")
 - Character art/portrait migration (art references not portable)
-- Macros & script fragments (d35e-specific D&D formulas won't work in srd35e)
+- Macros & script fragments (d35e-specific 3.5e formulas won't work in srd35e)
 - Spell animations, special Foundry extensions (system-specific)
 
 ### Migration Import (Phase 27.1c - Foundry Integration)
@@ -340,7 +340,7 @@ migrateWorld()
   - D35E.buff → srd35e.buff (direct)
   - D35E.condition → srd35e.condition (direct)
   - D35E.material → srd35e.material (direct)
-  - D35E.skill → *skip* (D&D 3.5e skills are handled in class/feat)
+  - D35E.skill → *skip* (3.5e skills are handled in class/feat)
   - D35E.language → *skip* (races handle languages)
   - D35E.trait → srd35e.trait (if system supports)
   - D35E.customItem → srd35e.loot (fallback)

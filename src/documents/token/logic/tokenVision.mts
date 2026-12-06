@@ -8,7 +8,7 @@ interface TokenVisionFromSenses {
 }
 
 /**
- * Maps D&D 3.5e senses (darkvision, low-light vision, tremorsense) to Foundry's token
+ * Maps 3.5e senses (darkvision, low-light vision, tremorsense) to Foundry's token
  * `sight`/`detectionModes` shape. See "Vision System" in poc/phase-09-basic-tokens.md §9.5.
  *
  * `detectionModes` is a keyed record (`TypedObjectField` in Foundry v14 core), not an array —

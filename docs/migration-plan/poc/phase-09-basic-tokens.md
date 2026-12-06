@@ -4,7 +4,7 @@
 
 > **Milestone**: POC  
 > **Dependencies**: poc.6  
-> **Goal**: A token can be created on a scene, moved, and correctly reflects its actor. Token has the right document and canvas classes, actor linkage, size derived from `system.size`, and HP bar by default. Movement budget is visualized on the ruler, and D&D senses (darkvision, low-light vision, tremorsense) are automatically wired to Foundry canvas vision — no manual GM configuration needed. Polished proof before poc.10 (Basic Combat) depends on tokens.
+> **Goal**: A token can be created on a scene, moved, and correctly reflects its actor. Token has the right document and canvas classes, actor linkage, size derived from `system.size`, and HP bar by default. Movement budget is visualized on the ruler, and 3.5e senses (darkvision, low-light vision, tremorsense) are automatically wired to Foundry canvas vision — no manual GM configuration needed. Polished proof before poc.10 (Basic Combat) depends on tokens.
 
 ---
 
@@ -23,14 +23,14 @@ Phase 6 creates `ActorSrd35e` and the character schema. Phase 9 wires it to the 
 3. `Creature._preCreate()` sets prototype token defaults (disposition, HP bar, basic vision) — lives on `Creature`, not `ActorSrd35e`, since senses/size-adjacent creature data lives there and it type-safely covers all creature actor types (character, future NPC)
 4. Register `CONFIG.Token.documentClass`, `CONFIG.Token.objectClass` (`CONFIG.Actor.documentClass` already registered by Phase 6)
 5. `TokenRulerSrd35e` subclass for movement budget display (distance / speed, path color changes when budget exceeded)
-6. Full vision system: map D&D senses (darkvision, low-light, tremorsense) to Foundry visionMode/detectionModes
+6. Full vision system: map 3.5e senses (darkvision, low-light, tremorsense) to Foundry visionMode/detectionModes
 7. Derive prototype-token vision from actor senses and keep the prototype token current as actor data changes; live sync to already-placed scene tokens remains in `WISHLIST.md`
 
 ---
 
 ## 9.1 Size Category → Token Dimensions
 
-D&D 3.5e size categories map to Foundry grid squares (width = height, token is always square):
+3.5e size categories map to Foundry grid squares (width = height, token is always square):
 
 | Size | Grid squares |
 |------|-------------|
@@ -157,9 +157,9 @@ Phase 6 §5.1 plans `speed: { land, climb, swim, burrow, fly }` on `ActorSystemM
 
 **What we want**: Actor senses (darkvision, low-light, tremorsense) automatically wire to token vision modes and detection modes. GMs create a dwarf with darkvision 60ft, place it on the canvas, and the token can immediately see in darkness without manual Foundry UI config.
 
-**D&D 3.5e Senses → Foundry Mapping**:
+**3.5e Senses → Foundry Mapping**:
 
-| D&D Sense | visionMode | detectionMode | How it works |
+| 3.5e Sense | visionMode | detectionMode | How it works |
 |-----------|-----------|---|---|
 | Darkvision | `'darkvision'` | `'basicSight'` (range) | See in grayscale, distance limited |
 | Low-light vision | `'lightAmplification'` | `'basicSight'` (range) | Enhanced dim-light vision |
@@ -170,7 +170,7 @@ Phase 6 §5.1 plans `speed: { land, climb, swim, burrow, fly }` on `ActorSystemM
 DetectionModes stack — actor can have tremorsense + seeInvisibility all active at once.
 
 **Implementation**:
-- Helper `_buildTokenVisionFromSenses(senses[])` — maps D&D sense array to Foundry `sight` and `detectionModes[]` objects
+- Helper `_buildTokenVisionFromSenses(senses[])` — maps 3.5e sense array to Foundry `sight` and `detectionModes[]` objects
 - `Creature._preCreate()` — wire default vision (if no senses, use `sight.visionMode: 'basic'`)
 - Update hook on actor senses changes → sync token vision live
 
@@ -259,7 +259,7 @@ Implementation: Vision wiring to tokens
 **Depends on**: Story 1 (tokens placed) + Phase 6 (senses schema exists on CreatureSystemModel.bio.senses).
 
 **Spike (sequential after Story 1)**:
-1. **D&D sense → Foundry architecture** — verify visionMode is exclusive, detectionModes are stackable arrays; confirm Foundry has pre-built darkvision, lightAmplification, feelTremor; determine if custom DetectionMode is required for scent/blindsight (defer if yes).
+1. **3.5e sense → Foundry architecture** — verify visionMode is exclusive, detectionModes are stackable arrays; confirm Foundry has pre-built darkvision, lightAmplification, feelTremor; determine if custom DetectionMode is required for scent/blindsight (defer if yes).
 2. **Sense priority logic** — if actor has darkvision + low-light, which visionMode wins? Answer: darkvision (strictly better). Define precedence: darkvision > low-light > basic.
 
 **Commits**:

@@ -314,7 +314,7 @@ Alignment is NOT an item type or component. It splits into three concerns, each 
 Auras use Foundry V14's native **Region system** — token-attached regions with custom behaviors for disposition-filtered AE delivery. Research into Region API confirmed all core capabilities exist:
 
 - **Token attachment**: Built-in `attachment.token` field. Bidirectional reference. Region tracks its token.
-- **Shape types**: Circle, cone, line, emanation, ring, polygon — directly map to D&D 3.5e spell shapes.
+- **Shape types**: Circle, cone, line, emanation, ring, polygon — directly map to 3.5e spell shapes.
 - **Built-in behaviors**: `modifyMovementCost` (difficult terrain), `adjustDarknessLevel` (magical darkness), `defineSurface` (block sight/sound/movement), `applyActiveEffect` (AE on enter/exit).
 - **Combat events**: `tokenTurnStart`, `tokenTurnEnd`, `tokenRoundStart`, `tokenRoundEnd` — for DoT and per-round effects.
 

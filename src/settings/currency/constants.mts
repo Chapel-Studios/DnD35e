@@ -19,7 +19,7 @@ export const USER_COIN_PREFIX = 'user_';
 
 // ─── SRD Default Coinages ───────────────────────────────────────────────────
 
-/** Standard D&D 3.5e SRD coinage: Copper Piece */
+/** Standard 3.5e SRD coinage: Copper Piece */
 const COIN_CP: CoinageDefinition = {
   id: 'srd_cp',
   label: 'Copper Piece',
@@ -32,7 +32,7 @@ const COIN_CP: CoinageDefinition = {
   excludeFromRollUp: false,
 };
 
-/** Standard D&D 3.5e SRD coinage: Silver Piece */
+/** Standard 3.5e SRD coinage: Silver Piece */
 const COIN_SP: CoinageDefinition = {
   id: 'srd_sp',
   label: 'Silver Piece',
@@ -45,7 +45,7 @@ const COIN_SP: CoinageDefinition = {
   excludeFromRollUp: false,
 };
 
-// /** Standard D&D 3.5e SRD coinage: Electrum Piece */
+// /** Standard 3.5e SRD coinage: Electrum Piece */
 // const COIN_EP: CoinageDefinition = {
 //   id: 'srd_ep',
 //   label: 'Electrum Piece',
@@ -57,7 +57,7 @@ const COIN_SP: CoinageDefinition = {
 //   visibility: coinageVisibilityEveryone,
 // };
 
-/** Standard D&D 3.5e SRD coinage: Gold Piece */
+/** Standard 3.5e SRD coinage: Gold Piece */
 const COIN_GP: CoinageDefinition = {
   id: 'srd_gp',
   label: 'Gold Piece',
@@ -70,7 +70,7 @@ const COIN_GP: CoinageDefinition = {
   excludeFromRollUp: false,
 };
 
-/** Standard D&D 3.5e SRD coinage: Platinum Piece */
+/** Standard 3.5e SRD coinage: Platinum Piece */
 const COIN_PP: CoinageDefinition = {
   id: 'srd_pp',
   label: 'Platinum Piece',
