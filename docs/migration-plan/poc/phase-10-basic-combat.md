@@ -1414,7 +1414,7 @@ The current templates and handlers live under `src/dice/chatCards/attackRollCard
 
 ### Delivery boundary: Story F projectile/ranged, Story T thrown
 
-Story F owns projectile attacks and the generic/shared ranged behavior used across ranged attack types; Story T owns the thrown-specific leaf and behavior built on that shared infrastructure. Projectile authoring, preparation diagnostics, selected-ammo expenditure, ranged provocation and the shared attack/defense/resolution flow are implemented with focused regression tests. Ammunition recovery belongs to Story U. Live Foundry testing is being performed by the user.
+Story F owns projectile attacks and the generic/shared ranged behavior used across ranged attack types; Story T owns the thrown-specific leaf and behavior built on that shared infrastructure. Projectile authoring, preparation diagnostics, selected-ammo expenditure, ranged provocation and the shared attack/defense/resolution flow are implemented with focused regression tests and approved user-led Foundry testing. Ammunition recovery belongs to Story U.
 
 Current runtime composition: `WeaponAttackDataModel` → abstract `RangedWeaponAttack` → concrete `ProjectileAttack` (`projectile_attack`). A dedicated thrown leaf is a later deliverable, not a property-based alias for projectile attacks. `thrown_attack` is deliberately not registered or offered for authoring until its own model exists.
 
@@ -1934,7 +1934,7 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 
 ### Story F — Projectile and generic ranged attacks & ammo
 **User**: Player (during combat)  
-**Status**: 🔶 In Progress — implementation complete; user-led Foundry testing underway
+**Status**: ✅ Complete — implemented, automatically verified, and user-tested/approved
 
 **Delivers when complete**: "Projectile attacks use generic/shared ranged behavior, allow players to choose eligible ammunition, apply ranged modifiers, and resolve through the attack/defense/resolution flow. Projectile execution provides the ranged-provocation signal consumed by Story G. Story U handles ammunition recovery; Story T implements thrown-specific behavior using Story F's shared ranged infrastructure."
 **Routing**: Lead dev (attack models, execution/resolution, ammo consumption) + Jr dev (action editor, dialog/card UI)
@@ -1951,7 +1951,7 @@ Action authoring, ranged modifiers, preparation diagnostics, ammo selection/expe
 - [x] Register `Ammo` in `system.json.template`/`registration.mts` — already implemented in the preceding ammo branch
 - [x] Preserve saved ammo/base-weapon type selections through cache loading and invalidation without document writes or shared-cache pollution
 
-#### Projectile data model and roll dialog — partial delivery
+#### Projectile data model and roll dialog
 
 - [x] Split shared abstract `RangedWeaponAttack` from concrete `ProjectileAttack`; register only valid `melee_weapon_attack`/`projectile_attack` schema discriminants. Leave thrown registration/authoring disabled until its own model exists
 - [x] Seed each missing desired default action separately with a scalar `type`, preserving user-edited actions
@@ -1979,9 +1979,9 @@ Action authoring, ranged modifiers, preparation diagnostics, ammo selection/expe
 - [x] Emit the ranged-provocation signal from projectile attack execution for Story G to consume; projectile attacks are not themselves eligible AoO responses
 - [x] Snapshot ranged modifiers, editable target distance, selected ammo, and ammo availability violations on the Attack card; preserve them through retargeting and resolution
 
-**Projectile boundary verification**: focused unit/component regressions cover concrete STR/DEX context dispatch, ranged modifiers, preparation diagnostics, ammo choices including empty stacks, selected-ammo expenditure, competing attacks, Undo/replay, and projectile defense/critical outcomes and snapshots. Shared resolution and typed-damage regressions cover damage application and attribution. User-led Foundry testing is underway; ammo recovery is Story U.
+**Projectile boundary verification**: focused unit/component regressions cover concrete STR/DEX context dispatch, ranged modifiers, preparation diagnostics, ammo choices including empty stacks, selected-ammo expenditure, competing attacks, Undo/replay, and projectile defense/critical outcomes and snapshots. Shared resolution and typed-damage regressions cover damage application and attribution. User-led Foundry testing is approved; ammo recovery is Story U.
 
-**User-led Foundry testing**: projectile Attack → Roll Defense → Resolution, including untargeted/retargeted cases, ammo spend/Undo/replay and ranged-provocation invitations. Ammo recovery is verified separately in Story U.
+**User-led Foundry testing**: approved. The test scope covers projectile Attack → Roll Defense → Resolution, untargeted/retargeted cases, ammo spend/Undo/replay and ranged-provocation invitations. Ammo recovery is verified separately in Story U.
 
 ---
 
@@ -2270,12 +2270,12 @@ $typed(slashing, 2d6) + $typed(fire, 1d6)
 
 #### Remaining work and execution order
 
-Story E is merged. Story H (✅), Story I (✅), and Story J (✅) are complete. Story F implementation is complete and user-led testing is underway. The former F → G delivery plan predates the split: O and Q are prerequisites for G, and P builds on O/G; R owns flanking. The detailed sequence among remaining work has not been agreed. Story letters identify work, not delivery order. The uniform undo/Ctrl+Z architecture remains in the post-release wishlist.
+Story E is merged. Stories F, H, I, and J are complete. The former F → G delivery plan predates the split: O and Q are prerequisites for G, and P builds on O/G; R owns flanking. The detailed sequence among remaining work has not been agreed. Story letters identify work, not delivery order. The uniform undo/Ctrl+Z architecture remains in the post-release wishlist.
 
 - **H first** establishes advisory/banner semantics consumed by F's ranged diagnostics. *(Complete.)*
 - **I second**: exposed Secret AE authoring on Character/Creature sheets (previously engine-ready but UI-gated to items only). *(Complete — no longer a Story J prerequisite now that J no longer touches secret resolution.)*
 - **J** implements `$typed(damageType, formula)` and typed-damage display — see Story J's rescope above for why DR/resistance/disclosure moved to alpha instead. *(Complete.)*
-- **F** implementation is covered by focused tests; user-led live Foundry testing is underway.
+- **F** implementation is covered by focused tests and approved user-led live Foundry testing. *(Complete.)*
 - **U** owns ammo recovery: per-ammo recovery chance, automatic/manual recovery modes, Combat Tracker controls, and out-of-combat behavior. It depends on F's consumption and hit/miss results.
 - **T** owns thrown weapon attacks and the generic Throw action, implemented separately from Story F's projectile and generic/shared ranged work.
 - **V** owns quick-access container drawing and optional item-count limits.
