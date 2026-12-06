@@ -1,5 +1,6 @@
-import "./client/global.mjs";
-import "./util.mjs";
+// Modified by dnd35e contributors.
+import './client/global.mjs';
+import './util.mjs';
 
 // Globals available for community development but not in the core client codebase
 

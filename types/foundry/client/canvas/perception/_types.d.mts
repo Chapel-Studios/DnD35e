@@ -1,4 +1,5 @@
-import RenderFlags from "../interaction/render-flags.mjs";
+// Modified by dnd35e contributors.
+import RenderFlags from '../interaction/render-flags.mjs';
 
 export interface PerceptionManagerFlags extends RenderFlags {
     /**

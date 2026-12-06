@@ -1,0 +1,78 @@
+{
+  "name": "Shortsword",
+  "type": "weapon",
+  "_id": "66yvqRlH839Y1Lmo",
+  "img": "icons/svg/item-bag.svg",
+  "system": {
+    "origin": {
+      "migrationVersion": "14.0.0-dev.1"
+    },
+    "nameFormula": {
+      "formula": "Shortsword",
+      "expectedType": "string",
+      "resolvedValue": "Shortsword"
+    },
+    "description": "",
+    "isPsionic": false,
+    "isEpic": false,
+    "hp": {
+      "current": 0,
+      "max": 0
+    },
+    "hardness": 0,
+    "quantity": 1,
+    "weight": 2,
+    "isCarried": true,
+    "size": "tiny",
+    "price": {
+      "stacks": [
+        {
+          "coinId": "srd_gp",
+          "count": 10
+        }
+      ],
+      "srdEquivalent": 10
+    },
+    "equippedSlotIds": [],
+    "isMelded": false,
+    "designedForSize": "medium",
+    "isWeightlessWhenEquipped": false,
+    "isBaseWeaponType": true,
+    "weaponType": "martial",
+    "weaponSubtype": "light",
+    "weaponBaseType": "short sword",
+    "actions": [
+      {
+        "_id": "FgKdVVaa5UCk9DQ6",
+        "type": "melee_weapon_attack",
+        "damageFormula": {
+          "formula": "$scaleDamage(1d6)",
+          "expectedType": "rollFormula",
+          "resolvedValue": null
+        },
+        "damageTypes": ["srd35e.DAMAGE_TYPES.Piercing"],
+        "critRange": 19,
+        "critMultiplier": 2
+      }
+    ]
+  },
+  "effects": [],
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {},
+  "_stats": {
+    "coreVersion": "14.359",
+    "systemId": "srd35e",
+    "systemVersion": "14.0.0-dev.1",
+    "createdTime": 1779589418473,
+    "modifiedTime": 1791785607530,
+    "lastModifiedBy": "mBlpD72i6u17h1qm",
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  },
+  "_key": "!items!66yvqRlH839Y1Lmo"
+}

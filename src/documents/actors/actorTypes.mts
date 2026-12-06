@@ -1,0 +1,40 @@
+import type { Character } from './character/Character.mjs';
+
+// TODO(alpha.1 / beta.6): add the lightweight NPC, then expand actor types for full NPC, Trap, and Object support.
+const characterActorType = 'character';
+type CharacterActorType = typeof characterActorType;
+
+const CREATURE_ACTOR_TYPES = new Set([
+  characterActorType,
+] as const);
+type CreatureActorType = SetElement<typeof CREATURE_ACTOR_TYPES>;
+type CREATURE_ACTORS = Character;
+
+
+const ACTOR_TYPES = new Set([
+  ...CREATURE_ACTOR_TYPES,
+] as const);
+type ActorType = SetElement<typeof ACTOR_TYPES>;
+type ACTORS_SRD35E = CREATURE_ACTORS;
+
+
+const ACTOR_TYPES_LOCALIZED = {
+  character: 'TYPES.Actor.character',
+} as const satisfies Record<ActorType, string>;
+type ActorTypeLocalizationValues = typeof ACTOR_TYPES_LOCALIZED[keyof typeof ACTOR_TYPES_LOCALIZED];
+
+export {
+  ACTOR_TYPES,
+  ACTOR_TYPES_LOCALIZED,
+  characterActorType,
+  CREATURE_ACTOR_TYPES,
+};
+
+export type {
+  ACTORS_SRD35E,
+  ActorType,
+  ActorTypeLocalizationValues,
+  CharacterActorType,
+  CREATURE_ACTORS,
+  CreatureActorType,
+};

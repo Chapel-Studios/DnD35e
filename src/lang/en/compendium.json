@@ -1,0 +1,14 @@
+{
+  "srd35e": {
+    "COMPENDIUM": {
+      "PACK": {
+        "Materials": "Materials",
+        "Weapons": "Weapons",
+        "MacrosDev": "Developer Macros",
+        "Documentation": "Documentation",
+        "PocActors": "POC Actors",
+        "DevEffects": "Developer Effects"
+      }
+    }
+  }
+}

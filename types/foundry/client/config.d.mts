@@ -1,55 +1,58 @@
-import { DataSchema, Document, TypeDataModel } from "@common/abstract/_module.mjs";
-import { AudioFilePath, ImageFilePath, RollMode } from "@common/constants.mjs";
-import { DocumentConstructionContext, Point } from "../common/_types.mjs";
-import { ActiveEffectSource } from "../common/documents/active-effect.mjs";
-import { applications, dice, documents } from "./_module.mjs";
-import DocumentSheetV2 from "./applications/api/document-sheet.mjs";
-import CameraViews from "./applications/apps/av/cameras.mjs";
-import HTMLEnrichedContentElement from "./applications/elements/enriched-content.mjs";
-import { PrototypeTokenConfig } from "./applications/sheets/_module.mjs";
-import * as sidebar from "./applications/sidebar/_module.mjs";
-import { CompendiumDirectory } from "./applications/sidebar/tabs/_module.mjs";
-import { MainMenu, Notifications, SceneNavigation } from "./applications/ui/_module.mjs";
-import Hotbar from "./applications/ui/hotbar.mjs";
-import { EnrichmentOptions } from "./applications/ux/text-editor.mjs";
-import ActorSheet from "./appv1/sheets/actor-sheet.mjs";
-import ItemSheet from "./appv1/sheets/item-sheet.mjs";
-import JournalSheet from "./appv1/sheets/journal-sheet.mjs";
-import { CanvasAnimationAttribute } from "./canvas/animation/_types.mjs";
-import ChatBubbles from "./canvas/animation/chat-bubbles.mjs";
-import { DoorControl, ParticleEffect } from "./canvas/containers/_module.mjs";
-import { PointSourcePolygon } from "./canvas/geometry/_module.mjs";
-import { PointSourcePolygonConfig } from "./canvas/geometry/_types.mjs";
-import ClockwiseSweepPolygon from "./canvas/geometry/clockwise-sweep.mjs";
+// Modified by dnd35e contributors.
+import { DataSchema, Document, TypeDataModel } from '@common/abstract/_module.mjs';
+import { AudioFilePath, ImageFilePath, RollMode } from '@common/constants.mjs';
+import { DocumentConstructionContext, Point } from '../common/_types.mjs';
+import { ActiveEffectSource } from '../common/documents/active-effect.mjs';
+import { applications, dice, documents } from './_module.mjs';
+import DocumentSheetV2 from './applications/api/document-sheet.mjs';
+import CameraViews from './applications/apps/av/cameras.mjs';
+import HTMLEnrichedContentElement from './applications/elements/enriched-content.mjs';
+import { PrototypeTokenConfig } from './applications/sheets/_module.mjs';
+import * as sidebar from './applications/sidebar/_module.mjs';
+import { CompendiumDirectory } from './applications/sidebar/tabs/_module.mjs';
+import { MainMenu, Notifications, SceneNavigation } from './applications/ui/_module.mjs';
+import Hotbar from './applications/ui/hotbar.mjs';
+import { EnrichmentOptions } from './applications/ux/text-editor.mjs';
+import ActorSheet from './appv1/sheets/actor-sheet.mjs';
+import ItemSheet from './appv1/sheets/item-sheet.mjs';
+import JournalSheet from './appv1/sheets/journal-sheet.mjs';
+import { TokenMovementActionConfig } from './_types.mjs';
+import { CanvasAnimationAttribute } from './canvas/animation/_types.mjs';
+import ChatBubbles from './canvas/animation/chat-bubbles.mjs';
+import { DoorControl, ParticleEffect } from './canvas/containers/_module.mjs';
+import { PointSourcePolygon } from './canvas/geometry/_module.mjs';
+import { PointSourcePolygonConfig } from './canvas/geometry/_types.mjs';
+import ClockwiseSweepPolygon from './canvas/geometry/clockwise-sweep.mjs';
 import {
-    EffectsCanvasGroup,
-    EnvironmentCanvasGroup,
-    HiddenCanvasGroup,
-    InterfaceCanvasGroup,
-    PrimaryCanvasGroup,
-} from "./canvas/groups/_module.mjs";
-import { AlertPing, ArrowPing, ChevronPing, PulsePing, Ruler } from "./canvas/interaction/_module.mjs";
-import * as layers from "./canvas/layers/_module.mjs";
-import * as perception from "./canvas/perception/_module.mjs";
-import * as placeables from "./canvas/placeables/_module.mjs";
-import TokenRingConfig from "./canvas/placeables/tokens/ring-config.mjs";
+  EffectsCanvasGroup,
+  EnvironmentCanvasGroup,
+  HiddenCanvasGroup,
+  InterfaceCanvasGroup,
+  PrimaryCanvasGroup,
+} from './canvas/groups/_module.mjs';
+import { AlertPing, ArrowPing, ChevronPing, PulsePing, Ruler } from './canvas/interaction/_module.mjs';
+import * as layers from './canvas/layers/_module.mjs';
+import * as perception from './canvas/perception/_module.mjs';
+import * as placeables from './canvas/placeables/_module.mjs';
+import TokenRingConfig from './canvas/placeables/tokens/ring-config.mjs';
+import TokenRuler from './canvas/placeables/tokens/ruler.mjs';
 import {
-    AbstractWeatherShader,
-    AdaptiveBackgroundShader,
-    AdaptiveColorationShader,
-    AdaptiveIlluminationShader,
-    WeatherShaderEffect,
-} from "./canvas/rendering/shaders/_module.mjs";
+  AbstractWeatherShader,
+  AdaptiveBackgroundShader,
+  AdaptiveColorationShader,
+  AdaptiveIlluminationShader,
+  WeatherShaderEffect,
+} from './canvas/rendering/shaders/_module.mjs';
 import type {
-    GlobalLightSource,
-    PointDarknessSource,
-    PointLightSource,
-    PointSoundSource,
-    PointVisionSource,
-} from "./canvas/sources/_module.mjs";
-import ClientDatabaseBackend from "./data/client-backend.mjs";
-import WorldCollection from "./documents/abstract/world-collection.mjs";
-import * as collections from "./documents/collections/_module.mjs";
+  GlobalLightSource,
+  PointDarknessSource,
+  PointLightSource,
+  PointSoundSource,
+  PointVisionSource,
+} from './canvas/sources/_module.mjs';
+import ClientDatabaseBackend from './data/client-backend.mjs';
+import WorldCollection from './documents/abstract/world-collection.mjs';
+import * as collections from './documents/collections/_module.mjs';
 
 export type TextEditorEnricher = (match: RegExpMatchArray, options?: EnrichmentOptions) => Promise<HTMLElement | null>;
 
@@ -174,7 +177,12 @@ export interface ConfigDocumentTypes {
 
 export default interface Config<
     TAmbientLightDocument extends documents.AmbientLightDocument<TScene | null>,
-    TActiveEffect extends documents.ActiveEffect<TActor | TItem | null>,
+    // dnd35e type-fix: relaxed from `documents.ActiveEffect<TActor | TItem | null>` to bare
+    // `documents.ActiveEffect` (defaults to `Actor | Item | null`). dnd35e's ActiveEffectDnd35e
+    // fixes its "parent" getter to a concrete core `Actor | Item` union to break circular
+    // assignability elsewhere (see ActiveEffectDnd35e.mts), so it can never structurally
+    // satisfy a bound parameterized by this system's own `TActor`/`TItem`.
+    TActiveEffect extends documents.ActiveEffect,
     TActor extends documents.Actor<TTokenDocument | null>,
     TActorDelta extends documents.ActorDelta<TTokenDocument | null>,
     TChatLog extends sidebar.tabs.ChatLog,
@@ -184,7 +192,9 @@ export default interface Config<
     TCombatTracker extends sidebar.tabs.CombatTracker<TCombat | null>,
     TCompendiumDirectory extends CompendiumDirectory,
     THotbar extends Hotbar<TMacro>,
-    TItem extends documents.Item<TActor | null>,
+    // dnd35e type-fix: relaxed from `documents.Item<TActor | null>` to bare `documents.Item`
+    // (defaults to `Actor | null`) — see ItemDnd35e.mts for why "actor" can't be tied to TActor.
+    TItem extends documents.Item,
     TMacro extends documents.Macro,
     TMeasuredTemplateDocument extends documents.MeasuredTemplateDocument<TScene | null>,
     TRegionDocument extends documents.RegionDocument<TScene | null>,
@@ -238,7 +248,7 @@ export default interface Config<
     /** Configuration for the Actor document */
     Actor: {
         documentClass: {
-            new (data: PreCreate<TActor["_source"]>, context?: DocumentConstructionContext<TActor["parent"]>): TActor;
+            new (data: PreCreate<TActor['_source']>, context?: DocumentConstructionContext<TActor['parent']>): TActor;
         };
         collection: ConstructorOf<collections.Actors<documents.Actor<null>>>;
         compendiumIndexFields: string[];
@@ -289,18 +299,21 @@ export default interface Config<
         batchSize: number;
         collection: typeof collections.Messages;
         documentClass: {
-            new (data: PreCreate<TChatMessage["_source"]>, context?: DocumentConstructionContext<null>): TChatMessage;
+            new (data: PreCreate<TChatMessage['_source']>, context?: DocumentConstructionContext<null>): TChatMessage;
         };
         sidebarIcon: string;
         template: string;
+        /** Supported chat message visibility modes, keyed by mode (e.g. "public", "gm", "blind", "self"). */
+        modes: Record<string, { label: string; icon: string; handler: (data: Partial<TChatMessage['_source']>) => void }>;
     };
 
     /** Configuration for Item document */
     Item: {
         documentClass: {
-            new (data: PreCreate<TItem["_source"]>, context?: DocumentConstructionContext<TItem["parent"]>): TItem;
+            new (data: PreCreate<TItem['_source']>, context?: DocumentConstructionContext<TItem['parent']>): TItem;
         };
         collection: typeof collections.Items;
+        compendiumIndexFields: string[];
         dataModels: Record<string, ConstructorOf<TypeDataModel<documents.Item, DataSchema>>>;
         typeIcons: Record<string, string>;
         typeLabels: Record<string, string | undefined>;
@@ -323,13 +336,13 @@ export default interface Config<
     /** Configuration for the Combat document */
     Combat: {
         documentClass: {
-            new (data: PreCreate<TCombat["_source"]>, context?: DocumentConstructionContext<null>): TCombat;
+            new (data: PreCreate<TCombat['_source']>, context?: DocumentConstructionContext<null>): TCombat;
         };
         collection: typeof collections.CombatEncounters;
         defeatedStatusId: string;
         sidebarIcon: string;
         initiative: {
-            formula: ((combatant: TCombat["turns"][number]) => string) | null;
+            formula: ((combatant: TCombat['turns'][number]) => string) | null;
             decimals: number;
         };
     };
@@ -399,17 +412,41 @@ export default interface Config<
     /** Configuration for the AmbientLight embedded document type and its representation on the game Canvas */
     AmbientLight: {
         documentClass: ConstructorOf<TAmbientLightDocument>;
-        objectClass: ConstructorOf<NonNullable<TAmbientLightDocument["object"]>>;
+        objectClass: ConstructorOf<NonNullable<TAmbientLightDocument['object']>>;
     };
 
     /** Configuration for the ActiveEffect embedded document type */
     ActiveEffect: {
         documentClass: {
             new (
-                data: PreCreate<TActiveEffect["_source"]>,
-                context?: DocumentConstructionContext<TActiveEffect["parent"]>,
+                data: PreCreate<TActiveEffect['_source']>,
+                context?: DocumentConstructionContext<TActiveEffect['parent']>,
             ): TActiveEffect;
         };
+        dataModels: Record<string, ConstructorOf<TypeDataModel<documents.ActiveEffect, DataSchema>>>;
+        /** The default type for newly created ActiveEffects. */
+        defaultType?: string;
+        /**
+         * Phase identifiers for effect changes, keyed by phase name, with a localization
+         * key pair per phase. Consumed by `ActiveEffect.CHANGE_PHASES`.
+         * Custom phases for dnd35e: core, initial, final, post.
+         * @remarks dnd35e system-specific property
+         */
+        phases?: Record<string, { label: string; hint: string }>;
+        /**
+         * Whether to use legacy ActiveEffect transferral behavior.
+         * dnd35e disables legacy transferral in favor of explicit transfer settings.
+         */
+        legacyTransferral?: boolean;
+        /**
+         * The action taken by the ActiveEffectRegistry upon an ActiveEffect's expiration.
+         * An `"update"` action sets `ActiveEffectDuration#expired`; `"delete"` removes the
+         * effect outright; `null` disables automatic expiry handling.
+         * @remarks Foundry core default is `"update"`; dnd35e leaves it at that default —
+         * it's a single global switch, so per-effect self-deletion is opted into instead via
+         * `system.deleteOnExpiry` (see `ActiveEffectDnd35e#_onUpdate()`).
+         */
+        expiryAction?: 'update' | 'delete' | null;
     };
 
     /** Configuration for the ActorDelta embedded document type. */
@@ -420,8 +457,8 @@ export default interface Config<
     /** Configuration for the Combatant document */
     Combatant: {
         documentClass: new (
-            data: PreCreate<TCombatant["_source"]>,
-            context?: DocumentConstructionContext<TCombatant["parent"]>,
+            data: PreCreate<TCombatant['_source']>,
+            context?: DocumentConstructionContext<TCombatant['parent']>,
         ) => TCombatant;
     };
 
@@ -450,13 +487,13 @@ export default interface Config<
             ray: string;
         };
         documentClass: ConstructorOf<TMeasuredTemplateDocument>;
-        objectClass: ConstructorOf<NonNullable<TMeasuredTemplateDocument["object"]>>;
+        objectClass: ConstructorOf<NonNullable<TMeasuredTemplateDocument['object']>>;
     };
 
     /** Configuration for the Region embedded document type and its representation on the game Canvas  */
     Region: {
         documentClass: ConstructorOf<TRegionDocument>;
-        objectClass: ConstructorOf<TRegionDocument["object"]>;
+        objectClass: ConstructorOf<TRegionDocument['object']>;
     };
 
     /** Configuration for the RegionBehavior embedded document type */
@@ -470,15 +507,23 @@ export default interface Config<
     /** Configuration for the Tile embedded document type and its representation on the game Canvas */
     Tile: {
         documentClass: ConstructorOf<TTileDocument>;
-        objectClass: ConstructorOf<NonNullable<TTileDocument["object"]>>;
+        objectClass: ConstructorOf<NonNullable<TTileDocument['object']>>;
     };
 
     /** Configuration for the Token embedded document type and its representation on the game Canvas */
     Token: {
         documentClass: ConstructorOf<TTokenDocument>;
-        objectClass: ConstructorOf<NonNullable<TTokenDocument["object"]>>;
+        objectClass: ConstructorOf<NonNullable<TTokenDocument['object']>>;
         prototypeSheetClass: ConstructorOf<PrototypeTokenConfig>;
         ring: TokenRingConfig;
+        /** The Token#ruler implementation used while dragging/measuring a Token's movement. Not `Canvas.rulerClass` (the generic measuring ruler). */
+        rulerClass: typeof TokenRuler;
+        /** Movement action registry (walk, fly, swim, burrow, crawl, climb, jump, blink, displace, ...) and defaults. */
+        movement: {
+            defaultAction: string;
+            defaultSpeed: number;
+            actions: Record<string, TokenMovementActionConfig>;
+        };
     };
 
     /** Configuration for the Wall embedded document type and its representation on the game Canvas */
@@ -517,73 +562,73 @@ export default interface Config<
         lightSourceClass: typeof PointLightSource;
         globalLightSourceClass: typeof GlobalLightSource;
         rulerClass: typeof Ruler;
-        visionSourceClass: ConstructorOf<PointVisionSource<NonNullable<TTokenDocument["object"]>>>;
+        visionSourceClass: ConstructorOf<PointVisionSource<NonNullable<TTokenDocument['object']>>>;
         soundSourceClass: typeof PointSoundSource;
         groups: {
             hidden: {
                 groupClass: typeof HiddenCanvasGroup;
-                parent: "stage";
+                parent: 'stage';
             };
             rendered: {
                 groupClass: typeof PIXI.Container;
-                parent: "stage";
+                parent: 'stage';
             };
             environment: {
                 groupClass: typeof EnvironmentCanvasGroup;
-                parent: "rendered";
+                parent: 'rendered';
             };
             primary: {
                 groupClass: typeof PrimaryCanvasGroup;
-                parent: "environment";
+                parent: 'environment';
             };
             effects: {
                 groupClass: ConstructorOf<TEffectsCanvasGroup>;
-                parent: "environment";
+                parent: 'environment';
             };
             interface: {
                 groupClass: typeof InterfaceCanvasGroup;
-                parent: "rendered";
+                parent: 'rendered';
             };
         };
         layers: {
             drawings: {
-                group: "primary";
+                group: 'primary';
                 layerClass: typeof layers.DrawingsLayer;
             };
             grid: {
-                group: "primary";
+                group: 'primary';
                 layerClass: typeof layers.GridLayer;
             };
             walls: {
-                group: "effects";
-                layerClass: ConstructorOf<NonNullable<TWallDocument["object"]>["layer"]>;
+                group: 'effects';
+                layerClass: ConstructorOf<NonNullable<TWallDocument['object']>['layer']>;
             };
             templates: {
-                group: "primary";
-                layerClass: ConstructorOf<NonNullable<TMeasuredTemplateDocument["object"]>["layer"]>;
+                group: 'primary';
+                layerClass: ConstructorOf<NonNullable<TMeasuredTemplateDocument['object']>['layer']>;
             };
             notes: {
-                group: "interface";
+                group: 'interface';
                 layerClass: typeof layers.NotesLayer;
             };
             tokens: {
-                group: "primary";
-                layerClass: ConstructorOf<NonNullable<TTokenDocument["object"]>["layer"]>;
+                group: 'primary';
+                layerClass: ConstructorOf<NonNullable<TTokenDocument['object']>['layer']>;
             };
             tiles: {
-                group: "primary";
+                group: 'primary';
                 layerClass: typeof layers.TilesLayer;
             };
             sounds: {
-                group: "interface";
+                group: 'interface';
                 layerClass: typeof layers.SoundsLayer;
             };
             lighting: {
-                group: "effects";
-                layerClass: ConstructorOf<NonNullable<TAmbientLightDocument["object"]>["layer"]>;
+                group: 'effects';
+                layerClass: ConstructorOf<NonNullable<TAmbientLightDocument['object']>['layer']>;
             };
             controls: {
-                group: "interface";
+                group: 'interface';
                 layerClass: typeof layers.ControlsLayer;
             };
         };
@@ -613,10 +658,10 @@ export default interface Config<
 
         pings: {
             types: {
-                PULSE: "pulse";
-                ALERT: "alert";
-                PULL: "chevron";
-                ARROW: "arrow";
+                PULSE: 'pulse';
+                ALERT: 'alert';
+                PULL: 'chevron';
+                ARROW: 'arrow';
             };
             styles: {
                 alert: {

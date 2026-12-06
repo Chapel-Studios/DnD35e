@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "vue.volar",
+    "bierner.markdown-mermaid",
+    "vitest.explorer",
+    "ms-playwright.playwright"
+  ]
+}

@@ -1,4 +1,5 @@
-import { ImageFilePath } from "@common/constants.mjs";
+// Modified by dnd35e contributors.
+import { ImageFilePath } from '@common/constants.mjs';
 
 export interface CompendiumArtInfo {
     /** The path to the Actor's portrait image. */

@@ -1,5 +1,6 @@
-import { RollOptions } from "../_types.mjs";
-import RollTerm from "./term.mjs";
+// Modified by dnd35e contributors.
+import { RollOptions } from '../_types.mjs';
+import RollTerm from './term.mjs';
 
 export interface RollTermData {
     /** The name of the {@link RollTerm} class with which this data should be constructed */

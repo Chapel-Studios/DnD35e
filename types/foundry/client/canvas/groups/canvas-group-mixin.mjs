@@ -1,3 +1,4 @@
+// Generated from Foundry type definitions adapted for dnd35e.
 /**
  * A mixin which decorates any container with base canvas common properties.
  * @param {typeof PIXI.Container} ContainerClass  The parent Container class being mixed.

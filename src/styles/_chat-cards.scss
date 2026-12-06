@@ -1,0 +1,724 @@
+// Chat card styles — static HTML rendered into `ChatMessage.content` via precompiled
+// Handlebars templates (see src/dice/rollMessages.mts). These are global rules, not
+// scoped Vue component styles, since chat cards are plain persisted HTML.
+
+// inner foundry owned component fixed everywhere
+.dice-tooltip header.part-header {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: max-content;
+    gap: 0.75rem;
+}
+
+// Same hit/miss hex colors as D35E's `.dice-roll .dice-total.success`/`.failure` rules.
+.srd35e.chat-card {
+  --color-hit: #005a00;
+  --color-miss: #b70000;
+}
+
+// styles for specific chat cards
+.srd35e.chat-card.save-roll-card,
+.srd35e.chat-card.attack-roll-card,
+.srd35e.chat-card.resolution-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  .card-header {
+    display: flex;
+
+    .actor-image {
+      display: inline-block;
+      width: 3.25rem;
+    }
+
+    h5, h6 {
+      margin: 0;
+      display: inline-block;
+    }
+
+    .actor-name {
+      font-weight: 400;
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+  }
+
+  // Our own `data-action="expandRoll"` click target (see `buildSaveCard()` in
+  // rollMessages.mts) — reuses Foundry's core CSS-grid collapse animation for the die-face
+  // tooltip + modifier breakdown, without pulling in Foundry's default formula/total rows.
+  .roll-result {
+    cursor: pointer;
+
+    .roll-summary {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      // `rolling-dices.svg` bakes in a 512x512 intrinsic size, so it must be explicitly
+      // constrained here or it renders hugely oversized instead of a small icon. Lives on a
+      // `::before` pseudo-element (not the container itself) so the container can size to its
+      // text content (1-3 lines) while the icon stays a fixed 5rem square centered behind it.
+      padding: 0.25rem 0;
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 5rem;
+        height: 5rem;
+        transform: translate(-50%, -50%);
+        background: no-repeat url('../srd35e/assets/rolling-dices.svg') center / contain;
+        z-index: 0;
+      }
+
+      > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .result-header {
+        font-weight: 600;
+        font-size: 1.3rem;
+      }
+
+      .die-result {
+        font-size: 1.1rem;
+        opacity: 0.7;
+      }
+
+      .total-result {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        align-self: center;
+        font-size: 1.75rem;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .callout.halved {
+        padding: 0;
+        margin-top: -0.15rem;
+        font-size: 0.7rem;
+        line-height: 1;
+      }
+    }
+
+    .dice-tooltip {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 250ms ease;
+
+      > .wrapper {
+        overflow: hidden;
+      }
+    }
+
+    &.expanded .dice-tooltip {
+      grid-template-rows: 1fr;
+    }
+  }
+
+  .callout {
+    text-align: center;
+    font-weight: 700;
+    border-radius: 3px;
+    padding: 0.15rem 0;
+
+    &.fumble {
+      color: var(--color-miss);
+    }
+
+    &.critical {
+      color: var(--color-hit);
+    }
+
+    &.rule-warning {
+      color: var(--color-level-warning);
+    }
+
+    &.concealed {
+      color: var(--color-level-warning);
+    }
+
+    &.halved {
+      color: var(--color-level-warning);
+    }
+  }
+
+  .attack-card-warnings {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .modifier-breakdown {
+    list-style: none;
+    margin: 0;
+    padding: 0.25rem 0;
+    border-top: 1px solid var(--color-border);
+
+    .modifier-row {
+      font-size: 0.9rem;
+      padding: 0.1rem 0.25rem;
+
+      &:nth-child(odd) {
+        background-color: var(--table-row-color-odd);
+      }
+
+      &:nth-child(even) {
+        background-color: var(--table-row-color-even);
+      }
+
+      .modifier-row-main {
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .modifier-bonus-type {
+        font-style: italic;
+        opacity: 0.65;
+      }
+
+      .modifier-damage-type {
+        font-style: italic;
+        opacity: 0.65;
+      }
+
+      .modifier-ignored-reason {
+        font-size: 0.8rem;
+        opacity: 0.8;
+      }
+
+      &.is-ignored {
+        opacity: 0.5;
+
+        .modifier-label,
+        .modifier-value {
+          text-decoration: line-through;
+        }
+      }
+    }
+  }
+
+  .pass-fail {
+    text-align: center;
+    font-weight: 700;
+
+    &.passed {
+      color: var(--color-hit);
+    }
+
+    &.failed {
+      color: var(--color-miss);
+    }
+  }
+}
+
+.srd35e.chat-card.attack-roll-card,
+.srd35e.chat-card.resolution-card {
+  // Mirrors the Roll Dialog's Attacker/Defender header layout (§10.8 parity) — attacker
+  // on the left, target (when one is set) on the right.
+  .card-header {
+    display: grid;
+    align-items: start;
+    gap: 0.5rem;
+
+    .actor-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+
+      .actor-header-title {
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        opacity: 0.7;
+      }
+
+      .actor-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        
+        .title-text {
+          display: flex;
+          align-items: center;
+          flex-direction: column;
+        }
+      }
+
+      &.target {
+        text-align: right;
+
+        .actor-header {
+          flex-direction: row-reverse;
+
+          .title-text {
+            flex-direction: row;
+          }
+        }
+      }
+    }
+
+    .value.no-target {
+      opacity: 0.6;
+      font-style: italic;
+      font-weight: 400;
+    }
+
+    .retarget-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      white-space: nowrap;
+      background: none;
+      border: none;
+      
+      &:hover {
+        color: var(--color-level-primary);
+      }
+    }
+
+    .formula {
+      font-size: 0.85rem;
+      opacity: 0.8;
+      text-align: center;
+      margin-top: 0.25rem;
+    }
+  }
+
+  .damage-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.9rem;
+    // Visually distinct "Expected Damage" callout box (§10.7 hardening) — sets it apart from
+    // the rest of the attack card instead of reading as just another plain text row.
+    background-color: var(--color-cool-5-25);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    padding: 0.4rem 0.5rem;
+
+    .damage-preview-summary {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: baseline;
+      gap: 0.3rem;
+      // Click handle for toggling `.damage-preview-breakdown` below it (see
+      // `onExpandDamagePreview()` in attackRollCard.mts).
+      cursor: pointer;
+
+      .label {
+        font-weight: 700;
+      }
+
+      .value {
+        font-weight: 700;
+        font-size: 1.1rem;
+      }
+    }
+
+    .crit-multiplier {
+      opacity: 0.7;
+    }
+
+    .callout.non-lethal {
+      font-weight: 700;
+    }
+
+    // Same CSS-grid collapse animation as resolution-card.hbs's `.ac-breakdown`.
+    .damage-preview-breakdown {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 250ms ease;
+
+      > * {
+        overflow: hidden;
+      }
+
+      &.expanded {
+        grid-template-rows: 1fr;
+      }
+    }
+
+    .modifier-breakdown {
+      width: 100%;
+      border-top-color: var(--color-border);
+    }
+  }
+
+  .attack-card-targets {
+    list-style: none;
+    margin: 0;
+    padding: 0.25rem 0;
+    border-top: 1px solid var(--color-border);
+
+    .target-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      padding: 0.1rem 0.25rem;
+
+      &.resolved {
+        opacity: 0.6;
+      }
+
+      .target-row-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+    }
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: center;
+
+  }
+}
+
+.srd35e.chat-card.resolution-card {
+  .ac-compare {
+    cursor: pointer;
+
+    .ac-compare-summary {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .ac-compare-stats {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1.5rem;
+      flex-basis: 100%;
+    }
+
+    .stat {
+      display: grid;
+      // Same 512x512-intrinsic-size caveat as `.roll-summary`'s rolling-dices.svg.
+      width: 4rem;
+      height: 4rem;
+      background: no-repeat center / contain;
+      justify-items: center;
+      align-items: center;
+
+      .value {
+        font-size: 2.25rem;
+        font-weight: 700;
+      }
+    }
+
+    // Same D35E attack/AC badges (gladius.svg/shield-badge.svg) as damage-description.html's
+    // `.rolled-attack`/`.rolled-defense` — see src/assets/Attribution.md.
+    .attack-stat {
+      background-image: url('../srd35e/assets/gladius.svg');
+      color: var(--color-hit);
+    }
+
+    .ac-stat {
+      background-image: url('../srd35e/assets/shield-badge.svg');
+      color: var(--color-cool-4);
+    }
+  }
+
+  &.is-miss .ac-compare .attack-stat {
+    color: var(--color-miss);
+  }
+
+  // D35E-style concealment roll detail box — colored independently of the overall hit/miss
+  // class, since the attack can still miss on AC alone while the concealment roll succeeds.
+  .concealment-check {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+
+    .dice-flavor {  
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+
+    .concealment-check-stats {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .stat {
+      display: grid;
+      justify-items: center;
+      align-items: center;
+
+      .value {
+        font-size: 1.5rem;
+        font-weight: 700;
+      }
+    }
+
+    .concealment-roll-stat {
+      &.success .value {
+        color: var(--color-hit);
+      }
+
+      &.failure .value {
+        color: var(--color-miss);
+      }
+    }
+
+    .concealment-target-stat .value {
+      opacity: 0.8;
+    }
+  }
+
+  .ac-breakdown {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 250ms ease;
+    text-align: center;
+    font-size: 0.85rem;
+    opacity: 0.8;
+
+    > * {
+      overflow: hidden;
+    }
+
+    &.expanded {
+      grid-template-rows: 1fr;
+    }
+  }
+
+  .result-badge {
+    text-align: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+
+    &.hit {
+      color: var(--color-hit);
+    }
+
+    &.miss {
+      color: var(--color-miss);
+    }
+  }
+
+  .damage-apply-row {
+    display: flex;
+    justify-content: center;
+    padding: 0.25rem 0;
+
+    .apply-damage-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: none;
+      border: none;
+      font-weight: 700;
+      color: var(--color-level-primary);
+
+      &:hover {
+        color: var(--color-hit);
+      }
+    }
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: center;
+
+    .undo-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: none;
+      border: none;
+
+      &:hover {
+        color: var(--color-level-primary);
+      }
+    }
+
+    .undone-label {
+      font-size: 0.85rem;
+      opacity: 0.6;
+      font-style: italic;
+    }
+  }
+
+  &.is-undone {
+    opacity: 0.7;
+  }
+}
+
+.srd35e.chat-card.move-action-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  .card-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+
+    h5, h6 {
+      margin: 0;
+    }
+
+    .movement-action-label {
+      font-weight: 400;
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+  }
+
+  .card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    align-items: center;
+
+    .distance {
+      font-weight: 700;
+    }
+
+    .spent-actions {
+      display: flex;
+      gap: 0.4rem;
+
+      .spent-action {
+        font-size: 0.85rem;
+        opacity: 0.8;
+      }
+    }
+  }
+
+  &.is-over-budget .warning-banner {
+    text-align: center;
+    font-weight: 700;
+    color: var(--color-miss);
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: center;
+
+    .undone-label {
+      font-size: 0.85rem;
+      opacity: 0.6;
+      font-style: italic;
+    }
+  }
+
+  &.is-undone {
+    opacity: 0.7;
+  }
+}
+
+.srd35e.chat-card.action-warning-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  .warning-banner {
+    text-align: center;
+    font-weight: 700;
+    color: var(--color-miss);
+  }
+}
+
+.srd35e.chat-card.action-spent-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  .card-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+
+    h5, h6 {
+      margin: 0;
+    }
+
+    .item-action-label {
+      font-weight: 400;
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+  }
+
+  .card-body {
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+
+    .spent-action {
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: center;
+
+    .undone-label {
+      font-size: 0.85rem;
+      opacity: 0.6;
+      font-style: italic;
+    }
+  }
+
+  &.is-undone {
+    opacity: 0.7;
+  }
+}
+
+.srd35e.chat-card.prone-toggle-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  .card-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+
+    h5, h6 {
+      margin: 0;
+    }
+
+    .prone-toggle-label {
+      font-weight: 400;
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: center;
+
+    .undone-label {
+      font-size: 0.85rem;
+      opacity: 0.6;
+      font-style: italic;
+    }
+  }
+
+  &.is-undone {
+    opacity: 0.7;
+  }
+}
+

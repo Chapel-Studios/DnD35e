@@ -1,0 +1,117 @@
+{{!--
+  Attack roll chat card (poc.10 Story D, §10.8). Rendered by `buildAttackCard()`/
+  `buildAttackCardContent()` in rollMessages.mts via the same precompiled Handlebars
+  pattern as `save-roll-card.hbs` — never served over HTTP or copied to `dist/`.
+--}}
+<div class="srd35e chat-card attack-roll-card {{#if isFumble}}is-fumble{{/if}} {{#if isCriticalThreat}}is-critical{{/if}}">
+  <header class="card-header">
+    <div class="actor-info attacker">
+      <span class="actor-header-title">{{ attackerHeaderLabel }}</span>
+      <div class="actor-header">
+        <img src="{{ actorImage }}" alt="" class="actor-image" />
+        <div class="title-text">
+          <h5 class="value" data-attacker-uuid="{{ attackerUuid }}"></h5>
+          <h6 class="label">- {{ weaponName }}</h6>
+        </div>
+      </div>
+    </div>
+
+    {{!-- Always rendered (even with no current target) so the retarget button stays reachable — see `onRetarget()`'s "no current targets" case. --}}
+    <div class="actor-info target">
+      <span class="actor-header-title">{{ targetHeaderLabel }}</span>
+      <div class="actor-header">
+        {{#if targetUuid}}
+        <img src="{{ targetImage }}" alt="" class="actor-image" />
+        {{/if}}
+        <div class="title-text">
+          <button type="button" class="retarget-btn" data-action="retarget" aria-label="{{ changeTargetsLabel }}" title="{{ changeTargetsLabel }}">
+            <i class="fas fa-bullseye"></i>
+            {{!-- <span>{{ changeTargetsLabel }}</span> --}}
+          </button>
+          {{#if targetUuid}}
+          <h5 class="value" data-target-uuid="{{ targetUuid }}" data-target-token-uuid="{{ targetTokenUuid }}"></h5>
+          {{else}}
+          <h5 class="value no-target">{{ noTargetLabel }}</h5>
+          {{/if}}
+        </div>
+      </div>
+    </div>
+
+    <h6 class="formula">{{ rollFormula }}</h6>
+  </header>
+
+  <div class="roll-result" data-action="expandRoll">
+    <div class="roll-summary">
+      <span class="result-header">{{ resultLabel }}</span>
+      <span class="total-result">{{ total }}</span>
+
+      {{#if isFumble}}
+        <span class="callout fumble">{{localize "srd35e.ROLL.NaturalOne"}}</span>
+      {{/if}}
+      {{#if isCriticalThreat}}
+        <span class="callout critical">{{#if isNaturalTwenty}}{{localize "srd35e.ROLL.NaturalTwenty"}}{{else}}{{localize "srd35e.ROLL.ATTACK_CARD.CriticalThreat"}}{{/if}}</span>
+        {{#if hasCritConfirm}}
+          <span class="callout critical-confirm">{{ confirmCriticalLabel }}: {{ critConfirmTotal }}</span>
+        {{/if}}
+      {{/if}}
+    </div>
+
+    {{!-- Same die-face tooltip + modifier breakdown splice as save-roll-card.hbs. --}}
+    {{{diceRollHtml}}}
+  </div>
+
+  {{#if warnings.length}}
+    <ul class="attack-card-warnings">
+      {{#each warnings}}
+        <li class="callout rule-warning">{{ this }}</li>
+      {{/each}}
+    </ul>
+  {{/if}}
+
+  {{#if selectedAmmo}}
+  <div class="attack-card-ammo">
+    <span class="label">{{ ammoLabel }}:</span>
+    <span class="value">{{ selectedAmmo.name }}</span>
+  </div>
+  {{/if}}
+
+  {{#if hasDamagePreview}}
+  <div class="damage-preview">
+    {{!-- The summary row is the click handle (not the whole box, unlike resolution-card.hbs's
+    `.ac-compare`) — `data-action="expandDamagePreview"` toggles `.expanded` on the breakdown
+    below it, see `onExpandDamagePreview()` in attackRollCard.mts. --}}
+    <div class="damage-preview-summary" data-action="expandDamagePreview" title="{{ damagePreviewToggleLabel }}">
+      <span class="label">{{ damagePreviewLabel }}</span>
+      <span class="value">{{ damageFormulaDisplay }}</span>
+      <span class="crit-multiplier">(&times;{{ critMultiplier }})</span>
+      {{#if nonLethal}}
+      <span class="callout non-lethal">{{ nonLethalLabel }}</span>
+      {{/if}}
+    </div>
+    {{#if hasDamagePreviewBreakdown}}
+    <div class="damage-preview-breakdown">
+      {{{ damagePreviewBreakdownHtml }}}
+    </div>
+    {{/if}}
+  </div>
+  {{/if}}
+
+  {{#if targets.length}}
+  <ul class="attack-card-targets">
+    {{#each targets}}
+    <li class="target-row {{#if this.resolved}}resolved{{/if}}">
+      <div class="target-row-actions">
+        {{#if this.resolved}}
+        <span class="resolution-badge {{#if this.hit}}hit{{else}}miss{{/if}}">{{#if this.hit}}{{../hitLabel}}{{else}}{{../missLabel}}{{/if}}</span>
+        {{/if}}
+        <button type="button" class="apply-attack-btn" data-action="apply-attack" data-target-uuid="{{ this.actorUuid }}">{{#if this.resolved}}{{ ../reapplyLabel }}{{else}}{{ ../applyLabel }}{{/if}}</button>
+      </div>
+      <span class="target-name" data-target-uuid="{{ this.actorUuid }}" data-target-token-uuid="{{ this.tokenUuid }}"></span>
+    </li>
+    {{/each}}
+  </ul>
+  {{/if}}
+
+  <footer class="card-footer">
+  </footer>
+</div>

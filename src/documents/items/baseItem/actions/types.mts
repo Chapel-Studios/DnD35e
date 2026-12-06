@@ -1,0 +1,58 @@
+import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
+import type { MeleeWeaponAttack } from '@items/physical/weapon/actions/MeleeAttack/MeleeAttackDataModel.mjs';
+import type { RangedWeaponAttack } from '@items/physical/weapon/actions/RangedAttack/RangedAttackDataModel.mjs';
+
+import type { ActionType } from './constants.mjs';
+
+/**
+ * Context passed into `executeAction()` — dialog-time choices the Attack Roll Dialog
+ * (Story D) collects before invoking the action. Minimal for Story C: only what the
+ * self-contained reach-validation pass below needs. Story D expands this with the full
+ * attack-roll pipeline's own requirements (non-lethal toggle, charge, etc.).
+ */
+interface UseActionContext {
+  actor: ActionParticipant;
+  target: ActionParticipant[] | null;
+}
+
+/**
+ * Result of `executeAction()`/`continueAction()`. Base shape shared by every action kind —
+ * concrete action kinds (weapon attacks, future spell casts, etc.) extend this with their
+ * own result fields rather than piling optional fields onto one shared shape.
+ */
+interface ActionResult {
+  cancelled: boolean;
+  reason: string;
+  warnings: string[];
+}
+
+/**
+ * The actor-side projection of an action, live-merged onto `system.actions.<id>` by
+ * `ActionDataModel.createActionChange()` (an `EFFECT_CHANGE_PHASE.FINAL` change, no
+ * backing AE document). Keyed by item ID plus action ID. Contains discovery/display
+ * metadata for currently available actions; execution formulas remain on the source item.
+ */
+interface IAction {
+  id: string;
+  itemId: string;
+  itemUuid: string;
+  type: ActionType;
+  name: string;
+  img: string | null;
+  isTopLevel: boolean;
+  isSystem: boolean;
+  canBeUsedAsAoO: boolean;
+}
+
+type WeaponAction = MeleeWeaponAttack
+  | RangedWeaponAttack
+
+type AllActions = WeaponAction;
+
+export type {
+  ActionResult,
+  AllActions,
+  IAction,
+  UseActionContext,
+  WeaponAction,
+};

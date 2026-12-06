@@ -1,0 +1,889 @@
+# POC Phase 7: Roll Formulas & Custom Rolls
+
+**Status**: ✅ Complete
+
+> **Milestone**: POC  
+> **Dependencies**: Phase 5  
+> **Goal**: Formalize how roll formulas are constructed and resolved across the system. Ensure authored formulas use FormulaFamiliar `#context.property` syntax with proper context inheritance (actor → item → action), and provide the D20Roll class and roll pipeline consumed by Phase 10. DamageRoll was moved to Phase 10; native `@attr` roll-data support remains in WISHLIST.
+
+> **Action System note**: This phase provides FormulaFamiliar and D20Roll plumbing consumed by Phase 10. D20Roll exposes natural-result detection and confirmation rolls; Phase 10 owns attack confirmation and DamageRoll (critical multipliers and damage-type tagging). FormulaFamiliar contexts declared here (`#self.*`, `#item.*`) are extended with `#action.*` and `#target.*` in Phase 10.
+
+---
+
+## Design Decisions (this planning pass)
+
+- **No `@attr` bridging.** The system sends zero `@`-prefixed tokens to Foundry's `Roll`/`_castChangeDelta` pipeline. Every authored formula (weapon damage, DC, AE change value, AE change condition) resolves exclusively through FormulaFamiliar's `#context.property` syntax to a literal value *before* it ever reaches `Roll` or `NumberField._castChangeDelta`. This is already how the shipped code behaves — this phase formalizes it as the permanent design rather than the two-syntax bridge originally sketched below (see §7.2).
+- **Typed resolution.** FormulaFamiliar formulas resolve to one of three output types — `string` (default, name/text interpolation), `number` (already implemented, e.g. Spell Resistance), and `boolean` (new — comparison/logical expressions like `#self.skill.concentration.ranks > 5`). Each `FormulaField`/`FormulaData` declares its `expectedType`, and resolution enforces it instead of only coercing at read time.
+- **First boolean consumer: AE change conditional gate.** A `condition` formula (boolean-typed) on an individual AE change determines whether that change applies at all. This slot already exists as a typed placeholder (`EffectChangeSourceSrd35e.condition`) — this phase implements it for real.
+- **Story C rescoped: basic multiline editor + engine consolidation, advanced Condition Builder deferred.** Story C originally planned a full structured Condition Builder / Conditional Values rule-list UI. The FormulaFamiliar resolution engine (parsing, `#context.property` substitution, boolean grammar, `$conditional(when()else())`, and type validation) is consolidated in `FormulaResolver`; every `FormulaFormGroup` has a button (opt out via `hideAdvancedEditor`) that opens a multiline rich-text editor with the inline field's rules, highlighting, and validation. Line breaks are collapsed when the formula is displayed in the single-line field. Structured aspect/operator/value pickers, AND/OR clause building, and the ordered Conditional Values rule list remain deferred to WISHLIST; the `$conditional(when()else())` grammar is already implemented, so those items are front-end enhancements. See §7.10.
+- **Boolean grammar supports arithmetic operands.** Comparison operands in a boolean-typed formula may themselves be arithmetic sub-expressions, e.g. `#actor.hp.current > (#actor.hp.max / 2)`. Required because a `condition` string resolves as one fully-substituted expression handed whole to `evaluateBooleanExpression()` — there is no separate per-operand resolution step, so `+ - * /` (with standard precedence and unary minus) must be part of the same grammar as the comparison/logical operators. **Implemented** — see §7.2a.
+- **AE Sheet Revamp (Story B, redesigned).** Story B's first UI pass (a collapsed toggle row per change) was built, reviewed, and **rejected** — it buried the condition behind an icon and conflated the simple boolean gate with Story C's conditional-value editor. Story B is now scoped as part of a broader Changes-tab redesign, using the AE sheet (General + Material) as the flagship use case for FormulaFamiliar across the system. See §7.7b.
+- **Array operators (Story A follow-up).** `ArrayField`s currently have no real `FieldAspect.type` — they fall through the schema walker's default branch, get mis-tagged `'string'`, and silently resolve via `Array.prototype.toString()` comma-joining. This adds a proper `'array'` `FieldAspect.type` plus a small `$contains`/`$find`/`$any`/`$count`/`$stringContains` function set (same `$`-prefixed pre-processing tier as `$conditional`, one shared `FormulaResolver.functionGrammar.mts` module) for querying arrays and searching strings. See §7.2b. **Item-collection contexts** (`#self.items` and per-type-aware `#it` resolution for querying an actor's/container's inventory) are a related but larger follow-up, deliberately split out to §7.2c so they don't block §7.2b's simpler schema-array case.
+
+## Stories (this decomposition)
+
+| Story | Delivers | Depends on |
+|---|---|---|
+| **A** | Boolean-typed formulas: schema support, resolution, comparison/logical operators, validation | Existing FormulaFamiliar infra (already built — see note below) |
+| **B** | GM can gate an individual AE change on a boolean formula — change is skipped entirely when false | Story A |
+| **C** | (Rescoped) FormulaFamiliar resolution engine consolidated into one `FormulaResolver` class; every `FormulaFormGroup` gets a basic multiline rich-text modal editor (line breaks allowed, same rules/validation as the inline field). Structured Condition Builder / Conditional Values rule-list UI deferred to `WISHLIST.md` | Story A (boolean grammar); no dependency on the deferred rule-list UI |
+| **D** | (Existing POC story, §7.9) Clickable save stat → roll dialog → chat card. Optional custom-roll AC is deferred to WISHLIST. Also owns §7.7 Group Change Targets (registry mechanism only — filed here for bookkeeping, not a design dependency) | §7.2 (rewritten, no `@` bridge) |
+
+Stories A→B and A→C are the only hard dependencies; B and C can proceed in parallel once A lands. Story D covers save rolls; it does not use `@` tokens (see §7.2), and optional custom-roll AC is deferred to WISHLIST. §7.7 (Group Change Targets) is filed under Story D for bookkeeping only and has no functional relationship to the roll dialog work.
+
+> **Status note**: FormulaFamiliar, the AE condition gate and sheet UI, and the save-roll dialog/chat-card pipeline are implemented. Focused D20Roll/save-pipeline regression coverage is tracked in POC 11. DamageRoll and attack-roll confirmation belong to Phase 10. Optional custom-roll AC is in WISHLIST; the structured Condition Builder, native `@attr` chat rolls, and text enrichers are also in WISHLIST.
+
+---
+
+## 7.1 Roll Data Assembly
+
+**Cut.** Originally scoped to define a minimal `getRollData()` shape purely for Foundry-native `@attr` consumers (Combat Tracker initiative formula, raw chat `/roll` commands) — decided against. This system does not bridge to `@attr` syntax at all; `getRollData()` stays at its Foundry default (unused) on `ActorSrd35e`/`ItemSrd35e`. Deferred to the wishlist (`docs/migration-plan/post-release/WISHLIST.md`) — chat-command support (`/roll`, `/r`) needs `getRollData()` populated to work at all, so it's tracked there instead of here.
+
+## 7.2 Formula Resolution Pipeline
+
+1. **Author time**: User writes a formula in a field (e.g., `"#self.abilities.str.mod + #self.bab"`), or turns it into Conditional Values for branching logic (§7.10).
+2. **FormulaFamiliar**: Schema walker provides autocomplete for `#context.property` paths as the user types.
+3. **Prep time**: `prepareDerivedData()` resolves formulas needed for derived values via the document's familiar context (`buildDocumentFamiliar()` / `buildDocumentDataMap()`).
+4. **Resolution**: `FormulaData.resolve()` / `FormulaData.resolveSource()` substitute every `#context.property` token with its live value, then coerce/validate the result against the field's `expectedType` (`string` / `number` / `boolean` — see §7.2a).
+5. **Roll time**: The fully-resolved formula (a plain dice-notation string with zero `#` or `@` tokens remaining, e.g. `"1d8 + 4"`) is handed directly to `Roll.create()`. There is no second substitution pass.
+6. **Error handling**: Invalid formulas surface warnings via the preparation warning system (§7.6, not blocking).
+
+### No `@attr` Bridge
+
+FormulaFamiliar's `#context.property` syntax is the **only** authoring syntax the system supports. We do not translate to, accept, or emit Foundry's native `@attr` syntax anywhere in an authored formula's resolution path:
+
+- Weapon damage formulas, DC formulas, AE change values, and AE change conditions (§7.7a) resolve exclusively through `FormulaData.resolve()` / `resolveActiveEffectChangeValue()`.
+- The resolved output is always a literal (a number, a boolean, or a plain string/dice-formula) — never a string containing `@` tokens.
+- Foundry itself still calls `getRollData()` for its own native mechanics we don't control (initiative formula, etc. — see the callout at the end of §7.1). That is a narrow accommodation, not a general bridge.
+
+This is already how the shipped code behaves: `resolveActiveEffectChangeValue()` (`resolveChangeValue.mts`) resolves every AE change's `value` through `FormulaData.resolveSource()` regardless of the change's declared `type`. This section formalizes that as the permanent design — the two-syntax bridge originally sketched for this phase is not being built.
+
+### Custom AE Change Type: `familiar` — Removed
+
+`CONFIG.ActiveEffect.changeTypes.familiar` (`handler: null` placeholder) was registered speculatively and never used. It leaked into the AE sheet's Type dropdown as a nonsensical user-selectable option — since any `CONFIG.ActiveEffect.changeTypes` entry automatically becomes user-selectable via `ActiveEffect.CHANGE_TYPES` in any UI that iterates that getter. **Resolved**: removed entirely (registration, the `CHANGE_TYPE.FAMILIAR` constant, its `SystemActiveEffectChangeTypes` type augmentation in `global.mts`, and its localization key). Do not conflate change *types* (Add/Multiply/Override/etc. — how a value combines onto a field) with the `condition` field (§7.7a) — `condition` gates whether *any* change, of any type, applies at all.
+
+## 7.2a Typed Formula Outputs (Story A)
+
+Every `FormulaField`/`FormulaData` already declares an `expectedType` (`'string' | 'number'`, e.g. Spell Resistance uses `'number'`). This phase adds a third type and makes resolution enforce the declared type rather than only coercing at read time.
+
+### `expectedType: 'string' | 'number' | 'boolean'`
+
+| Type | Use | Example field | Resolution behavior |
+|---|---|---|---|
+| `string` | Text interpolation (names, descriptions) | Item name formula | Substituted tokens joined as-is; no coercion |
+| `number` | Numeric derived values | Spell Resistance, weapon damage bonus | After substitution, evaluate via `Roll.safeEval` (dice-formula arithmetic); non-numeric result is a validation error |
+| `boolean` *(new)* | Gates and conditions | AE change `condition` (§7.7a), rule conditions in Conditional Values (§7.10) | After substitution, evaluate via a new small comparison/logical expression evaluator — `Roll.safeEval` has no `>`/`&&`/etc. |
+
+### Boolean Expression Grammar
+
+Boolean-typed formulas support comparison and logical operators over already-substituted numeric/string literals, and comparison operands may be arithmetic sub-expressions:
+
+```
+#self.skill.concentration.ranks > 5
+#self.abilities.str.mod >= 2 && #self.bab > 0
+!#self.hasCondition
+#actor.hp.current > (#actor.hp.max / 2)
+```
+
+Supported operators: `>`, `<`, `>=`, `<=`, `==`, `!=`, `&&`, `||`, `!`, `+`, `-`, `*`, `/` (standard arithmetic precedence, unary minus), parentheses for grouping. This is a small, purpose-built evaluator (`FormulaResolver.evaluateBooleanExpression()`, `src/helpers/formulae/FormulaResolver.mts` — consolidated there per §7.10) — not a general JS `eval`, and distinct from `Roll.safeEval`. Grammar:
+
+```
+orExpr         := andExpr ( '||' andExpr )*
+andExpr        := comparison ( '&&' comparison )*
+comparison     := additive ( ('>' | '<' | '>=' | '<=' | '==' | '!=') additive )?
+additive       := multiplicative ( ('+' | '-') multiplicative )*
+multiplicative := unary ( ('*' | '/') unary )*
+unary          := ('!' | '-' | '+') unary | primary
+primary        := '(' orExpr ')' | NUMBER | STRING | 'true' | 'false' | IDENT
+```
+
+`!` binds like JS's unary `!` — tighter than comparison, not looser. `!#self.broken > 0` reads as `(!#self.broken) > 0`, not `!(#self.broken > 0)`; wrap the comparison in parens (`!(#self.hp.value > 0)`) to negate the whole thing.
+
+**Status: implemented and tested** (`tests/unit/familiar/evaluate-boolean-expression.test.mts`).
+
+### Schema Walker & `FieldAspect` Changes
+
+- `schemaWalker.mts`: `inferFieldType()` gains a `BooleanField → 'boolean'` branch (currently only distinguishes `NumberField` from everything else — every other field, including `BooleanField`, falls into `'string'`).
+- `FieldAspect.type` widens from `'string' | 'number'` to `'string' | 'number' | 'boolean'` (`types.mts`).
+- `FormulaFieldMeta.aspectType` override widens to match.
+- Autocomplete/validation in `FormulaFormGroup.vue` / `useFormulaEditor.mts` flags a type mismatch (e.g. a `number`-typed field whose formula resolves to a boolean) as a validation error, not just a silent runtime fallback.
+
+### `FormulaData` / `FormulaField` Changes
+
+- `FormulaData.defineSchema()`: `expectedType` choices become `['string', 'number', 'boolean']`.
+- `FormulaData._finalizeResolvedValue()`: branch on `'boolean'` — run `evaluateBooleanExpression()` instead of `Roll.safeEval`; store `'true'`/`'false'` as the resolved string (consistent with how `resolveActiveEffectChangeValue()` already special-cases `BooleanField` results).
+- `FormulaField` constructor options: `expectedType` widens to include `'boolean'`.
+
+## 7.2b Array & String Operators (Story A follow-up)
+
+`ArrayField`s (`languages`, `damageReductionTypes`, `senses`, `attacks`, AE `changes`, etc.) currently fall through `schemaWalker.inferFieldType()`'s default branch and get mis-tagged `'string'` — at resolution time `String(rawArray)` silently comma-joins the elements (`Array.prototype.toString()`), which happens to look plausible but has no real containment/count/lookup semantics. This section gives arrays a real `FieldAspect.type` and a small set of `$`-prefixed functions (same sigil convention as `$conditional`) for querying them, plus a matching string-search function for plain-text fields.
+
+### Function Set
+
+| Function | Operand shape | Signature | Returns |
+|---|---|---|---|
+| `$contains` | primitive array (`ArrayField(StringField\|NumberField)`) | `$contains(#context.path, value)` | `boolean` — exact membership (case-sensitive, same semantics as `==`) |
+| `$contains` | object array (`ArrayField(SchemaField)`) | `$contains(#context.path, #it.field == value ...)` | `boolean` — true if any element matches the predicate |
+| `$find` | object array | `$find(#context.path, #it.field == value ...).resultField` | scalar — the matched element's `resultField`; `""` if no match |
+| `$any` | array (either) | `$any(#context.path)` | `boolean` — array has ≥1 element |
+| `$any` | object array | `$any(#context.path, #it.field == value ...)` | `boolean` — true if any element matches the predicate (alias for `$contains`'s predicate mode) |
+| `$count` | array (either) | `$count(#context.path)` | `number` — array length |
+| `$count` | object array | `$count(#context.path, #it.field == value ...)` | `number` — count of elements matching the predicate |
+| `$stringContains` | string | `$stringContains(#context.path, "substring")` | `boolean` — case-sensitive substring match |
+
+```
+$contains(#self.languages, "Elvish")
+$contains(#self.senses, #it.type == "darkvision")
+$find(#self.senses, #it.type == "darkvision").distance > 0
+$any(#self.attacks)
+$count(#self.damageReductionTypes)
+$count(#self.senses, #it.range > 30)
+$stringContains(#self.name, "zodiac")
+```
+
+- **`#it`** is a bound per-element variable, valid only inside a `$contains`/`$find` predicate — resolved against each array element in turn using the same schema/type info as the array's own `SchemaField` definition. It does not exist anywhere else in the grammar.
+- **Dispatch**: `$contains`/`$any`/`$count`'s 2nd argument (when present) is primitive-membership mode if it contains no `#it` reference, predicate mode if it does — no separate function name needed for the two array shapes. `$any`/`$count` also accept a bare 1-argument form (no predicate) for the plain non-empty-check/length case.
+- **`$find` requires a trailing `.resultField`** immediately after its closing paren (`$find(...).range`, not bare `$find(...)`) — a "found object" is never itself a usable formula value, only its projected field is.
+- **Predicates support the full boolean grammar** (`&&`, `||`, `!`, nested comparisons) — reuses `evaluateBooleanExpression()` unchanged.
+- **No match / empty array** → resolves to `""` (consistent with how other unresolvable tokens behave).
+- **`$stringContains` is case-sensitive** — same exact-match convention as `==`/`$contains`, no separate case-insensitive variant in this pass. Its 2nd argument is a plain string literal (or a resolved `#context.property` token) — no `#it` involved, it's a two-arg function like `$any`/`$count`, not a predicate form.
+- These are all pre-processing blocks, same tier as `$conditional(...)` — resolved to a literal *before* the generic `#context.property` substitution pass runs, so they compose with `$conditional(...)` for free (e.g. a `$contains(...)` or `$stringContains(...)` can appear inside a `when()`/`else()` clause and vice versa).
+
+### Schema Walker & `FieldAspect` Changes
+
+- `FieldAspect.type` widens to `'string' | 'number' | 'boolean' | 'array'`.
+- New `FieldAspect.arrayElement` metadata, present only when `type === 'array'`:
+  - Primitive array: `{ kind: 'primitive', type: 'string' | 'number' }`
+  - Object array: `{ kind: 'object', elementFields: <raw inner SchemaField.fields> }` — cached so predicate evaluation can re-walk the same fields per array element (reusing `walkFields`'s existing type-coercion/alias logic) without re-deriving them from the live DataModel at resolve time.
+- `schemaWalker.mts`'s `walkFields` gains an `ArrayField` branch (currently falls through to the default leaf branch and is mis-tagged `'string'` — see intro above).
+
+### New Grammar Module
+
+- `FormulaResolver.functionGrammar.mts` (mirrors `FormulaResolver.conditionalGrammar.mts`'s block-scanning structure) — one shared module resolving `$contains`/`$find`/`$any`/`$count`/`$stringContains` blocks, since they're all the same `$name(args)` pre-processing tier regardless of whether the underlying operand is an array or a string.
+- `findMatchingParen`/`splitTopLevelArgs` extracted out of `conditionalGrammar.mts` into a shared helper module so all grammars use one copy.
+- Wired into `FormulaResolver.resolveFormula()` as a pre-pass alongside `$conditional` resolution (before the generic `#context.property` substitution loop).
+
+### Autocomplete (`#it.*` inside predicates)
+
+While the caret is inside an open `$contains(`/`$find(` call, past its array-reference argument, the autocomplete dropdown temporarily offers `it` as a selectable context scoped to that specific array field's element schema (`arrayElement.elementFields`) — everywhere else, `it` is not a valid context. This needs its own caret/bracket-depth detection in `useFamiliar.mts`/`useFamiliarOverlayInput.mts` and is the least-precedented piece of this section; expect it to take its own design pass once the resolution engine below is solid. `$stringContains` has no predicate argument, so it needs no `#it` autocomplete support.
+
+### Tests
+
+- [x] `$contains` primitive-array membership: true/false cases, case-sensitivity
+- [x] `$contains` object-array predicate: true/false cases, compound `&&`/`||` predicates
+- [x] `$find` object-array predicate + trailing `.field` projection: match and no-match (`""`) cases
+- [x] `$any`/`$count` on both primitive and object arrays, including empty arrays, and with/without a `#it` predicate
+- [x] `$stringContains` true/false cases, case-sensitivity
+- [x] `$contains`/`$find`/`$stringContains` nested inside a `$conditional(when()else())` block resolve correctly
+- [x] Schema walker: `ArrayField(StringField|NumberField)` → `FieldAspect.type === 'array'`, `arrayElement.kind === 'primitive'`
+- [x] Schema walker: `ArrayField(SchemaField)` → `FieldAspect.type === 'array'`, `arrayElement.kind === 'object'` with correct `elementFields`
+- [x] Autocomplete: `#it.*` suggestions appear only while the caret is inside a `$contains`/`$find`/`$any`/`$count` call, scoped to that array's element schema (`itContext.mts`'s `resolveItAutocompleteContext`, tested in `tests/unit/familiar/function-grammar.test.mts`)
+
+## 7.2c Item Collection Contexts (future follow-up — depends on §7.2b)
+
+**Status**: ✅ Implemented (full scope). Builds directly on §7.2b's `$contains`/`$find`/`$any`/`$count` function grammar.
+
+### Implementation Notes
+
+- **New `ArrayElementInfo` variant**: `{ kind: 'heterogeneous', documentType: foundry.CONST.DocumentType, filterTypes?: string[] }` (`src/helpers/formulae/types.mts`) — sibling to the existing `'primitive'`/`'object'` variants. `filterTypes` narrows a sub-collection (e.g. `weapons`) to a subset of registered subtypes.
+- **`withItemCollectionAspects(group, context?)`** (`src/helpers/formulae/itemCollectionFamiliar.mts`) injects `items`/`weapons`/`equipment` `FieldAspect`s (`type: 'array'`, `accessPath: 'items'`, `arrayElement.kind: 'heterogeneous'`) onto any document-level group. `weapons` filters to `[weaponItemType]`, `equipment` filters to `EQUIPPABLE_ITEM_TYPES` (newly exported from `itemTypes.mts`). Computes a live `.value` count from the passed document context when available. Wired into `registerFamiliarSchema('Actor', ...)` (all actor subtypes) and `registerFamiliarSchema('Item', containerItemType, ...)` in `src/documents/actors/registration.mts` / `src/documents/items/registration.mts`.
+- **Per-element type-aware predicate resolution**: `FormulaResolver.functionGrammar.mts`'s `evaluatePredicateForHeterogeneousElement()` resolves each array element's own `#it.*` schema via `getFamiliarBuilder(documentType, element.type)(element)` rather than one shared `elementFields` shape — a predicate referencing a field the element's type lacks fails variable substitution and is treated as non-matching, never throws (verified in tests).
+- **`familiarBuilderRegistry.mts` extraction**: the `documentType → subtype → builder` Map and its accessors (`registerFamiliarSchema`, `hasFamiliarSchema`, `getFamiliarBuilder`, new `getRegisteredSubtypes(documentType)`) were extracted from `registry.mts` into a dependency-free leaf module so `functionGrammar.mts` can call `getFamiliarBuilder()` directly without a `registry.mts → FormulaResolver.mjs → functionGrammar.mts → registry.mts` runtime cycle. `registry.mts` re-exports everything for backward compatibility.
+- **`EmbeddedCollection` support**: Foundry's `actor.items`/`item.items` are Map-based `EmbeddedCollection`s, not real arrays — `resolveFunctionBlock()`'s array-retrieval step now accepts any iterable (`Symbol.iterator`) and materializes it via spread, in addition to `Array.isArray()`.
+- **Autocomplete union with provenance (`ownerTypes`)**: `buildMergedFamiliarContext(documentType, subtypes)` (`registry.mts`) tags each merged leaf field with `ownerTypes: string[]` listing which subtype(s) it came from, then strips `ownerTypes` from fields universal to every merged subtype (so only subtype-specific fields are flagged). `itContext.mts`'s `buildItFamiliarContext()` calls this for `arrayElement.kind === 'heterogeneous'`, using `filterTypes` when present or `getRegisteredSubtypes(documentType)` otherwise, to build the `#it` autocomplete context for `$find(#self.items, #it. ...)`.
+- **Provenance badge UI**: `FamiliarDropdown.vue` renders a small badge (`.option-owner-badge`) next to any autocomplete option carrying `ownerTypes`, showing which item subtype(s) the field applies to.
+- **i18n**: `srd35e.Formula.ItemCollections.items`/`.weapons`/`.equipment` added to `src/lang/en/common.json` (labels for the three built-in collections; `itemCollectionFamiliar.mts`'s `localize()` helper falls back to hardcoded English if a key is ever missing).
+- **Tests**: `tests/unit/familiar/item-collection-contexts.test.mts` (8 tests) covers `withItemCollectionAspects` shape/live-count, `$count`/`$any` over a heterogeneous fixture collection, the "field doesn't exist on this subtype → non-matching, not throwing" case, and `buildMergedFamiliarContext`'s `ownerTypes` tagging (unique-to-one-subtype vs. universal fields, and the empty/no-registered-subtypes case).
+
+**Goal**: `#self.items` (and, symmetrically, a container item's own `#self.items` for its contents) exposes a document's embedded Item collection as a queryable array:
+
+```
+$count(#self.items, $stringContains(#it.name, "zodiac"))
+$find(#self.items, #it.type == "weapon" && #it.system.enhancement > 1).name
+```
+
+- **Per-element type-aware resolution.** Unlike a uniform `ArrayField(SchemaField)` array (`senses`, `attacks`), `#self.items` is heterogeneous — each element's real fields depend on its own `type` (weapon vs. spell vs. feat, etc.). At runtime, `#it.*` for a given element must resolve against **that element's own registered builder** (`getFamiliarBuilder('Item', item.type)(item)`), not one shared `elementFields` shape. A predicate referencing a field the element's type doesn't have resolves as unresolvable for that element → treated as non-matching, never throws.
+- **Autocomplete union.** While typing inside a `$find(#self.items, #it. ...)` predicate, the dropdown should offer the *union* of every registered Item subtype's schema — reuse the existing `buildMergedFamiliarContext('Item', allRegisteredItemTypes)` (`registry.mts`), the same mechanism `AspectPicker` already uses for cross-subtype union display (orphaned effects / compendium entries with no live parent). Not every offered field will exist on every element at runtime — expected, mirrors how `AspectPicker` already behaves.
+- **Filtered sub-collections (later extension).** `#self.weapons`, `#self.equipment`, etc. — same iteration/predicate mechanism, pre-filtered to a subset of item types or a whole composition tier (e.g. "equippable" — the amalgamated context across all `EquippableItem`-derived subtypes). `buildMergedFamiliarContext` already generalizes to tier-level merges for this case.
+- **Containers included for free.** A container item's own `#self.items` refers to its contents — same document shape (`.items` `EmbeddedCollection`), same mechanism, no separate design needed.
+
+## 7.2d Unit Conversion Functions (`$fromFeet`/`$fromMeters`/`$fromKg`)
+
+**Status**: ✅ Implemented. Not tied to a Story — an ad hoc addition alongside a system-wide change to the canonical distance storage unit.
+
+**Architecture change**: canonical storage for every distance-bearing field (`speed.*`, `senses[].distance`, `attacks[].rangeIncrement`, weapon `rangeIncrement`) is now **squares** (1 square = 5 ft = 1.5 m, the SRD's own grid unit), not feet. `settingsStore.mts`'s `convertToLocalizedDistance`/`convertToStoredDistance` translate squares to the world's configured unit (ft or m) for display — there is no "stored value is feet" assumption anywhere in the schema layer anymore. This is a pre-release/POC-stage schema change; no data migration was needed.
+
+`$fromFeet(n)`/`$fromMeters(n)` let a value formula (e.g. an AE change's `value`, or a compendium author's homebrew formula) be written in real-world units and resolve to the stored square count:
+
+```
+$fromFeet(60)    → '12'   (60 ft / 5 = 12 squares)
+$fromMeters(9)   → '6'    (9 m / 1.5 = 6 squares)
+$fromMeters(2)   → '1.33' (non-exact conversions round to 2 decimal places)
+```
+
+`$fromKg(n)` is the weight equivalent: canonical storage for weight-bearing fields is pounds (`settingsStore.mts`'s `convertToLocalizedWeight`/`convertToStoredWeight` translate lbs to kg for metric display, factor 1 kg = 2 lbs). It lets a value formula be authored in kilograms and resolve to the stored pound value:
+
+```
+$fromKg(10)  → '20'   (10 kg * 2 = 20 lbs)
+$fromKg(2.5) → '5'    (2.5 kg * 2 = 5 lbs)
+```
+
+- Same `$name(...)` pre-processing tier as `$contains`/`$find`/`$any`/`$count`/`$stringContains` (§7.2b) — lives in the same `FormulaResolver.functionGrammar.mts` module, reusing its `resolveOperand()` helper (single scalar argument, quoted-literal-or-sub-formula resolution).
+- A non-numeric operand resolves to `'0'` rather than throwing, matching the rest of the module's fallback convention.
+- `$fromKg`/`$fromFeet`/`$fromMeters` all round to 2 decimal places, matching display precision for weight and distance.
+- Foundry's own scene grid (`grid.distance`/`grid.units`, `src/documents/scene/registration.mts`) is unaffected — that's a Foundry API contract denominated directly in ft/m, orthogonal to system schema storage.
+
+## 7.3 FormulaFamiliar Context Declarations
+
+Establish the canonical formula contexts used throughout the system:
+
+| Context | Provider | Available When |
+|---------|----------|---------------|
+| `#self.*` | Actor's `getRollData()` | Always on actor-owned items |
+| `#item.*` | Item's system data | Always on item-owned actions |
+| `#action.*` | ActionDataModel fields | During action execution (Phase 8) |
+| `#target.*` | Target actor's `getRollData()` | During action execution with a target (Phase 8) |
+
+```typescript
+// FormulaFamiliar schema registration (per document type)
+Srd35eDocumentMixin.registerFormulaContexts("Actor", "character", {
+  self: CharacterDataModel.schema,  // generates #self.abilities.str.mod etc.
+});
+
+Srd35eDocumentMixin.registerFormulaContexts("Item", "weapon", {
+  self: CharacterDataModel.schema,
+  item: WeaponDataModel.schema,     // generates #item.enhancement etc.
+});
+```
+
+## 7.4 Consistent Formula Paths
+
+Establish and document the canonical `#context.property` paths:
+
+| Path | Value |
+|------|-------|
+| `#self.abilities.str.mod` | Strength modifier |
+| `#self.abilities.str.total` | Total Strength score |
+| `#self.bab` | Base attack bonus |
+| `#self.defense.armorClass` | Normal AC |
+| `#self.saves.fort` | Fort save total |
+| `#self.attributes.init.total` | Initiative total |
+| `#self.details.level` | Character level |
+| `#self.skills.perception.total` | Skill total |
+| `#self.size.attackMod` | Size attack modifier |
+| `#item.enhancement` | Item's enhancement bonus |
+| `#target.defense.armorClass` | Target's AC (at execution time) |
+| `#action.attackBonus` | Action's computed attack bonus |
+| `#self.skill.concentration.ranks > 5` | Boolean gate example — true when ranks exceed 5 |
+| `#self.abilities.str.mod >= 2 && #self.bab > 0` | Boolean gate example — compound condition |
+
+## 7.5 Custom Roll Classes
+
+These replace Foundry's base `Roll` class for system-specific rolling:
+
+### D20Roll
+Used by all attack rolls, skill checks, ability checks, and saves.
+
+```typescript
+class D20Roll extends Roll {
+  // Detect natural results on the first die term
+  isCriticalThreat(threshold?: number): boolean;
+  get isFumble(): boolean;
+  get naturalResult(): number | undefined;
+
+  // Re-roll the same formula after a threat is detected
+  async rollConfirmation(): Promise<D20Roll>;
+
+  // Modifiers applied before evaluation
+  situationalModifiers: RollModifier[];
+}
+```
+
+### DamageRoll
+Used by all damage calculations.
+
+```typescript
+class DamageRoll extends Roll {
+  // Critical multiplier (×2, ×3, etc.)
+  criticalMultiplier: number;
+
+  // Damage type tagging (slashing, piercing, fire, etc.)
+  damageTypes: DamageType[];
+
+  // Apply critical multiplication (only multiplies base dice, not flat bonuses per SRD)
+  applyCritical(): DamageRoll;
+}
+```
+
+> **Note**: These classes were originally planned in the old Phase 7 (Basic Combat), which has been merged. The simple `weapon.rollAttack()` concept is superseded by Phase 8's action chains — but D20Roll and DamageRoll remain as the low-level roll infrastructure the execution engine uses.
+
+## 7.6 Formula Error Surfacing
+
+- `FormulaFormGroup` handles field-level validation in Vue sheets
+- System-level formula evaluation errors in `prepareDerivedData()` need a collection mechanism
+- Preparation warnings: accumulate errors without blocking data prep, display in sheet UI
+
+```typescript
+// On actor/item during prepareDerivedData
+this._preparationWarnings.push({
+  field: 'system.damage.formula',
+  message: 'Invalid formula: #self.nonexistent',
+  severity: 'warning'
+});
+```
+
+## 7.7 Group Change Targets (Story D)
+
+**Status**: ✅ Implemented (POC scope — `#actor.saves.all` only).
+
+### Implementation Notes
+
+The design below was implemented essentially as sketched, with these concrete details:
+
+- Registry lives in `src/helpers/formulae/changeTargetGroups.mts`: `changeTargetGroups` Map, `registerChangeTargetGroup()`, `resolveChangeTargets()`, plus two helpers not in the original sketch:
+  - `expandChangeTargetGroups(changes, actor)` — flat-maps an array of resolved changes, cloning each change once per expanded field path. Extracted as its own exported function (rather than inlined in the apply loop) so it's testable without importing `ActorSrd35e` as a live module (see below).
+  - `withChangeTargetGroups(context)` — appends registered groups as synthetic `isGroup: true` leaf entries onto a `FamiliarContext.properties`, without mutating the input context.
+- **Apply-loop wiring is actor-only**: `ActorSrd35e.applyActiveEffects()` calls `expandChangeTargetGroups(changes, this)` right before `applyStackedActiveEffectChanges()`. `ItemSrd35e.applyActiveEffects()` was NOT wired up — `ChangeTargetGroup.expand(actor)` takes an actor, and no groups currently target item-only fields. If a future group needs to target items, `expand()`'s signature and the item apply loop will both need revisiting.
+- **Formula Familiar wiring is key-picker-only, actor-target-only**: `EffectChangesList.vue`'s `getKeyPickerContext(target)` calls `withChangeTargetGroups()` only when `target === EFFECT_CHANGE_TARGET.ACTOR`; the Value/Condition column contexts (`getContextsForTarget()`) are untouched, so groups never leak into formula value/condition autocomplete — matching the "natural boundary" described above.
+- **Visual hint**: `FamiliarDropdown.vue` renders a small `fa-layer-group` icon plus an italicized label for any `AutocompleteOption` with `isGroup: true` (propagated from `FieldAspect.isGroup` via `getAutocompleteOptions()`).
+- **Key format redesign (post-POC)**: the original POC used an invented `group:` prefix (e.g. `group:allSaves`) with hand-authored flat keys, requiring `AspectPicker.vue` to special-case registered groups during parsing since the colon isn't legal in `VARIABLE_REGEX`'s path-segment character class. This was replaced with a genuine `#<contextName>.<treePath>` canonical formula key (e.g. `#actor.saves.all`), auto-derived by `registerChangeTargetGroup()` from the group's own `contextName`/`treePath` — matching the convention already used for `$conditional()` branch targets (`resolveChangeKey.mts`). Because `FieldAspect.accessPath` is treated as a fully opaque string everywhere else in the pipeline (`canonicalizeFormula`, `localizeFormula`, `resolveFamiliarLeafToAccessPath`, `findAspectByAccessPath`), this required zero special-casing in `AspectPicker.vue` — group keys resolve, display, and round-trip through the exact same generic machinery as any other formula reference.
+- **Tests**: `tests/unit/familiar/change-target-groups.test.mts` (registry + `withChangeTargetGroups` unit tests), `tests/unit/effects/actor-apply-change-groups.test.mts` (`expandChangeTargetGroups` unit tests + integration with `applyStackedActiveEffectChanges` proving each expanded field stacks independently by bonus type), `tests/unit/components/AspectPicker.test.mts` (group-key display round-trip, no false "property not found" error).
+- Only `#actor.saves.all` is registered so far (POC scope, per the recommendation below) — skills groups (`#actor.skills.all`, `#actor.skills.dex`, etc.) are deferred to Phase 9 when the skills data model lands, as originally planned.
+
+### Problem
+
+Some AE changes need to target multiple fields simultaneously — e.g., "all saving throws" or "all Dexterity-based skills." These targets don't correspond to a single schema field. D35E solved this with `getChangeFlat()` + `buffTargets`, a tightly-coupled central expansion function. We need the same capability integrated seamlessly with the Formula Familiar and AE apply pipeline, without requiring individual field registration.
+
+### Design Principles
+
+1. **Minimal registration** — Only groups are registered. Individual field targets are discovered automatically by the schema walker and FormulaFamiliar context (§7.3). A phase adds a few group entries; it never catalogs every field.
+2. **Seamless UX** — Group targets appear in the Formula Familiar picker alongside real fields. The user picks "All Saving Throws"; the system stores a group key; the user never sees the raw key or knows it differs from a real field path.
+3. **Transparent expansion** — At AE apply time, group keys expand to concrete field paths. The apply loop handles each expanded path identically to a direct-targeted change.
+
+### API Sketch
+
+```typescript
+/** A group of related AE change targets that expand to concrete field paths. */
+interface ChangeTargetGroup {
+  /** Unique key stored on the AE change, e.g. "#actor.saves.all". */
+  key: string;
+  /** i18n label shown in Formula Familiar picker. */
+  label: string;
+  /** Category header in the FF picker dropdown. */
+  category: string;
+  /** Expand to concrete field paths on a live actor. */
+  expand(actor: Srd35eActor): string[];
+}
+
+/** Registry — populated by later phases as data models land. */
+const changeTargetGroups = new Map<string, ChangeTargetGroup>();
+
+function registerChangeTargetGroup(group: ChangeTargetGroup): void {
+  changeTargetGroups.set(group.key, group);
+}
+
+/**
+ * Resolve a change key to one or more concrete field paths.
+ * If the key is a registered group, expands it. Otherwise returns it unchanged.
+ */
+function resolveChangeTargets(key: string, actor: Srd35eActor): string[] {
+  const group = changeTargetGroups.get(key);
+  return group ? group.expand(actor) : [key];
+}
+```
+
+### Key Convention
+
+Group keys are real canonical formula references in `#<contextName>.<treePath>` form (e.g. `#actor.saves.all`, `#actor.skills.dex`) — the exact same `#context.path` syntax used for every other formula/branch-target reference in the system (see `resolveChangeKey.mts`'s `$conditional()` branch targets). `registerChangeTargetGroup()` auto-derives the key from the group's `contextName` and `treePath`; nothing hand-authors a flat string. Because it's real formula syntax, it needs no special-casing anywhere in the Formula Familiar pipeline — the Formula Familiar picker still shows only the friendly label, same as any other field.
+
+### AE Apply Integration
+
+In the change-application loop (customised in Phase 2), expand each change's key before applying:
+
+```typescript
+for (const change of sortedChanges) {
+  const targets = resolveChangeTargets(change.key, actor);
+  for (const targetPath of targets) {
+    applyChangeToPath(actor, { ...change, key: targetPath });
+  }
+}
+```
+
+This is a ~5-line insertion into the existing apply loop. Changes targeting individual fields pass through `resolveChangeTargets()` unchanged — it returns `[key]` for unregistered keys.
+
+### Formula Familiar Integration
+
+The FF context builder (§7.3) already walks schemas to discover `friendlyName → fieldPath` entries. Group targets are appended under their category headers:
+
+```typescript
+// After schema-derived entries are built:
+for (const [key, group] of changeTargetGroups) {
+  familiarContext.addEntry({
+    label: game.i18n.localize(group.label),
+    path: key,                // the group key, e.g. "#actor.saves.all"
+    category: group.category, // groups under this heading
+    isGroup: true,            // visual hint in picker (e.g., italic or icon)
+  });
+}
+```
+
+Group targets only appear in the AE change key picker (where expansion makes sense). They do not appear in formula value contexts (where a single numeric value is needed, e.g., `#self.saves.fort` in a formula string). This is a natural boundary: the FF already separates "what can be targeted by an AE change" from "what can be referenced in a formula."
+
+### Expected Groups
+
+Registered by later phases as their data models land:
+
+| Registering Phase | Group Key | Label | Expands To |
+|-------------------|-----------|-------|------------|
+| Phase 9 | `#actor.saves.all` | "All Saving Throws" | `system.saves.fort`, `.reflex`, `.will` |
+| Phase 9 | `#actor.skills.all` | "All Skills" | Every `system.skills.<key>.value` |
+| Phase 9 | `#actor.skills.str` | "Strength Skills" | Skills keyed to Str |
+| Phase 9 | `#actor.skills.dex` | "Dexterity Skills" | Skills keyed to Dex |
+| Phase 9 | `#actor.skills.int` | "Intelligence Skills" | Skills keyed to Int |
+| Phase 9 | `#actor.skills.wis` | "Wisdom Skills" | Skills keyed to Wis |
+| Phase 9 | `#actor.skills.cha` | "Charisma Skills" | Skills keyed to Cha |
+
+Additional groups (e.g., `#actor.ac.all`, `#actor.speeds.all`) can be registered by later phases without modifying core infrastructure.
+
+> **Proof-of-concept recommendation**: Start with `#actor.saves.all` (3 fields, 1 group, trivial `expand()` function). Add skills groups immediately after in the same phase.
+
+### What This Replaces
+
+D35E's `getChangeFlat()` + `buffTargets` config served the same purpose but was tightly coupled to the actor model — every group was hard-coded in a central switch statement. This design decouples registration: each phase registers its own groups when its data models land.
+
+### Relationship to Field Permission Metadata
+
+This system is orthogonal to field permission metadata for schema field groups on item sheets (e.g., the `hp` section). Group Change Targets are about AE targeting — expanding a single AE change across multiple fields at runtime. Field permission concerns are handled by schema metadata (`useSrd35eField()` defaults) plus runtime overrides in `flags.srd35e.fieldOverrides`. Neither system depends on the other.
+
+### Relationship to AE Change Conditional Gate (§7.7a)
+
+Also orthogonal, and easy to conflate since both live on the `changes` array. Group Change Targets expand a change's **key** (one change → many field paths, all values identical). The conditional gate (§7.7a) decides whether a change **applies at all** (one change → applied or entirely skipped). A single change entry can use both: a `#actor.saves.all` key with a `condition` formula that must be true for the whole group to apply.
+
+## 7.7a AE Change Conditional Gate (Story B)
+
+**User**: GM authoring an Active Effect.
+**Delivers**: An individual change row in the AE sheet's change list gets an optional boolean formula. When present and it resolves to `false` at apply time, that change is skipped entirely — as if it weren't in the `changes` array for this preparation cycle. When absent (`null`), the change always applies (current behavior, unchanged).
+**Depends on**: Story A (boolean-typed formula resolution).
+
+### Schema
+
+`EffectChangeSourceSrd35e.condition` already exists as a typed placeholder (`ActiveEffectSystemData.mts`):
+```ts
+condition?: string | null;
+```
+This phase adds it to the actual Foundry schema — `ActiveEffectSystemModel.defineSchema()`'s `changes` `ArrayField`/`SchemaField` currently has no `condition` field:
+```ts
+condition: new StringField({ required: false, nullable: true, initial: null }),
+```
+String-only, no function form — `condition` is persisted to the database as part of the change entry, and a function could never round-trip through it. Live-computed changes with no backing AE document (`ItemSrd35e.getContributedActorChanges()`, `ActorSrd35e.getSelfContributedChanges()`) use the same string-form grammar if they ever need a condition (none currently do — they're filtered unconditionally in TS before the change entry is even built, e.g. Creature's encumbrance changes only get pushed `when tier > 0`). The one system-computed change that DID need a condition (`buildContainmentChanges.mts`'s weightless-bag-of-holding check) now uses the formula string `'!#item.contentsAreWeightless'` instead of a TS predicate.
+
+### Apply-Loop Integration
+
+Both gathering loops that build the `changes[]` array before stacking need the same check, right alongside the existing `!change.key` / phase / target filters:
+
+- `ActorSrd35e.applyActiveEffects()` — all three gathering loops (AE-backed changes, `item.getContributedActorChanges()`, `this.getSelfContributedChanges()`)
+- `ItemSrd35e.applyActiveEffects()` — its equivalent gathering loop
+
+```typescript
+// Alongside the existing continue-filters in each gathering loop:
+if (change.condition && !evaluateChangeCondition(change, contextMap)) continue;
+```
+
+`evaluateChangeCondition()` (new — `src/documents/activeEffects/baseActiveEffect/logic/`):
+- Resolve via `FormulaData.resolveSource({ formula: change.condition, expectedType: 'boolean', resolvedValue: null }, contextMap)`, reusing the **same** `contextMap` `getEffectContexts()` already builds for value resolution (`resolveChangeValue.mts`) — don't duplicate context assembly.
+- No `contextMap` available (live-contributed changes with no backing AE) → treat as `false` and warn, rather than silently passing.
+- Resolution failure (invalid formula) → treat as `false` and surface a preparation warning (§7.6), never throw.
+
+### UI
+
+Superseded by §7.7b (AE Sheet Revamp) — the condition input is a dedicated **Condition column** in `EffectChangesList.vue`, not a per-row collapsed toggle. See §7.7b for the current design.
+
+### Tests
+
+- [x] Change with `condition: null` applies unconditionally (current behavior unchanged)
+- [x] Change with a `condition` formula that resolves `true` applies
+- [x] Change with a `condition` formula that resolves `false` is skipped — target field unaffected, no `Override` recorded for it
+- [x] Invalid `condition` formula → warning generated, change treated as `false` (skipped), no crash
+- [x] Condition on a `group:`-targeted change (§7.7) gates the whole expanded group — `condition` is evaluated in `ActorSrd35e.applyActiveEffects()` at change-collection time, before `expandChangeTargetGroups()` runs; a `false` condition drops the change before it ever reaches expansion, so the entire group is skipped as one unit
+
+## 7.7b AE Sheet Revamp — Changes Tab Redesign
+
+**User**: GM authoring an Active Effect (General or Material type).
+**Status**: Implemented. The structured Condition Builder and Conditional Values editor remain deferred to WISHLIST; no additional Phase 7 UI is required.
+**Depends on**: Story A, §7.7a's schema/logic (unchanged).
+
+### Motivation
+
+Story B's first UI pass added a condition as a collapsed toggle row hidden behind a branch icon in `FieldControls`. This was reviewed and rejected: it buried a first-class per-change setting, and blurred the line between the simple boolean gate (Story B) and Story C's Conditional Values editor (a different feature entirely — branching the *value*, not gating the *change*). The AE sheet is being treated as the flagship use case for FormulaFamiliar across the system, so this redesign covers the full Changes tab, not just the condition field.
+
+### Changes Tab — Column Layout
+
+Reordered left-to-right (previously Key/Type/Value/Bonus Type/Target/Priority/Controls):
+
+| Order | Column | Notes |
+|---|---|---|
+| 1 | **Target** | Moved first — determines which document's context the Key/Value/Condition pickers resolve against. Was last. |
+| 2 | Key | `AspectPicker`, unchanged. Re-validates against the new target's context when Target changes (see AspectPicker fix below). |
+| 3 | Type | Add/Multiply/etc. dropdown — now excludes `mask` (never user-selectable) and no longer offers the removed `familiar` placeholder. |
+| 4 | Value | `FormulaFormGroup`, now enforces the picked aspect's `expectedType` (derived via `findAspectByAccessPath()`) instead of accepting any type. The basic multiline editor is implemented; structured Conditional Values editing is deferred to WISHLIST. |
+| 5 | **Condition** *(new)* | Plain `FormulaFormGroup` (`expectedType: 'boolean'`) — same kind of control as the Value column, just its own field/column. Comparison/logical operators get their own highlight class alongside the existing `#token` highlighting. The current basic multiline editor is available; the structured Condition Builder is deferred to WISHLIST. Replaces the removed branch-toggle row. |
+| 6 | Priority | Unchanged. |
+| 7 | Controls | Delete button only — branch-toggle button removed (condition now has its own column). |
+
+Bonus Type (mask variant only) and Target-select stay in their existing relative positions otherwise unaffected by this reorder.
+
+### Value Column — `expectedType` Enforcement
+
+The Value formula's `expectedType` is derived from the picked aspect (`change.key`), not left to default to `'string'`:
+- Look up the aspect via `findAspectByAccessPath(contextForTarget.properties, change.key)`.
+- Pass its resolved `FieldAspect.type` (`'string' | 'number' | 'boolean' | undefined`) as `FormulaFormGroup`'s `expected-type` prop.
+- This logic lives in `EffectChangesList.vue` (the row component) — not `AspectPicker.vue` — since the row is what owns both the Key and Value columns and needs to bridge them. (Open to emitting it from `AspectPicker` instead if that proves easier at implementation time — not a hard requirement either way.)
+
+### Condition Column
+
+No new component. The Condition column is a plain `FormulaFormGroup` with `expectedType: 'boolean'` — identical in kind to the Value column, just its own field/column. Three side-by-side inputs (`[formula] [op ▾] [formula]`) don't fit the column width, so the column is raw-text entry with highlighting; a structured picker remains deferred to WISHLIST.
+
+**Highlighting**: extend formula syntax highlighting to tag comparison/logical operators (`>`, `<`, `>=`, `<=`, `==`, `!=`, `&&`, `||`) with their own highlight class, in addition to the existing `#context.property` token highlighting. Example: in `#self.hp.current > (#self.hp.max / 2)`, both `#self.hp.current` and `#self.hp.max` highlight as tokens, and `>` highlights as an operator. This is a system-wide enhancement to the formula renderer (benefits any boolean-typed `FormulaFormGroup`), not Condition-column-specific.
+
+**Advanced editor entry point**: the button on a `FormulaFormGroup` currently opens the basic multiline editor described in §7.10. A future structured Condition Builder for boolean fields and Conditional Values editor for number/string fields are deferred to WISHLIST.
+
+### Bug Fixes (shipped)
+
+- Removed `CONFIG.ActiveEffect.changeTypes.familiar` (registration, the `CHANGE_TYPE.FAMILIAR` constant, its `SystemActiveEffectChangeTypes` type augmentation, and its localization key) — it was an unused placeholder that leaked into the Type dropdown as a nonsensical user-selectable option.
+- `changeTypes.mask` stays registered (Secret AE internals still need it) but is filtered out of the Type dropdown for `variant='default'` rows.
+- `AspectPicker.vue`: a stored key that becomes unresolvable after switching Target (a raw path with no `#` token) previously produced **zero** validation errors — `validateFormula()` only inspects `#context.property` tokens, so an orphaned raw path silently looked valid. Now detected explicitly and surfaced via `has-error` styling + hint text (reusing `srd35e.Formula.Errors.propertyNotFound`), matching the "leave the raw value in place, flag it as an error" reset behavior (never silently clear or destroy the stored key on a Target switch).
+- `custom` (`CONST.ACTIVE_EFFECT_CHANGE_TYPES.CUSTOM`) removed entirely from the system's own `EFFECT_CHANGE_TYPE` constant (`constants.mts`) — Foundry core still enumerates it via `ActiveEffect.CHANGE_TYPES`, so the Type dropdown filters it out by its literal `'custom'` key, same pattern as the `mask` exclusion.
+- Bonus Type dropdown: removed the redundant separate "Untyped" option — the empty/`null` selection already **is** untyped (`stacking.mts` normalizes `undefined`/`null` → `BONUS_TYPE_UNTYPED` at grouping time), so the two options were functionally identical. The empty option is now labeled "Untyped" directly; `BONUS_TYPE_UNTYPED` is filtered out of the separately-listed `bonusTypeOptions`.
+- `EffectsListSection`/`EffectChangeRow`: `#actor.saves.all` (and other Group Change Target keys) now resolve to their registered label ("All Saves") instead of a raw/humanized key string, via a new `getChangeTargetGroupLabel()` export on `changeTargetGroups.mts`.
+- `EFFECT_TYPES.general` localization key fixed from the invalid `'Document.ActiveEffect'` to Foundry core's actual `'DOCUMENT.ActiveEffect'` — was displaying the raw untranslated key ("Document.ActiveEffect") instead of "Active Effect" in category labels.
+- `stacking.mts`'s rejection-reason messages (`LowerBonus`/`LessSeverePenalty`/`ZeroValue`) were silently crashing real gameplay (`Cannot read properties of undefined (reading 'translations')`) because `game.i18n.localize`/`format` were referenced as detached function values (losing their `this` binding) instead of called as methods — fixed to call through `game.i18n.` directly.
+
+### General AE Custom Sheet
+
+`general` (and `containment`) AE types currently fall back to Foundry's default `ActiveEffectConfig` — only `material` and `secret` have custom Vue sheets. Add a General sheet mirroring Material's minimal pattern (`GeneralSheet.mts`/`.vue`, `GeneralStore.mts`, `sheet/tabs/index.mts`) with a bare `EffectDetails`-only Details tab (no appends) so General AEs get sheet parity (same Changes tab redesign, same Duration tab) without any type-specific fields.
+
+### Design Decisions (resolved)
+
+- **Condition column is not a compound control.** No `ConditionFormGroup.vue`. It's a plain boolean `FormulaFormGroup`, same as any other formula field, just given its own column instead of being hidden behind a toggle.
+- **Structured editor future direction**: a Condition Builder for boolean fields and Conditional Values editor for number/string fields remain WISHLIST items. They would compile to plain formula text — no new storage format.
+- **Current advanced editor**: the system-wide `FormulaFormGroup` button opens the basic multiline editor, with a `hideAdvancedEditor` prop for consumers that need to opt out.
+- **Operator highlighting** is a system-wide formula-renderer enhancement, not Condition-column-specific — see above.
+
+## 7.8 Implementation Ownership
+
+| Area | Status / owner |
+|------|----------------|
+| FormulaFamiliar, boolean formulas, AE condition gates, FormulaResolver, and multiline editor | Implemented in Phase 7 |
+| D20Roll and save-roll dialog/chat-card pipeline | Implemented; focused regression tests are tracked in POC 11 Task 11.37 |
+| DamageRoll, action formulas, and attack confirmation | Phase 10 |
+| Native Foundry `@attr` roll data | Cut from Phase 7; future support is in WISHLIST |
+| Optional custom-roll AC replacing the fixed base 10 | WISHLIST |
+| FormulaFamiliar usage documentation | Release Phase 2 |
+| Structured Condition Builder, Conditional Values editor, and text enrichers | WISHLIST |
+
+---
+
+## 7.9 POC Story: Clickable Save Stat → Roll Dialog → Chat Card
+
+**User**: GM / Player  
+**Delivers**: Clicking a save (Fort / Ref / Will) in play/true mode opens a Roll dialog. The user optionally adds a situational modifier, picks a roll mode, and clicks Roll. A `D20Roll` executes and posts a chat card with a full modifier breakdown — mirroring D35E's save roll window. Optional custom-roll AC, where the normal fixed base 10 is replaced with a custom roll, is deferred to WISHLIST.
+**Depends on**: Phase 6 Story 4 (saves and AC are live derived fields) and §7.2 (`D20Roll` class). No `getRollData()` / `@attr` bridge is used.
+
+This is Phase 7's proof-of-concept story — the first complete click-to-chat-card pipeline in the system.
+
+### `CreatureDefenseStat.vue`
+
+A defense stat chip used for the Fortitude, Reflex, and Will header pills. It is interactive in edit, play, and true modes. The current Combat tab does not contain AC/save rows.
+
+**Props**:
+- `label` — display string (already localized by caller)
+- `value` — the computed numeric value
+- `rollable: boolean` — default `true`; set to `false` for informational-only stats
+
+**Behavior**:
+- **Edit mode**: read-only display, no click — GMs edit source values; rolling from edit mode would be confusing
+- **Play / True mode**: renders as a button-like chip (cursor pointer); click → opens roll dialog
+
+Used in:
+- Header stat pills: Fort | Ref | Will
+- AC remains a display-only value; optional custom-roll AC is deferred to WISHLIST.
+
+### Roll Dialog (`D20RollDialog.vue`)
+
+A Vue dialog component (consistent with the system's Vue-first approach).
+
+**Contents**:
+| Element | Notes |
+|---------|-------|
+| Title | `"Roll Fortitude Save"` etc. — localized |
+| Base total | Read-only display of the actor's current computed value |
+| Situational modifier | Signed number input (`+2`, `-1`); defaults to `0`; live-updates the total preview |
+| Total preview | `= base + situational` shown reactively as modifier is typed |
+| Roll Mode | Selector: Normal / GM Only / Blind / Self — maps to `CONST.DICE_ROLL_MODES` |
+| Roll button | Evaluates, sends chat card, closes dialog |
+
+> **Open decision** (explore at implementation): Vue dialog vs. lightweight Foundry `Application`. Default assumption is Vue (consistent with sheets). If wiring `renderVueComponent()` in a modal context proves awkward, fall back to a minimal Foundry `FormApplication`.
+
+### Chat Card
+
+Mimics D35E's save roll window (see `migration notes/Save Roll window.png`). The key feature is the **modifier breakdown list** (the green circle panel in D35E) — every contributor shown as a labeled row, not just the final number.
+
+**Required elements**:
+- Save / stat name + actor name header
+- Large die result (the raw d20 face value) — prominently displayed
+- Large total — die + all modifiers
+- **Breakdown list** — one labeled row per modifier source:
+  - Base save total (e.g. `Fortitude +4`)
+  - Situational bonus if non-zero (e.g. `Situational +2`)
+  - Die roll (e.g. `d20 → 14`)
+- Natural 1 callout (fumble styling) / Natural 20 callout (exceptional)
+- Pass / Fail indicator — shown only when a DC is provided (Phase 8 wire-up; Phase 7 leaves DC as an optional parameter that defaults to undefined / not shown)
+
+> **Design note**: Exact layout and styling is an implementation-time decision. The modifier breakdown list is the non-negotiable requirement — it must show every contributor in the order they were added. The D35E screenshot is the visual target; we do not need to pixel-match it.
+
+### Actor Method: `rollSave(saveKey, options)`
+
+```typescript
+// On CreatureSrd35e
+async rollSave(
+  saveKey: SaveKey,                  // 'fort' | 'ref' | 'will'
+  options?: {
+    situationalModifier?: number;    // pre-fill dialog situational field
+    rollMode?: string;               // CONST.DICE_ROLL_MODES default
+    dc?: number;                     // optional; shows pass/fail on card if set
+    skipDialog?: boolean;            // for macro / API callers
+  }
+): Promise<D20Roll>
+```
+
+**Pipeline**:
+1. If `!skipDialog` → render `D20RollDialog`; await user confirmation (situational mod, roll mode)
+2. Assemble modifier list: `[{ label: saveName, value: saveTotal }, { label: 'Situational', value: situationalMod }]`
+3. Build the roll formula by interpolating the already-known literal numbers directly, e.g. `` `1d20 + ${saveTotal} + ${situationalMod}` `` — no `@` tokens, no roll-data object needed (see §7.2's "No `@attr` Bridge"); the values are plain JS numbers at this point, not formula references
+4. Create and evaluate `D20Roll` — `situationalModifiers` carries the labeled list
+5. Call `rollMessages.buildSaveCard(roll, modifierList, { dc, saveKey })` → HTML
+6. `ChatMessage.create({ content, roll, rollMode })`
+7. Return evaluated `D20Roll`
+
+The optional custom-roll AC variant is deferred to WISHLIST. When planned, its scope is to replace AC's fixed base 10 with a custom roll; it is not part of this save-roll pipeline.
+
+---
+
+## 7.10 Basic Formula Editor & Engine Consolidation (Story C)
+
+**User**: Anyone authoring a formula (GM or player, depending on field permissions).
+
+Story C is now split into two independent halves.
+
+### Half 1 — Consolidate the resolution engine into `FormulaResolver`
+
+Everything involved in parsing/resolving/validating a `#context.property` formula — tokenizing (`parseFormula`), variable substitution (`resolveFormula`), the boolean comparison/logical grammar (formerly `evaluateBooleanExpression.mts`), the `$conditional(when()else())` parser/evaluator (formerly `conditionalFormula.mts`), and type validation (`validateFormula`/`validateFormulaType`) — consolidate into a single `FormulaResolver` class (`src/helpers/formulae/FormulaResolver.mts`). `FormulaData` delegates to it instead of importing loose functions from three separate files.
+
+Editor-only concerns stay separate and unmoved: `schemaWalker.mts` (schema → `AspectGroup` derivation), `registry.mts` (context/document assembly), and `utils.mts`'s HTML-highlighting/autocomplete/localization-display functions (`renderFormulaHTML`, `getAutocompleteOptions`, `localizeFormula`/`canonicalizeFormula`, etc.) — those serve the live-typing editor UI, not resolution, and folding them in would mix data-resolution concerns with HTML-rendering concerns in one file.
+
+#### Compiled Syntax Reference (already implemented)
+
+`$conditional(when(cond₁, val₁) when(cond₂, val₂) ... else(default))` — a single inline token (like any `#context.property` reference) that resolves to whichever branch wins, with surrounding literal text/tokens untouched. Implemented and tested today in `FormulaResolver` (formerly `conditionalFormula.mts`); kept here for reference since Half 2's wishlist follow-up (structured Condition Builder) will target this same grammar.
+
+- **`when(condition, value)`** — zero or more, evaluated in left-to-right source order via the boolean grammar (§7.2a); first true `condition` wins and its `value` is resolved (recursively — a `value` may itself contain another `$conditional(...)`).
+- **`else(value)`** — required exactly once, may appear anywhere among the clauses; supplies the result when no `when()` matches.
+- **Clause separator is don't-care**: `when(...)`/`else(...)` are self-delimiting via their own balanced parens, so a comma, whitespace, or nothing at all between clauses is equivalent — the parser just scans forward for the next `when(`/`else(` keyword.
+- **Backward compatible**: zero `$conditional(...)` blocks in a formula = plain-formula behavior, unchanged.
+- **Non-selected branches are never evaluated** — avoids errors from untaken branches (e.g. a divide-by-zero in a branch that never gets picked).
+- **Matching is lenient**: `$conditional`/`when`/`else` keywords are case-insensitive, optional whitespace before `(`.
+- **Malformed input** (unbalanced parens, missing `else()`, bad arg count) is a validation error; resolution leaves the formula raw/unresolved rather than guessing.
+- **Token/literal-text adjacency requires parens to disambiguate**: a `#context.property` token immediately followed by more literal text with no separator (e.g. `#self.sneakAttackDice` directly followed by `d6`) greedily merges into one invalid path segment — wrap the token in parens to disambiguate, e.g. `(#self.sneakAttackDice)d6`.
+- **Escaping**: `\#`, `\(`, `\)`, and `\,` escape a literal `#`/`(`/`)`/`,` character. An escaped paren doesn't count toward balanced-paren depth tracking, so a branch value can contain literal/unbalanced parens (e.g. `else(\(unbalanced\))`).
+- **Condition grammar reminders (from §7.2a)**: string literals accept single **or** double quotes interchangeably; equality is `==` (loose/truthy comparison) — no single `=`, no `===`. A condition resolving to a non-boolean value is coerced truthy (numbers truthy unless `0`, strings truthy unless empty). `$and`/`$or` are case-insensitive keyword aliases for `&&`/`||`, fully interchangeable with the symbol form.
+
+```
+$conditional(when(#self.hp.value <= 0, 0) when(#target.isFlanked, 1d6+(#self.sneakAttackDice)d6) else(2d6))
+```
+Reads: "2d6, unless HP ≤ 0 (then 0), unless flanked (then 1d6 + sneak attack dice)."
+
+### Half 2 — Basic multiline formula editor
+
+**Delivers**: An editor button appears on every `FormulaFormGroup` (opt out via a `hideAdvancedEditor` prop). Clicking it opens a small modal containing a multiline rich-text editor for the same formula — identical `#context.property` rules, autocomplete, validation, and highlighting as the inline single-line field, but line breaks are allowed. Line breaks are collapsed/hidden when the value is displayed back in the normal single-line `FormulaFormGroup` field (a display-only transform — the stored formula keeps its real newlines).
+
+No variable/logic insertion helpers (aspect-picker buttons, operator buttons, snippet insertion) ship in this pass — the modal is a plain rich-text box using the exact same editing rules as today's inline field, just bigger and multiline.
+
+**Deferred to wishlist** (`docs/migration-plan/post-release/WISHLIST.md`): the structured Condition Builder (aspect + operator + value pickers, AND/OR clause chaining, "Edit as text" escape hatch) and the Conditional Values ordered rule-list editor (add/remove rule rows, live preview, round-trip parsing of an existing `$conditional(...)` block back into rule rows). The `$conditional(when()else())` grammar those would target is already fully implemented and tested (§7.2a) — the wishlist item is purely a friendlier front-end onto that existing grammar, not new resolution logic.
+
+### Tests
+
+- [x] `FormulaResolver` consolidation: existing test suites for the boolean grammar, `$conditional(...)` parsing/resolution, `resolveFormula`, and `validateFormula`/`validateFormulaType` all pass unchanged (import path updated to `FormulaResolver.mjs`, behavior identical)
+- [x] Basic multiline modal: opening the editor shows the current formula with real line breaks (`tests/unit/familiar/formula-multiline-modal.test.mts`, mounts the real `FormulaMultilineModal.vue`)
+- [x] Basic multiline modal: typing/pasting a newline is preserved in the stored formula (`tests/unit/familiar/use-formula-editor-multiline.test.mts`)
+- [x] Inline `FormulaFormGroup` display collapses/hides line breaks from a formula that contains them, including collapsing indentation/extra whitespace left by an indented multiline formula (`collapseFormulaLineBreaks`, same test file)
+- [x] Basic multiline modal: `#context.property` highlighting/validation/autocomplete behave identically to the inline field (`tests/unit/familiar/formula-multiline-modal.test.mts`)
+- [x] `hideAdvancedEditor` prop suppresses the editor button (`tests/unit/familiar/formula-form-group-advanced-editor.test.mts`)
+
+---
+
+## Completion Checklist
+
+### ✅ Complete
+
+The FormulaFamiliar core plumbing shipped ahead of this phase, landing alongside Phase 2/5/6 AE work. Confirmed in the current codebase:
+
+- **Schema walker** (`src/helpers/formulae/schemaWalker.mts`) auto-derives `AspectGroup` trees from `defineSchema()` — opt-out model via `formulaVisible: false`, opaque leaves via `isFamiliarLeaf`
+- **`FormulaField`/`FormulaData`** (`src/helpers/formulae/FormulaField.mts`, `FormulaData.mts`) — formula storage + resolution, with `expectedType: 'string' | 'number' | 'boolean'`
+- **`#context.property` resolution** — `FormulaData.resolve()` / `resolveSource()` / `resolveDisplaySource()`; zero `@attr` tokens anywhere in the pipeline
+- **AE change value resolution** — `resolveActiveEffectChangeValue()` (`resolveChangeValue.mts`) universally resolves every change's `value` through `FormulaData.resolveSource()` regardless of the change's declared `type` — this already validates the "No `@attr` Bridge" design in §7.2 as the shipped reality, not just a plan
+- **Autocomplete + formula editor UI** — `FormulaFormGroup.vue`, `useFormulaEditor.mts`, `useFamiliarOverlayInput.mts`, `#`-token validation/highlighting, per-context aliasing
+- **AE change conditions** — formula-backed conditions are persisted and evaluated as part of the implemented Story B gate.
+- **Boolean Formula Type (Story A, §7.2a)** — schema walker `BooleanField → 'boolean'` branch, `FieldAspect.type`/`FormulaFieldMeta.aspectType` widened, `FormulaData`/`FormulaField` `expectedType` includes `'boolean'`, `evaluateBooleanExpression()` implemented **including arithmetic operands** (`+ - * /`, unary minus, standard precedence — see §7.2a), `FormulaData._finalizeResolvedValue()` branches on `'boolean'`. All tests passing (`tests/unit/familiar/evaluate-boolean-expression.test.mts`).
+- **AE Change Conditional Gate — schema, logic, and UI (Story B, §§7.7a–7.7b)** — the `condition` field, `evaluateChangeCondition()`, application wiring, and Condition-column UI are implemented. The structured Condition Builder remains deferred to WISHLIST.
+- **Bug fixes (§7.7b)** — removed the unused `changeTypes.familiar` placeholder (registration, constant, type augmentation, localization key); `AspectPicker.vue` now surfaces a validation error when a stored key becomes unresolvable after a Target switch instead of silently looking valid; `custom` removed entirely from `EFFECT_CHANGE_TYPE`; Bonus Type dropdown's redundant "Untyped"/"None" duplicate options collapsed into one; `#actor.saves.all` label resolution fixed in the read-only Effects list; `DOCUMENT.ActiveEffect` localization key typo fixed; unbound `game.i18n.localize`/`format` crash in stacking rejection messages fixed.
+
+### ✅ Complete, routed, or deferred
+
+**Roll Data Structure & Interfaces, `Actor`/`Item` `getRollData()` — CUT.** Decided against: this system does not bridge to Foundry's native `@attr` roll-data syntax at all, not even for the narrow Combat Tracker/macro use case originally scoped here. `getRollData()` is left at its Foundry default (unused) on both `ActorSrd35e` and `ItemSrd35e`. See the wishlist (`docs/migration-plan/post-release/WISHLIST.md`) if native `@attr` support (e.g. a custom Combat Tracker initiative formula) is ever wanted later.
+
+**FormulaFamiliar Context Registration (`#action.*`/`#target.*`)** — owned by Phase 10 (Basic Combat), which scopes these contexts for action formulas (for example, `check.formula`/`damage.formula` use `#target.defense.armorClass`). Not tracked here to avoid duplicate ownership. `#self`/`#item` shipped with the FormulaFamiliar foundation.
+
+**Canonical Formula Paths Documentation:** tracked in Release Phase 2's documentation scope; not repeated here.
+
+**Boolean Formula Type (Story A, §7.2a):** — ✅ moved to Complete above.
+
+**Array Operators (Story A follow-up, §7.2b):**
+- [x] `FieldAspect.type` widens to include `'array'`; new `arrayElement` metadata (`{ kind: 'primitive', type }` or `{ kind: 'object', elementFields }`)
+- [x] `schemaWalker.mts`: `walkFields`/`inferFieldType`/`resolveValue` gain array handling (fixes the current mis-tagging as `'string'`; array `.value` resolves to element count)
+- [x] Extract `findMatchingParen`/`splitTopLevelArgs` out of `conditionalGrammar.mts` into a shared helper used by all grammars
+- [x] Create `FormulaResolver.functionGrammar.mts`: `$contains`/`$find`/`$any`/`$count`/`$stringContains` block scanning + resolution (one shared module for array + string functions)
+- [x] Wire the new grammar into `FormulaResolver.resolveFormula()` as a pre-pass alongside `$conditional`
+- [x] `$find`'s trailing `.resultField` projection parsing (dotted-path suffix after the block's closing paren)
+- [x] `#it` predicate evaluation: synthetic per-element `FamiliarSchema`/context, reusing `resolveFormula` + `evaluateBooleanExpression` — also extended to `$any`/`$count`'s optional 2nd argument
+- [x] `$stringContains`: case-sensitive substring match, no `#it` involved
+- [x] Autocomplete: `#it.*` suggestions are scoped to the array element schema inside `$contains`/`$find`; implemented and covered by FormulaFamiliar tests.
+- [x] Test: all cases listed under §7.2b's Tests subsection (except the deferred autocomplete item above)
+
+**AE Change Conditional Gate (Story B, §§7.7a–7.7b):** — schema, logic, wiring, and UI are implemented (see §7.7b checklist below).
+
+**AE Sheet Revamp (§7.7b):**
+- [x] Remove `changeTypes.familiar` placeholder (registration, constant, type augmentation, localization key)
+- [x] Filter `changeTypes.mask` out of the Type dropdown for `variant='default'` rows
+- [x] `AspectPicker.vue`: surface a validation error for an unresolvable stored key after a Target switch
+- [x] Reorder `EffectChangesList.vue` columns: Target first
+- [x] Remove the rejected branch-toggle button + collapsible condition row
+- [x] Derive Value column's `expected-type` from the picked aspect (`findAspectByAccessPath()`)
+- [x] Add Condition column: plain `FormulaFormGroup` (`expectedType: 'boolean'`), no new compound component
+- [x] Extend formula syntax highlighting to tag comparison/logical operators (`>`, `<`, `>=`, `<=`, `==`, `!=`, `&&`, `||`), not just `#tokens` — same blue/valid, yellow/still-typing, red/invalid-operand contract as `!` and `()`, reusing shared `classifyOperandForward()`/`classifyOperandBackward()`/`classifyBinaryOperator()` classifiers in `utils.mts`; `&&`/`||` cascade validity through their parenthesized operands via the existing paren-matched-state check (no deep sub-expression validation needed). Added real DOM-focus-based severity escalation (`isFocused` param on `renderFormulaHTML()`, `escalateOnBlur()`): a still-typing operand renders yellow while the field is focused, and escalates to red once the field blurs — applied uniformly to `!`, `()`, comparisons, `&&`/`||`, and the two variable-token "still typing"/"fallback" branches. `useFormulaEditor.mts`'s focus tracking was converted from a non-reactive closure flag to a reactive `isFocused` ref feeding this. AND/OR word-keyword syntax was initially deferred by the user for future consideration (`&&`/`||` symbols only); later implemented as `$and`/`$or` keyword aliases (not `#and`/`#or` — see the sigil rescope note below) once the `#` vs `$` sigil split was settled. See `tests/unit/familiar/render-formula-html-comparison-operators.test.mts`.
+- [x] Highlight `$conditional`/`when(`/`else(` as their own keyword class (new `.formula-keyword`, purple — distinct from data-bound `#context.property` tokens): `$conditional` tracks its block's own well-formedness (purple when clean; yellow-while-focused/red-once-blurred for still-typing states `unbalancedParens`/`missingElse`; always-red for genuinely malformed states `multipleElse`/`whenArgCount`/`elseArgCount` — see `conditionalErrorState()` in `utils.mts`), with the specific localized error as a tooltip. `when(`/`else(` are always plain purple (validity tracked only at the `$conditional` token). Nested `#context.property` tokens and operators inside `when()`/`else()` clauses continue to highlight normally, unaffected. See `tests/unit/familiar/render-formula-html-conditional-keyword.test.mts`.
+- [x] Sigil rescope: the conditional keyword moved from `#conditional(...)` to `$conditional(...)` — `#` is reserved for context/property data references, `$` for control-flow/keyword constructs — eliminating the `isConditionalKeywordToken()` disambiguation hack entirely (a `$`-prefixed token is never extracted as a `#`-style variable in the first place). Also added `$and`/`$or` as case-insensitive keyword aliases for `&&`/`||` in the boolean grammar (`FormulaResolver.booleanGrammar.mts`), rendered as `.formula-operator` like their symbol equivalents. `when`/`else` intentionally kept bare (no `$` prefix) — no disambiguation need, and shorter is better.
+- [x] Create General AE custom sheet (`GeneralSheet.mts`/`.vue`, `GeneralStore.mts`) mirroring Material's pattern — thin pass-through leaf store reusing the base `getDefaultActiveEffectTabs()` directly (no custom tabs needed; General has no fields beyond the base Details/Duration/Changes schema)
+- [x] Test: Condition column accepts and evaluates a boolean formula with operator highlighting
+- [x] Test: Value column rejects/flags a formula that doesn't match the picked aspect's type
+- [x] Test: General AE sheet renders Changes/Duration tabs with parity to Material
+
+**Basic Formula Editor & Engine Consolidation (Story C, §7.10):**
+- [x] Implement `$conditional(when(cond, value) ... else(default))` parser + evaluator (flat rule-list shape, `else()` required exactly once, position-independent among clauses; includes `\$`/`\(`/`\)` escaping and parens-required-for-adjacency handling) — shipped ahead of this rescope, now living in `FormulaResolver`
+- [x] Hook parser into `FormulaData.resolve()`/`resolveSource()` and into resolution/validation so `$conditional(` isn't flagged as an unknown context and malformed blocks surface a structural `ValidationError` — shipped ahead of this rescope
+- [x] Create `src/helpers/formulae/FormulaResolver.mts`: consolidate `parseFormula`, `extractVariables`, `resolveFormula`, `getNestedValue`, `fieldAspect`, `getFieldAspect`, `getPropertyValue`, `findAspectByAccessPath`, `mergeAspectGroups`, `filterExcludedFields`, `validateFormula`, `validateFormulaType`, the boolean grammar (formerly `evaluateBooleanExpression.mts`), and the `$conditional(...)` parser (formerly `conditionalFormula.mts`) as static methods on one class (split across `FormulaResolver.aspectResolution.mts`/`.validation.mts`/`.booleanGrammar.mts`/`.conditionalGrammar.mts`/`.functionGrammar.mts`/`.parenUtils.mts`, re-exported as one facade class)
+- [x] Update `FormulaData.mts` to call `FormulaResolver.*` instead of importing loose functions from three files
+- [x] Update all cross-file call sites (Vue components, `registry.mts`, tests) to the new import path
+- [x] Delete `evaluateBooleanExpression.mts` and `conditionalFormula.mts` (content absorbed)
+- [x] Build clean; all existing familiar/effects unit tests pass unchanged (behavior-preserving refactor)
+- [x] Add basic multiline editor button to `FormulaFormGroup.vue`, including its `hideAdvancedEditor` opt-out prop — note: the button was later relocated from FormGroup's `#controls` slot to a `#decoration` slot rendered inside `FamiliarOverlayInput` itself, so it stays visible even when a consumer sets `hideFieldControls` (e.g. the AE Changes table row)
+- [x] Create the multiline modal component: rich-text box, same `#context.property` validation/highlighting/autocomplete as the inline field, line breaks allowed (`FormulaMultilineModal.vue`, shares `useFormulaEditor`'s `multiline` mode)
+- [x] Inline `FormulaFormGroup` display: collapse/hide line breaks when rendering a multiline formula back in the single-line field (including indentation/extra whitespace, not just newlines)
+- [x] Save path: modal writes back through the same `onCommit` the plain text input uses (`commitFormula` shared between both)
+- [x] Test: all cases listed under §7.10's Tests subsection
+- [x] Wishlist: file the deferred Condition Builder / Conditional Values rule-list editor in `docs/migration-plan/post-release/WISHLIST.md` (done as part of this rescope)
+
+**D20Roll Custom Class** in `src/dice/D20Roll.mts`:
+- [x] Extend Foundry's `Roll` class
+- [x] Implement `isCriticalThreat(threshold)` and `isFumble` for natural-result detection; expose `naturalResult`.
+- [x] Implement `rollConfirmation()`; Phase 10 owns deciding when a threat is confirmed against the target.
+- [x] Add `situationalModifiers: RollModifier[]` array for temporary bonuses
+- [x] Apply modifiers correctly (carried via `options.situationalModifiers`, survives `toJSON()`/`fromData()`)
+- [x] Natural 20 confirmation is exercised by Phase 10 E2E; direct natural-result and D20Roll serialization coverage is tracked in POC 11 Task 11.37.
+- [x] Confirmation rolls use `rollConfirmation()`; attack-confirmation behavior remains owned by Phase 10.
+- [x] Modifier behavior is covered by existing roll-modifier tests and Phase 10 E2E; save-pipeline regression coverage is tracked in POC 11 Task 11.37.
+
+**DamageRoll Custom Class** — deferred to Phase 10 (Basic Combat), which already scopes `DamageRoll` (`applyCritical()`, crit multiplier, damage-type tagging, wired into `takeDamage()`). Not tracked here to avoid duplicate ownership.
+
+**Roll Class Registration** via `CONFIG.Dice.rolls`:
+- [x] Register `D20Roll` in `CONFIG.Dice.rolls` array during `init` hook (`CONFIG.Dice.rolls = [Roll, D20Roll]` in `main.mts`) — `DamageRoll` will be added to this array when it's created in Phase 10
+- [x] Verify `Roll.fromData()` reconstructs `D20Roll` from serialized chat messages — tracked in POC 11 Task 11.37 (DamageRoll remains tracked in Phase 10).
+- [x] Test chat reload preserves the D20Roll instance — tracked in POC 11 Task 11.37.
+
+**Text Enrichers** (`[[/check]]`, `[[/save]]`, `[[/damage]]`) — deferred to wishlist alongside native chat-roll command support (`docs/migration-plan/post-release/WISHLIST.md`, "Formula System" section).
+
+**Codebase TODO Notes** — AE pipeline TODOs are tracked in POC 11 Task 11.2. The remaining FormulaData term-display TODO is still recorded beside the code; it is not required to close this phase.
+
+**Preparation Warnings Infrastructure:** ✅ implemented (see `src/documents/document/preparationWarnings.mts`)
+- [x] Add `_preparationWarnings: PreparationWarning[]` field to `ActorSrd35e`, `ItemSrd35e`, `ActiveEffectSrd35e` directly (not via a shared mixin — matches the existing `effectOverrides` precedent), reset each `prepareBaseData()`
+- [x] Define `PreparationWarning` interface: `{ field, message, severity: 'warning' | 'error', sourceUuid, sourcePath }` in `preparationWarnings.mts` — `sourceUuid`/`sourcePath` (ancestor chain of document names, e.g. `["Aragorn", "Longsword +1", "Strength Bonus"]`) are computed at push time by walking `host.parent`, so actor-level rollup of owned-item/AE warnings needs no separate relabeling type
+- [x] Collect warnings during `prepareDerivedData()` without blocking prep — `DocumentSystemModel._evaluateFormulaFields()` passes an `onFailure` callback into `FormulaData.resolveSource()` for every schema-declared `FormulaField`, covering all document types through the single central chokepoint
+- [x] Display warnings in sheet UI: dismissable summary banner (`PreparationWarningsBanner.vue`, its own grid row in `DocumentSheetBody.vue`, pushes the sheet body down rather than overlaying it) + a conditional "Warnings" tab (`PreparationWarningsTab.vue`, full detail list) that only appears while warnings exist and is NOT dismissable (persists until fixed)
+- [x] Implement formula validation that generates warnings:
+  - Unresolved `#context.property` references → warning (boolean/number fall back to `null`; string falls back to showing the raw formula text, per design)
+  - Invalid boolean/number expression syntax → warning
+  - AE `condition` formula failing to resolve → warning, change treated as `false`
+  - AE `value` formula failing to resolve → warning, change skipped entirely (guarded via a `FORMULA_RESOLUTION_FAILED` sentinel in `resolveChangeValue.mts`, never silently coerced to `0`/`false`)
+- [x] Test: `tests/unit/familiar/formula-data-boolean.test.mts` verifies invalid boolean expressions resolve to `null` without throwing
+- [x] Test: Prep completes even with warnings (verified via existing actor/item sheet store unit test suite — 779 unit tests passing)
+
+**Formula Error Handling:** ✅ implemented
+- [x] Implement formula evaluation with type-aware fallback (no try-catch needed at call sites — centralized in `FormulaData._finalizeResolvedValue()`):
+  - Unresolved variables / evaluation errors → `onFailure` callback fires a `PreparationWarning`
+  - boolean/number fall back to `null` (never a stale/garbled raw value); string falls back to the raw formula text so it's still human-readable
+- [x] Test: Invalid formula doesn't crash sheet — `resolveActiveEffectChange()` returns `null` on failure and both `ActorSrd35e`/`ItemSrd35e`'s apply loops `continue` past it
+- [x] Test: User sees warning message — surfaced via the summary banner + Warnings tab
+- [x] Test: Field shows fallback value — `null`/raw-formula-text fallback verified in `formula-data-boolean.test.mts` and existing FormulaData test suites
+
+**Vue Form Component - Formula Input** *(`FormulaFormGroup.vue` already exists and ships autocomplete + validation; remaining items are new here)*:
+- [x] Context hints are generated from the available FormulaFamiliar contexts in `FormulaFormGroup`.
+- [x] `HeaderNameField.vue` wrapper review is tracked in POC 11 Task 11.17.
+- [x] Complex boolean expressions with operators are implemented and covered by FormulaFamiliar tests.
+
+**Group Change Targets (§7.7):** ✅ moved to Complete above (see §7.7's Implementation Notes) — the checklist duplicated here previously was stale.
+
+**Integration Testing:**
+- [x] Roll-data assembly for native `@attr` consumers is cut; the native chat-roll wishlist item records the future scope.
+- [x] Direct D20Roll natural-result and serialization tests are tracked in POC 11 Task 11.37.
+- [x] Weapon action/damage formula integration and size scaling belong to Phase 10.
+- [x] Formula resolution against actor data, re-evaluation, invalid-formula warnings, and missing-reference handling are covered by current FormulaFamiliar/preparation-warning tests.
+- [x] No separate Phase 7 smoke-test task remains; formula preparation and warning behavior are covered by the focused existing suites.
+
+**Documentation & Examples:** the FormulaFamiliar usage documentation is assigned to Release Phase 2. D20Roll's developer-facing API is documented in its code comments.
+
+**POC Story 7.9 — Clickable Save Stat → Roll → Chat Card:**
+
+*`CreatureDefenseStat.vue`*
+- [x] `CreatureDefenseStat.vue` is the existing defense-pill component; it now opens the save-roll flow for rollable save stats.
+- [x] `rollable` prop controls whether the stat pill is interactive.
+- [x] Save pills open the roll flow in edit, play, and true modes.
+- [x] Wire Fortitude, Reflex, and Will header pills; AC is display-only, with optional custom-roll AC in WISHLIST.
+- [x] The current Combat tab has no AC/save rows; the old plan to add duplicate rows is superseded.
+
+*`D20RollDialog.vue`*
+- [x] Created as `D20RollDialogConfig.mts` (`ApplicationV2` subclass via `useVueDialogMixin`) + `D20RollDialogApp.vue` (form UI) — different split than the original single-file sketch, matching the project's Vue-dialog-mixin pattern
+- [x] Props/data: `title`, `baseLabel`, `baseTotal`, `situationalModifier`, `rollMode` (`D20RollDialogData`)
+- [x] Signed situational modifier input, defaults to `0`
+- [x] Live total preview (`baseTotal + situationalModifier`)
+- [x] Roll Mode selector bound to `CONST.DICE_ROLL_MODES` options
+- [x] Roll button: resolves promise with `{ situationalModifier, rollMode }` (`D20RollDialogResult`); closes dialog
+- [x] Cancel button / ESC: resolves with `null` (roll cancelled)
+- [x] Dialog preview/default/cancel regression coverage is tracked in POC 11 Task 11.37.
+
+*`rollMessages.mts` + chat card*
+- [x] Created as `src/dice/rollMessages.mts` (co-located with the roll classes rather than `src/helpers/`)
+- [x] `buildSaveCard(roll: D20Roll, modifierList: RollModifier[], opts: { actorName, saveLabel, dc? })` → `Promise<string>` HTML (async: splices in `await roll.render()`'s native Foundry dice-roll block)
+- [x] `buildACCard(...)` — not part of save-roll scope; optional custom-roll AC remains in WISHLIST.
+- [x] Chat card built via `.hbs?raw` + `Handlebars.compile()` (`src/dice/templates/save-roll-card.hbs`), not a `.vue` component — resolved a pattern conflict between this section's original Vue sketch and `alpha/phase-03-action-system.md` §18.11's "no Vue in chat cards" rule; user chose the existing `.hbs?raw` precedent from `TokenRulerSrd35e.mts` as a third option
+- [x] Card shows: stat name + actor name header, large die face value, large total
+- [x] Breakdown list: one row per `RollModifier` entry (label + signed value); die roll shown via Foundry's own embedded `.dice-roll` block (native collapsible tooltip, `data-action="expandRoll"`) rather than a synthetic die row — verified against real Foundry core source (`roll.mjs`/`roll.hbs`/`chat.mjs`) after comparing against D35E's clickable-breakdown save UI
+- [x] Natural 1 / Natural 20 callout (`.callout.fumble` / `.callout.critical` CSS classes)
+- [x] Pass / Fail indicator: only rendered when `dc` is provided
+- [x] Save-card breakdown, natural-result styling, and DC-result regression coverage is tracked in POC 11 Task 11.37.
+
+*`Creature` actor methods* (real class is `Creature`, not `CreatureSrd35e` as originally sketched — the abstract base shared by Character/NPC):
+- [x] Add `async rollSave(saveKey: SaveKey, options?)` to `Creature` — `SaveKey = 'fort' | 'reflex' | 'will'` (real schema key is `reflex`, not `ref` as originally sketched); returns `Promise<D20Roll | null>` (`null` on dialog cancel — deviates from the spec's `Promise<D20Roll>` sketch since cancellation must be representable)
+- [x] Optional custom-roll AC is in WISHLIST; its purpose is replacing the fixed base 10, not rolling the displayed AC total.
+- [x] `rollSave` follows the dialog → D20Roll → chat-card pipeline (§7.9), using `Roll#toMessage()` (Foundry's sanctioned Roll-to-chat helper) rather than a raw `ChatMessage.create()` call
+- [x] `skipDialog` option bypasses dialog (for macro callers)
+- [x] Save chat-message, dialog, `skipDialog`, situational-modifier, and DC-result regression coverage is tracked in POC 11 Task 11.37.
+
+*E2E acceptance*: Open the character sheet in play/true mode → click Fort save pill → dialog opens with the correct base total → enter `+2` situational modifier → click Roll → chat card appears with `Fortitude +X`, `Situational +2`, the die result, and total. Save pills are also interactive in edit mode. AC remains display-only; optional custom-roll AC is a separate WISHLIST item.

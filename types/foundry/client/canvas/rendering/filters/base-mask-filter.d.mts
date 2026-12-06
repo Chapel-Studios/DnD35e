@@ -1,10 +1,11 @@
-import AbstractBaseFilter from "./base-filter.mjs";
+// Modified by dnd35e contributors.
+import AbstractBaseFilter from './base-filter.mjs';
 
 /**
  * This class defines an interface for masked custom filters
  */
 export default class AbstractBaseMaskFilter extends AbstractBaseFilter {
-    apply(
+  apply(
         filterManager: PIXI.FilterSystem,
         input: PIXI.RenderTexture,
         output: PIXI.RenderTexture,

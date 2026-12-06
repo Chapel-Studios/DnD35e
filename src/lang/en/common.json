@@ -1,18 +1,297 @@
 {
-  "D35E.Misc": "Miscellaneous",
-  "D35E.MiscShort": "Misc",
-  "D35E.Yes": "Yes",
-  "D35E.No": "No",
-  "D35E.YesShort": "Y",
-  "D35E.NoShort": "N",
-  "D35E.IdentifiedShort": "Id.",
-  "D35E.Other": "Other",
-  "D35E.Generate": "Generate",
-  
-  "D35E.Name": "Name",
-  "D35E.Description": "Description",
-  "D35E.DescriptionPlaceholder": "Enter a description here...",
-  "D35E.Details": "Details",
-
-  "D35E.SystemProperties": "System Properties"
+  "srd35e": {
+    "COMMON": {
+      "None": "None",
+      "Misc": "Miscellaneous",
+      "MiscShort": "Misc",
+      "Yes": "Yes",
+      "No": "No",
+      "True": "True",
+      "False": "False",
+      "YesShort": "Y",
+      "NoShort": "N",
+      "IdentifiedShort": "Id.",
+      "Other": "Other",
+      "Generate": "Generate",
+      "GenerateUID": "Generate UID",
+      "Name": "Name",
+      "Details": "Details",
+      "Description": "Description",
+      "Item": "Item",
+      "Actor": "Actor",
+      "Containment": "Containment",
+      "Material": "Material",
+      "Materials": "Materials",
+      "SystemProperties": "System Properties",
+      "SheetModeEdit": "Edit Mode",
+      "SheetModePlay": "Play Mode",
+      "SheetModeTrue": "True Mode",
+      "Show": "Show",
+      "Hide": "Hide",
+      "Default": "Default",
+      "Discard": "Discard",
+      "Dismiss": "Dismiss",
+      "PreparationWarningsSummary": "{count} preparation diagnostic(s)",
+      "PreparationWarningsTab": "Warnings",
+      "PreparationWarningManage": "Manage diagnostic banner",
+      "PreparationWarningShowBanner": "Show banner",
+      "PreparationWarningTabOnly": "Tab only",
+      "PreparationWarningReset": "Reset to default",
+      "PreparationWarningError": "Error",
+      "PreparationWarningWarning": "Warning",
+      "PreparationWarningGMOnly": "Only a GM can manage diagnostic banners.",
+      "PreparationWarningManagementDenied": "You must be a GM with an editable sheet to manage diagnostic banners.",
+      "PreparationWarningSourceMissing": "The diagnostic's source document is no longer available.",
+      "PreparationWarningSourceLocked": "Unlock the source compendium before managing this diagnostic.",
+      "PreparationWarningUpdateFailed": "The diagnostic banner preference could not be saved.",
+      "PreparationWarningMissingFormula": "This action requires a non-empty roll formula.",
+      "PreparationWarningInvalidFormula": "This action's resolved formula is not a valid roll formula.",
+      "PreparationWarningValueContextMissing": "Value formula \"{formula}\": no \"{target}\" document to resolve against.",
+      "PreparationWarningValueFormulaFailed": "Value formula \"{formula}\": {reason}",
+      "Add": "Add",
+      "Delete": "Delete",
+      "Enable": "Enable",
+      "Disable": "Disable",
+      "NoColor": "No Color",
+      "RollMode": "Roll Mode",
+      "Attack": "Attack",
+      "ApplyDamage": "Apply Damage",
+      "SavingThrow": "Saving Throw",
+      "Skill": "Skill",
+      "Grapple": "Grapple",
+      "HitPoints": "Hit Points",
+      "ActorTypeCharacter": "Character",
+      "ActorTypeNPC": "NPC",
+      "ActorTypeTrap": "Trap"
+    },
+    "SIZE": {
+      "fine":        "Fine",
+      "diminutive":  "Diminutive",
+      "tiny":        "Tiny",
+      "small":       "Small",
+      "medium":      "Medium",
+      "large":       "Large",
+      "huge":        "Huge",
+      "gargantuan":  "Gargantuan",
+      "colossal":    "Colossal"
+    },
+    "MEASUREMENT": {
+      "weight": "Weight",
+      "distance": "Distance",
+      "imperial": {
+        "distance": {
+          "label": "Feet (ft)",
+          "singular": "foot",
+          "plural": "feet",
+          "abbreviation": "ft"
+        },
+        "weight": {
+          "label": "Pounds (lbs)",
+          "singular": "pound",
+          "plural": "pounds",
+          "abbreviation": "lbs"
+        }
+      },
+      "metric": {
+        "distance": {
+          "label": "Meters (m)",
+          "singular": "meter",
+          "plural": "meters",
+          "abbreviation": "m"
+        },
+        "weight": {
+          "label": "Kilograms (kg)",
+          "singular": "kilogram",
+          "plural": "kilograms",
+          "abbreviation": "kg"
+        }
+      }
+    },
+    "UI": {
+      "EditField": "Edit {field}",
+      "Content": "content"
+    },
+    "form": {
+      "emptyList": "No items"
+    },
+    "Formula": {
+      "availableContexts": "Available Contexts",
+      "Context": {
+        "Self": "Self",
+        "Attacker": "Attacker",
+        "Defender": "Defender"
+      },
+      "DefaultPlaceholder": "Enter value or formula (e.g. #self.name)",
+      "AdvancedEditor": "Open advanced formula editor",
+      "AdvancedEditorTitle": "Edit Formula",
+      "Close": "Close",
+      "Done": "Done",
+      "Errors": {
+        "notANumber": "Formula does not resolve to a number (got \"{resolved}\")",
+        "notABoolean": "Formula does not resolve to a valid boolean expression",
+        "contextNotFound": "Context '{context}' not found",
+        "incompleteReference": "Incomplete reference — specify a property (e.g. #{context}.name)",
+        "propertyNotFound": "Property '{key}' not found on {path}",
+        "notAProperty": "'{variable}' is an object, not a property — specify a deeper path",
+        "invalidVariable": "Invalid variable",
+        "unknownPathWarning": "Warning unknown path: {path}",
+        "contextTooltip": "Context: {context}",
+        "unbalancedParens": "Unbalanced parentheses",
+        "conditional": {
+          "unbalancedParens": "$conditional(...) has unbalanced parentheses",
+          "missingElse": "$conditional(...) is missing a required else(...) clause",
+          "multipleElse": "$conditional(...) has more than one else(...) clause",
+          "whenArgCount": "when(...) requires exactly two arguments: when(condition, value)",
+          "elseArgCount": "else(...) requires exactly one argument: else(value)"
+        },
+        "function": {
+          "unbalancedParens": "${name}(...) has unbalanced parentheses",
+          "argCount": "${name}(...) has the wrong number of arguments",
+          "missingProjection": "$find(...) must be followed by a .property projection (e.g. $find(...).range)",
+          "actionOnly": "$scaleDamage(...) can only be used inside an action's own formula fields",
+          "unknownDamageType": "$typed(...) doesn't recognize \"{alias}\" as a damage type"
+        }
+      },
+      "Functions": {
+        "conditional": {
+          "label": "conditional",
+          "hint": "$conditional(when(condition, value) else(default)) — evaluates in order, first matching when() wins"
+        },
+        "when": {
+          "label": "when",
+          "hint": "when(condition, value) — a clause inside $conditional(...)"
+        },
+        "else": {
+          "label": "else",
+          "hint": "else(default) — the required fallback clause inside $conditional(...)"
+        },
+        "contains": {
+          "label": "contains",
+          "hint": "$contains(array, predicate) — true if any element matches"
+        },
+        "find": {
+          "label": "find",
+          "hint": "$find(array, predicate).property — first matching element's property"
+        },
+        "any": {
+          "label": "any",
+          "hint": "$any(array, predicate) — true if any element matches (predicate optional)"
+        },
+        "count": {
+          "label": "count",
+          "hint": "$count(array, predicate) — number of matching elements (predicate optional)"
+        },
+        "stringContains": {
+          "label": "stringContains",
+          "hint": "$stringContains(string, substring) — true if the string contains the substring"
+        },
+        "fromFeet": {
+          "label": "fromFeet",
+          "hint": "$fromFeet(feet) — converts a real-world feet value into stored squares (5 ft = 1 square)"
+        },
+        "fromMeters": {
+          "label": "fromMeters",
+          "hint": "$fromMeters(meters) — converts a real-world meters value into stored squares (1.5 m = 1 square)"
+        },
+        "fromKg": {
+          "label": "fromKg",
+          "hint": "$fromKg(kg) — converts a real-world kilogram value into stored pounds (1 kg = 2 lbs)"
+        },
+        "floor": {
+          "label": "floor",
+          "hint": "$floor(n) — rounds down to the nearest whole number"
+        },
+        "ceiling": {
+          "label": "ceiling",
+          "hint": "$ceiling(n) — rounds up to the nearest whole number"
+        },
+        "round": {
+          "label": "round",
+          "hint": "$round(n) — rounds to the nearest whole number"
+        },
+        "absolute": {
+          "label": "absolute",
+          "hint": "$absolute(n) — the absolute (non-negative) value"
+        },
+        "localize": {
+          "label": "localize",
+          "hint": "$localize(key) — resolves a localization key (short alias: $l(key))"
+        },
+        "scaleDamage": {
+          "label": "scaleDamage",
+          "hint": "$scaleDamage(dieFormula) — scales a die formula from Medium to this weapon's designed size (action formulas only)"
+        },
+        "critMultiply": {
+          "label": "critMultiply",
+          "hint": "$critMultiply(dieFormula) — marks dice as still multiplied on a critical hit, even when used inside an Active Effect's formula (normally AE-contributed dice are exempt)"
+        },
+        "critExempt": {
+          "label": "critExempt",
+          "hint": "$critExempt(dieFormula) — marks dice as exempt from critical-hit multiplication, even when used inside the weapon's own base formula (normally a weapon's own dice are always multiplied)"
+        },
+        "typed": {
+          "label": "typed",
+          "hint": "$typed(damageType, formula) — tags a dice/formula sub-expression with a damage type (e.g. $typed(fire, 1d6))"
+        }
+      },
+      "ChangeGroups": {
+        "category": "Groups"
+      },
+      "ItemCollections": {
+        "items": "Items",
+        "weapons": "Weapons",
+        "equipment": "Equipment"
+      }
+    },
+    "DOCUMENT": {
+      "FIELDS": {
+        "origin": {
+          "label": "Origin",
+          "migrationVersion": {
+            "label": "Migration Version",
+            "hint": "The system version when this document was created."
+          }
+        },
+        "slug": {
+          "label": "Unique ID",
+          "hint": "A unique identifier (slug) for this document, used for cross-referencing."
+        },
+        "nameFormula": {
+          "label": "Name Formula",
+          "hint": "Formula used to compute the displayed name of this document."
+        },
+        "description": {
+          "label": "Description",
+          "hint": "The description of this document.",
+          "placeholder": "Enter a description here..."
+        }
+      },
+      "EVENTS": {
+        "preCreate": {
+          "label": "Pre-Create",
+          "hint": "Triggered before the document is created."
+        },
+        "created": {
+          "label": "Created",
+          "hint": "Triggered after the document is created."
+        },
+        "preUpdate": {
+          "label": "Pre-Update",
+          "hint": "Triggered before the document is updated."
+        },
+        "updated": {
+          "label": "Updated",
+          "hint": "Triggered after the document is updated."
+        },
+        "preDelete": {
+          "label": "Pre-Delete",
+          "hint": "Triggered before the document is deleted."
+        },
+        "deleted": {
+          "label": "Deleted",
+          "hint": "Triggered after the document is deleted."
+        }
+      }
+    }
+  }
 }

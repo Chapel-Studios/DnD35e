@@ -1,15 +1,16 @@
-import { CustomFormGroup, CustomFormInput, FormSelectOption } from "@client/applications/forms/fields.mjs";
-import { DocumentUUID } from "@client/utils/_module.mjs";
-import { DocumentType, FileCategory, FilePath } from "@common/constants.mjs";
+// Modified by dnd35e contributors.
+import { CustomFormGroup, CustomFormInput, FormSelectOption } from '@client/applications/forms/fields.mjs';
+import { DocumentUUID } from '@client/utils/_module.mjs';
+import { DocumentType, FileCategory, FilePath } from '@common/constants.mjs';
 import {
-    DataField,
-    DocumentFlagsField,
-    DocumentStatsData,
-    MaybeSchemaProp,
-    ModelPropFromDataField,
-    SourceFromDataField,
-} from "./fields.mjs";
-import { DataModelValidationFailure } from "./validation-failure.mjs";
+  DataField,
+  DocumentFlagsField,
+  DocumentStatsData,
+  MaybeSchemaProp,
+  ModelPropFromDataField,
+  SourceFromDataField,
+} from './fields.mjs';
+import { DataModelValidationFailure } from './validation-failure.mjs';
 
 /**
  * A Custom DataField validator function.
@@ -38,6 +39,14 @@ export interface DataFieldOptions<
 
     /** Can this field only be modified by a gamemaster or assistant gamemaster? */
     gmOnly?: boolean;
+
+    /**
+     * Is a value of this field written to source data? When false, the field is initialized
+     * from its `initial` value each prep cycle and ActiveEffects can apply changes to it,
+     * but it is never saved to the database.
+     * @default true
+     */
+    persisted?: boolean;
 
     /** The initial value of a field, or a function which assigns that initial value. */
     initial?: THasInitial extends true
@@ -131,7 +140,7 @@ export interface FormGroupConfig {
     /**
      * The value of the form group's hidden attribute
      */
-    hidden?: boolean | "until-found";
+    hidden?: boolean | 'until-found';
     /**
      * A custom form group widget function which replaces the default
      *              group HTML generation
@@ -194,10 +203,10 @@ interface FormInputConfig<TValue = unknown> {
 interface StringFieldInputConfig {
     /** The element to create for this form field
      */
-    elementType?: "input" | "textarea" | "prose-mirror" | "code-mirror";
+    elementType?: 'input' | 'textarea' | 'prose-mirror' | 'code-mirror';
 }
 
-type CodeMirrorLanguage = "javascript" | "json" | "html" | "markdown" | "" | "plain";
+type CodeMirrorLanguage = 'javascript' | 'json' | 'html' | 'markdown' | '' | 'plain';
 
 interface CodeMirrorInputConfig {
     /** The value's language */
@@ -217,7 +226,7 @@ interface LightAnimationData {
     /** The intensity of the animation, a number between 1 and 10 */
     intensity: number;
 
-    /** Reverse the direction of animation.*/
+    /** Reverse the direction of animation. */
     reverse: boolean;
 }
 

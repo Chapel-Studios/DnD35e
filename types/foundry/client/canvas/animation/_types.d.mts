@@ -1,4 +1,5 @@
-import Color from "@common/utils/color.mjs";
+// Modified by dnd35e contributors.
+import Color from '@common/utils/color.mjs';
 
 export interface CanvasAnimationAttribute {
     /** The attribute name being animated */
@@ -24,9 +25,9 @@ export interface CanvasAnimationAttribute {
 }
 
 export type CanvasAnimationEasingFunction =
-    | "easeInOutCosine"
-    | "easeOutCircle"
-    | "easeInCircle"
+    | 'easeInOutCosine'
+    | 'easeOutCircle'
+    | 'easeInCircle'
     | ((percentage: number) => number);
 
 export interface CanvasAnimationOptions {

@@ -1,6 +1,7 @@
-import { ClientDocument, DocumentCollection } from "@client/documents/abstract/_module.mjs";
-import Document from "@common/abstract/document.mjs";
-import { CompatibilityMode } from "@common/constants.mjs";
+// Modified by dnd35e contributors.
+import { ClientDocument, DocumentCollection } from '@client/documents/abstract/_module.mjs';
+import Document from '@common/abstract/document.mjs';
+import { CompatibilityMode } from '@common/constants.mjs';
 
 /**
  * Wrap a callback in a debounced timeout.
@@ -313,6 +314,8 @@ export function logCompatibilityWarning(
         stack?: boolean;
     },
 ): void;
+
+export function isPlainObject(value: unknown): boolean;
 
 declare global {
     interface MergeObjectOptions {

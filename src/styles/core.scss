@@ -1,12 +1,12 @@
-h1,
-h2,
-h3 {
-  border-bottom: none;
-}
+// Global stylesheet entry point.
+//
+// Rules are split into partials by concern and merged here at build time.
+// Add new global styles to the appropriate partial (or create a new one and
+// `@use` it below) rather than growing this file.
 
-.vue-root {
-display: flex;
-flex-direction: column;
-height: 100%;
-min-height: 0;
-}
+@use 'base';
+@use 'sheet-header';
+@use 'helpers';
+@use 'formula-familiar';
+@use 'chat-cards';
+@use 'token-hud';

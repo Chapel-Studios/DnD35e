@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /** Partial TinyMCE types to avoid having an old version of TinyMCE as a dev dependency.
  *  Remove once TinyMCE is no longer in use.
  */
@@ -63,7 +64,7 @@ export namespace TinyMCE {
         mixed?: boolean;
         block_expand?: boolean;
         onmatch?: (node: Element, fmt: T, itemName: string) => boolean;
-        remove?: "none" | "empty" | "all";
+        remove?: 'none' | 'empty' | 'all';
         remove_similar?: boolean;
         split?: boolean;
         deep?: boolean;

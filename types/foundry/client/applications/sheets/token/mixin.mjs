@@ -1,3 +1,4 @@
+// Generated from Foundry type definitions adapted for dnd35e.
 import HandlebarsApplicationMixin from "../../api/handlebars-application.mjs";
 /**
  * A mixin for UI shared between TokenDocument and PrototypeToken sheets

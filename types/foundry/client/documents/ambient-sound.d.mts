@@ -1,7 +1,8 @@
-import AmbientSound from "@client/canvas/placeables/sound.mjs";
-import { BaseAmbientSound } from "./_module.mjs";
-import { CanvasDocument } from "./abstract/canvas-document.mjs";
-import Scene from "./scene.mjs";
+// Modified by dnd35e contributors.
+import AmbientSound from '@client/canvas/placeables/sound.mjs';
+import { BaseAmbientSound } from './_module.mjs';
+import { CanvasDocument } from './abstract/canvas-document.mjs';
+import Scene from './scene.mjs';
 
 declare const CanvasBaseAmbientSound: new <TParent extends Scene | null>(
     ...args: any

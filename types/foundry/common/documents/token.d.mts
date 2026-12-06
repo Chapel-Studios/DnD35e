@@ -1,8 +1,9 @@
-import Document, { DocumentMetadata } from "@common/abstract/document.mjs";
-import { ImageFilePath, TokenDisplayMode, TokenDisposition, VideoFilePath } from "@common/constants.mjs";
-import * as data from "../data/data.mjs";
-import * as fields from "../data/fields.mjs";
-import { BaseActorDelta, BaseScene } from "./_module.mjs";
+// Modified by dnd35e contributors.
+import Document, { DocumentMetadata } from '@common/abstract/document.mjs';
+import { ImageFilePath, TokenDisplayMode, TokenDisposition, VideoFilePath } from '@common/constants.mjs';
+import * as data from '../data/data.mjs';
+import * as fields from '../data/fields.mjs';
+import { BaseActorDelta, BaseScene } from './_module.mjs';
 
 /**
  * The Token document model.
@@ -13,12 +14,12 @@ export default class BaseToken<TParent extends BaseScene | null = BaseScene | nu
     TParent,
     TokenSchema
 > {
-    static override get metadata(): TokenMetadata;
+  static override get metadata(): TokenMetadata;
 
-    static override defineSchema(): TokenSchema;
+  static override defineSchema(): TokenSchema;
 
-    /** The default icon used for newly created Token documents */
-    static DEFAULT_ICON: ImageFilePath | VideoFilePath;
+  /** The default icon used for newly created Token documents */
+  static DEFAULT_ICON: ImageFilePath | VideoFilePath;
 }
 
 export default interface BaseToken<TParent extends BaseScene | null = BaseScene | null>
@@ -29,13 +30,13 @@ export default interface BaseToken<TParent extends BaseScene | null = BaseScene 
 }
 
 interface TokenMetadata extends DocumentMetadata {
-    name: "Token";
-    collection: "tokens";
-    label: "DOCUMENT.Token";
-    labelPlural: "DOCUMENT.Tokens";
+    name: 'Token';
+    collection: 'tokens';
+    label: 'DOCUMENT.Token';
+    labelPlural: 'DOCUMENT.Tokens';
     isEmbedded: true;
     embedded: {
-        ActorDelta: "delta";
+        ActorDelta: 'delta';
     };
 }
 
@@ -121,15 +122,19 @@ type TokenSchema = {
         /** An advanced customization for contrast within the visible area */
         contrast: fields.NumberField<number, number, true, false>;
     }>;
-    /** An array of detection modes which are available to this Token */
-    detectionModes: fields.ArrayField<
+    /**
+     * An object of detection modes which are available to this Token, keyed by mode id (a key from
+     * `CONFIG.Canvas.detectionModes`, e.g. `basicSight`, `feelTremor`). NOTE: this is a `TypedObjectField`
+     * (keyed record), NOT an array — confirmed against the actual Foundry v14.359 core schema
+     * (`common/documents/token.mjs`), which differs from array-of-`{id, enabled, range}`-shaped
+     * documentation/examples found elsewhere.
+     */
+    detectionModes: fields.TypedObjectField<
         fields.SchemaField<{
-            /** The id of the detection mode, a key from CONFIG.Canvas.detectionModes */
-            id: fields.StringField<string>;
             /** Whether or not this detection mode is presently enabled */
             enabled: fields.BooleanField;
             /** The maximum range in distance units at which this mode can detect targets */
-            range: fields.NumberField<number, number, true, true, true>;
+            range: fields.NumberField<number, number, true, false>;
         }>
     >;
     occludable: fields.SchemaField<{
@@ -147,6 +152,8 @@ type TokenSchema = {
             texture: fields.FilePathField<ImageFilePath>;
         }>;
     }>;
+    /** The movement action of the Token, a key from CONFIG.Token.movement.actions. Null infers the default via `_inferMovementAction()`. */
+    movementAction: fields.StringField<string, string, true, true, true>;
     /** An object of optional key/value flags */
     flags: fields.DocumentFlagsField;
 };
@@ -156,8 +163,8 @@ export type TokenSource = fields.SourceFromSchema<TokenSchema>;
 export class ActorDeltaField<
     TDocument extends BaseActorDelta<BaseToken> = BaseActorDelta<BaseToken>,
 > extends fields.EmbeddedDocumentField<TDocument> {
-    override initialize(
-        value: fields.MaybeSchemaProp<TDocument["_source"], true, true, true>,
+  override initialize(
+        value: fields.MaybeSchemaProp<TDocument['_source'], true, true, true>,
         model?: TDocument | null,
         options?: object,
     ): fields.MaybeSchemaProp<TDocument, true, true, true>;

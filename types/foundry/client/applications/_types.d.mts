@@ -1,5 +1,6 @@
-import { DataField } from "../../common/data/fields.mjs";
-import FormDataExtended from "./ux/form-data-extended.mjs";
+// Modified by dnd35e contributors.
+import { DataField } from '../../common/data/fields.mjs';
+import FormDataExtended from './ux/form-data-extended.mjs';
 
 export interface ApplicationConfiguration {
     /** An HTML element identifier used for this Application instance */
@@ -11,11 +12,11 @@ export interface ApplicationConfiguration {
     /** The HTMLElement tag type used for the outer Application frame */
     tag: string;
     /** Configuration of the window behaviors for this Application */
-    window: ApplicationWindowConfiguration;
+    window: Partial<ApplicationWindowConfiguration>;
     /** Click actions supported by the Application and their event handler functions */
     actions: Record<string, ApplicationClickAction>;
     /** Configuration used if the application top-level element is a form */
-    form?: ApplicationFormConfiguration;
+    form?: Partial<ApplicationFormConfiguration>;
     /** Default positioning data for the application */
     position: Partial<ApplicationPosition>;
 }
@@ -26,9 +27,9 @@ export interface ApplicationPosition {
     /** Window offset pixels from left */
     left: number;
     /** Un-scaled pixels in width or "auto" */
-    width: number | "auto";
+    width: number | 'auto';
     /** Un-scaled pixels in height or "auto" */
-    height: number | "auto";
+    height: number | 'auto';
     /** A numeric scaling factor applied to application dimensions */
     scale: number;
     /** A z-index of the application relative to siblings */

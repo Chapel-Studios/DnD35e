@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A mixin wich decorates a shader or filter and construct a fragment shader according to a choosen channel.
  * @param ShaderClass The parent ShaderClass class being mixed.
@@ -15,7 +16,7 @@ export default function AdaptiveFragmentChannelMixin(ShaderClass: typeof PIXI.Sh
      * @param options.uniforms Initial uniforms provided to the filter/shader
      * @param options.channel The color channel to target for masking
      */
-    create(options?: { uniforms?: object; channel?: "r" | "g" | "b" } | undefined): PIXI.Shader | PIXI.Filter;
+    create(options?: { uniforms?: object; channel?: 'r' | 'g' | 'b' } | undefined): PIXI.Shader | PIXI.Filter;
 
     fragmentShader: string | (() => string);
 };

@@ -1,9 +1,10 @@
-import ClientPackageMixin from "@client/packages/client-package.mjs";
-import { DataModelConstructionContext } from "@common/abstract/_types.mjs";
-import BaseSystem, { SystemSource } from "@common/packages/base-system.mjs";
+// Modified by dnd35e contributors.
+import ClientPackageMixin from '@client/packages/client-package.mjs';
+import { DataModelConstructionContext } from '@common/abstract/_types.mjs';
+import BaseSystem, { SystemSource } from '@common/packages/base-system.mjs';
 
 export default class System extends ClientPackageMixin(BaseSystem) {
-    constructor(data: DeepPartial<SystemSource>, options?: DataModelConstructionContext<null>);
+  constructor(data: DeepPartial<SystemSource>, options?: DataModelConstructionContext<null>);
 
-    protected override _configure(options?: Record<string, unknown>): void;
+  protected override _configure(options?: Record<string, unknown>): void;
 }

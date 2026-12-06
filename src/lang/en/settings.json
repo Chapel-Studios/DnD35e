@@ -1,0 +1,406 @@
+{
+  "srd35e": {
+    "SETTINGS": {
+      "Title": "System Settings",
+      "Save": "Save Changes",
+      "Reset": "Reset to Defaults",
+      "ChangesSaved": "Settings saved successfully.",
+      "SaveError": "Failed to save settings.",
+      "ResetConfirm": {
+        "Title": "Reset to Defaults",
+        "Content": "Are you sure you want to reset all settings to their default values?"
+      },
+      "GameRules": {
+        "Name": "Game Rules",
+        "Label": "Configure Game Rules",
+        "Hint": "Configure variant rules and game mechanics.",
+        "Title": "Game Rules Configuration",
+        "Movement": "Movement",
+        "Experience": "Experience",
+        "OptionalRules": "Optional Rules"
+      },
+      "Combat": {
+        "Name": "Combat Settings",
+        "Label": "Configure Combat",
+        "Hint": "Configure combat automation and mechanics.",
+        "Title": "Combat Configuration",
+        "Weapons": "Weapons",
+        "DeathAndDying": "Death and Dying",
+        "Ammunition": "Ammunition",
+        "Spellpoints": "Spellpoints",
+        "Vision": "Vision",
+        "Automation": "Automation",
+        "Defense": "Defense"
+      },
+      "Display": {
+        "Name": "Display Settings",
+        "Label": "Configure Display",
+        "Hint": "Configure UI and display options.",
+        "Title": "Display Configuration",
+        "General": "General",
+        "Interface": "Interface",
+        "PartyHud": "Party HUD",
+        "ChatCards": "Chat Cards",
+        "TokenVision": "Token Vision"
+      },
+      "Health": {
+        "Name": "Health Configuration",
+        "Label": "Configure Health",
+        "Hint": "Configure HP calculation and variant health rules.",
+        "Title": "Health Configuration",
+        "HitDice": "Hit Dice",
+        "Variants": "Variants",
+        "Reset": "Health configuration reset to defaults.",
+        "Updated": "Health configuration updated.",
+        "HitDiceInstructions": "Configure how hit points are calculated for each hit die type. Auto-compute will automatically calculate HP based on the rate multiplied by the hit die maximum. Maximized indicates how many levels have maximized hit dice.",
+        "VariantsInstructions": "Enable variant health systems for your game.",
+        "Auto": "Auto",
+        "Manual": "Manual",
+        "Rounding": {
+          "Name": "HP Rounding",
+          "Hint": "How to round fractional hit points.",
+          "Up": "Round Up",
+          "Nearest": "Round Nearest",
+          "Down": "Round Down"
+        },
+        "Continuity": {
+          "Name": "HP Continuity",
+          "Hint": "How HP are calculated across levels.",
+          "Continuous": "Continuous (running total)",
+          "Discrete": "Discrete (per level)"
+        },
+        "WoundsAndVigor": {
+          "PC": {
+            "Name": "Wounds & Vigor (PCs)",
+            "Hint": "Use the Wounds and Vigor variant health system for player characters."
+          },
+          "NPC": {
+            "Name": "Wounds & Vigor (NPCs)",
+            "Hint": "Use the Wounds and Vigor variant health system for non-player characters."
+          }
+        }
+      },
+      "DiagonalMovement": {
+        "Name": "Diagonal Movement",
+        "Hint": "Configure the diagonal movement calculation rule.",
+        "PHB": "Player's Handbook (5-5-5)",
+        "DMG": "Dungeon Master's Guide (5-10-5)"
+      },
+      "ExperienceRate": {
+        "Name": "Experience Progression",
+        "Hint": "The rate at which characters progress through experience levels.",
+        "Slow": "Slow",
+        "Medium": "Medium",
+        "Fast": "Fast"
+      },
+      "DisableExperienceTracking": {
+        "Name": "Disable Experience Tracking",
+        "Hint": "Hide the XP bar for milestone or story-based advancement."
+      },
+      "FractionalBaseBonuses": {
+        "Name": "Fractional Base Bonuses",
+        "Hint": "Use the optional fractional base attack bonus and save progression rules."
+      },
+      "BackgroundSkills": {
+        "Name": "Background Skills",
+        "Hint": "Enable the background skills optional ruleset."
+      },
+      "PsionicsAreDifferent": {
+        "Name": "Psionics Are Different",
+        "Hint": "Treat psionics as fundamentally different from magic (no spell/power interactions)."
+      },
+      "MeasureStyle": {
+        "Name": "Alternate Measure Style",
+        "Hint": "Use alternate visual style for measuring distances."
+      },
+      "AutosizeWeapons": {
+        "Name": "Autosize Weapons",
+        "Hint": "Automatically resize weapons to match the wielder's size."
+      },
+      "AutoScaleAttacksBab": {
+        "Name": "Auto-Scale Attacks",
+        "Hint": "Automatically generate iterative attacks based on BAB."
+      },
+      "PartyMemberDeathThreshold": {
+        "Name": "Party Member Death Threshold",
+        "Hint": "Death threshold used for party members. Enter a fixed number or a formula such as '-10' or '-#Self.Con.Score'"
+      },
+      "StandardActorDeathThreshold": {
+        "Name": "Standard Actor Death Threshold",
+        "Hint": "Death threshold used for non-party actors. Enter a fixed number or a formula such as '0' or '-#Self.Con.Score'"
+      },
+      "DeathThreshold": {
+        "ModeLabel": "Death Threshold Override",
+        "ModeHint": "Use the world default or provide a custom formula for this actor.",
+        "Mode": {
+          "Default": "Use World Default",
+          "Custom": "Custom Formula"
+        },
+        "Formula": {
+          "Name": "Custom Death Threshold Formula",
+          "Hint": "Enter a formula or number for this actor. Examples: '-10', '-#Self.AbilityScores.Con.Score', '0'",
+          "Placeholder": "e.g. '-10' or '-#Self.AbilityScores.Con.Score'"
+        }
+      },
+      "TokenSync": {
+        "DisableLabel": "Disable Token Sync",
+        "DisableHint": "Stop automatically keeping this actor's prototype token size and vision in sync with its computed size and senses. Existing prototype token settings are left as-is."
+      },
+      "ActorSharedVision": {
+        "SectionLabel": "Shared Vision",
+        "SectionHint": "Override this actor's participation in the shared-vision pool, regardless of the world default (e.g. a companion whose vision-sharing should be gated behind an ability instead of blanket ownership).",
+        "Label": "Sharing",
+        "Default": "Use World Default"
+      },
+      "AllowNoAmmo": {
+        "Name": "Allow No Ammo",
+        "Hint": "Allow ranged attacks even without ammunition."
+      },
+      "AutoAmmoRecovery": {
+        "Name": "Auto Ammo Recovery",
+        "Hint": "Automatically recover ammunition after combat."
+      },
+      "NoAutoSpellpointsCost": {
+        "Name": "Manual Spellpoint Cost",
+        "Hint": "Disable automatic spellpoint cost calculation."
+      },
+      "SpellpointCostFormula": {
+        "Name": "Spellpoint Cost Formula",
+        "Hint": "Custom formula for calculating spellpoint costs (leave blank for default)."
+      },
+      "LowLightVisionMode": {
+        "Name": "Low-Light Vision Mode",
+        "Hint": "Enable enhanced low-light vision handling for tokens."
+      },
+      "Units": {
+        "Name": "Unit System",
+        "Hint": "The measurement system used for distances and weights.",
+        "Imperial": "Imperial (feet, pounds)",
+        "Metric": "Metric (meters, kilograms)"
+      },
+      "PartyHud": {
+        "Name": "Party HUD",
+        "Hint": "Display a party status HUD on the screen.",
+        "Full": "Full Party HUD",
+        "Narrow": "Narrow Party HUD",
+        "None": "No Party HUD"
+      },
+      "PartyHudTokenImage": {
+        "Name": "Party HUD Token Images",
+        "Hint": "Show token images instead of portraits in the party HUD."
+      },
+      "CustomSkin": {
+        "Name": "Custom Skin",
+        "Hint": "Use the custom D&D 3.5e visual theme."
+      },
+      "ColorblindColors": {
+        "Name": "Colorblind-Friendly Colors",
+        "Hint": "Use a colorblind-friendly color palette."
+      },
+      "TransparentSidebar": {
+        "Name": "Transparent Sidebar",
+        "Hint": "Make the sidebar semi-transparent when using the custom theme."
+      },
+      "AutoCollapseItemCards": {
+        "Name": "Auto-Collapse Item Cards",
+        "Hint": "Automatically collapse item descriptions in chat cards."
+      },
+      "ClassFeaturesInTabs": {
+        "Name": "Class Features in Tabs",
+        "Hint": "Display class features in multiple tabs instead of a single list."
+      },
+      "HideSpellDescriptions": {
+        "Name": "Hide Spell Descriptions",
+        "Hint": "Hide spell descriptions in item lists to save space."
+      },
+      "HideSpellDescriptionsIfHasAction": {
+        "Name": "Hide Spell Descriptions (Actionable)",
+        "Hint": "Hide spell descriptions only if the spell has an action."
+      },
+      "ShowFullAttackChatCard": {
+        "Name": "Show Full Attack Chat Card",
+        "Hint": "Display full attack details in the chat card."
+      },
+      "RepeatAnimations": {
+        "Name": "Repeat Animations",
+        "Hint": "Repeat attack animations for iterative attacks."
+      },
+      "ThreatenedShowSquares": {
+        "Name": "Show Threatened Squares",
+        "Hint": "Show threatened-square highlights and threatened-space badges for selected tokens."
+      },
+      "ThreatenedDisplayMode": {
+        "Name": "Threatened-Square Display Timing",
+        "Hint": "Choose when to show full-square threat highlights. Threatened-space badges remain available outside combat.",
+        "CombatOnly": "Only in combat",
+        "OnSelection": "Whenever a token is selected"
+      },
+      "AutomateFlankingThreat": {
+        "Name": "Automate Flanking & Threat",
+        "Hint": "Automatically determine flanking and threat."
+      },
+      "RandomizeHp": {
+        "Name": "Randomize HP",
+        "Hint": "Randomize NPC hit points."
+      },
+      "EnforceSingleMaterial": {
+        "Name": "Enforce Single Material",
+        "Hint": "Prevent items from having multiple standard Material effects. Broken and Masterwork subtypes are always allowed."
+      },
+      "UseAutoAmmoRecovery": {
+        "Name": "Auto Ammo Recovery",
+        "Hint": "Automatically recover ammunition after combat."
+      },
+      "PlayerSelfDefense": {
+        "Name": "Allow Player Self-Defense",
+        "Hint": "Let a target's owner (not just the GM) resolve their own Roll Defense Dialog when attacked."
+      },
+      "RolledDefenseVariant": {
+        "Name": "Rolled Defense Variant",
+        "Hint": "House rule: replaces AC's flat +10 base with a 1d20 roll, offered as an option in the Roll Defense Dialog."
+      },
+      "SharedVisionScope": {
+        "Name": "Shared Vision Scope",
+        "Hint": "Who the shared-vision pool draws from when a token isn't (or is no longer) selected. Used for both vision-sharing and the low-light radius boost.",
+        "None": "None",
+        "Owned": "Owned Tokens",
+        "PartyMembers": "Party Members"
+      },
+      "SharedVision": {
+        "PassiveWhenUnselected": "Passive When Unselected",
+        "AlwaysShared": "Always Shared"
+      },
+      "SharedVisionMode": {
+        "Name": "Shared Vision Mode",
+        "Hint": "Passive When Unselected: selecting a token shows only that token's own vision; the shared pool (per Shared Vision Scope) only applies when nothing is selected. Always Shared: the shared pool always applies, even while something's selected."
+      },
+      "PlayersNoDamageDetails": {
+        "Name": "Hide Damage Details from Players",
+        "Hint": "Hide detailed damage information from players."
+      },
+      "PlayersNoDCDetails": {
+        "Name": "Hide DC Details from Players",
+        "Hint": "Hide difficulty class details from players."
+      },
+      "AllowPlayersApplyActions": {
+        "Name": "Allow Players to Apply Actions",
+        "Hint": "Allow players to apply damage and healing from chat cards."
+      },
+      "PlayersShowContextNotes": {
+        "Name": "Show Context Notes to Players",
+        "Hint": "Show context notes to players in chat."
+      },
+      "GlobalDisableTokenLight": {
+        "Name": "Disable Token Light",
+        "Hint": "Globally disable token light emission."
+      },
+      "DisableTokenAutoSync": {
+        "Name": "Disable Automatic Token Sync",
+        "Hint": "Globally disable automatically keeping a creature's prototype token size and vision in sync with its computed size and senses. Existing prototype token settings are left as-is."
+      },
+      "HideTokenConditions": {
+        "Name": "Hide Token Conditions",
+        "Hint": "Hide condition icons on tokens."
+      },
+      "CoreEffects": {
+        "Name": "Core Effects",
+        "Hint": "Use Foundry core effect management."
+      },
+      "ChangeScrollIcon": {
+        "Name": "Change Scroll Icon",
+        "Hint": "Automatically change scroll icons based on spell school."
+      },
+      "BuyChat": {
+        "Name": "Buy Chat Messages",
+        "Hint": "Show chat messages when items are purchased."
+      },
+      "ClearInventory": {
+        "Name": "Clear Inventory",
+        "Hint": "Allow clearing all inventory items at once."
+      },
+      "SaveAttackWindow": {
+        "Name": "Save Attack Window Position",
+        "Hint": "Remember the position of the attack dialog."
+      },
+      "HidePlayersList": {
+        "Name": "Hide Players List",
+        "Hint": "Hide the players list panel."
+      },
+      "SkillSettings": {
+        "Label": "Skill Settings",
+        "Title": "Skill Configuration",
+        "Visibility": "Visibility",
+        "VisibilityInstructions": "Configure which skills are visible.",
+        "CustomSkills": "Custom Skills",
+        "CustomSkillsInstructions": "Add custom skills to your game.",
+        "Name": "Name",
+        "Ability": "Ability",
+        "RequiresTraining": "Requires Training",
+        "ArmorCheckPenalty": "Armor Check Penalty",
+        "NoCustomSkills": "No custom skills configured."
+      },
+      "RollConfig": {
+        "Name": "Roll Configuration",
+        "Title": "Roll Configuration",
+        "Instructions": "Configure default roll modes for different roll types."
+      },
+      "Currency": {
+        "Name": "Currency Configuration",
+        "Label": "Configure Currency",
+        "Hint": "Configure available coinages and currency options.",
+        "Title": "Currency Configuration"
+      },
+      "CurrencyConfig": {
+        "Title": "Currency Configuration",
+        "Instructions": "Configure which coinages are available in your world. System coinages can be enabled or disabled; custom coinages can be fully edited.",
+        "DefaultDisplayCoin": "Default Display Coin",
+        "RollUpMaximum": "Roll-Up Maximum",
+        "Status": "Status",
+        "Id": "ID",
+        "Label": "Label",
+        "ShortLabel": "Short",
+        "ValueInGp": "GP Value",
+        "Weight": "Weight",
+        "Visibility": "Visibility",
+        "RestoreDefaults": "Restore system defaults",
+        "NoCurrencies": "No currencies defined.",
+        "VisibilityEveryone": "Everyone",
+        "VisibilityGmSelect": "GM Select",
+        "VisibilityGmOnly": "GM Only",
+        "DuplicateId": "A coin with that ID already exists.",
+        "ResetIrreversible": "This will remove all custom coins and restore all defaults. This action cannot be undone.",
+        "RequiredFields": "Required fields are missing.",
+        "RollUpExcluded": "Excluded from Roll-Up",
+        "RollUpIncluded": "Included in Roll-Up"
+      },
+      "MeasurementUnitsN": "System of units",
+      "MeasurementUnitsL": "System of units to be used in the world",
+      "DamageReductionTypes": {
+        "Name": "Damage Reduction Types",
+        "Hint": "Configure available damage reduction material types.",
+        "Label": "Damage Reduction Types",
+        "IdColumn": "ID",
+        "LabelColumn": "Type",
+        "None": "No damage reduction types configured."
+      },
+      "AvailableLanguageOptions": {
+        "Name": "Available Language Options",
+        "Hint": "Configure which languages are available in your world.",
+        "Label": "Available Language Options",
+        "IdColumn": "ID",
+        "LabelColumn": "Language",
+        "None": "No languages configured."
+      },
+      "AllowCustomLanguages": {
+        "Name": "Allow players to enter custom languages?",
+        "Hint": "When enabled, players can type any language name. When disabled, they must choose from the available languages list."
+      }
+    },
+    "Currency": {
+      "AddCoinStack": "Add coin stack",
+      "RemoveCoinStack": "Remove coin stack",
+      "Consolidate": "Consolidate currency"
+    },
+    "HitDie": "Hit Die"
+  }
+}

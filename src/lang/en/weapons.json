@@ -1,30 +1,248 @@
 {
-    "D35E.WeaponType": "Weapon Type",
-    "D35E.WeaponTypeSimple": "Simple",
-    "D35E.WeaponTypeMartial": "Martial",
-    "D35E.WeaponTypeExotic": "Exotic",
-    "D35E.WeaponTypeSplash": "Splash",
-
-    "D35E.WeaponPropBlocking": "Blocking",
-    "D35E.WeaponPropBrace": "Brace",
-    "D35E.WeaponPropDouble": "Double",
-    "D35E.WeaponPropDisarm": "Disarm",
-    "D35E.WeaponPropFinesse": "Finesse",
-    "D35E.WeaponPropFragile": "Fragile",
-    "D35E.WeaponPropGrapple": "Grapple",
-    "D35E.WeaponPropImprovised": "Improvised",
-    "D35E.WeaponPropMonk": "Monk",
-    "D35E.WeaponPropNonLethal": "Non-lethal",
-    "D35E.WeaponPropNonLethalNoPenalty": "No Penalty Non-lethal Attacks",
-    "D35E.WeaponPropPerformance": "Performance",
-    "D35E.WeaponPropReach": "Reach",
-    "D35E.WeaponPropSunder": "Sunder",
-    "D35E.WeaponPropThrown": "Thrown",
-    "D35E.WeaponPropTrip": "Trip",
-
-    "D35E.WeaponSubtype": "Weapon Subtype",
-    "D35E.WeaponPropLight": "Light",
-    "D35E.WeaponPropOneHanded": "One-handed",
-    "D35E.WeaponPropTwoHanded": "Two-handed",
-    "D35E.WeaponSubtypeRanged": "Ranged"
+  "srd35e": {
+    "WEAPON": {
+      "FIELDS": {
+        "isMasterwork": {
+          "label": "Is Masterwork",
+          "hint": "Whether this weapon is of masterwork quality, providing a +1 bonus to attack rolls."
+        },
+        "weaponType": {
+          "label": "Weapon Type",
+          "hint": "The general type of this weapon, which may affect which characters can use it and how it interacts with certain effects."
+        },
+        "weaponSubtype": {
+          "label": "Weapon Subtype",
+          "hint": "The specific subtype of this weapon, which may affect its properties and usage."
+        },
+        "isBaseWeaponType": {
+          "label": "Is Base Type",
+          "hint": "Whether this weapon is considered a base type."
+        },
+        "weaponBaseType": {
+          "label": "Base Type",
+          "hint": "The base type of this weapon, which may affect its characteristics and interactions."
+        },
+        "weaponDamage": {
+          "label": "Weapon Damage",
+          "familiarLabel": "Weapon Damage",
+          "damageRoll": {
+            "label": "Damage Roll",
+            "familiarLabel": "Roll",
+            "familiarAliases": [],
+            "hint": "The roll used to determine the damage dealt by this weapon."
+          },
+          "damageTypes": {
+            "label": "Damage Types",
+            "familiarLabel": "Types",
+            "familiarAliases": [],
+            "hint": "The type(s) of damage this weapon deals, which may affect resistances and vulnerabilities."
+          },
+          "critRange": {
+            "label": "Critical Range",
+            "familiarLabel": "Range",
+            "familiarAliases": [],
+            "hint": "The range of dice rolls that result in a critical hit."
+          },
+          "critMultiplier": {
+            "label": "Critical Multiplier",
+            "familiarLabel": "Multiplier",
+            "familiarAliases": [],
+            "hint": "The multiplier applied to damage on a critical hit."
+          },
+          "rangeIncrement": {
+            "label": "Range Increment",
+            "familiarLabel": "Range",
+            "familiarAliases": [],
+            "hint": "The distance at which the weapon's range increment applies."
+          },
+          "attackFormula": {
+            "label": "Attack Formula Override",
+            "familiarLabel": "Attack Formula",
+            "familiarAliases": [],
+            "hint": "Optional override formula for the attack roll of this weapon."
+          },
+          "damageFormula": {
+            "label": "Damage Formula Override",
+            "familiarLabel": "Damage Formula",
+            "familiarAliases": [],
+            "hint": "Optional override formula for the damage roll of this weapon."
+          }
+        },
+        "attackNotes": {
+          "label": "Attack Notes",
+          "hint": "Notes or flavor text related to attacks with this weapon."
+        },
+        "damageNotes": {
+          "label": "Damage Notes",
+          "hint": "Notes or flavor text related to damage from this weapon."
+        },
+        "meleeWeaponAttacks": {
+          "label": "All Melee Attacks",
+          "familiarLabel": "Melee Attacks",
+          "familiarAliases": [],
+          "attackToHit": { "label": "All Melee Attack Formulas", "familiarLabel": "Attack To Hit", "familiarAliases": ["To Hit"] },
+          "attackDamage": { "label": "All Melee Damage Formulas", "familiarLabel": "Attack Damage", "familiarAliases": [] },
+          "damageTypes": { "label": "All Melee Damage Types", "familiarLabel": "Damage Types", "familiarAliases": [] },
+          "critRange": { "label": "All Melee Critical Ranges", "familiarLabel": "Critical Range", "familiarAliases": [] },
+          "critMultiplier": { "label": "All Melee Critical Multipliers", "familiarLabel": "Critical Multiplier", "familiarAliases": [] }
+        },
+        "rangedWeaponAttacks": {
+          "label": "All Ranged Attacks",
+          "familiarLabel": "Ranged Attacks",
+          "familiarAliases": [],
+          "attackToHit": { "label": "All Ranged Attack Formulas", "familiarLabel": "Attack To Hit", "familiarAliases": ["To Hit"] },
+          "attackDamage": { "label": "All Ranged Damage Formulas", "familiarLabel": "Attack Damage", "familiarAliases": [] },
+          "damageTypes": { "label": "All Ranged Damage Types", "familiarLabel": "Damage Types", "familiarAliases": [] },
+          "critRange": { "label": "All Ranged Critical Ranges", "familiarLabel": "Critical Range", "familiarAliases": [] },
+          "critMultiplier": { "label": "All Ranged Critical Multipliers", "familiarLabel": "Critical Multiplier", "familiarAliases": [] }
+        }
+      },
+      "Type": {
+        "simple": "Simple",
+        "martial": "Martial",
+        "exotic": "Exotic",
+        "misc": "Miscellaneous",
+        "splash": "Splash"
+      },
+      "Property": {
+        "blocking": "Blocking",
+        "brace": "Brace",
+        "double": "Double",
+        "disarm": "Disarm",
+        "finesse": "Finesse",
+        "fragile": "Fragile",
+        "grapple": "Grapple",
+        "improvised": "Improvised",
+        "incorporeal": "Incorporeal",
+        "monk": "Monk",
+        "nonLethal": "Non-lethal",
+        "nonLethalNoPenalty": "No Penalty Non-lethal Attacks",
+        "performance": "Performance",
+        "reach": "Reach",
+        "sunder": "Sunder",
+        "threatensAdjacent": "Threatens Adjacent",
+        "trip": "Trip",
+        "splash": "Splash Damage",
+        "returning": "Returning",
+        "rangedUsesStrForAtk": "Uses STR for attack",
+        "rangedUsesStrForDmg": "Uses STR for damage",
+        "canUseProne": "Can use while prone"
+      },
+      "Subtype": {
+        "unarmed": "Unarmed",
+        "light": "Light",
+        "oneHanded": "One-handed",
+        "twoHanded": "Two-handed",
+        "ranged": "Ranged",
+        "twoHandedRanged": "Two-handed Ranged"
+      },
+      "ACTIONS": {
+        "TabLabel": "Actions",
+        "NewSubActionName": "New Action",
+        "DefaultName": "Attack",
+        "AutoBadge": "Auto-managed \u2014 editing detaches it from weapon-property sync",
+        "AddAction": "Add Action",
+        "AddActionType": "New Action Type",
+        "DeleteAction": "Delete Action",
+        "AddToChain": "Add to Chain",
+        "AddToChainType": "New Sub-Action Type",
+        "DamageRollLabel": "Damage Roll",
+        "ChainLabel": "Chain",
+        "Empty": "This weapon has no actions.",
+        "thrown": "Thrown",
+        "projectile": "Projectile",
+        "rangePenalty": "Range Penalty",
+        "rangeNotCalculated": "Range could not be calculated without placed attacker and target tokens. Enter or adjust the target distance to calculate the range penalty.",
+        "strRatingPenalty": "STR Rating Penalty",
+        "outOfRange": "Target is beyond the weapon's maximum range.",
+        "cannotUseProne": "Cannot use while prone",
+        "Fields": {
+          "name": {
+            "label": "Name"
+          },
+          "activationCost": {
+            "label": "Activation Cost",
+            "hint": "The action economy cost required to use this action."
+          },
+          "requiresEquipped": {
+            "label": "Requires Equipped",
+            "hint": "Whether the weapon must be equipped to use this action."
+          },
+          "provokes": {
+            "label": "Provokes Attacks of Opportunity",
+            "hint": "Whether using this action provokes an attack of opportunity."
+          },
+          "maxTargets": {
+            "label": "Max Targets",
+            "hint": "The maximum number of targets this action can affect."
+          },
+          "attackFormula": {
+            "label": "Attack Formula",
+            "familiarLabel": "Attack",
+            "familiarAliases": [],
+            "hint": "The formula used for this action's attack roll."
+          },
+          "damageFormula": {
+            "label": "Damage Formula",
+            "familiarLabel": "Damage",
+            "familiarAliases": [],
+            "hint": "The formula used for this action's damage roll."
+          },
+          "damageTypes": {
+            "label": "Damage Types"
+          },
+          "critRange": {
+            "label": "Critical Range"
+          },
+          "critMultiplier": {
+            "label": "Critical Multiplier"
+          },
+          "reachLength": {
+            "label": "Reach"
+          },
+          "rangeIncrement": {
+            "label": "Range Increment"
+          },
+          "strRating": {
+            "label": "Strength Rating"
+          },
+          "isAmmoRequired": {
+            "label": "Is Required"
+          },
+          "ammoRequirement": {
+            "label": "Ammo Requirement"
+          },
+          "allowedAmmoBaseTypes": {
+            "label": "Allowed Ammunition Types",
+            "hint": "Only ammunition matching one of the selected types can be used."
+          },
+          "properties": {
+            "label": "Properties"
+          },
+          "trigger": {
+            "label": "Trigger"
+          }
+        },
+        "ActivationCost": {
+          "free": "Free Action",
+          "swift": "Swift Action",
+          "move": "Move Action",
+          "standard": "Standard Action",
+          "fullRound": "Full-Round Action",
+          "aoo": "Attack of Opportunity"
+        },
+        "Trigger": {
+          "onSuccess": "On Success",
+          "onFailure": "On Failure",
+          "onCrit": "On Critical Hit",
+          "onFumble": "On Fumble",
+          "always": "Always"
+        },
+        "Type": {
+          "melee_weapon_attack": "Melee Attack",
+          "projectile_attack": "Projectile Attack"
+        }
+      }
+    }
+  }
 }

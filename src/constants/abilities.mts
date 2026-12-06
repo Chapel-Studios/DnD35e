@@ -1,0 +1,32 @@
+const STR = 'str';
+const DEX = 'dex';
+const CON = 'con';
+const INT = 'int';
+const WIS = 'wis';
+const CHA = 'cha';
+const ABILITY_KEYS = [STR, DEX, CON, INT, WIS, CHA] as const;
+type AbilityKey = (typeof ABILITY_KEYS)[number];
+
+const ABILITY_KEYS_LOCALIZED = {
+  [STR]: 'srd35e.ABILITY.str',
+  [DEX]: 'srd35e.ABILITY.dex',
+  [CON]: 'srd35e.ABILITY.con',
+  [INT]: 'srd35e.ABILITY.int',
+  [WIS]: 'srd35e.ABILITY.wis',
+  [CHA]: 'srd35e.ABILITY.cha',
+} as const satisfies Record<AbilityKey, string>;
+
+export {
+  ABILITY_KEYS,
+  ABILITY_KEYS_LOCALIZED,
+  CHA,
+  CON,
+  DEX,
+  INT,
+  STR,
+  WIS,
+};
+
+export type {
+  AbilityKey,
+};

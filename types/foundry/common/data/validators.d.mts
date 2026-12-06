@@ -1,4 +1,5 @@
-import { HexColorString } from "@common/constants.mjs";
+// Modified by dnd35e contributors.
+import { HexColorString } from '@common/constants.mjs';
 
 /**
  * Test whether a string is a valid 16 character UID

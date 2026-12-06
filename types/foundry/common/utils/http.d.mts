@@ -1,3 +1,4 @@
+// Modified by dnd35e contributors.
 /**
  * A wrapper method around `fetch` that attaches an AbortController signal to the `fetch` call for clean timeouts
  * @see https://www.npmjs.com/package/node-fetch#request-cancellation-with-abortsignal
@@ -31,7 +32,7 @@ export function fetchJsonWithTimeout(
  * @extends {Error}
  */
 export class HttpError extends Error {
-    constructor(statusText: string, code: number, displayMessage?: string);
+  constructor(statusText: string, code: number, displayMessage?: string);
 
-    override toString(): string;
+  override toString(): string;
 }

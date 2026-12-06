@@ -1,5 +1,6 @@
-export * from "./_types.mjs";
-export { default as CanvasAnimation } from "./canvas-animation.mjs";
-export * from "./chat-bubbles.mjs";
-export { default as ChatBubbles } from "./chat-bubbles.mjs";
-export { default as SmoothNoise } from "./smooth-noise.mjs";
+// Modified by dnd35e contributors.
+export * from './_types.mjs';
+export { default as CanvasAnimation } from './canvas-animation.mjs';
+export * from './chat-bubbles.mjs';
+export { default as ChatBubbles } from './chat-bubbles.mjs';
+export { default as SmoothNoise } from './smooth-noise.mjs';

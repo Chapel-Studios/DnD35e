@@ -1,0 +1,49 @@
+// Token HUD decorations — see movementActionHudDecoration.mts. Greys out (not hides) a
+// movement-action HUD entry the combatant currently can't afford (as opposed to `canSelect`
+// hiding entries that don't structurally apply at all).
+.palette-list[data-palette='movementActions'] a.srd35e-movement-action-unaffordable {
+  opacity: 0.35;
+  cursor: not-allowed;
+  filter: grayscale(1);
+}
+
+// Caution badge on movement-action HUD entries that provoke an attack of opportunity.
+.palette-list[data-palette='movementActions'] a .srd35e-movement-action-provokes-badge {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  color: var(--color-level-warning, #ff9900);
+  font-size: var(--font-size-10, 10px);
+}
+
+.palette-list[data-palette='movementActions'] a.palette-list-entry {
+  position: relative;
+}
+
+.srd35e-threat-badges {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-index-canvas) + 2);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.srd35e-threat-badge {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, calc(-100% - 6px));
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: rgb(15 15 15 / 90%);
+  box-shadow: 0 1px 5px #000;
+  font-size: 14px;
+  line-height: 1;
+  pointer-events: auto;
+
+  i {
+    pointer-events: none;
+  }
+}

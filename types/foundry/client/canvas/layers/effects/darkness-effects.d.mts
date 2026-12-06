@@ -1,14 +1,15 @@
-import CanvasLayer from "../base/canvas-layer.mjs";
+// Modified by dnd35e contributors.
+import CanvasLayer from '../base/canvas-layer.mjs';
 
 /**
  * A layer of background alteration effects which change the appearance of the primary group render texture.
  */
 export default class CanvasDarknessEffects extends CanvasLayer {
-    constructor();
-    /**
+  constructor();
+  /**
      * Clear coloration effects container
      */
-    clear(): void;
+  clear(): void;
 
-    protected override _draw(): Promise<void>;
+  protected override _draw(): Promise<void>;
 }

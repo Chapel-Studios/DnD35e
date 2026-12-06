@@ -1,0 +1,489 @@
+{
+  "TYPES": {
+    "Actor": {
+      "character": "Character"
+    }
+  },
+  "srd35e": {
+    "CREATURE": {
+      "FIELDS": {
+        "abilities": {
+          "label": "Ability Scores",
+          "familiarLabel": "Abilities",
+          "str": {
+            "label": "Strength",
+            "familiarLabel": "Str",
+            "score": { "label": "Strength", "familiarLabel": "Score" },
+            "mod": { "label": "STR Mod", "familiarLabel": "Mod" }
+          },
+          "dex": { "label": "Dexterity", "familiarLabel": "Dex", "familiarAliases": ["Dexterity"], "score": { "label": "Dexterity", "familiarLabel": "Score", "familiarAliases": [] }, "mod": { "label": "DEX Mod", "familiarLabel": "Mod" } },
+          "con": { "label": "Constitution", "familiarLabel": "Con", "familiarAliases": ["Constitution"], "score": { "label": "Constitution", "familiarLabel": "Score", "familiarAliases": [] }, "mod": { "label": "CON Mod", "familiarLabel": "Mod" } },
+          "int": { "label": "Intelligence", "familiarLabel": "Int", "familiarAliases": ["Intelligence"], "score": { "label": "Intelligence", "familiarLabel": "Score", "familiarAliases": [] }, "mod": { "label": "INT Mod", "familiarLabel": "Mod" } },
+          "wis": { "label": "Wisdom", "familiarLabel": "Wis", "familiarAliases": ["Wisdom"], "score": { "label": "Wisdom", "familiarLabel": "Score", "familiarAliases": [] }, "mod": { "label": "WIS Mod", "familiarLabel": "Mod" } },
+          "cha": { "label": "Charisma", "familiarLabel": "Cha", "familiarAliases": ["Charisma"], "score": { "label": "Charisma", "familiarLabel": "Score", "familiarAliases": [] }, "mod": { "label": "CHA Mod", "familiarLabel": "Mod" } }
+        },
+        "hp": {
+          "label": "Hit Points",
+          "max":       { "label": "Max HP", "tooltip": "The maximum hit points of this creature." },
+          "current":   { "label": "Current HP", "tooltip": "The current hit points of this creature." },
+          "temp":      { "label": "Temp HP", "tooltip": "Temporary hit points that can absorb damage." },
+          "nonlethal": { "label": "Nonlethal Damage", "tooltip": "Damage that does not reduce hit points but can incapacitate the creature." },
+          "fastHealing": { "label": "Fast Healing", "tooltip": "The rate at which the creature heals each round." },
+          "regeneration": { "label": "Regeneration", "tooltip": "The rate at which the creature regenerates hit points." },
+          "adjustment": {
+            "label": "HP Adjustment",
+            "type": { "label": "Adjustment Type" },
+            "amount": { "label": "Amount" },
+            "apply": { "label": "Apply", "tooltip": "Apply the HP adjustment." },
+            "damage": { "label": "Damage", "tooltip": "Deal damage by this amount to adjust HP. (Applied to Temp HP first)" },
+            "healing": { "label": "Healing", "tooltip": "Heal HP by this amount." },
+            "temp": { "label": "Temp HP", "tooltip": "Grant temporary hit points by this amount." },
+            "nonlethal": { "label": "Nonlethal", "tooltip": "Apply nonlethal damage by this amount." }
+          }
+        },
+        "bab": {
+          "label": "Base Attack Bonus",
+          "total": { "label": "BAB" }
+        },
+        "defense": {
+          "label": "Armor Class",
+          "base": { "label": "Base" },
+          "armorClass":     { "label": "AC", "tooltip": "Armor Class" },
+          "touchAC":      { "label": "Touch", "tooltip": "Touch AC"   },
+          "denyDexToAC": { "label": "Deny Dex to AC", "hint": "When active, the Dexterity bonus is excluded from AC and Touch AC (e.g. while Flat-Footed)." },
+          "flatFootedRemoveTooltip": "Flat-Footed \u2014 click to remove",
+          "armorBonus":   { "label": "Armor Bonus", "tooltip": "Armor Bonus to AC" },
+          "shieldBonus":  { "label": "Shield Bonus", "tooltip": "Shield Bonus to AC" },
+          "naturalArmor":    { "label": "Natural Armor", "tooltip": "Natural Armor Bonus" },
+          "spellResistance": { "label": "Spell Resistance", "tooltip": "Spell Resistance" },
+          "concealment":      { "label": "Concealment", "tooltip": "Concealment Bonus" },
+          "fortification":     { "label": "Fortification", "tooltip": "Fortification Bonus" }
+        },
+        "saves": {
+          "label": "Saving Throws",
+          "familiarLabel": "Saves",
+          "fort":   { "label": "Fort", "familiarAliases": ["Fortitude"] },
+          "reflex": { "label": "Reflex" },
+          "will":   { "label": "Will", "familiarAliases": ["Willpower"] },
+          "all": { "label": "All Saves", "familiarLabel": "All" }
+        },
+        "init": {
+          "label": "Initiative",
+          "total": { "label": "Init" }
+        },
+        "level": { "label": "Level" },
+        "encumbrance": {
+          "label": "Encumbrance",
+          "carriedWeight":   { "label": "Carried Weight" },
+          "light":           { "label": "Light Load" },
+          "medium":          { "label": "Medium Load" },
+          "heavy":           { "label": "Heavy Load" },
+          "carry":           { "label": "Max Lift Over Head" },
+          "maxLift":         { "label": "Max Lift" },
+          "drag":            { "label": "Max Drag" },
+          "carryBonus":      { "label": "Carry Bonus" },
+          "carryMultiplier": { "label": "Carry Multiplier" },
+          "tier": {
+            "light": "Light Load",
+            "medium": "Medium Load",
+            "heavy": "Heavy Load",
+            "maxLift": "Max Lift",
+            "maxDrag": "Max Drag",
+            "overloaded": "Overloaded",
+            "1": "Moderately Loaded",
+            "2": "Heavily Loaded",
+            "3": "Nearing Max Lift",
+            "4": "Nearing Max Drag",
+            "5": "Overloaded"
+          },
+          "effectName": "{creatureId} Encumbered Effect",
+          "effectDescription": "Encumbered effect for {creatureName}.",
+          "tooltip": "Carried: {carried} / {max} {unit} ({tier})",
+          "breakpoint": "{tier}: {value} {unit}",
+          "maxDexBonus": { "label": "Max Dex Bonus", "hint": "The maximum Dexterity bonus to AC allowed by armor and other sources." },
+          "armorCheckPenalty": { "label": "Armor Check Penalty", "hint": "The total armor check penalty from armor and other sources." }
+        },
+        "bio": {
+          "label": "Biography",
+          "notes": { "label": "Session Notes", "placeholder": "Notes from recent sessions, reminders, loose ends..." },
+          "gmNotes": { "label": "GM Notes", "placeholder": "Private notes for the GM..." },
+          "gender":    { "label": "Gender" },
+          "deity":     { "label": "Deity" },
+          "age":       { "label": "Age" },
+          "height":    { "label": "Height" },
+          "weight":    { "label": "Weight" },
+          "languages": { "label": "Languages" },
+          "alignment": {
+            "label": "Alignment",
+            "law":   { "label": "Law/Chaos" },
+            "moral": { "label": "Good/Evil" }
+          }
+        },
+        "settings": {
+          "label": "Settings",
+          "isPartyMember": { "label": "Party Member" },
+          "deathThreshold": {
+            "label": "Death Threshold",
+            "hint": "Choose a character-specific death threshold override or use the world default.",
+            "valueLabel": "Death Threshold Value"
+          }
+        },
+        "currency": {
+          "label": "Currency",
+          "hint": "The amount of currency this creature has."
+        },
+        "size": { "label": "Size" },
+        "reach": { "label": "Reach", "hint": "The distance at which this creature can make melee attacks." },
+        "isIncorporeal": { "label": "Incorporeal?", "hint": "Whether this creature is incorporeal or not." },
+        "isQuadruped": { "label": "Quadruped?", "hint": "Whether this creature is a quadruped or not." },
+        "creatureType": { "label": "Creature Type", "hint": "The creature type of this creature, such as 'Humanoid', 'Undead', 'Dragon', etc." },
+        "aooCount": { "label": "Attacks of Opportunity", "hint": "The number of attacks of opportunity this creature can make per round." },
+        "attacks": {
+          "label": "Attacks",
+          "familiarLabel": "Attacks",
+          "familiarAliases": [],
+          "element": {
+            "damageRoll": { "label": "Damage Roll", "familiarLabel": "Roll", "familiarAliases": [], "hint": "The damage dice for this attack, e.g. '1d8'." },
+            "damageType": { "label": "Damage Type", "familiarLabel": "Type", "familiarAliases": [], "hint": "The type of damage this attack deals, e.g. slashing or fire." },
+            "critRange": { "label": "Critical Range", "familiarLabel": "Range", "familiarAliases": [], "hint": "The natural roll(s) that threaten a critical hit, e.g. '20' or '19-20'." },
+            "critMultiplier": { "label": "Critical Multiplier", "familiarLabel": "Multiplier", "familiarAliases": [], "hint": "The multiplier applied to damage on a confirmed critical hit." },
+            "rangeIncrement": { "label": "Range Increment", "familiarLabel": "Range", "familiarAliases": [], "hint": "The range increment of this attack, in {distanceType}, if any." },
+            "attackFormula": { "label": "Attack Formula", "familiarLabel": "Attack Formula", "familiarAliases": [], "hint": "The formula used to resolve this attack's to-hit roll." },
+            "damageFormula": { "label": "Damage Formula", "familiarLabel": "Damage Formula", "familiarAliases": [], "hint": "The formula used to resolve this attack's damage roll." }
+          }
+        }
+      },
+      "EVENTS": {
+        "HpEvents": {
+          "adjustHp": {
+            "label": "HP Adjusted",
+            "description": "Triggered when the creature's hit points are adjusted, either through damage or healing."
+          },
+          "damageTaken": {
+            "label": "Damage Taken",
+            "description": "Triggered when the creature takes damage."
+          },
+          "bloodied": {
+            "label": "Bloodied",
+            "description": "Triggered when the creature's hit points fall below half of its maximum."
+          },
+          "unbloodied": {
+            "label": "Unbloodied",
+            "description": "Triggered when the creature's hit points rise above half of its maximum."
+          },
+          "healingReceived": {
+            "label": "Healing Received",
+            "description": "Triggered when the creature receives healing."
+          },
+          "nonLethalTaken": {
+            "label": "Nonlethal Damage Taken",
+            "description": "Triggered when the creature takes nonlethal damage."
+          },
+          "tempHpChanged": {
+            "label": "Temporary HP Adjusted",
+            "description": "Triggered when the creature's temporary hit points are adjusted."
+          },
+          "disabledViaHealth": {
+            "label": "Disabled via Health",
+            "description": "Triggered when the creature becomes disabled due to health conditions."
+          },
+          "recoveredFromDisabledViaHealth": {
+            "label": "Recovered from Disabled via Health",
+            "description": "Triggered when the creature recovers from being disabled due to health conditions."
+          },
+          "dying": {
+            "label": "Dying",
+            "description": "Triggered when the creature is dying."
+          },
+          "noLongerDying": {
+            "label": "No Longer Dying",
+            "description": "Triggered when the creature is no longer dying."
+          },
+          "died": {
+            "label": "Died",
+            "description": "Triggered when the creature dies."
+          },
+          "noLongerDead": {
+            "label": "No Longer Dead",
+            "description": "Triggered when the creature is no longer dead."
+          },
+          "staggeredFromNonLethal": {
+            "label": "Staggered from Nonlethal",
+            "description": "Triggered when the creature becomes staggered due to nonlethal damage."
+          },
+          "noLongerStaggeredFromNonLethal": {
+            "label": "No Longer Staggered from Nonlethal",
+            "description": "Triggered when the creature is no longer staggered due to nonlethal damage."
+          },
+          "unconsciousFromNonLethal": {
+            "label": "Unconscious from Nonlethal",
+            "description": "Triggered when the creature becomes unconscious due to nonlethal damage."
+          },
+          "noLongerUnconsciousFromNonLethal": {
+            "label": "No Longer Unconscious from Nonlethal",
+            "description": "Triggered when the creature is no longer unconscious due to nonlethal damage."
+          }
+        }
+      },
+      "alignment": {
+        "trueNeutral": "True Neutral",
+        "law": {
+          "lawful": "Lawful",
+          "neutral": "Neutral",
+          "chaotic": "Chaotic"
+        },
+        "moral": {
+          "good": "Good",
+          "neutral": "Neutral",
+          "evil": "Evil"
+        }
+      },
+      "encumberedEffect": {
+        "name": "{creatureName} Encumbered Effect",
+        "description": "Encumbered effect for {creatureName}."
+      }
+    },
+    "ACTOR": {
+      "FIELDS": {
+        "speed": {
+          "label": "Speed",
+          "land":   { "label": "Land Speed",   "familiarLabel": "Land",   "familiarAliases": [] },
+          "climb":  { "label": "Climb Speed",  "familiarLabel": "Climb",  "familiarAliases": [] },
+          "swim":   { "label": "Swim Speed",   "familiarLabel": "Swim",   "familiarAliases": [] },
+          "fly":    { "label": "Fly Speed",    "familiarLabel": "Fly",    "familiarAliases": [] },
+          "burrow": { "label": "Burrow Speed", "familiarLabel": "Burrow", "familiarAliases": [] },
+          "flyManeuverability": { "label": "Fly Maneuverability", "familiarLabel": "FlyManeuverability", "familiarAliases": [] }
+        },
+        "notes": { "label": "Notes", "placeholder": "Enter notes here..." },
+        "sessionNotes": { "label": "Session Notes", "placeholder": "Notes from recent sessions, reminders, loose ends..." },
+        "bio": {
+          "label": "Biography",
+          "placeholder": "Character biography, backstory, appearance, personality..."
+        },
+        "senses": {
+          "label": "Senses",
+          "add": "Add Sense",
+          "remove": "Remove Sense",
+          "empty": "No senses configured",
+          "element": {
+            "type": { "label": "Type", "familiarLabel": "Type", "familiarAliases": [], "hint": "The kind of sense, such as darkvision or blindsense." },
+            "distance": { "label": "Distance", "familiarLabel": "Range", "familiarAliases": [], "hint": "The range of this sense, in {distanceType}." }
+          }
+        }
+      },
+      "sheet": {
+        "Character": "D&D 3.5e Character Sheet"
+      },
+      "tab": {
+        "Summary": "Summary",
+        "Attributes": "Attributes",
+        "Actions": "Actions",
+        "Inventory": "Inventory",
+        "Features": "Features",
+        "Skills": "Skills",
+        "Bio": "Biography",
+        "Effects": "Effects",
+        "Spells": "Spells",
+        "Notes": "Notes",
+        "Settings": "Settings"
+      },
+      "section": {
+        "AbilityScores": "Ability Scores",
+        "Health": "Health",
+        "QuickActions": "Quick Actions",
+        "Actions": "Actions",
+        "Skills": "Skills",
+        "Speed": "Movement",
+        "p-attributes": "Physical Attributes",
+        "c-attributes": "Combat Attributes",
+        "inventory": "Inventory",
+        "Weapons": "Weapons"
+      },
+      "actions": {
+        "subcategory": {
+          "equipped": "Equipped",
+          "ready": "Ready",
+          "stowed": "Stowed",
+          "tracked": "Tracked"
+        },
+        "stowedIn": "Stowed in {container}",
+        "column": {
+          "weapon": "Weapon",
+          "attack": "Attack",
+          "damage": "Damage",
+          "crit": "Crit",
+          "range": "Range",
+          "type": "Type"
+        },
+        "action": {
+          "attack": "Attack"
+        },
+        "meleeRange": "Melee",
+        "empty": "No weapons carried"
+      },
+      "inventory": {
+        "tab": {
+          "all": "All"
+        },
+        "section": {
+          "carried": "Carried",
+          "tracked": "Tracked",
+          "inventoryValue": "Total Inventory Value"
+        },
+        "silhouette": {
+          "title": "Equipment",
+          "action": {
+            "open": "Open equipment silhouette",
+            "close": "Close equipment silhouette",
+            "unequip": "Unequip item"
+          },
+          "slot": {
+            "mainHand": "Main Hand",
+            "offHand": "Off Hand",
+            "twoHands": "Two Hands",
+            "head": "Head",
+            "face": "Face",
+            "neck": "Neck",
+            "shoulders": "Shoulders",
+            "chest": "Chest",
+            "torso": "Torso",
+            "belt": "Belt",
+            "wrists": "Wrists",
+            "hands": "Hands",
+            "ring-left": "Ring (Left)",
+            "ring-right": "Ring (Right)",
+            "feet": "Feet"
+          }
+        },
+        "column": {
+          "name": "Item",
+          "type": "Type",
+          "quantity": "Qty",
+          "weight": "Wt"
+        },
+        "subcategory": {
+          "unarmed": "Unarmed",
+          "mainOrOff": "Main or Off Hand",
+          "twoHanded": "Two-Handed",
+          "mainOnly": "Main Hand Only",
+          "offOnly": "Off Hand Only",
+          "ranged": "Ranged",
+          "other": "Other"
+        },
+        "action": {
+          "moveToCarried": "Move to carried",
+          "moveToTracked": "Move to tracked",
+          "openItemSheet": "Open item sheet",
+          "equip": "Equip item",
+          "unequip": "Unequip item"
+        },
+        "empty": "No items",
+        "emptyCarried": "No carried items",
+        "emptyTracked": "No tracked items",
+        "locked": "Locked",
+        "confirmUnequipTitle": "Confirm Unequip",
+        "confirmDestroyTitle": "Confirm Destroy",
+        "confirmDestroyContent": "Are you sure you want to destroy {itemName}?",
+        "confirmUnequipContent": "Are you sure you want to unequip {itemName}?"
+      },
+      "header": {
+        "xp": "XP",
+        "race": "Race",
+        "racePlaceholder": "No race assigned"
+      },
+      "stat": {
+        "hp": "HP",
+        "base": "Base",
+        "mod": "Mod",
+        "temp": "+Temp",
+        "nonlethal": "Nonlethal",
+        "initiative": "Init",
+        "bab": "BAB",
+        "ac": "AC",
+        "touch": "Touch",
+        "flatFooted": "Flat-Footed",
+        "fort": "Fort",
+        "ref": "Ref",
+        "will": "Will",
+        "points": "Points",
+        "total": "Total"
+      },
+      "flyManeuverability": {
+        "clumsy": "Clumsy",
+        "poor": "Poor",
+        "average": "Average",
+        "good": "Good",
+        "perfect": "Perfect"
+      },
+      "sense": {
+        "darkvision": "Darkvision",
+        "lowLight": "Low-Light Vision",
+        "tremorsense": "Tremorsense",
+        "blindsight": "Blindsight",
+        "scent": "Scent",
+        "trapSense": "Trap Sense"
+      },
+      "trait": {
+        "creatureType": "Creature Type",
+        "reach": "Reach"
+      },
+      "action": {
+        "rest": "Rest"
+      },
+      "bio": {
+        "identity": "Identity",
+        "physical": "Physical",
+        "addLanguage": "Add language...",
+        "removeLanguage": "Remove"
+      },
+      "EVENTS": {
+        "preUseAction": {
+          "label": "Before Action Used",
+          "description": "Triggered before an action executes. Cancellable."
+        },
+        "postUseAction": {
+          "label": "After Action Used",
+          "description": "Triggered after an action completes."
+        },
+        "dealDamage": {
+          "label": "Damage Dealt",
+          "description": "Triggered when damage is applied to this actor as part of resolving an action."
+        },
+        "undoDealDamage": {
+          "label": "Damage Undone",
+          "description": "Triggered when a previously dealt damage is reversed."
+        }
+      }
+    },
+    "CHARACTER": {
+      "FIELDS": {
+        "xp": {
+          "label": "Experience Points",
+          "hint": "The total experience points this character has earned."
+        }
+      }
+    },
+    "LANGUAGE_OPTIONS": {
+      "Common": "Common",
+      "Dwarven": "Dwarven",
+      "Elven": "Elven",
+      "Giant": "Giant",
+      "Gnomish": "Gnomish",
+      "Goblin": "Goblin",
+      "Halfling": "Halfling",
+      "Orc": "Orc",
+      "Abyssal": "Abyssal",
+      "Aquan": "Aquan",
+      "Auran": "Auran",
+      "Celestial": "Celestial",
+      "Draconic": "Draconic",
+      "Druidic": "Druidic",
+      "Gnoll": "Gnoll",
+      "Ignan": "Ignan",
+      "Infernal": "Infernal",
+      "Sylvan": "Sylvan",
+      "Terran": "Terran",
+      "Undercommon": "Undercommon"
+    }
+  }
+}

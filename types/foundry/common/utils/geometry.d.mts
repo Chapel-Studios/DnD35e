@@ -1,4 +1,5 @@
-import { Point } from "../_types.mjs";
+// Modified by dnd35e contributors.
+import { Point } from '../_types.mjs';
 
 /**
  * Determine the relative orientation of three points in two-dimensional space.

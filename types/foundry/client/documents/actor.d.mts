@@ -1,20 +1,22 @@
-import Token from "@client/canvas/placeables/token.mjs";
-import { DocumentConstructionContext } from "@common/_types.mjs";
+// Modified by dnd35e contributors.
+import Token from '@client/canvas/placeables/token.mjs';
+import type { DocumentConstructionContext } from '../../common/_types.mjs';
 import {
-    DatabaseCreateOperation,
-    DatabaseDeleteOperation,
-    DatabaseUpdateCallbackOptions,
-    DatabaseUpdateOperation,
-} from "@common/abstract/_types.mjs";
-import Document from "@common/abstract/document.mjs";
-import { ImageFilePath, VideoFilePath } from "@common/constants.mjs";
-import { IterableWeakMap, IterableWeakSet } from "@common/utils/_module.mjs";
-import ActorSheet from "../appv1/sheets/actor-sheet.mjs";
-import { ActiveEffect, ActorUUID, BaseActor, Combat, Item, Scene, TokenDocument } from "./_module.mjs";
-import { ClientDocument, ClientDocumentStatic } from "./abstract/client-document.mjs";
-import Actors from "./collections/actors.mjs";
+  DatabaseCreateOperation,
+  DatabaseDeleteOperation,
+  DatabaseUpdateCallbackOptions,
+  DatabaseUpdateOperation,
+} from '@common/abstract/_types.mjs';
+import Document from '@common/abstract/document.mjs';
+import { ImageFilePath, VideoFilePath } from '@common/constants.mjs';
+import { IterableWeakMap, IterableWeakSet } from '@common/utils/_module.mjs';
+import ActorSheet from '../appv1/sheets/actor-sheet.mjs';
+import { ActiveEffect, ActorUUID, BaseActor, Combat, Item, Scene, TokenDocument } from './_module.mjs';
+import { ClientDocument, ClientDocumentStatic } from './abstract/client-document.mjs';
+import Actors from './collections/actors.mjs';
+import EmbeddedCollection from '@common/abstract/embedded-collection.mjs';
 
-interface ClientBaseActorStatic extends Omit<typeof BaseActor, "new">, ClientDocumentStatic {}
+interface ClientBaseActorStatic extends Omit<typeof BaseActor, 'new'>, ClientDocumentStatic {}
 
 declare const ClientBaseActor: {
     new <TParent extends TokenDocument | null>(...args: any): BaseActor<TParent> & ClientDocument<TParent>;
@@ -45,56 +47,62 @@ declare interface ClientBaseActor<TParent extends TokenDocument | null>
  * let actor = game.actors.get(actorId);
  * ```
  */
-declare class Actor<TParent extends TokenDocument | null = TokenDocument | null> extends ClientBaseActor<TParent> {
-    protected override _configure(options?: object): void;
+declare class Actor<TToken extends TokenDocument | null = TokenDocument | null> extends ClientBaseActor<TToken> {
+  protected override _configure(options?: object): void;
 
-    protected override _initializeSource(source: Record<string, unknown>, options?: object): this["_source"];
+  protected override _initializeSource(source: Record<string, unknown>, options?: object): this['_source'];
 
-    /** An object that tracks which tracks the changes to the data model which were applied by active effects */
-    overrides: Omit<DeepPartial<this["_source"]>, "prototypeToken">;
+  /** An object that tracks which tracks the changes to the data model which were applied by active effects */
+  overrides: ActorOverrides;
 
-    /** The statuses that are applied to this actor by active effects */
-    statuses: Set<string>;
+  /** The statuses that are applied to this actor by active effects */
+  statuses: Set<string>;
 
-    /* -------------------------------------------- */
-    /*  Properties                                  */
-    /* -------------------------------------------- */
+  /**
+   * Track completed core ActiveEffect application phases.
+   * @internal
+   */
+  _completedActiveEffectPhases: Set<string>;
 
-    /** Provide a thumbnail image path used to represent this document. */
-    get thumbnail(): this["img"];
+  /* -------------------------------------------- */
+  /*  Properties                                  */
+  /* -------------------------------------------- */
 
-    /** Provide an object which organizes all embedded Item instances by their type */
-    get itemTypes(): object;
+  /** Provide a thumbnail image path used to represent this document. */
+  get thumbnail(): this['img'];
 
-    /** Test whether an Actor is a synthetic representation of a Token (if true) or a full Document (if false) */
-    get isToken(): boolean;
+  /** Provide an object which organizes all embedded Item instances by their type */
+  get itemTypes(): object;
 
-    /** Retrieve the list of ActiveEffects that are currently applied to this Actor. */
-    get appliedEffects(): ActiveEffect<Actor | Item>[];
+  /** Test whether an Actor is a synthetic representation of a Token (if true) or a full Document (if false) */
+  get isToken(): boolean;
 
-    /** An array of ActiveEffect instances which are present on the Actor which have a limited duration. */
-    get temporaryEffects(): ActiveEffect<Actor | Item>[];
+  /** Retrieve the list of ActiveEffects that are currently applied to this Actor. */
+  get appliedEffects(): ActiveEffect<Actor | Item>[];
 
-    /** Return a reference to the TokenDocument which owns this Actor as a synthetic override */
-    get token(): TParent;
+  /** An array of ActiveEffect instances which are present on the Actor which have a limited duration. */
+  get temporaryEffects(): ActiveEffect<Actor | Item>[];
 
-    /** Whether the Actor has at least one Combatant in the active Combat that represents it. */
-    get inCombat(): boolean;
+  /** Return a reference to the TokenDocument which owns this Actor as a synthetic override */
+  get token(): TToken;
 
-    /**
+  /** Whether the Actor has at least one Combatant in the active Combat that represents it. */
+  get inCombat(): boolean;
+
+  /**
      * Maintain a list of Token Documents that represent this Actor, stored by Scene.
      * @internal
      */
-    readonly _dependentTokens: IterableWeakMap<Scene, IterableWeakSet<TokenDocument>>;
+  readonly _dependentTokens: IterableWeakMap<Scene, IterableWeakSet<TokenDocument>>;
 
-    /* -------------------------------------------- */
-    /*  Methods                                     */
-    /* -------------------------------------------- */
+  /* -------------------------------------------- */
+  /*  Methods                                     */
+  /* -------------------------------------------- */
 
-    /** Apply any transformations to the Actor data which are caused by ActiveEffects. */
-    applyActiveEffects(): void;
+  /** Apply any transformations to the Actor data which are caused by ActiveEffects. */
+  applyActiveEffects(phase: ActiveEffectPhase): void;
 
-    /**
+  /**
          * Retrieve an Array of active tokens which represent this Actor in the current canvas Scene.
          * If the canvas is not currently active, or there are no linked actors, the returned Array will be empty.
          * If the Actor is a synthetic token actor, only the exact Token which it represents will be returned.
@@ -104,36 +112,50 @@ declare class Actor<TParent extends TokenDocument | null = TokenDocument | null>
          * @param [document=false] Return the Document instance rather than the PlaceableObject
          * @return An array of Token instances in the current Scene which reference this Actor.
          */
-    getActiveTokens(linked: boolean | undefined, document: true): TokenDocument<Scene>[];
-    getActiveTokens(linked?: boolean | undefined, document?: false): Token<TokenDocument<Scene>>[];
-    getActiveTokens(linked?: boolean, document?: boolean): TokenDocument<Scene>[] | Token<TokenDocument<Scene>>[];
+  getActiveTokens(linked: boolean | undefined, document: true): TokenDocument<Scene>[];
+  getActiveTokens(linked?: boolean | undefined, document?: false): Token<TokenDocument<Scene>>[];
+  getActiveTokens(linked?: boolean, document?: boolean): TokenDocument<Scene>[] | Token<TokenDocument<Scene>>[];
 
-    /**
+  /**
      * Get all ActiveEffects that may apply to this Actor.
      * If CONFIG.ActiveEffect.legacyTransferral is true, this is equivalent to actor.effects.contents.
      * If CONFIG.ActiveEffect.legacyTransferral is false, this will also return all the transferred ActiveEffects on any
      * of the Actor's owned Items.
+     * @remarks dnd35e type-fix: upstream typed this as `ActiveEffect<this | Item<this>>`, using `this`
+     * recursively. That's inconsistent with the sibling `appliedEffects`/`temporaryEffects` getters above
+     * (which use the non-recursive `ActiveEffect<Actor | Item>`), and forces any subclass override to
+     * structurally re-prove itself against its own `effects`/`items` declarations, which is circular
+     * for actor/item/activeEffect class hierarchies that narrow ActiveEffect's parent generic. Matching
+     * the sibling convention here avoids that self-reference without changing runtime behavior.
      */
-    allApplicableEffects(): Generator<ActiveEffect<this>, void, void>;
+  allApplicableEffects(): Generator<ActiveEffect<Actor | Item>, void, void>;
 
-    /** Prepare a data object which defines the data schema used by dice roll commands against this Actor */
-    getRollData(): Record<string, unknown>;
+  /** Prepare a data object which defines the data schema used by dice roll commands against this Actor */
+  getRollData(): Record<string, unknown>;
 
-    /**
+  /**
      * Create a new Token document, not yet saved to the database, which represents the Actor.
      * @param data Additional data, such as x, y, rotation, etc. for the created token data
      * @param options The options passed to the TokenDocument constructor
      * @returns The created TokenDocument instance
      */
-    getTokenDocument(
+  /**
+   * @remarks dnd35e type-fix: upstream typed `options` with `DocumentConstructionContext<this>`.
+   * A self-referential `this` in a contravariant parameter position forces subclasses to
+   * structurally re-prove themselves against `Actor` whenever they're checked as satisfying a
+   * generic `Actor<...>` constraint elsewhere (e.g. `Item<TParent>`), which is circular for
+   * actor/item/activeEffect class hierarchies that narrow each other's generics. Using the
+   * class's own `Actor<TToken>` form instead of `this` avoids that self-reference.
+   */
+  getTokenDocument(
         data?: DeepPartial<foundry.documents.TokenSource>,
-        options?: Partial<DocumentConstructionContext<this>>,
-    ): Promise<NonNullable<TParent>>;
+        options?: Partial<DocumentConstructionContext<Actor<TToken>>>,
+    ): Promise<NonNullable<TToken>>;
 
-    /** Get an Array of Token images which could represent this Actor */
-    getTokenImages(): Promise<(ImageFilePath | VideoFilePath)[]>;
+  /** Get an Array of Token images which could represent this Actor */
+  getTokenImages(): Promise<(ImageFilePath | VideoFilePath)[]>;
 
-    /**
+  /**
      * Handle how changes to a Token attribute bar are applied to the Actor.
      * This allows for game systems to override this behavior and deploy special logic.
      * @param attribute The attribute path
@@ -142,11 +164,11 @@ declare class Actor<TParent extends TokenDocument | null = TokenDocument | null>
      * @param isBar     Whether the new value is part of an attribute bar, or just a direct value
      * @return The updated Actor document
      */
-    modifyTokenAttribute(attribute: string, value: number, isDelta?: boolean, isBar?: boolean): Promise<this>;
+  modifyTokenAttribute(attribute: string, value: number, isDelta?: boolean, isBar?: boolean): Promise<this>;
 
-    override prepareEmbeddedDocuments(): void;
+  override prepareEmbeddedDocuments(): void;
 
-    /**
+  /**
      * Roll initiative for all Combatants in the currently active Combat encounter which are associated with this Actor.
      * If viewing a full Actor entity, all Tokens which map to that actor will be targeted for initiative rolls.
      * If viewing a synthetic Token actor, only that particular Token will be targeted for an initiative roll.
@@ -157,13 +179,13 @@ declare class Actor<TParent extends TokenDocument | null = TokenDocument | null>
      * @param [options.initiativeOptions={}]   Additional options passed to the Combat#rollInitiative method.
      * @return A promise which resolves to the Combat entity once rolls are complete.
      */
-    rollInitiative(options?: {
+  rollInitiative(options?: {
         createCombatants?: boolean;
         rerollInitiative?: boolean;
         initiativeOptions?: object;
     }): Promise<Combat | null>;
 
-    /**
+  /**
      * Toggle a configured status effect for the Actor.
      * @param   statusId                A status effect ID defined in CONFIG.statusEffects
      * @param   [options={}]            Additional options which modify how the effect is created
@@ -174,71 +196,72 @@ declare class Actor<TParent extends TokenDocument | null = TokenDocument | null>
      *                                 - true if was already an existing effect
      *                                 - false if an existing effect needed to be removed
      *                                 - undefined if no changes need to be made
+     * @remarks dnd35e type-fix: upstream typed this as `ActiveEffect<this>`; see `getTokenDocument` above.
      */
-    toggleStatusEffect(
+  toggleStatusEffect(
         statusId: string,
         options?: { active?: boolean; overlay?: boolean },
-    ): Promise<ActiveEffect<this> | boolean | void>;
+    ): Promise<ActiveEffect<Actor<TToken>> | boolean | void>;
 
-    /**
+  /**
      * Request wildcard token images from the server and return them.
      * @param actorId   The actor whose prototype token contains the wildcard image path.
      * @param [options]
      * @param [options.pack] The name of the compendium the actor is in.
      */
-    protected static _requestTokenImages(
+  protected static _requestTokenImages(
         actorId: string,
         options?: { pack?: string },
     ): Promise<(ImageFilePath | VideoFilePath)[]>;
 
-    /* -------------------------------------------- */
-    /*  Tokens                                      */
-    /* -------------------------------------------- */
+  /* -------------------------------------------- */
+  /*  Tokens                                      */
+  /* -------------------------------------------- */
 
-    /**
+  /**
      * Get this actor's dependent tokens.
      * If the actor is a synthetic token actor, only the exact Token which it represents will be returned.
      * @param [options]
      * @param [options.scenes] A single Scene, or list of Scenes to filter by.
      * @param [options.linked] Limit the results to tokens that are linked to the actor.
      */
-    getDependentTokens(options?: {
-        scenes?: NonNullable<NonNullable<TParent>["parent"]> | NonNullable<NonNullable<TParent>["parent"]>[];
+  getDependentTokens(options?: {
+        scenes?: NonNullable<NonNullable<TToken>['parent']> | NonNullable<NonNullable<TToken>['parent']>[];
         linked?: boolean;
-    }): NonNullable<TParent>[];
+    }): NonNullable<TToken>[];
 
-    /**
+  /**
      * Register a token as a dependent of this actor.
      * @param token  The token.
      * @internal
      */
-    _registerDependentToken(token: NonNullable<TParent>): void;
+  _registerDependentToken(token: NonNullable<TToken>): void;
 
-    /**
+  /**
      * Remove a token from this actor's dependents.
      * @param token The token.
      * @internal
      */
-    _unregisterDependentToken(token: NonNullable<TParent>): void;
+  _unregisterDependentToken(token: NonNullable<TToken>): void;
 
-    /**
+  /**
      * Prune a whole scene from this actor's dependent tokens.
      * @param scene The scene.
      * @internal
      */
-    _unregisterDependentScene(scene: NonNullable<NonNullable<TParent>["parent"]>): void;
+  _unregisterDependentScene(scene: NonNullable<NonNullable<TToken>['parent']>): void;
 
-    /* -------------------------------------------- */
-    /*  Event Handlers                              */
-    /* -------------------------------------------- */
+  /* -------------------------------------------- */
+  /*  Event Handlers                              */
+  /* -------------------------------------------- */
 
-    protected override _onUpdate(
-        changed: DeepPartial<this["_source"]>,
+  protected override _onUpdate(
+        changed: DeepPartial<this['_source']>,
         options: DatabaseUpdateCallbackOptions,
         userId: string,
     ): void;
 
-    protected _onCreateDescendantDocuments<P extends Document>(
+  protected _onCreateDescendantDocuments<P extends Document>(
         parent: P,
         collection: string,
         documents: Document<P>[],
@@ -247,7 +270,7 @@ declare class Actor<TParent extends TokenDocument | null = TokenDocument | null>
         userId: string,
     ): void;
 
-    protected _onUpdateDescendantDocuments<P extends Document>(
+  protected _onUpdateDescendantDocuments<P extends Document>(
         parent: P,
         collection: string,
         documents: Document<P>[],
@@ -256,7 +279,7 @@ declare class Actor<TParent extends TokenDocument | null = TokenDocument | null>
         userId: string,
     ): void;
 
-    protected override _onDeleteDescendantDocuments<P extends Document>(
+  protected override _onDeleteDescendantDocuments<P extends Document>(
         parent: P,
         collection: string,
         documents: Document<P>[],
@@ -265,23 +288,30 @@ declare class Actor<TParent extends TokenDocument | null = TokenDocument | null>
         userId: string,
     ): void;
 
-    /** Additional workflows to perform when any descendant document within this Actor changes. */
-    protected _onEmbeddedDocumentChange(): void;
+  /** Additional workflows to perform when any descendant document within this Actor changes. */
+  protected _onEmbeddedDocumentChange(): void;
 
-    /**
+  /**
      * Update the active TokenDocument instances which represent this Actor.
      * @param [update]  The update delta.
      * @param [options] The update context.
      */
-    protected _updateDependentTokens(
+  protected _updateDependentTokens(
         update?: Record<string, unknown>,
-        options?: DatabaseUpdateOperation<TParent>,
+        options?: DatabaseUpdateOperation<TToken>,
     ): void;
 }
 
-declare interface Actor<TParent extends TokenDocument | null = TokenDocument | null> extends ClientBaseActor<TParent> {
-    // readonly effects: EmbeddedCollection<ActiveEffect<this>>;
-    // readonly items: EmbeddedCollection<Item<this>>;
+declare interface Actor<TToken extends TokenDocument | null = TokenDocument | null> extends ClientBaseActor<TToken> {
+    // dnd35e type-fix: upstream typed these as `ActiveEffect<this>`/`Item<this>`, which is
+    // self-referential and causes unresolvable circularity for subclasses (e.g. dnd35e's
+    // ActorDnd35e/ItemDnd35e/ActiveEffectDnd35e) whose own `effects`/`items` overrides need
+    // to satisfy this field. Widened to a fixed, non-null `Actor | Item` union (matching
+    // core's own embeddable-document convention — EmbeddedCollection requires non-null
+    // parents) rather than a self-referential or nullable-default type, so the assignability
+    // check is a normal (non-circular) structural comparison.
+    readonly effects: EmbeddedCollection<ActiveEffect<Actor | Item>>;
+    readonly items: EmbeddedCollection<Item<Actor>>;
 
     get sheet(): ActorSheet<Actor>;
 
@@ -291,6 +321,19 @@ declare interface Actor<TParent extends TokenDocument | null = TokenDocument | n
 declare namespace Actor {
     const implementation: typeof Actor;
 }
+
+export declare const ActiveEffectPhase: {
+  readonly INITIAL: "initial";
+  readonly FINAL: "final";
+};
+
+export type ActiveEffectPhase = typeof ActiveEffectPhase[keyof typeof ActiveEffectPhase];
+
+/**
+ * Simplified type for Actor overrides applied by active effects
+ * Excludes prototypeToken from deep partial source data
+ */
+export type ActorOverrides = Omit<DeepPartial<foundry.documents.ActorSource>, 'prototypeToken'>;
 
 export default Actor;
 

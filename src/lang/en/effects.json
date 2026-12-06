@@ -1,0 +1,216 @@
+{
+  "TYPES": {
+    "ActiveEffect": {
+      "general": "Active Effect",
+      "material": "Material",
+      "secret": "Secret",
+      "containment": "Containment"
+    },
+    "GENERAL": "Active Effect",
+    "SECRET": "Secret",
+    "MATERIAL": "Material",
+    "CONTAINMENT": "Containment"
+  },
+  "srd35e": {
+    "BONUS_TYPES": {
+      "Untyped": "Untyped",
+      "Material": "Material",
+      "Broken": "Broken",
+      "Enhancement": "Enhancement",
+      "Armor": "Armor",
+      "Shield": "Shield",
+      "Natural": "Natural Armor",
+      "Size": "Size"
+    },
+    "EFFECT": {
+      "Effects": "Effects",
+      "Create": "Create Effect",
+      "New": "New Effect",
+      "Edit": "Edit Effect",
+      "Delete": "Delete Effect",
+      "Enable": "Enable Effect",
+      "Disable": "Disable Effect",
+      "Enabled": "Enabled",
+      "Disabled": "Disabled",
+      "None": "No effects on this item.",
+      "NoneOnActor": "No effects on this actor.",
+      "System": "System",
+      "ExpandDetails": "Show details",
+      "CollapseDetails": "Hide details",
+      "ExpandConditions": "Show conditions",
+      "CollapseConditions": "Hide conditions",
+      "Hidden": "Hidden",
+      "HideEffect": "Hide from players",
+      "ShowEffect": "Show to players",
+      "Category": {
+        "Condition": "Conditions",
+        "System": "System"
+      },
+      "StackResult": {
+        "Applied": "Applied",
+        "Ignored": "Ignored",
+        "Rejections": {
+          "LowerBonus": "Lower bonus ({lowerValue} < {winnerValue})",
+          "LessSeverePenalty": "Less severe penalty ({lessSevereValue} > {winnerValue})",
+          "ZeroValue": "Zero value"
+        }
+      },
+      "EnforceSingleMaterialError": "This item already has a standard Material effect. Only one is allowed when Enforce Single Material is enabled.",
+      "BonusType": {
+        "Label": "Bonus Type"
+      },
+      "Headers": {
+        "Actions": "Actions",
+        "BonusType": "Bonus",
+        "Condition": "Condition",
+        "TargetField": "Target Aspect",
+        "Priority": "Priority",
+        "Type": "Type",
+        "Value": "Value"
+      },
+      "FieldPlaceholder": "e.g. system.abilities.str.score",
+      "ValuePlaceholder": "Enter a value or formula\u2026",
+      "ConditionPlaceholder": "Enter a condition (optional)\u2026",
+      "IncompleteChangesWarning": "This effect has incomplete changes that will not be applied.",
+      "ChangeTarget": {
+        "Target": "Target",
+        "Item": "Item",
+        "Actor": "Actor"
+      },
+      "ChangeMode": {
+        "Mask": "Mask"
+      },
+      "Phase": {
+        "initial": {
+          "label": "Initial",
+          "hint": "Applied early, before item-derived data settles (e.g. carried weight, equipped status)."
+        },
+        "final": {
+          "label": "Final",
+          "hint": "Applied after derived data is computed - most bonuses and penalties belong here."
+        },
+        "post": {
+          "label": "Post",
+          "hint": "Applied after Final fully settles - for stats derived from other Final-phase stats (e.g. saves, AC)."
+        }
+      },
+      "General": {
+        "Type": "Effect"
+      },
+      "Secret": {
+        "Type": "Secret",
+        "Secrets": "Secrets",
+        "New": "New Secret",
+        "PlayerEdit": "Player Edit",
+        "PlayerEditIndicator": "Player Override",
+        "AddSecret": "Add Secret",
+        "RevealAll": "Reveal All",
+        "RevealAllHint": "Disable all Secret effects, revealing the item's true properties",
+        "MasksTab": "Masks",
+        "Masks": "Field Masks",
+        "AddMask": "Add Mask",
+        "EmptyMasks": "No masks defined. Add a mask to hide a field value from players.",
+        "FieldPlaceholder": "Field path\u2026",
+        "ValuePlaceholder": "Displayed value\u2026",
+        "FIELDS": {
+          "isPlayerEditSecret": {
+            "label": "Player Edit Secret",
+            "hint": "This secret was automatically created from a player's edit on a masked field."
+          }
+        }
+      },
+      "FIELDS": {
+        "changes": {
+          "label": "Changes",
+          "isSystem": {
+            "label": "System Effect",
+            "hint": "Whether this effect is a built-in system effect and should not be edited by users."
+          }
+        },
+        "showIcon": {
+          "label": "Show Icon",
+          "hint": "Whether to show the effect's icon on the actor sheet when this effect is active."
+        },
+        "statuses": {
+          "label": "Status Effects",
+          "hint": "A list of status effects to apply to the actor when this effect is active."
+        },
+        "tint": {
+          "label": "Tint",
+          "hint": "A color tint to apply to the actor's token when this effect is active."
+        },
+        "duration": {
+          "label": "Duration",
+          "hint": "The duration of this effect in rounds. The effect will automatically expire when the duration reaches 0.",
+          "value": {
+            "label": "Duration Value",
+            "hint": "The current duration of this effect in rounds."
+          },
+          "units": {
+            "label": "Duration Units",
+            "hint": "The units for the duration of this effect."
+          }
+        }
+      }
+    },
+    "EVENTS": {
+      "takeDamage": {
+        "label": "Take Damage",
+        "description": "Fires when damage is applied to the actor HP."
+      },
+      "dying": {
+        "label": "Dying",
+        "description": "Fires when the actor HP drops to 0 or below, but above the death threshold."
+      },
+      "death": {
+        "label": "Death",
+        "description": "Fires when the actor HP drops to the world death threshold."
+      },
+      "revealSecret": {
+        "label": "Reveal Secret",
+        "description": "Fires when a Secret AE is disabled, revealing the true value of a masked field."
+      }
+    },
+    "CONTAINMENT": {
+      "FIELDS": {
+        "sourceContainerId": {
+          "label": "Source Container",
+          "hint": "The container this item is stowed in."
+        },
+        "makesWeightless": {
+          "label": "Makes Weightless",
+          "hint": "Whether this containment zeroes the item's weight."
+        }
+      }
+    },
+    "MATERIAL": {
+      "FIELDS": {
+        "price": {
+          "label": "Price",
+          "hint": "The price modifier for this material."
+        },
+        "magicEquivalency": {
+          "label": "Magic Equivalency",
+          "hint": "The magic equivalency of this material."
+        },
+        "hardness": {
+          "label": "Hardness",
+          "hint": "The hardness of this material."
+        },
+        "bonusHp": {
+          "label": "Bonus HP",
+          "hint": "The bonus max HP provided by this material."
+        },
+        "materialSubtype": {
+          "label": "Subtype",
+          "hint": "What type of material is this?",
+          "choices": {
+            "standard": "Standard",
+            "broken": "Broken",
+            "masterwork": "Masterwork"
+          }
+        }
+      }
+    }
+  }
+}
