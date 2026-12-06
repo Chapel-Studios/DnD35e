@@ -107,7 +107,8 @@ class ProjectileAttack extends RangedWeaponAttack {
     const modifiers = super._buildAttackModifiersForHand(context, hand, additional);
     
     if (
-      this.strRating > 0
+      this._usesDamageAbility()
+      && this.strRating > 0
       && actor.system.abilities.str.mod < this.strRating
     ) {
       modifiers.push({
@@ -120,7 +121,6 @@ class ProjectileAttack extends RangedWeaponAttack {
     return modifiers;
   }
 
-  // Projectile attacks don't use the damage ability
   protected override _usesDamageAbility(): boolean {
     return this.properties?.has(RANGED_WEAPON_PROPERTY.RANGED_USES_STR_DAMAGE);
   }

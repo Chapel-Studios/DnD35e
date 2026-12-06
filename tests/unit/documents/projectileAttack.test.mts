@@ -101,7 +101,7 @@ function fixture() {
   return { actor, token, target, context, action: new FixtureProjectile({}) };
 }
 
-async function prepareProjectileRollDialog(strengthModifier: number, strRating: number) {
+async function prepareProjectileRollDialog(strengthModifier: number, strRating: number, usesStrForDamage = true) {
   const { actor, token, target, context } = fixture();
   actor.system.abilities.str.mod = strengthModifier;
   Object.assign(token, { document: { uuid: 'Scene.test.Token.attacker' } });
@@ -109,7 +109,7 @@ async function prepareProjectileRollDialog(strengthModifier: number, strRating: 
 
   const action = Object.assign(new CapturingPipelineProjectile({}), {
     rangeIncrement: 20,
-    properties: new Set<RangedWeaponProperty>([RANGED_WEAPON_PROPERTY.RANGED_USES_STR_DAMAGE]),
+    properties: new Set<RangedWeaponProperty>(usesStrForDamage ? [RANGED_WEAPON_PROPERTY.RANGED_USES_STR_DAMAGE] : []),
     strRating,
     critRange: 20,
     critMultiplier: 2,
@@ -202,6 +202,13 @@ describe('projectile range handling', () => {
     expect(strRatingModifier?.value).toBe(attackPenalty);
     expect(dialogData!.combatModifierToggles.some(toggle => toggle.id === 'strRating')).toBe(false);
     expect(dialogData!.damageRoll.immutableModifiersByHand.mainHand.find(modifier => modifier.id === 'damageAbility')?.value).toBe(damageBonus);
+  });
+
+  it('ignores a saved STR rating when STR damage is disabled', async () => {
+    const dialogData = await prepareProjectileRollDialog(1, 3, false);
+    expect(dialogData).not.toBeNull();
+    expect(dialogData!.attackRoll.immutableModifiersByHand.mainHand.some(modifier => modifier.id === 'strRating')).toBe(false);
+    expect(dialogData!.damageRoll.immutableModifiersByHand.mainHand.some(modifier => modifier.id === 'damageAbility')).toBe(false);
   });
 
   it('handles a zero range increment before measuring or dividing distance', async () => {
