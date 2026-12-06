@@ -3,7 +3,9 @@ import { AOO_ACTION } from '@constants/actionEconomy.mjs';
 import { TOTAL_DEFENSE_CONDITION_ID } from '@constants/conditions.mjs';
 import { areOpposed } from '@documents/token/logic/threatHighlights.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
+import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import type { ProneToggleCardFlags } from '@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs';
+import type { ResolutionCardFlags } from '@source/dice/chatCards/resolutionCard/resolutionCard.mjs';
 
 import type { BonusAttackReceipt } from '../bonusAttackReceipt.mjs';
 import type { BonusRound, BonusRoundParticipant } from '../bonusRounds.mjs';
@@ -22,6 +24,16 @@ function getAoOProvocations(combat: CombatSrd35e): readonly AoOProvocation[] {
 
 function isAoOProvocationPending(record: AoOProvocation): boolean {
   if (record.state !== 'pending') return false;
+  if (record.kind === 'ranged' && record.attackMessageId && record.attackAttemptId) {
+    const attack = game.messages.get(record.attackMessageId)?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+    if (!attack) return true;
+    if (attack.attackAttemptId !== record.attackAttemptId || attack.replayAvailable) return false;
+    const resolution = attack.lastResolutionMessageId
+      ? game.messages.get(attack.lastResolutionMessageId)?.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined
+      : undefined;
+    return resolution?.attackAttemptId !== record.attackAttemptId
+      || (!resolution.undone && resolution.operationStatus !== 'undoing');
+  }
   if (record.kind !== 'standUp') return true;
   const flags = game.messages.get(record.id)?.getFlag(SYSTEM_ID, 'proneToggleCard') as ProneToggleCardFlags | undefined;
   // Deleting an announcement alone does not undo the action.

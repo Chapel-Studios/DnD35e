@@ -120,6 +120,7 @@
         "DefensiveFighting": { "Label": "Fight Defensively", "Tooltip": "-4 to the attack roll, +2 AC until your next turn.", "BonusType": "Penalty" },
         "Proficient": { "Label": "Proficient", "Tooltip": "Uncheck if not proficient with this weapon (-4 to the attack roll).", "BonusType": "Penalty" },
         "NotProficient": { "Label": "Not Proficient" },
+        "FiringIntoMelee": { "Label": "Firing into Melee", "Tooltip": "-4 to ranged attack rolls when the target is engaged in melee with a friendly creature.", "BonusType": "Penalty" },
         "NonLethal": { "Label": "Non-lethal", "Tooltip": "Deal nonlethal damage instead of lethal damage.", "BonusType": "Penalty" },
         "Lethal": { "Label": "Lethal" },
         "TwoWeaponFighting": { "Tooltip": "Take extra two-weapon attacks and apply the two-weapon fighting penalties. Remember this choice until the start of your next turn." },
@@ -155,7 +156,12 @@
       "Target": {
         "Label": "Target"
       },
+      "TargetDistance": "Target Distance ({unit})",
       "Ammo": "Ammunition",
+      "AmmoNoneSelected": "None selected",
+      "AmmoOption": "{name} (x{quantity})",
+      "AmmoUnavailable": "The selected ammunition is unavailable or depleted; no ammunition was spent.",
+      "AmmoSettlementPending": "Ammunition expenditure could not be settled. GM recovery is required before resolving this attack.",
       "BaseAttackBonus": "Base Attack Bonus",
       "AbilityModifier": "{ability} Modifier",
       "SizeModifier": "Size Modifier",

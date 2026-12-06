@@ -2,7 +2,9 @@ import { AOO_ACTION } from '@constants/actionEconomy.mjs';
 import { registerGmRequest, requestGm } from '@helpers/gmRequests.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import { type AoOCardFlags, createAoOCard } from '@source/dice/chatCards/aooCard/aooCard.mjs';
+import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import type { ProneToggleCardFlags } from '@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs';
+import type { ResolutionCardFlags } from '@source/dice/chatCards/resolutionCard/resolutionCard.mjs';
 
 import { type BonusRoundParticipantInput,createBonusRound } from '../bonusRounds.mjs';
 import { activateBonusRound, getBonusRounds, runBonusRoundTask } from '../bonusRoundStore.mjs';
@@ -41,7 +43,12 @@ async function ensureAoOCards(combat: CombatSrd35e): Promise<void> {
 /** Called inside the combat queue, including recovery after a reload during Undo. */
 async function reconcileStandingProvocations(combat: CombatSrd35e): Promise<void> {
   const records = getAoOProvocations(combat);
-  const cancelled = records.map(record => record.kind === 'standUp' && record.state === 'pending'
+  const cancelled = records.map(record =>
+    (
+      record.kind === 'standUp'
+      || record.kind === 'ranged'
+    )
+    && record.state === 'pending'
     && !isAoOProvocationPending(record) ? { ...record, state: 'cancelled' as const } : record);
   if (cancelled.some((record, index) => record !== records[index])) {
     await combat.setFlag(SYSTEM_ID, AOO_PROVOCATIONS_FLAG, cancelled);
@@ -106,14 +113,21 @@ function registerAoOCards(): void {
   Hooks.on('updateChatMessage', message => {
     if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) return;
     if (!(message instanceof ChatMessage)) throw new TypeError('Invalid standing-provocation message.');
-    const flags = message.getFlag(SYSTEM_ID, 'proneToggleCard') as ProneToggleCardFlags | undefined;
-    if (!flags?.undone || !flags.combatUuid) return;
-    const combat = fromUuidSync<CombatSrd35e>(flags.combatUuid);
-    if (!combat) return;
-    void runBonusRoundTask(combat, () => reconcileStandingProvocations(combat)).catch(error => {
-      console.error('srd35e | Could not reconcile standing opportunities', error);
-      ui.notifications.error('srd35e.COMBAT.AOO_CARD.Failed', { localize: true });
-    });
+    const standing = message.getFlag(SYSTEM_ID, 'proneToggleCard') as ProneToggleCardFlags | undefined;
+    const resolution = message.getFlag(SYSTEM_ID, 'resolutionCard') as ResolutionCardFlags | undefined;
+    const attack = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+    const sourceId = resolution?.undone ? resolution.attackMessageId : attack?.replayAvailable ? message.id : undefined;
+    const standingCombat = standing?.undone && standing.combatUuid
+      ? fromUuidSync<CombatSrd35e>(standing.combatUuid)
+      : null;
+    const combats = [...game.combats].filter(combat =>
+      combat === standingCombat || (!!sourceId && getAoOProvocations(combat).some(record => record.attackMessageId === sourceId)));
+    for (const combat of combats) {
+      void runBonusRoundTask(combat, () => reconcileStandingProvocations(combat)).catch(error => {
+        console.error('srd35e | Could not reconcile provoking opportunities', error);
+        ui.notifications.error('srd35e.COMBAT.AOO_CARD.Failed', { localize: true });
+      });
+    }
   });
   Hooks.once('ready', () => {
     if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) return;

@@ -1,5 +1,6 @@
 import type { WieldedHand } from '@constants/equipmentSlots.mjs';
 import { canUserSeeActorName } from '@documents/token/logic/tokenNameVisibility.mjs';
+import type { RollModifier } from '@source/dice/types.mjs';
 import { computed, type ComputedRef,reactive, ref, type WritableComputedRef } from 'vue';
 
 import { type RollDialogStore,type RollDialogStoreActions,type RollDialogStoreApp,useRollDialogStore } from '../RollDialog/RollDialogStore.mjs';
@@ -7,7 +8,10 @@ import type { RollBreakdownStore } from '../RollDialog/types.mjs';
 import { useRollBreakdown } from '../RollDialog/useRollBreakdown.mjs';
 import type { WeaponAttackModifierToggle, WeaponAttackRollDialogContext, WeaponAttackRollDialogResult } from './types.mjs';
 
-function useWeaponAttackRollDialogStore(context: WeaponAttackRollDialogContext) {
+function useWeaponAttackRollDialogStore(
+  context: WeaponAttackRollDialogContext,
+  getAdditionalAttackModifiers: () => RollModifier[] = () => []
+) {
   const base = useRollDialogStore(context);
   const hand = ref(context.data.wieldedHand);
   const toggles = reactive<WeaponAttackModifierToggle[]>(context.data.combatModifierToggles.map(toggle => ({ ...toggle })));
@@ -19,7 +23,10 @@ function useWeaponAttackRollDialogStore(context: WeaponAttackRollDialogContext) 
   const attackRoll = useRollBreakdown(context, () => ({
     ...context.data.attackRoll,
     immutableModifiers: context.data.attackRoll.immutableModifiersByHand[hand.value],
-  }), () => toggleModifiers.value.flatMap(mod => mod.attackModifiers),
+  }), () => [
+    ...toggleModifiers.value.flatMap(mod => mod.attackModifiers),
+    ...getAdditionalAttackModifiers(),
+  ],
   game.i18n.localize('srd35e.ROLL.AttackSituationalModifier'));
   const damageRoll = useRollBreakdown(context, () => ({
     ...context.data.damageRoll,

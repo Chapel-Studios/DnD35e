@@ -5,6 +5,7 @@ import {
   observeProvokingMovement,
   recordStationaryProvocation,
 } from '@documents/combat/aoo/detection.mjs';
+import { runBonusRoundTask } from '@documents/combat/bonusRoundStore.mjs';
 import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { ACTION_CHAIN_ID_SEPARATOR } from '@source/dice/chatCards/attackRollCard/actionChainSteps.mjs';
@@ -51,6 +52,7 @@ function setup() {
     setFlag: write, getCombatantsByToken: (id: string) => combatants.filter(combatant => combatant.token.id === id),
   } as unknown as CombatSrd35e;
   const attackFlags = {
+    attackAttemptId: 'attempt1', provokesRanged: true, replayAvailable: false,
     attackerTokenUuid: token.uuid,
     actionChainId: ['Actor.shooter', 'Actor.shooter.Item.bow', 'shot'].join(ACTION_CHAIN_ID_SEPARATOR),
   };
@@ -67,8 +69,9 @@ function setup() {
       constructor(public x: number, public y: number, public width: number, public height: number) {}
     },
   });
+  let nextRound = 0;
   vi.stubGlobal('foundry', {
-    ...foundry, utils: { ...foundry.utils, randomID: () => 'aooround' }, grid: {
+    ...foundry, utils: { ...foundry.utils, randomID: () => `aooround${++nextRound}` }, grid: {
       SquareGrid: class {
         size = 100;
         getOffsetRange(rectangle: { x: number; y: number; width: number; height: number }) {
@@ -78,7 +81,7 @@ function setup() {
       },
     },
   });
-  return { combat, token, scene, enemy, write, message };
+  return { combat, token, scene, shooter, enemy, write, message, attackFlags };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -87,22 +90,65 @@ describe('GM-authoritative AoO detection', () => {
   it('persists and deduplicates the Story F ranged signal without emitting it for ordinary attack cards', async () => {
     const { combat, write } = setup();
     expect(getAoOProvocations(combat)).toEqual([]);
-    await consumeRangedProvocation('attack-message', 'player');
-    await consumeRangedProvocation('attack-message', 'player');
+    await consumeRangedProvocation('attack-message', 'player', 'attempt1');
+    await consumeRangedProvocation('attack-message', 'player', 'attempt1');
     expect(write).toHaveBeenCalledTimes(1);
     expect(getAoOProvocations(combat)).toMatchObject([{
-      id: 'attack-message', kind: 'ranged', provokerTokenUuid: 'Scene.scene.Token.shooter',
+      id: 'ranged:attack-message:attempt1', kind: 'ranged', provokerTokenUuid: 'Scene.scene.Token.shooter',
+      attackMessageId: 'attack-message', attackAttemptId: 'attempt1',
       opportunities: [{ combatantId: 'enemy', tokenUuid: 'Scene.scene.Token.enemy', position: { x: 100 } }],
     }]);
+  });
+
+  it('records a new opportunity for a replay and invalidates the undone attempt', async () => {
+    const { combat, attackFlags } = setup();
+    await consumeRangedProvocation('attack-message', 'player', 'attempt1');
+    attackFlags.replayAvailable = true;
+    await expect(consumeRangedProvocation('attack-message', 'player', 'attempt1')).rejects.toThrow('Invalid ranged-provocation');
+    attackFlags.attackAttemptId = 'attempt2';
+    attackFlags.replayAvailable = false;
+    await expect(consumeRangedProvocation('attack-message', 'player', 'attempt1')).rejects.toThrow('Invalid ranged-provocation');
+    await consumeRangedProvocation('attack-message', 'player', 'attempt2');
+    expect(getAoOProvocations(combat)).toMatchObject([
+      { attackAttemptId: 'attempt1' },
+      { attackAttemptId: 'attempt2' },
+    ]);
+  });
+
+  it('does not create an opportunity if the attack is undone while its signal waits in the combat queue', async () => {
+    const { combat, attackFlags } = setup();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const blocker = runBonusRoundTask(combat, async () => { await gate; });
+    const signal = consumeRangedProvocation('attack-message', 'player', 'attempt1');
+    await Promise.resolve();
+    attackFlags.replayAvailable = true;
+    release();
+    await blocker;
+    await signal;
+    expect(getAoOProvocations(combat)).toEqual([]);
+  });
+
+  it('rejects unsettled, non-projectile and forged signals', async () => {
+    const { combat, attackFlags, shooter } = setup();
+    Object.assign(attackFlags, { ammoSpend: { status: 'pending' } });
+    await expect(consumeRangedProvocation('attack-message', 'player', 'attempt1')).rejects.toThrow('Invalid ranged-provocation');
+    Object.assign(attackFlags, { ammoSpend: { status: 'spent' }, bonusSettlement: { status: 'pending' } });
+    await expect(consumeRangedProvocation('attack-message', 'player', 'attempt1')).rejects.toThrow('Invalid ranged-provocation');
+    Object.assign(attackFlags, { bonusSettlement: undefined });
+    const action = Object.values(shooter.system.actions)[0];
+    Object.assign(action, { type: 'melee_weapon_attack' });
+    await expect(consumeRangedProvocation('attack-message', 'player', 'attempt1')).rejects.toThrow('Invalid ranged-provocation');
+    expect(getAoOProvocations(combat)).toEqual([]);
   });
 
   it('rejects unauthorized and forged ranged signals without persisting an opportunity', async () => {
     const { combat, token, message } = setup();
     message.author.id = 'other';
-    await expect(consumeRangedProvocation('attack-message', 'player')).rejects.toThrow('Invalid ranged-provocation');
+    await expect(consumeRangedProvocation('attack-message', 'player', 'attempt1')).rejects.toThrow('Invalid ranged-provocation');
     message.author.id = 'player';
     vi.mocked(token.testUserPermission).mockReturnValue(false);
-    await expect(consumeRangedProvocation('attack-message', 'player')).rejects.toThrow('Invalid ranged-provocation');
+    await expect(consumeRangedProvocation('attack-message', 'player', 'attempt1')).rejects.toThrow('Invalid ranged-provocation');
     expect(getAoOProvocations(combat)).toEqual([]);
   });
 

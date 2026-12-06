@@ -152,6 +152,22 @@ test('GM confirms a melee modifier list and later resolves its unchanged damage 
   const dialog = page.locator('.weapon-attack-roll-dialog');
   await expect(dialog).toBeVisible();
   await dismissOverlays(page);
+  const originalHeight = await dialog.evaluate(element => element.style.height);
+  await dialog.evaluate(element => { element.style.height = '260px'; });
+  const form = dialog.locator('.d20-roll-dialog');
+  await expect.poll(() => form.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+  await form.hover();
+  await page.mouse.wheel(0, 2000);
+  await expect.poll(() => form.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  await form.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await expect.poll(() => form.evaluate(element => {
+    const formBounds = element.getBoundingClientRect();
+    const buttonBounds = element.querySelector('.roll-btn')!.getBoundingClientRect();
+    return buttonBounds.top >= formBounds.top && buttonBounds.bottom <= formBounds.bottom;
+  })).toBe(true);
+  await form.evaluate(element => { element.scrollTop = 0; });
+  await expect.poll(() => form.evaluate(element => element.scrollTop)).toBe(0);
+  await dialog.evaluate((element, height) => { element.style.height = height; }, originalHeight);
   const twf = dialog.locator('[data-modifier-id="twoWeaponFighting"] input');
   await expect(twf).toBeChecked();
   await twf.uncheck();

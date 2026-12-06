@@ -1,16 +1,18 @@
 import { Creature } from '@actors/creature/index.mjs';
 import { AOO_ACTION } from '@constants/actionEconomy.mjs';
 import { getDetectedAoOAttack, hasAoOAttack } from '@documents/combat/aoo/attack.mjs';
+import * as provocationDetection from '@documents/combat/aoo/detection.mjs';
 import type { AoOProvocation } from '@documents/combat/aoo/provocations.mjs';
 import { changeResolutionClaim, resolutionSnapshot } from '@documents/combat/attackResolutionLock.mjs';
 import { getBonusAttackReceipt } from '@documents/combat/bonusAttackReceipt.mjs';
 import { replayAttack, reserveBonusAttack, settleBonusAttack } from '@documents/combat/bonusRoundAttack.mjs';
 import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
 import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRoundBudget.mjs';
-import { getActionEconomy, resetActionEconomy, spendAoO } from '@documents/combat/combatant/combatantActionEconomy.mjs';
+import { getActionEconomy, resetActionEconomy, spendAoO, spendAttackAction, spendHandBab } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { WEAPON_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
+import { settleProjectileAmmo } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
 import { ACTION_CHAIN_ID_SEPARATOR } from '@source/dice/chatCards/attackRollCard/actionChainSteps.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import { retargetAoOAttack } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
@@ -24,7 +26,10 @@ vi.mock('@actors/creature/logic/combatConditionAEs.mjs', () => ({
 }));
 vi.mock('@source/dice/chatCards/moveActionCard/moveActionCard.mjs', () => ({ syncMovementCardSpend: vi.fn() }));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 function setup() {
   const stored: Record<string, unknown> = {};
@@ -100,6 +105,7 @@ function setup() {
     id: 'card', author: { id: 'owner' }, getFlag: () => flags,
     update: vi.fn(async (data: Record<string, unknown>) => {
       for (const [path, value] of Object.entries(data)) foundry.utils.setProperty(flags, path.replace('flags.srd35e.attackCard.', ''), value);
+      return message;
     }),
   };
   const gm = { id: 'gm', isGM: true };
@@ -340,6 +346,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     message.update.mockImplementation(async changes => {
       await originalUpdate(changes);
       if (changes['flags.srd35e.attackCard.replayStatus'] === 'processing') combat.round = 2;
+      return message;
     });
     await expect(replayAttack('card', 'targetOwner', target.uuid)).rejects.toThrow();
     expect(getActionEconomy(combatant).actions.aoo).toBe(2);
@@ -675,6 +682,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     message.update.mockImplementation(async data => {
       if (data['flags.srd35e.attackCard.bonusSettlement.status'] === 'settled') throw new Error('card update failed');
       await update(data);
+      return message;
     });
 
     await expect(settleBonusAttack('card', 'owner')).rejects.toThrow('card update failed');
@@ -856,9 +864,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     const sourceFlags = flags as unknown as AttackCardFlags;
     sourceFlags.targets[0].resolutionMessageId = resolution.id;
     sourceFlags.lastResolutionMessageId = resolution.id;
-
     await undoBonusAttackResolution(resolution.id, 'targetOwner');
-
     expect(hpTarget.system.hp).toEqual({ current: 6, max: 20, temp: 4, nonlethal: 0 });
     expect(getActionEconomy(combatant, 'budget').actions.standard).toBe(1);
     expect(getActionEconomy(combatant, 'budget').bab.mainHand).toBe(6);
@@ -866,6 +872,85 @@ describe('GM-authoritative bonus attack settlement', () => {
     expect(combatFlags.bonusAttackReceipts).toMatchObject({ card: { status: 'refunded' } });
   });
 
+  it.each([
+    { mode: 'bonus', author: 'lost ownership' },
+    { mode: 'normal', author: 'lost ownership' },
+    { mode: 'unbudgeted', author: 'lost ownership' },
+    { mode: 'bonus', author: 'missing' },
+    { mode: 'normal', author: 'missing' },
+    { mode: 'unbudgeted', author: 'missing' },
+  ])('refunds ammunition and spends it on $mode replay when the original author is $author', async ({ mode, author }) => {
+    const { actor, target, combatant, flags, weapon, combat, message } = setup();
+    const receipts: Record<string, string> = {};
+    const ammo = {
+      uuid: 'Actor.attacker.Item.arrows', type: 'ammo', _source: { system: { quantity: 2 } },
+      getFlag: (_scope: string, key: string) => receipts[key],
+      update: vi.fn(async (changes: Record<string, unknown>) => {
+        ammo._source.system.quantity = changes['system.quantity'] as number;
+        const key = Object.keys(changes).find(path => path.startsWith('flags.srd35e.ammoExpenditures.'))!;
+        receipts[key.slice('flags.srd35e.'.length)] = changes[key] as string;
+        option.quantity = ammo._source.system.quantity;
+        return ammo;
+      }),
+    };
+    const option = { itemUuid: ammo.uuid, ammoType: 'Arrow', quantity: 2 };
+    Object.assign(actor, { items: [ammo], testUserPermission: () => true });
+    Object.assign(actor.system, { attacks: { ammoOptions: [option] } });
+    Object.assign(weapon.system.actions[0], {
+      type: WEAPON_ACTION_TYPE.PROJECTILE, isAmmoRequired: true, allowedAmmoBaseTypes: new Set(['Arrow']),
+    });
+    const sourceFlags = flags as unknown as AttackCardFlags;
+    sourceFlags.selectedAmmo = { itemUuid: ammo.uuid, name: 'Arrows' };
+    sourceFlags.ammoSpend = { status: 'pending', itemUuid: ammo.uuid };
+    sourceFlags.warnings = [];
+    sourceFlags.provokesRanged = true;
+    if (mode === 'bonus') {
+      await initializeBonusRoundBudget(combatant, 'budget', ['standard'], 6);
+      await settleBonusAttack('card', 'owner');
+    } else if (mode === 'normal') {
+      Reflect.deleteProperty(flags, 'bonusSettlement');
+      await resetActionEconomy(combatant, actor as unknown as Creature);
+      const spent = await spendAttackAction(combatant);
+      if (!spent) throw new Error('Test attack action was not spent.');
+      await spendHandBab(combatant, 'mainHand', 5);
+      sourceFlags.actionEconomySpent = {
+        ...spent, hand: 'mainHand', babSpent: 5, combatUuid: combat.uuid, combatantId: combatant.id,
+        turnSnapshot: { round: 1, turn: 0, activeCombatantId: combatant.id },
+      };
+    } else {
+      Reflect.deleteProperty(flags, 'bonusSettlement');
+    }
+    await settleProjectileAmmo('card', 'owner');
+    expect(ammo._source.system.quantity).toBe(1);
+
+    const data: Record<string, unknown> = {
+      attackerUuid: actor.uuid, attackerTokenUuid: flags.attackerTokenUuid, targetUuid: target.uuid,
+      hit: false, applied: false, appliedAmount: 0, undone: false, acBreakdown: [],
+      damageTotal: null, damageModifierList: [], attackMessageId: 'card', attackAttemptId: 'card',
+      resourceSpent: true, damageChanges: null, operationStatus: 'idle', actionRefunded: false,
+      actionEconomySpent: flags.actionEconomySpent, damageType: [], nonLethal: false,
+    };
+    const resolution = {
+      id: 'resolution', rolls: [], getFlag: () => data,
+      update: vi.fn(async (update: Record<string, unknown>) => Object.assign(data, update['flags.srd35e.resolutionCard'])),
+    };
+    (game.messages as unknown as Map<string, unknown>).set(resolution.id, resolution);
+    sourceFlags.targets[0].resolutionMessageId = resolution.id;
+    sourceFlags.lastResolutionMessageId = resolution.id;
+
+    await undoBonusAttackResolution(resolution.id, 'targetOwner');
+    expect(ammo._source.system.quantity).toBe(2);
+    if (author === 'missing') Object.assign(message, { author: null });
+    else Object.assign(actor, { testUserPermission: (user: { isGM: boolean }) => user.isGM });
+    vi.stubGlobal('game', { ...game, combat });
+    const signal = vi.spyOn(provocationDetection, 'consumeRangedProvocation').mockResolvedValue();
+    await replayAttack('card', 'gm', target.uuid);
+    expect(ammo._source.system.quantity).toBe(1);
+    expect(sourceFlags.ammoSpend?.status).toBe('spent');
+    expect(sourceFlags.replayStatus).toBeNull();
+    expect(sourceFlags.attackAttemptId).not.toBe('card');
+    expect(signal).toHaveBeenCalledWith('card', 'gm', sourceFlags.attackAttemptId);
+  });
   it('undoes damage after the normal turn changes without increasing its new action pool', async () => {
     const { actor, target, combatant, flags, combat, combatFlags } = setup();
     await initializeBonusRoundBudget(combatant, 'budget', ['standard'], 6);

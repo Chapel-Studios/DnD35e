@@ -4,7 +4,7 @@
 
 > **Milestone**: POC  
 > **Dependencies**: poc.6, poc.7, poc.9  
-> **Goal**: The combat tracker is functional. A character can take moves, 5-foot steps, withdraws, charges, melee attacks (including manual full attacks and two-weapon fighting), and ranged/thrown attacks with ammo — proving the full manual action-economy loop. Charge and weapon-based trip are in scope; other combat maneuvers and automated/progressive full-attack UX remain deferred to alpha.3.
+> **Goal**: The combat tracker is functional. A character can take moves, 5-foot steps, withdraws, charges, melee attacks (including manual full attacks and two-weapon fighting), projectile attacks with ammo, and thrown weapon attacks — proving the full manual action-economy loop. Charge and weapon-based trip are in scope; other combat maneuvers and automated/progressive full-attack UX remain deferred to alpha.3.
 
 ---
 
@@ -58,7 +58,7 @@ Phase 10 is the proof that a full manual combat exchange works end-to-end. It si
 - Custom `rollInitiative()` mirroring `rollSave()`'s dialog → roll → chat-card pipeline (no `CONFIG.Combat.initiative.formula`, since there's no roll-data bridge to feed it)
 - Combat tracker rows show action pips (standard/move/AoO) sourced from combatant flags; pips reset on turn start
 - `ActionDataModel` first cut: attack actions (melee, ranged/thrown) with `check`/`damage`/`chain`/`requiresEquipped`/`provokes`/`canBeUsedAsAoO`/`maxTargets` — no stored `hand`/`defaultSlotId` fields; both are derived live at execution time (§10.3)
-- Weapons get real, stored attack actions; the current leaves are `MeleeWeaponAttack` and `ProjectileAttack`, with shared ranged behavior on abstract `RangedWeaponAttack`. A separate thrown leaf remains Story F follow-up work and is not registered yet. System-created actions are auto-created/deleted as weapon classification changes; user-edited actions remain permanent
+- Weapons get real, stored attack actions; the current leaves are `MeleeWeaponAttack` and `ProjectileAttack`, with shared ranged behavior on abstract `RangedWeaponAttack`. A separate thrown leaf is Story T work and is not registered yet. System-created actions are auto-created/deleted as weapon classification changes; user-edited actions remain permanent
 - Actions tab/interface on the weapon sheet for authoring/editing actions
 - `SIZE_REACH` constant: size → reach in grid squares
 - Movement-provokes integration folded into the *existing* `_onUpdateMovement()` — no new Token hooks
@@ -68,7 +68,7 @@ Phase 10 is the proof that a full manual combat exchange works end-to-end. It si
 - D20Roll vs target AC → hit/miss attack card; a **chained** Resolution card is posted once the target's row is applied. The defender's Roll Defense Dialog finalizes hit/miss and rolls damage on a hit; the card separately offers Apply Damage and delta-based Undo (see §10.8).
 - `buildAttackCard()` chat card, mirroring `buildSaveCard()`'s precompiled-Handlebars pattern
 - Story J: typed damage components via a new `$typed(damageType, formula)` formula function — a weapon/AE can express multiple typed damage components (e.g. a flaming longsword's slashing base + fire bonus), displayed consistently across the weapon sheet, attack action editor, and damage roll. No DR/resistance mechanic attached yet — that lands in alpha alongside the Black Dragon's build (see Story J below for the rescope).
-- New `Ammo` item type + equippable Quiver support; ranged/thrown actions consume ammo
+- New `Ammo` item type + equippable Quiver support; projectile actions consume Ammo, while thrown attacks consume the thrown item itself (Story T)
 - Stories O/G/P/Q/R: reusable bonus rounds, AoO detection and public opt-in, weapon-based trip, threat geometry and highlighting, and flanking (§10.10)
 - Token HUD bottom row (new, alongside Foundry's existing left/right HUD columns): **Weapon Attacks**, **Combat Maneuvers**, and **AoO Attacks** controls, each expanding a list on click the same way the existing Movement Action control does. AoO Attacks lists actions whose `canBeUsedAsAoO` flag is true. Story P will decide how weapon-based trip is invoked. Other maneuvers remain alpha.3 work.
 
@@ -368,7 +368,7 @@ Default actions are **not** computed fresh every prep cycle and never baked into
 
 **Melee vs. projectile is driven by `weaponSubtype`, not `rangeIncrement`.** `weaponSubtype` (`WEAPON_SUBTYPES`, `src/documents/items/physical/weapon/data/constants.mts`) includes `twoHandedRanged` alongside `unarmed`/`light`/`oneHanded`/`twoHanded`/`ranged` — a deliberate non-RAW addition purely to distinguish weapons that require both hands to use at range (longbow, heavy crossbow) from one-handed ranged weapons (hand crossbow, sling). `weaponSubtype === 'ranged' || weaponSubtype === 'twoHandedRanged'` currently seeds a `ProjectileAttack`; other subtypes seed a `MeleeWeaponAttack`. Sync creates each missing desired top-level action with its own scalar `type`, preserving the desired-types list so future ranged classifications can request multiple distinct actions.
 
-**Projectile and thrown attacks are separate ranged leaves.** Story F supersedes the earlier implementation's thrown-property-on-ranged approach. `RangedWeaponAttack` is now the shared abstract parent; `ProjectileAttack` is the current concrete ranged implementation. A dedicated thrown subtype, its seeding rules, and the generic Throw action remain separate follow-up work. Thrown registration, authoring choices, and the HUD icon are disabled/commented out until that implementation exists; mapping `thrown_attack` to `ProjectileAttack` is invalid because the registered key must match the leaf schema's accepted `type`.
+**Projectile and thrown attacks are separate ranged leaves.** Story F supersedes the earlier implementation's thrown-property-on-ranged approach. `RangedWeaponAttack` is now the shared abstract parent; `ProjectileAttack` is the current concrete ranged implementation. Story F owns projectile and shared/generic ranged behavior; Story T owns the dedicated thrown subtype, its seeding rules, and the generic Throw action. Thrown registration, authoring choices, and the HUD icon are disabled/commented out until Story T implements them; mapping `thrown_attack` to `ProjectileAttack` is invalid because the registered key must match the leaf schema's accepted `type`.
 
 **Auto-create/auto-delete mechanics** (new module, sibling of `masterworkAe.mts`: `src/documents/items/physical/weapon/logic/weaponActionSync.mts`):
 
@@ -383,7 +383,7 @@ Default actions are **not** computed fresh every prep cycle and never baked into
 
 ### Actions tab on the weapon sheet — system-managed actions only to start
 
-`WeaponSystemModel.actions` currently holds auto-managed `MeleeWeaponAttack`/`ProjectileAttack` entries — each a normal editable row, distinguished only by a small badge/icon while `isSystemCreated === true` (informational — editing it is exactly how it becomes permanent). Follows the existing `FormGroupSection`/`FormGroup` patterns for field permissions and view-mode awareness. Projectile-specific action-editor completion and the separate thrown implementation remain Story F follow-ups. No custom-action authoring this phase (`CustomWeaponAction`, alpha.3).
+`WeaponSystemModel.actions` currently holds auto-managed `MeleeWeaponAttack`/`ProjectileAttack` entries — each a normal editable row, distinguished only by a small badge/icon while `isSystemCreated === true` (informational — editing it is exactly how it becomes permanent). Follows the existing `FormGroupSection`/`FormGroup` patterns for field permissions and view-mode awareness. Projectile/ranged action-editor completion belongs to Story F; the separate thrown implementation belongs to Story T. No custom-action authoring this phase (`CustomWeaponAction`, alpha.3).
 
 **Action-array mutation safety**: the weapon sheet store serializes additions, deletions, field edits, and chain mutations, reading current source actions when each queued authoring operation starts. Whole-array saves are built from authored source data, never prepared action values, so unrelated ActiveEffect adjustments cannot be baked into source and applied again after a save. Field-update callbacks receive the current source action by stable ID rather than a prepared model or pre-save snapshot. Queued trigger edits reject links that no longer exist, so deleting a child cannot be undone by a stale edit. Deleting an action branch removes item-targeted literal ActiveEffect change keys for deleted numeric indices and remaps surviving `system.actions.<index>.*` keys. Effect-change updates and array compaction persist in one weapon update; unrelated changes and effects are retained, including effects whose changes become empty. Failed saves do not block subsequent queued operations. This queue coordinates mutations within one store, not across clients.
 
@@ -1276,7 +1276,7 @@ The GM or target owner can undo applied damage, or undo a missed attack with spe
 
 ### Undo scope across combat chat cards
 
-The Resolution card owns attack Undo; the Attack card retains the original roll for retargeting and replay. The Move Action Spent card and Ammo Recovery card have their own Undo operations (§10.6 and §10.9).
+The Resolution card owns attack Undo; the Attack card retains the original roll for retargeting and replay. The Move Action Spent card has its own Undo operation (§10.6). Story U owns ammo recovery through the Combat Tracker (§10.9).
 
 ---
 
@@ -1412,25 +1412,25 @@ The current templates and handlers live under `src/dice/chatCards/attackRollCard
 
 ## §10.9 Ranged Attacks & Ammo
 
-### Delivery boundary: projectile first, thrown separately
+### Delivery boundary: Story F projectile/ranged, Story T thrown
 
-**Story F is partially implemented, not an end-to-end ranged combat feature.** The current branch establishes the projectile data model and its path through the Attack Roll Dialog. The data model is still only partly complete: post-dialog execution, ammunition validation/consumption, and resolution integration remain unfinished. The projectile action editor is a separate follow-up, and **projectile-specific chat-card and Roll Defense Dialog work remains pending**, including reviewing/adapting the existing melee Attack/Resolution pipeline. The shared warning plumbing below does not establish complete projectile support.
+Story F owns projectile attacks and the generic/shared ranged behavior used across ranged attack types; Story T owns the thrown-specific leaf and behavior built on that shared infrastructure. Projectile authoring, preparation diagnostics, selected-ammo expenditure, ranged provocation and the shared attack/defense/resolution flow are implemented with focused regression tests and approved user-led Foundry testing. Ammunition recovery belongs to Story U.
 
 Current runtime composition: `WeaponAttackDataModel` → abstract `RangedWeaponAttack` → concrete `ProjectileAttack` (`projectile_attack`). A dedicated thrown leaf is a later deliverable, not a property-based alias for projectile attacks. `thrown_attack` is deliberately not registered or offered for authoring until its own model exists.
 
 Implemented through the roll-dialog boundary:
 - `Creature.useAction()` dispatches `PrepareActionContext()` through the concrete attack constructor, so projectiles use DEX for attack rolls. Shared availability checks preserve free attacks, inactive-combat use, prepaid charge handling, and valid action-tier substitutions.
 - Ranged range-increment penalties are included in per-hand attack modifiers when both placed tokens are available. Untargeted or actor-only attacks remain allowed with an explicit range-not-calculated warning; the user applies any needed penalty with the existing situational modifier. Unknown range is not treated as a measured zero.
-- Maximum-range violations are advisory, not cancellation conditions. Precheck warnings appear in the generic roll-dialog banner and are snapshotted on the initial Attack card without duplication. Warnings do not change existing resolution permissions or require acknowledgment; an otherwise-authorized player may still proceed, and the GM can see the warnings and intervene. The shared Roll Defense Dialog also receives the card's warnings; this does not complete projectile-specific defense/resolution work.
-- Melee-only modifiers are separated from shared/ranged modifiers; defensive fighting remains shared. Projectile fields include `isAmmoRequired`, `allowedAmmoBaseTypes`, and `strRating`, with ranged property/STR-damage hooks. This is model/dialog groundwork, not completed authoring or damage resolution.
+- Maximum-range violations are advisory, not cancellation conditions. The roll-dialog banner recalculates the warning when target distance changes, and the final warning is snapshotted on the initial Attack card without duplication. Other precheck warnings remain intact, including the warning when token geometry cannot be measured. Warnings do not change existing resolution permissions or require acknowledgment; an otherwise-authorized player may still proceed, and the GM can see the warnings and intervene. The shared Roll Defense Dialog also receives the card's warnings.
+- Melee-only modifiers are separated from shared/ranged modifiers; defensive fighting remains shared. Projectile fields include `isAmmoRequired`, `allowedAmmoBaseTypes`, and `strRating`, with ranged property/STR-damage hooks.
 - Ammunition matching uses original, case-sensitive compendium base names (e.g. `Arrow`, `Bolt`, `Sling Bullet`), not lowercase enum literals. `allowedAmmoBaseTypes` accepts nonblank names independently of current cache membership. Ammo and base-weapon sheet selectors retain saved missing selections locally while loading/refreshing, without adding them to the shared cache or writing to the document.
 
 ### Ammo item type
 
 
-New `Ammo` physical item type (extends `PhysicalItem` directly, not `EquippableItem` — ammo isn't worn/wielded): stackable `quantity`, `ammoType` (a base ammunition name, matched against a projectile action's `allowedAmmoBaseTypes`), and `alwaysRecoverable: boolean` (default `false`) — set on ammo that doesn't follow the normal hit-destroys/miss-50% rule (blunt training bolts, a homebrew "returning" enchantment, etc.): every shot fired with it, hit or miss, is tracked as retrievable and comes back in full at recovery time, skipping the d100 roll described below.
+`Ammo` is a stackable physical item type (extends `PhysicalItem` directly, not `EquippableItem` — ammo isn't worn/wielded) with `quantity` and `ammoType` (a base ammunition name, matched against a projectile action's `allowedAmmoBaseTypes`). Story U replaces the existing `isAlwaysRecoverable` boolean with a per-item `recoveryChance` percentage.
 
-**Implemented schema/registration**: the runtime flag is `system.isAlwaysRecoverable`, not `system.alwaysRecoverable`. The Ammo document, schema, sheet, and manifest registration shipped in the preceding ammo branch; actor ammo contributions and the projectile dialog's filtered option plumbing are implemented. Selection validation/defaulting, consumption, and recovery remain pending.
+**Implemented schema/registration**: the Ammo document, schema, sheet, and manifest registration shipped in the preceding ammo branch. The current runtime field is `system.isAlwaysRecoverable`; Story U replaces it with `system.recoveryChance`. Actor ammo contributions, projectile selection validation and consumption are implemented; recovery remains in Story U.
 
 **Ammo base types**: compendium ammunition marked `system.isBaseAmmoType` defines a type by its source name; other ammunition selects that name in `system.ammoType`. A separate cache supplies live sheet and container-filter options, refreshing on base ammo creation, rename, flag change, or deletion. Actor contributions and container acceptance use the same source-name-or-selection rule.
 
@@ -1463,39 +1463,37 @@ New `Ammo` physical item type (extends `PhysicalItem` directly, not `EquippableI
 
 **Contents refresh**: containment AEs are authoritative for membership as well as rollups, including world-item references. They are hidden bookkeeping effects, not editable effect rows. Inventory contents are loaded asynchronously with `getContents()` and published only as resolved Item documents; row stores must never receive compendium index entries. `getContentsSync()` is for already-loaded documents and rejects index entries. Async refreshes ignore superseded results. Explicit contents passed to `InventoryListTable.vue` must not be re-filtered by the source item's `containerUuid`: AE creation refreshes the bag before that source update finishes. Cycle prevention resolves the target and each ancestor asynchronously by UUID, not from the contents list, so a parent cannot be dropped into its descendant. Table drops refresh the hosting document store after insertion, including row-scoped compendium inventories whose cached document was evicted.
 
-**Deviation / pending scope**: the original All/None/Specific `MultiOptionToggle`, independent persisted `isQuiver` flag, and empty-container advisory were not implemented. The current checkbox UI has no None state, so the originally planned `[]` + disabled-currency warning is not applicable yet. These container foundations do not complete projectile/thrown execution, ammunition selection validation, consumption, or recovery.
+**Deviation / pending scope**: the original All/None/Specific `MultiOptionToggle`, independent persisted `isQuiver` flag, and empty-container advisory were not implemented. The current checkbox UI has no None state; clearing type selections remains unrestricted. The empty-container advisory is not part of Story F, and no None state is being added for ammo requirements (`isAmmoRequired` is the action-level control). These container foundations do not complete projectile/thrown execution, ammunition selection validation, consumption, or recovery.
 
 ### Ammo eligibility & the item-contribution route
 
 `Ammo` items contribute themselves into a new derived array, `system.attacks.ammoOptions`, on the carrying actor — via the same no-backing-document "item contribution" route `PhysicalItem`/`EquippableItem` already use for carried-weight/equipped-status contributions (`ItemSrd35e.getContributedActorChanges()`; conceptually the same "item announces something about itself to its holder" shape as `Container`'s containment-AE pattern, just without a persisted AE document). `Ammo.getContributedActorChanges()` pushes a `system.attacks.ammoOptions` entry (`{ itemUuid, name, ammoType, quantity }`) for itself whenever it's eligible:
 
-- **Eligible (consumer still pending)**: unbroken ammo with nonzero quantity and `isCarried === true`, either loose (`containerUuid === null`) or in an unbroken, carried quiver with nonzero quantity on the same actor. An unresolved container produces a preparation warning and is not treated as loose.
+- **Eligible for the choice list**: unbroken ammo with `isCarried === true`, either loose (`containerUuid === null`) or in an unbroken, carried quiver on the same actor. Include zero-quantity stacks so the player can see they are out; only stacks with positive quantity are viable for consumption. An unresolved container produces a preparation warning and is not treated as loose ammo.
 - **Not eligible**: carried but nested inside a non-quiver container (a locked chest, an unrestricted backpack) — not quick-access enough to draw from mid-combat. Must be moved out (or into a Quiver) first.
 
 ### Ammo selection in the Attack Roll Dialog
 
-**Partial implementation**: when a projectile action has `isAmmoRequired === true`, `ProjectileAttack` filters `system.attacks.ammoOptions` by membership of `ammoType` in `allowedAmmoBaseTypes` and passes those options to `RangedAttackRollDialog`. The dialog shows the available entries and returns the selected UUID. `isAmmoRequired === false` omits those options.
+**Implemented**: when a projectile action has `isAmmoRequired === true`, `ProjectileAttack` filters `system.attacks.ammoOptions` by membership of `ammoType` in `allowedAmmoBaseTypes` and passes those options to `RangedAttackRollDialog`. The dialog shows the choice even when empty, includes zero-quantity stacks and their quantities, and returns the selected UUID; `isAmmoRequired === false` omits it.
 
-**Still required**: auto-select the sole eligible entry with no picker, warn/block when required ammunition is unavailable or unselected, revalidate the selected stack before use, and carry the choice through post-dialog execution and chat/resolution. Option plumbing alone does not complete ammunition selection.
+**Expenditure**: after the attack card is posted, the active GM serializes expenditure per attacker and revalidates the selected stack against the current actor options and allowed types. Queued expenditure and refunds recheck active-GM authority before starting; this does not make an already-running operation transactional across GM failover. Unavailable, unselected, stale, or depleted ammunition adds an advisory to the Attack card without consuming a stack; a successful replay removes that advisory while preserving other warnings. The attack and resolution cards snapshot the selection and expenditure outcome.
 
-### Ammo consumption & range penalty
+### Range, attack modifiers & ammo consumption
 
-- **Implemented through the dialog**: range increment penalty of `-2` for each increment beyond the first, using the action's `rangeIncrement`. On square grids, range is measured between the closest squares of the attacker's and target's footprints; other grids retain center-to-center measurement. The first increment includes its exact endpoint, and the maximum range includes the endpoint of the last permitted increment. Missing placed tokens produce the explicit manual-range warning described above; full projectile resolution/retargeting verification remains pending.
-- **Pending**: on a projectile action requiring ammunition, decrement 1 from the **selected** `Ammo` item's quantity per attack attempt (consumed on **both** hit and miss, per SRD). The attack card (§10.8) must store which ammo was consumed (`{ itemUuid, name }`) so resolution/recovery can track it.
-- **Thrown follow-up**: thrown weapons consume the weapon item's own quantity instead of a separate `Ammo` item and skip the Ammo picker. Only true `Ammo` items participate in the recovery tracking below.
-- `isAmmoRequired` is the current action-level flag; `false` omits the Ammo picker. Consumption bypass must be implemented alongside consumption, rather than relying on the earlier design's `noAmmoRequired`/`range.ammoType` fields.
+- **Range penalty**: range-increment penalty is `-2` for each increment beyond the first, using the action's `rangeIncrement`. On square grids, range is measured between the closest squares of the attacker's and target's footprints; other grids retain center-to-center measurement. The first increment includes its exact endpoint, and the maximum range includes the endpoint of the last permitted increment. Add an editable target-distance field to the ranged Attack Roll Dialog, populate it from measured token distance when available, and default it to 10 ft when there is no target. Editing distance updates the range modifier immediately. If target geometry cannot be measured, retain a manual distance entry and surface the existing warning.
+- **Firing into melee**: when a ranged attack's target is engaged in melee with a visible creature sharing the attacker's token disposition, apply the automatic −4 penalty. Engagement is detected when either participant's current top-level melee reach threatens the other, using footprint geometry on square grids and the existing localized-distance reach check on other grids. No automatic detection is made without placed tokens or opposed dispositions. Present it as an auto-detected combat-status toggle so it can be corrected in the dialog.
+- **Ammo consumption**: on a projectile action requiring ammo, decrement 1 from the selected `Ammo` item's quantity per attack attempt (hit or miss). Carry the selected item reference through the Attack card and resolution. If ammo is unavailable, unselected, stale, or depleted, allow the attack but add the existing violation to the Attack card and do not consume a nonexistent/empty stack. Resolution Undo restores the recorded shot, including after the combat turn changes; replay revalidates and spends it again. The stack stores per-attempt receipts so retrying an interrupted card update does not spend or refund twice; an unsettled expenditure blocks defense and reports that GM recovery is required.
+- `isAmmoRequired` is the action-level flag: `false` omits the ammo choice and skips consumption. Thrown weapons consume their own item quantity under Story T.
 
-### Ammo recovery (post-combat)
+### Ammo recovery — Story U
 
-SRD allows a portion of expended ammunition to be recovered after a fight: ammunition that hits its target is destroyed and unrecoverable, while ammunition that misses lands somewhere retrievable — even odds (50%) of actually being found and reusable, checked per shot. poc.10 tracks this per-combatant, per-ammo-stack, resolved by a GM-triggered chat card rather than an automatic reset — a fight rarely leaves time to search the battlefield mid-combat.
+Ammo recovery is separate from Story F's projectile attack lifecycle and is implemented in Story U. The current Ammo schema's `system.isAlwaysRecoverable` is replaced by an integer `system.recoveryChance` (0–100, initial 50). Ordinary ammunition that hits is destroyed; missed ammunition is eligible for recovery using its per-item chance. A 100% chance also makes hit ammunition recoverable, preserving the existing always-recoverable behavior.
 
-**Tracking a miss**: `ActionDataModel#continue()` (§10.7), right after `evaluateDefense()` resolves `hit`, checks the attack card's stored `ammo` reference (set above, at the same point consumption already decremented the item's quantity). Tracking only ever applies to party members — `system.settings.isPartyMember === true` on the attacker's actor; an NPC's expended arrows aren't worth bookkeeping and never generate a recovery entry. For an eligible attacker, when `!hit || ammo.alwaysRecoverable`, it calls `recordRetrievableAmmo(combatant, ammo.itemUuid, ammo.name, ammo.alwaysRecoverable)` on the attacker's combatant. A hit's ordinary ammo is gone — nothing is recorded — but `alwaysRecoverable` ammo is recorded regardless of the hit/miss verdict. `combatantAmmoTracking.mts` (new, sibling to `combatantActionEconomy.mts`) stores the running tally as combatant flags — `flags.srd35e.retrievableAmmo: Record<string, { name: string; count: number; alwaysRecoverable: boolean }>`, keyed by the `Ammo` item's UUID — surviving turn/round resets (unlike `actionEconomy`, this only clears when explicitly resolved by the recovery flow below).
+Story U tracks eligible ammunition per combatant and stack in `flags.srd35e.retrievableAmmo`, keyed by Ammo UUID and retaining the item's name, quantity, and recovery chance. As in the current design, combat recovery tracking is limited to party-member attackers (`system.settings.isPartyMember === true`) and survives turn/round resets.
 
-**Triggering it**: rather than a Combat Tracker button the GM has to remember to click before the encounter disappears, recovery is surfaced entirely through chat, the same way every other GM-facing action in this phase is (Attack/Resolution/Move Action cards) — no Combat Tracker UI, no Spike 2 dependency. A `preDeleteCombat` hook (Foundry's standard pre-delete hook, fires whenever a Combat document is about to be deleted — whether via the tracker's End Combat control or a GM deleting it directly) checks every combatant for a non-empty `retrievableAmmo` tally — populated only for party members, per the tracking gate above — and, if any exist, posts an **Ammo Recovery** prompt card *before* the Combat (and its Combatants, and their flags) actually disappears. The card snapshots everything it needs directly into its own message flags (`flags.srd35e.ammoRecoveryCard = { entries: [{ combatantName, itemUuid, name, count, alwaysRecoverable }], resolved: false }`) — once posted, it no longer depends on the Combat or Combatant documents existing at all, so the GM can click it whenever they get around to it, long after the encounter is gone.
+Add a GM game setting for automatic recovery, default `true`. When enabled, automatically resolve tracked ammunition at combat end; when disabled, do not automatically resolve it. A GM-only recovery button is always available on the Combat Tracker, regardless of the setting. Manual recovery resolves the current tally and clears that memory, so a later manual recovery in the same combat can resolve newly expended ammunition again.
 
-`buildAmmoRecoveryCard(combat)` (`src/dice/rollMessages.mts`, sibling to `buildResolutionCard()`) builds that snapshot from the combat's combatants and posts the card with a **Recover Ammo** button (`data-action="recover-ammo"`, GM-only). Clicking it resolves the same message in place (mirroring the Attack card's per-row Pending → Hit/Miss update, not a second separate message): for each snapshotted entry, an `alwaysRecoverable` entry skips the roll entirely and recovers its full `count` outright; every other entry rolls `${count}d100` — one die per outstanding arrow, exactly the "50% chance per individual arrow" rule — counting results `<= 50` as recovered. Either way the recovered count is applied immediately (the `Ammo` item's `system.quantity` incremented via `fromUuid(itemUuid)`, still resolvable after the Combat is gone since `Ammo` items live on the actor, not the combat), and the card re-renders showing "N of M recovered" per entry (always `M` of `M` for `alwaysRecoverable` rows) plus `resolved: true`. An **Undo** button (`data-action="undo-ammo-recovery"`, GM-only) then appears in place of Recover Ammo, since this mutates persistent item quantities the same way the Resolution and Move Action cards do (§10.7's "Undo scope across combat chat cards" — now three, not two, Undo-eligible card types): reverses every applied quantity increment and sets a terminal `undone` flag, in one click.
-
-Template: `src/dice/templates/ammo-recovery-card.hbs`.
+For attacks outside combat, automatically resolve per-shot recovery at the end of each attack when the setting is enabled; when disabled, do not recover out-of-combat ammunition. Recovery updates the original Ammo stack quantity. In-combat recovery controls and feedback live in the Combat Tracker, not in an Ammo Recovery chat card.
 
 ---
 
@@ -1515,13 +1513,15 @@ Check AoO availability at card creation, opt-in, round start, and before committ
 
 Movement provokes when the creature **leaves** a threatened square, not merely when it enters one. A 5-foot step does not provoke; Withdraw protects the starting square, not later threatened squares. Standing up is a separate non-spatial provoking action. Projectile attack execution supplies the ranged-provocation signal in Story F; Story G consumes it to create opportunities. `provokes` is useful metadata, but the existing blanket Withdraw `false` and the non-spatial stand-up flow require explicit handling.
 
+Committed projectile attacks signal the active GM after action and ammunition settlement, including attacks that do not require ammunition. Detection requires a combatant token on a square-grid combat scene; other cases remain manual. Each attack attempt has a distinct provocation, duplicate signals are ignored, Undo invalidates pending opportunities, and replay can create a new opportunity. Projectile attacks cannot be used as AoO responses.
+
 AoO response eligibility is separate from provoking: `ActionDataModel.canBeUsedAsAoO` defaults to `false`; `MeleeWeaponAttack` defaults to `true`, while projectile attacks are explicitly `false`. Future thrown attacks are also `false` by default. Other action types may opt in through their own schema or authored action data.
 
 Movement completes before reactions. Record provoking positions in path order, with each threatening combatant assigned to its **first** qualifying position for that movement. Resolve different positions in path order and combatants at the same position in initiative order. A later action that provokes creates its own bonus round. Attacks against a moved target use its recorded position for the opportunity; simply validating against its eventual position is insufficient.
 
 **Detection implementation (cycle three; approved)**: `combat/aoo/detection.mts` observes the existing token movement lifecycle and committed standing chat cards. The active GM serializes writes to `flags.srd35e.aooProvocations` through Story O's per-combat queue. Records retain token identities, movement IDs, bonus-budget identity, historical footprints/positions and path/initiative ordering. An automatic 5-foot step retains a protected record: extending it into ordinary movement promotes the original opportunities rather than checking only the extension. Native movement Undo removes the affected segments and restores protection when only the protected prefix remains. Large tokens check vacated footprint squares; Withdraw excludes its starting footprint. Detection reads eligible melee reach only from `creature.system.actions`, never by searching Items; weapon-specific reach metadata stays off generic `IAction`. Visualization settings do not disable mechanical detection.
 
-`requestRangedProvocation(messageId)` is the explicit Story F integration point after attack commitment. Its GM-side consumer validates the attack message, source token, ownership and currently indexed projectile action, then records a stationary opportunity idempotently. Story F's producer remains deferred to Story F. Cycle three only recorded opportunities; cycle four adds public cards and pending bonus rounds below. Historical-position attack execution remains a later Story G cycle.
+`requestRangedProvocation(messageId, attemptId)` is the Story F integration point after attack commitment. Its GM-side consumer validates the attack message, source token, ownership and currently indexed projectile action, then records a stationary opportunity idempotently per attempt. Story G creates public cards and pending bonus rounds from those opportunities.
 
 **Cycle-three validation**: Isolated `build:dist` passed, including lint/typecheck; 124 focused unit tests passed. Real-Foundry coverage verifies a protected step extended across two opponents retains the original first opportunity, standing provokes without movement, display settings do not disable detection, detection does not spend AoO pools, and records persist after reload. The two existing equipment/index-refresh and token-specific availability E2E cases also passed. The standing test uses the instantaneous-action HUD helper rather than waiting for a staged movement action that immediately resets.
 
@@ -1601,7 +1601,7 @@ Gated by the same `THREATENED_SHOW_SQUARES` setting as the orange/red highlight 
 
 A new bottom row of controls on the token, alongside Foundry's existing left/right HUD columns — not reusing the right column's Movement Action control, but following the same interaction pattern: a single button that expands into a list on click, rather than one HUD-row button per weapon. Three controls in this row:
 
-- **Weapon Attacks** — expands to top-level weapon actions from the prepared `creature.system.actions` index (§10.3/§10.4). Carry/equip eligibility is applied during projection, not repeated in the HUD. A dual-wielding character sees separate entries for the main-hand and off-hand actions. Entry enabled state follows `canUseHandAttack()` using the indexed wielded hand and active normal/bonus budget. Selecting an entry invokes its indexed item/action IDs through `actor.useAction()`. Generic Throw remains future Story F work.
+- **Weapon Attacks** — expands to top-level weapon actions from the prepared `creature.system.actions` index (§10.3/§10.4). Carry/equip eligibility is applied during projection, not repeated in the HUD. A dual-wielding character sees separate entries for the main-hand and off-hand actions. Entry enabled state follows `canUseHandAttack()` using the indexed wielded hand and active normal/bonus budget. Selecting an entry invokes its indexed item/action IDs through `actor.useAction()`. Generic Throw remains future Story T work.
 - **Combat Maneuvers** — currently exposes **Total Defense** (§10.7). Story P will decide the weapon-trip interaction; other maneuvers remain alpha.3 work.
 - **AoO Attacks** — available on the reactor's bonus turn; lists only actions with `canBeUsedAsAoO === true`. The reactor chooses an action on their turn, not when opting in. AoO execution spends the shared AoO pool only when the attack is committed; it does not spend ordinary actions or iterative BAB.
 
@@ -1656,7 +1656,7 @@ Decisions from the initial spec are listed below. The newer Stories O/G/P/Q/R re
 5. FormulaFamiliar preferred-alias support — §10.7 "FormulaFamiliar context aliasing"
 6. `PLAYER_SELF_DEFENSE` default — §10.7 "GM-gated attack resolution"
 7. Multi-target flanking / target capping — §10.3's `maxTargets` field and §10.7 "executeAction()" / "Retargeting"
-8. Real-Ctrl+Z coverage for non-movement combat-card mutations (added after the initial spec, during poc.9's Drop Prone/Stand Up Undo fix) — **deferred to the post-release wishlist** rather than resolved in this phase; see "Uniform undo architecture & real Ctrl+Z support across combat chat cards" in `docs/migration-plan/post-release/WISHLIST.md`. poc.10 ships independent button-based Undo only (Resolution, Move Action, and Story F's Ammo Recovery cards).
+8. Real-Ctrl+Z coverage for non-movement combat-card mutations (added after the initial spec, during poc.9's Drop Prone/Stand Up Undo fix) — **deferred to the post-release wishlist** rather than resolved in this phase; see "Uniform undo architecture & real Ctrl+Z support across combat chat cards" in `docs/migration-plan/post-release/WISHLIST.md`. poc.10 ships independent button-based Undo only (Resolution, Move Action, and Story U's Combat Tracker ammo recovery).
 
 ---
 
@@ -1671,14 +1671,13 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 |------|-------------|
 | `src/documents/combat/combatant/CombatantSrd35e.mts` | Custom Combatant class (no system model) |
 | `src/documents/combat/combatant/combatantActionEconomy.mts` | Flags-based action economy module (§10.1), incl. `refundMoveAction()`/`refundStandardAction()`/`refundHandBab()` undo primitives and `markChargedThisTurn()` (§10.6, §10.7) |
-| `src/documents/combat/combatant/combatantAmmoTracking.mts` | Flags-based `retrievableAmmo` tally module (§10.9): `recordRetrievableAmmo()`, `getRetrievableAmmo()`, `clearRetrievableAmmo()` |
+| `src/documents/combat/combatant/combatantAmmoTracking.mts` | Story U flags-based `retrievableAmmo` tally module (§10.9): `recordRetrievableAmmo()`, `getRetrievableAmmo()`, `clearRetrievableAmmo()` |
 | `src/documents/items/physical/weapon/data/ActionDataModel.mts` | `ActionDataModel` base + `MeleeWeaponAttack`/`RangedWeaponAttack`/`ThrownWeaponAttack` subtypes + `ActionChainLinkModel`, dispatched via `TypedSchemaField` (co-located with `Weapon`; weapon-only per §10.3); base class implements the public `executeAction()` interface method (§10.7) shared by all three subtypes this phase |
 | `src/documents/items/physical/weapon/logic/weaponActionSync.mts` | Auto-create/auto-delete sync for `MeleeWeaponAttack`/`RangedWeaponAttack`/`ThrownWeaponAttack` on `weaponSubtype`/`properties` changes — sibling pattern to `masterworkAe.mts`'s `syncMasterworkAeState()` (§10.3) |
 | `src/constants/weapons/weaponProperties.mts` | `WEAPON_PROPERTY_*` constants (`finesse`, `reach`, `threatensAdjacent`, `thrown`, `nonLethal`, `nonLethalNoPenalty`) + `WEAPON_PROPERTIES` choices array (§10.3) — alpha.3 extends this with the remaining 11 |
-| `src/documents/items/physical/ammo/` | New `Ammo` item type (model, data, sheet); `getContributedActorChanges()` pushes `system.attacks.ammoOptions` entries
+| `src/documents/items/physical/ammo/` | New `Ammo` item type (model, data, sheet); `getContributedActorChanges()` pushes `system.attacks.ammoOptions` entries; Story U replaces `isAlwaysRecoverable` with `recoveryChance`
 | `src/documents/combat/CombatSrd35e.mts` | Custom Combat class; `_onStartTurn()` override resets action economy on turn advance, `_onStartRound()` override auto-applies Flat-Footed on combat's first round (§10.1) |
-| `src/documents/combat/CombatTrackerSrd35e.mts` | Custom `CombatTracker` (or template/hook injection, per Spike 2's verdict): action pips (§10.2) |
-| `src/dice/templates/ammo-recovery-card.hbs` | Ammo Recovery chat card template (§10.9): unresolved (Recover Ammo button) and resolved (per-entry expended/recovered rows + Undo button) states of the same message |
+| `src/documents/combat/CombatTrackerSrd35e.mts` | Custom `CombatTracker` (or template/hook injection, per Spike 2's verdict): action pips (§10.2) and Story U's ammo recovery controls |
 | `src/canvas/token/hud/` | Token HUD bottom row: Weapon Attacks (expandable list of weapon actions + Throw) and Combat Maneuvers (single Total Defense entry this phase; alpha.3 adds real maneuvers) controls |
 | `src/canvas/token/logic/threatenedSquares.mts` | Threatened-square (orange/red) + flanking-square (green) highlight computation, incl. `isFlanking()` geometry helper |
 | `src/canvas/token/logic/highGround.mts` | `isOnHigherGround(attackerToken, targetToken)` — compares `TokenDocument#elevation` against `HIGH_GROUND_ELEVATION_SQUARES` (§10.7), converted via the same `convertToLocalizedDistance()` helper `isWithinReach()` uses |
@@ -1696,7 +1695,7 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 | `src/canvas/token/logic/movementActionGating.mts` | Add `fiveFootStep`/`withdraw`/`charge` actions + `provokes` flag on all movement actions; `charge` gated by new `canSelectChargeMovementAction()` (combat-only) and straight-line-restricted the same way as `run` (`TokenSrd35e#_addDragWaypoint` refuses intermediate waypoints, §10.6) |
 | `src/canvas/token/logic/movementBudget.mts` | Extend `ACTION_TO_SPEED_KEY`/`ACTION_SPEED_MULTIPLIER` with `charge: 'land'` / `charge: 2` (and `withdraw`'s matching entries, if not already present) — both double land speed, identical shape to `run`'s existing 4x entry (§10.6) |
 | `src/documents/scene/tokenDocument/TokenDocumentSrd35e.mts` | Extend `_onUpdateMovement()` for action-economy consumption + AoO movement trigger |
-| `src/dice/rollMessages.mts` | Add `buildAttackCard()` (multi-target, §10.8), `buildResolutionCard()` (auto-applies damage on a hit), `buildInitiativeCard()`, `buildMoveActionCard()`, `buildAmmoRecoveryCard()` (§10.9, posted from a `preDeleteCombat` hook), `advanceActionChain()` (§10.7) + the `renderChatMessageHTML` click handlers for `apply-attack`, `retarget`, `undo-resolution`, `undo-move-action`, `recover-ammo`, `undo-ammo-recovery` |
+| `src/dice/rollMessages.mts` | Add `buildAttackCard()` (multi-target, §10.8), `buildResolutionCard()` (auto-applies damage on a hit), `buildInitiativeCard()`, `buildMoveActionCard()`, `advanceActionChain()` (§10.7) + the `renderChatMessageHTML` click handlers for `apply-attack`, `retarget`, `undo-resolution`, and `undo-move-action` |
 | `src/documents/actors/creature/Creature.mts` | Add `rollInitiative()` |
 | `src/documents/actors/baseActor/ActorSrd35e.mts` | Add `useAction()` (calls the acting action's own `executeAction()` — never attack-specific logic directly) + `detectWieldMode()` + `getWieldModeStrTerm()` + `wieldModeToBabHand()` |
 | `src/documents/items/physical/weapon/data/WeaponSystemModel.mts` | Add `actions`: `ArrayField(TypedSchemaField({melee, ranged, thrown, custom}))` holding all system-created and custom actions (§10.3), add `properties` `SetField` (§10.3); change `weaponDamage.critRange` from `StringField` to `NumberField` (integer, min 2, max 20, initial 20); add `weaponDamage.autoScaleDamage` `BooleanField` (initial `true`) (§10.4 "Threat range becomes a number" / "Weapon damage scaling by size") |
@@ -1848,7 +1847,7 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 
 ### Story C — ActionDataModel first cut (melee + TWF)
 **User**: Developer / GM authoring weapons  
-**Delivers**: "Weapon has stored, system-managed default attack actions with live contributions from the weapon's details; each action independently controls whether it requires the weapon to be equipped. The current leaves are melee and projectile; thrown support follows separately in Story F"  
+**Delivers**: "Weapon has stored, system-managed default attack actions with live contributions from the weapon's details; each action independently controls whether it requires the weapon to be equipped. The current leaves are melee and projectile; thrown support follows separately in Story T"
 **Routing**: Lead dev (schema, TWF penalty calc, `getContributedActorChanges()`) + Jr dev (actions tab UI)
 
 - [x] Create `ActionChainLinkModel` — implemented as a plain TS type (`ActionSourceData.mts`) backing an inline `ArrayField(SchemaField)` `chain` field on `ActionDataModel`, rather than a standalone `DataModel` subclass
@@ -1861,7 +1860,7 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 - [x] Implement `EquippableItem._buildEquippedChanges()` and `Weapon.getContributedActorChanges()`: live-merge each system-created, still-unedited action stub onto `system.actions.<id>` via `ActionDataModel.createActionChange()`
 - [x] Implement `getTwoWeaponFightingPenalty()`: -6/-10 baseline, -4/-8 on both hands when the **off-hand's** currently-equipped weapon has `weaponSubtype === LIGHT_WEAPON` (not the attacking hand's weapon)
 - [x] Add `$floor`/`$ceiling`/`$round`/`$absolute` (plus `$scaleDamage`, see below) to `FormulaResolver.functionGrammar.mts` (§10.3) — new `FunctionName` entries, single-arg; resolve the inner argument and compute the result locally (`Math.floor`/`Math.ceil`/`Math.round`/`Math.abs`) whenever it's already a plain number, falling back to re-emitting `$`-stripped Math-proxy syntax (`$ceiling` → `ceil`, `$absolute` → `abs`) only when real dice-term syntax remains for Foundry's native Roll grammar to evaluate later
-- [x] Create weapon-property constants and action-level `properties` `SetField`s, split across shared and per-subtype modules rather than a single flat array on `WeaponSystemModel`. **Story F update**: melee modules live under `MeleeAttack/`; `RangedAttack/` owns shared ranged properties, not a `thrown` flag selecting projectile vs. thrown behavior. Projectile-specific editor completion remains pending
+- [x] Create weapon-property constants and action-level `properties` `SetField`s, split across shared and per-subtype modules rather than a single flat array on `WeaponSystemModel`. **Story F update**: melee modules live under `MeleeAttack/`; `RangedAttack/` owns shared ranged properties, not a `thrown` flag selecting projectile vs. thrown behavior.
 - [x] Implement `detectWieldMode(actor, item)`, `getWieldModeStrTerm(wieldMode)`, and `wieldModeToBabHand(wieldMode)` (`ActorSrd35e.mts`, §10.3) — the contributed default action's `damageFormula` never bakes in a flat `#self.abilities.str.mod`, and the same wield-mode detection now also decides which BAB pool(s) an attack draws from (no stored `hand` field)
 - [x] Build the Actions tab on the weapon sheet (`WeaponActionsTab.vue` + shared `ActionsEditorList.vue`/`ActionAccordionRow.vue`): an editable list of the system-managed actions, plus "add to chain" sub-action authoring (a superset of this phase's own no-custom-actions scope — the chain-authoring UI is generic and already usable, custom **top-level** action authoring stays alpha.3)
 - [x] Implement the `itemEquipped`/`itemUnequipped` listener on `equipped.mts` that spends a move action via `spendAction()` when equipping/unequipping mid-combat (gated on `game.combat?.started`) — a separate, always-on mechanic, never triggered by using a `requiresEquipped: false` action. (The Hand-select dialog field itself is Story D scope — the Attack Roll Dialog doesn't exist until then; still listed there)
@@ -1933,67 +1932,103 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 
 ---
 
-### Story F — Ranged attacks & ammo
+### Story F — Projectile and generic ranged attacks & ammo
 **User**: Player (during combat)  
-**Status**: 🔶 Partial — projectile data model through the Attack Roll Dialog only; not complete end-to-end  
-**Delivers when complete**: "Distinct projectile and thrown attacks apply range-increment penalties and consume ammo (or the thrown weapon itself); a character carrying multiple eligible ammo types picks which one to consume before rolling; missed ammo is tracked per-combatant and a GM can recover it with a single post-combat roll. Projectile execution provides the ranged-provocation signal consumed by Story G."
-**Routing**: Lead dev (attack models, execution/resolution, ammo lifecycle) + Jr dev (action editor, dialog/card UI)  
+**Status**: ✅ Complete — implemented, automatically verified, and user-tested/approved
+
+**Delivers when complete**: "Projectile attacks use generic/shared ranged behavior, allow players to choose eligible ammunition, apply ranged modifiers, and resolve through the attack/defense/resolution flow. Projectile execution provides the ranged-provocation signal consumed by Story G. Story U handles ammunition recovery; Story T implements thrown-specific behavior using Story F's shared ranged infrastructure."
+**Routing**: Lead dev (attack models, execution/resolution, ammo consumption) + Jr dev (action editor, dialog/card UI)
 **Depends on**: Story C (action hierarchy), Story D (Attack Roll Dialog and attack-card infrastructure), Story E (defense/resolution infrastructure). In the agreed execution order, also consumes Story H's severity tiers and Story J's typed-damage behavior.
 
-The projectile model is **partly done**, not a completed model awaiting only UI polish. This delivery stops at roll-dialog groundwork. Follow-up tickets cover **(1) the projectile action editor, (2) projectile chat cards and Roll Defense Dialog integration, and (3) thrown weapon attacks**. Existing melee cards/defense remain baseline infrastructure; none of the projectile card/defense work is marked complete by this branch.
+Action authoring, ranged modifiers, preparation diagnostics, ammo selection/expenditure, ranged provocation and shared attack/defense/resolution integration have focused regression coverage. Story U separately owns ammo recovery; Story T separately covers thrown weapon attacks.
 
 #### Completed foundations
 
-- [x] Create new `Ammo` item type (extends `PhysicalItem`; `quantity`, `ammoType`, `isAlwaysRecoverable: boolean` default `false`) — schema/document/sheet implemented in the preceding ammo branch; consumption/recovery remain below
+- [x] Create new `Ammo` item type (extends `PhysicalItem`; `quantity`, `ammoType`) — schema/document/sheet implemented in the preceding ammo branch; consumption remains below and recovery is Story U
 - [x] Add Container classification (`containerType: bag/quiver/purse`), nullable type/subtype allow-lists, and `allowsCurrency`; implement rejection warnings and the type/subtype checkbox UI, container-type selector, and currency visibility/contribution gating. **Deviation**: no persisted `isQuiver` or All/None/Specific toggle; see §10.9 for implemented semantics.
 - [x] Implement `Ammo.getContributedActorChanges()`: push a `system.attacks.ammoOptions` entry (`{ itemUuid, name, ammoType, quantity }`) when the ammo is carried loose or carried inside a container whose `containerType` is `'quiver'`
 - [x] Add `system.attacks.ammoOptions` derived array field to `CreatureSystemData`
 - [x] Register `Ammo` in `system.json.template`/`registration.mts` — already implemented in the preceding ammo branch
 - [x] Preserve saved ammo/base-weapon type selections through cache loading and invalidation without document writes or shared-cache pollution
 
-#### Projectile data model and roll dialog — partial delivery
+#### Projectile data model and roll dialog
 
 - [x] Split shared abstract `RangedWeaponAttack` from concrete `ProjectileAttack`; register only valid `melee_weapon_attack`/`projectile_attack` schema discriminants. Leave thrown registration/authoring disabled until its own model exists
 - [x] Seed each missing desired default action separately with a scalar `type`, preserving user-edited actions
 - [x] Dispatch context preparation through the concrete attack constructor so projectile attacks use DEX; correct action availability for inactive combat, free attacks, prepaid charge attacks, and valid tier substitutions
 - [x] Add projectile schema groundwork (`isAmmoRequired`, nonblank-name `allowedAmmoBaseTypes`, `strRating`) and ranged attack/damage modifier hooks
+- [x] Apply composite-bow STR-rating rules to projectile attacks using STR for damage: for a positive `strRating`, cap the applied STR modifier at the rating and automatically apply a fixed −2 attack modifier when the attacker's STR modifier is below it. A rating of 0 means no rating, so neither the cap nor penalty applies. Keep the attack modifier immutable in the roll dialog, not a user-editable toggle.
 - [x] Separate melee-only combat modifiers from shared/ranged modifiers; retain defensive fighting for both melee and ranged attacks and enforce the ranged prone-use property
 - [x] Supply range-increment attack penalties to the roll dialog when distance is measurable; allow missing targets/tokens with an explicit range-not-calculated warning and the existing situational modifier for manual penalties
 - [x] Pass eligible ammo options to the ranged dialog by exact base-name membership and return its selected UUID; omit the picker when `isAmmoRequired === false`
-- [ ] Complete the projectile data model beyond the roll dialog: preparation diagnostics, selected-ammo validation/context, consumption, and post-dialog execution/resolution behavior
-- [ ] Finish ammunition selection behavior: sole-option default/no picker, missing/unselected-ammo warning/blocking, and revalidation before use
+- [x] Complete the projectile data model beyond the roll dialog: preparation diagnostics, selected-ammo validation/context, consumption, and post-dialog execution/resolution behavior
+- [x] Complete ammunition choice behavior: show the choice only when `isAmmoRequired` is true; include zero-quantity options labeled with their quantity; keep it visible when no options are available; allow the attack but add the existing violation to the Attack card when ammo is unavailable, unselected, stale, or depleted; revalidate before consumption
 
 #### Follow-up 1 — Projectile action editor
 
-- [ ] Complete projectile/ranged field authoring, including allowed ammo base types, STR rating, range increment, and properties, with view-aware values and permission-aware controls; existing editor/store scaffolding is not a finished editor
+- [x] Complete projectile/ranged field authoring, including STR rating (visible only when Use STR for Damage is enabled), range increment, and properties, with view-aware values and permission-aware controls; existing editor/store scaffolding is not a finished editor. `AmmoRequirement.vue` already conditionally shows allowed ammo-type choices when `isAmmoRequired` is enabled; retain this behavior rather than reimplementing it.
+- [x] Add the editable target-distance field to the ranged Attack Roll Dialog: populate it from measured distance when available, default to 10 ft when there is no target, and update the range modifier immediately when edited.
+- [x] Include the firing-into-melee penalty in ranged attack modifiers; automatically detect whether the target is engaged with a visible friendly token by checking either participant's current melee reach, and expose it as an auto-detected combat-status toggle.
 
 #### Follow-up 2 — Projectile chat cards and Roll Defense Dialog
 
-- [ ] Work through **all projectile Attack card behavior**: snapshots/flags, selected ammunition, ranged modifiers, untargeted attacks, and target changes; the existing melee card is not evidence this is complete
-- [ ] Work through **all projectile Roll Defense Dialog behavior** and its context/modifier/critical handling
-- [ ] Work through **all projectile Resolution card behavior**, including damage, application, and Undo; preserve typed-damage behavior while adapting the melee pipeline
-- [ ] Implement ammo consumption: decrement the **selected** `Ammo` item's quantity per attack (hit or miss), snapshot its reference for resolution/recovery, and skip consumption for `isAmmoRequired === false`
-- [ ] Emit the ranged-provocation signal from projectile attack execution for Story G to consume; projectile attacks are not themselves eligible AoO responses
-- [ ] Implement `combatantAmmoTracking.mts`: `recordRetrievableAmmo()`/`getRetrievableAmmo()`/`clearRetrievableAmmo()` combatant-flags helpers (§10.9)
-- [ ] Wire `ActionDataModel#continue()` to call `recordRetrievableAmmo()` for ammo-consuming attacks on a miss, or always when the ammo is `alwaysRecoverable` — gated to party-member attackers only (`system.settings.isPartyMember === true`)
-- [ ] Register a `preDeleteCombat` hook that posts the Ammo Recovery prompt card (snapshotting every combatant's non-empty `retrievableAmmo` tally into the message's own flags) before the Combat document disappears
-- [ ] Implement `buildAmmoRecoveryCard()`: per-entry `${count}d100` roll (≤50 recovered) — skipped entirely for `alwaysRecoverable` entries, which recover in full — applies recovered quantities to the `Ammo` items, resolves the same message in place with its own simple Undo button (reverses the applied quantity increments directly; not dependent on a shared cross-card undo architecture — see `docs/migration-plan/post-release/WISHLIST.md`)
+- [x] Work through **all projectile Attack card behavior**: snapshot and display selected ammunition; preserve ammunition, ranged modifiers, target distance, warnings, and resolution history through retargeting; support untargeted attacks. Focused tests cover these behaviors; the existing melee card alone is not evidence this is complete.
+- [x] Work through **all projectile Roll Defense Dialog behavior** and its context/modifier/critical handling
+- [x] Work through **all projectile Resolution card behavior**, including damage, application, and Undo; preserve typed-damage behavior while adapting the melee pipeline
+- [x] Implement ammo consumption: decrement the **selected** `Ammo` item's quantity per attack (hit or miss), snapshot its reference for resolution/recovery, and skip consumption for `isAmmoRequired === false`; Undo restores the shot and replay spends again.
+- [x] Emit the ranged-provocation signal from projectile attack execution for Story G to consume; projectile attacks are not themselves eligible AoO responses
+- [x] Snapshot ranged modifiers, editable target distance, selected ammo, and ammo availability violations on the Attack card; preserve them through retargeting and resolution
 
-#### Follow-up 3 — Thrown weapon attacks
+**Projectile boundary verification**: focused unit/component regressions cover concrete STR/DEX context dispatch, ranged modifiers, preparation diagnostics, ammo choices including empty stacks, selected-ammo expenditure, competing attacks, Undo/replay, and projectile defense/critical outcomes and snapshots. Shared resolution and typed-damage regressions cover damage application and attribution. User-led Foundry testing is approved; ammo recovery is Story U.
+
+**User-led Foundry testing**: approved. The test scope covers projectile Attack → Roll Defense → Resolution, untargeted/retargeted cases, ammo spend/Undo/replay and ranged-provocation invitations. Ammo recovery is verified separately in Story U.
+
+---
+
+### Story T — Thrown weapon attacks
+**User**: Player (during combat)
+**Status**: Planned — separate from Story F's projectile and generic/shared ranged work
+**Delivers**: "Thrown weapons use their own ranged attack model and consume the thrown item itself; characters can also use a generic Throw action for eligible held items without a dedicated thrown action."
+**Depends on**: Story C (action hierarchy and weapon action authoring), Stories D/E (attack dialog, cards, defense, and resolution), and Story F's generic/shared ranged infrastructure. Story T owns only thrown-specific behavior; projectile and generic ranged work remain in Story F.
 
 - [ ] Implement a dedicated thrown ranged leaf with its own schema discriminant, context/modifiers, authoring, sync, and HUD wiring; do not register `thrown_attack` against `ProjectileAttack`
 - [ ] Implement thrown-item quantity consumption, roll-dialog behavior, and chat/defense/resolution integration separately from projectile ammunition
 - [ ] Add the generic, always-available "Throw" HUD/Actions-tab action (§10.4): throws whatever is held in a free/freeable hand at a flat −4 attack penalty, 10-ft range increment, crit only on natural 20 (×2 damage), for items without a dedicated thrown action
 
-#### Other remaining Story F work
+**Verify**: Dedicated thrown actions use their own model and consume the thrown weapon's quantity on each attempt; the generic Throw action can use an eligible held item without a dedicated thrown action and applies its specified penalty, range increment, and critical rules. Verify thrown Attack → Roll Defense → Resolution independently from projectile ammunition selection and recovery.
 
-- [ ] Push the originally planned empty-container advisory (`warning`, `defaultBanner: false`) — blocked on an explicit None state; current empty type selections are unrestricted
+---
 
-**Container verification**: a disallowed type/subtype drop warns without adding the item; an accepted world-item drop appears without reopening the sheet. Clearing the type selection removes restrictions. Purses reject items and retain their coin field. Disabling Allow Currency hides the coin field and excludes coins from rollups without clearing their stored stacks. Focused unit tests cover preparation/acceptance, drop routing/refresh, and base-name cache/lifecycle; these are not full live-Foundry verification of every control.
+### Story U — Ammunition recovery
+**User**: GM
+**Status**: Planned — separate from Story F's projectile attack lifecycle
+**Delivers**: "Ammunition recovery is configurable per item and globally. The GM can recover eligible ammunition from the Combat Tracker manually at any time, or have it recovered automatically at combat end."
+**Depends on**: Story F's selected-ammo consumption and resolved hit/miss outcomes.
 
-**Projectile boundary verification**: focused unit/component regressions cover concrete STR/DEX context dispatch, availability, shared defensive fighting, known/unknown range, exact ammo-name filtering, and saved selector values surviving incomplete caches without writes. Live Foundry reaches `game.ready`; its real schema accepts original/uncached nonblank ammo names and rejects blank names. A temporary projectile precheck uses DEX and permits an untargeted attack with the explicit range warning and no automatic range penalty. This does **not** verify projectile chat cards, defense, damage application, or an end-to-end ammo lifecycle.
+- [ ] Replace `Ammo.system.isAlwaysRecoverable` with integer `Ammo.system.recoveryChance` (0–100, default 50); resolve one d100 per eligible shot and recover on `roll <= recoveryChance`. 100 preserves the existing behavior of recovering hit or missed ammo, while ordinary ammunition that hits remains destroyed. No legacy migration is required for this PoC data.
+- [ ] Add a GM game setting for automatic ammo recovery, default `true`
+- [ ] Implement combatant ammo tracking per Ammo UUID for party-member attackers; misses enter the recoverable tally, and 100%-chance ammo is tracked on both hits and misses. Preserve tallies across turns/rounds
+- [ ] Add an always-available GM recovery button to the Combat Tracker. Manual recovery resolves and clears the current tally so later attacks can be recovered separately; keep recovery results and Undo in the Combat Tracker
+- [ ] When automatic recovery is enabled, resolve tracked ammunition at combat end. When disabled, do not automatically resolve in-combat tallies
+- [ ] For attacks outside combat, automatically resolve recovery after each attack when automatic recovery is enabled; otherwise, do not recover out-of-combat ammunition
+- [ ] Add focused tests for recovery chance boundaries, hit/miss eligibility, automatic/manual modes, repeated manual recovery, and out-of-combat behavior
 
-**Remaining Story F verification**: finish the action editor; then prove projectile Attack → Roll Defense → Resolution (including untargeted/retargeted cases), consumption from only the selected eligible stack, sole-stack defaulting, no-ammo handling, party-member miss tracking, recovery, and Undo. Prove thrown attacks separately after their implementation. The original None-state warning also remains pending as noted above.
+**Verify**: A GM can recover ammo manually during combat, see the result and Undo it, then recover later expended ammo again. With automatic recovery enabled, tracked ammo is resolved when combat ends and out-of-combat attacks recover immediately. With it disabled, combat recovery remains manual and out-of-combat attacks do not recover ammo. Recovery uses each ammo stack's `recoveryChance`; 100% also recovers ammo that hit.
+
+---
+
+### Story V — Quick-access containers and item limits
+**User**: Player and GM
+**Status**: Planned
+**Delivers**: "Quick-access containers let their contents be drawn as if loose, and containers can limit the number of items they hold."
+**Depends on**: Story F's container foundations.
+
+- [ ] Ensure items inside quivers are treated the same as items not in containers for quick drawing.
+- [ ] Add an option to limit the number of items in a container, such as a sheath that holds only one sword.
+
+**Container foundation verification**: a disallowed type/subtype drop warns without adding the item; an accepted world-item drop appears without reopening the sheet. Clearing the type selection removes restrictions. Purses reject items and retain their coin field. Disabling Allow Currency hides the coin field and excludes coins from rollups without clearing their stored stacks. Focused unit tests cover preparation/acceptance, drop routing/refresh, and base-name cache/lifecycle; these are not full live-Foundry verification of every control.
+
+**Verify**: Drawing an item from a quiver follows the same action-cost behavior as drawing it loose. A configured container rejects additions that exceed its item count limit.
 
 ---
 
@@ -2010,8 +2045,8 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 - `PreparationWarningsBanner.vue` currently counts every diagnostic regardless of severity. `PreparationWarningsTab.vue` lists all diagnostics and distinguishes errors visually, but has no severity controls.
 - Banner dismissal is browser-session/per-document state keyed by source UUID + field. Diagnostics are rebuilt during preparation, so changing a transient warning object alone cannot provide a durable GM override.
 - Actor sheets aggregate their own diagnostics and owned-item diagnostics. Stable diagnostic identity and override ownership must account for the same source appearing on more than one sheet.
-- Story C shipped `MeleeWeaponAttack` and `RangedWeaponAttack`; thrown is a property on the latter, not a separate `ThrownWeaponAttack` subtype. The action formula-resolution path emits diagnostics for resolution failures; it does not establish a general "default fields are incomplete" rule.
-- Story F has not yet added the Container storage fields/diagnostic. H defines their advisory severity contract; F creates that producer.
+- Story C initially shipped `MeleeWeaponAttack` and `RangedWeaponAttack` with thrown as a property; current Story F/T scope supersedes that design with an abstract `RangedWeaponAttack`, concrete `ProjectileAttack`, and a separate pending thrown leaf. The action formula-resolution path emits diagnostics for resolution failures; it does not establish a general "default fields are incomplete" rule.
+- The proposed Container "can't hold anything" advisory is not part of Story F; the current filter UI treats empty type selections as unrestricted, and no explicit None state is planned.
 
 #### Design decisions — Phase 0
 
@@ -2032,19 +2067,19 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 - [x] Add GM-only per-diagnostic promotion/demotion controls and the approved persistence/reset behavior
 - [x] Show all permitted diagnostics on the warnings tab; only alert-classified diagnostics contribute to the summary banner
 - [x] Deliver the agreed melee attack diagnostics together with the management flow, using stable per-action/rule identity and shared action-level handling inherited by future action types; apply the approved producer defaults rather than blanket-flagging default actions
-- [x] Define the Container "can't hold anything" diagnostic as advisory for Story F; do not pull F's Container schema or producer into H
+- [x] Keep any future Container "can't hold anything" diagnostic advisory-only; do not pull Container schema or a producer into H. The diagnostic is not currently assigned to Story F because empty type selections remain unrestricted.
 - [x] Audit existing call sites and test severity mapping, aggregated-source identity, override permissions/lifetime, and banner dismissal behavior
 
-**Execution grouping (approved)**: The first deliverable includes the severity/override contract, store integration, banner/tab kebab controls, localization, useful current melee attack diagnostics and focused tests together as one buildable vertical slice. Do not ship an infrastructure-only slice and defer all diagnostic producers. Story F owns its future Container producer and enables the shared roll-formula checks for ranged actions.
+**Execution grouping (approved)**: The first deliverable includes the severity/override contract, store integration, banner/tab kebab controls, localization, useful current melee attack diagnostics and focused tests together as one buildable vertical slice. Do not ship an infrastructure-only slice and defer all diagnostic producers. Story F uses the shared severity system for ranged formula checks and card violations.
 
 #### Implementation notes
 
 - Banner dismissal tracks diagnostic identity/revision pairs individually per sheet for the browser session. Demoting or removing a diagnostic preserves dismissal of remaining diagnostics; new identities and promotion/reset revisions still reopen the banner.
 - Warning management requires both GM status and application-level sheet editability, rechecked by the store action and exposed through `canManagePreparationWarnings` for controls. Read-only sheets cannot persist overrides; editable Play/True sheets remain supported.
 - Source preference reads use loaded compendium documents, traversing embedded sources from their cached root; writes resolve the full UUID asynchronously and retain GM/locked-pack checks. ActiveEffect key/value/condition diagnostics carry per-change/per-rule IDs through the multi-host helper, so two failing changes targeting the same field do not share preferences.
-- Existing producers keep technical severity and banner defaults. `pushPreparationWarning()` accepts optional `{ id, defaultBanner }`; Story F's Container diagnostic will use `defaultBanner: false`.
+- Existing producers keep technical severity and banner defaults. `pushPreparationWarning()` accepts optional `{ id, defaultBanner }`; a future Container advisory, if reintroduced with an explicit "holds nothing" state, should use `defaultBanner: false`.
 - GM preferences are stored at `flags.srd35e.preparationWarningOverrides.<encoded diagnostic id>` on the source document. The record contains `banner: boolean | null` and a revision; `null` restores the producer default, while the revision ensures promotion/reset is not hidden by old browser-session dismissals.
-- Melee attack/damage roll-formula checks live in `ActionDataModel.resolveFormulaFields()`, after the existing FINAL/POST effect resolution. Stable identity is `action:<action id>:formula:<field>`. Future action subtypes inherit roll-formula validation; existing ranged actions explicitly defer the added checks to Story F.
+- Attack/damage roll-formula checks live in `ActionDataModel.resolveFormulaFields()`, after the existing FINAL/POST effect resolution. Stable identity is `action:<action id>:formula:<field>`. Melee and projectile actions inherit roll-formula validation; future action subtypes inherit it by default.
 - Missing formulas and invalid resolved roll syntax are errors with banner prominence by default. Existing FormulaFamiliar resolution failures use the same per-action identity; references to a declared but unavailable owner context defer diagnostics until that context exists. These checks do not change action execution rules.
 - The kebab is visible to GMs in all modes; the write helper independently rechecks GM permission, source availability and locked-compendium state. Errors surface through the existing notification/logging mechanism.
 - `DocumentSheetStore.documentActions.setPreparationWarningBanner()` owns mutation orchestration, pending state, document refresh and error reporting. The tab calls this public action and only closes its menu after success; it does not access `_storeUtils`.
@@ -2075,7 +2110,7 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 - [x] Extend Story O with a suspension stack: a reaction sequence started during an active bonus sequence suspends the parent and, when ended, resumes it at the same round, participant and budget, preserving spent resources (§10.10 "Nested reactions")
 - [x] Design/test permissions, multiple owners, duplicate clicks, concurrent changes, reload, stale rounds and target/token identity
 
-**Verify**: A move granted by a bonus round that leaves a threatened square creates an AoO card. Starting that AoO round suspends the parent bonus round. Ending it resumes the parent with the same participant and spent movement, without returning to or changing the normal turn. Multiple attackers at different path positions act in path order, with initiative breaking ties at a position. One attacker threatening several squares gets only its first movement opportunity against that mover in the combat round, including across separate drags; a new reactor, a later combat round, or a separate non-movement provoking action can still create an opportunity when capacity permits. A 5-foot step does not provoke; Withdraw can provoke after its starting square. Standing while threatened provokes; ranged attack production is deferred to Story F. Delayed start preserves the correct round ID, rechecks capacity, and leaves the normal turn intact.
+**Verify**: A move granted by a bonus round that leaves a threatened square creates an AoO card. Starting that AoO round suspends the parent bonus round. Ending it resumes the parent with the same participant and spent movement, without returning to or changing the normal turn. Multiple attackers at different path positions act in path order, with initiative breaking ties at a position. One attacker threatening several squares gets only its first movement opportunity against that mover in the combat round, including across separate drags; a new reactor, a later combat round, or a separate non-movement provoking action can still create an opportunity when capacity permits. A 5-foot step does not provoke; Withdraw can provoke after its starting square. Standing or making a projectile attack while threatened provokes. Delayed start preserves the correct round ID, rechecks capacity, and leaves the normal turn intact.
 
 ---
 
@@ -2235,12 +2270,15 @@ $typed(slashing, 2d6) + $typed(fire, 1d6)
 
 #### Remaining work and execution order
 
-Story E is merged. Story H (✅), Story I (✅), and Story J (✅) are complete. Story F remains partial. The former F → G delivery plan predates the split: O and Q are prerequisites for G, and P builds on O/G; R owns flanking. The detailed sequence among remaining work has not been agreed. Story letters identify work, not delivery order. The uniform undo/Ctrl+Z architecture remains in the post-release wishlist.
+Story E is merged. Stories F, H, I, and J are complete. The former F → G delivery plan predates the split: O and Q are prerequisites for G, and P builds on O/G; R owns flanking. The detailed sequence among remaining work has not been agreed. Story letters identify work, not delivery order. The uniform undo/Ctrl+Z architecture remains in the post-release wishlist.
 
-- **H first** establishes advisory/banner semantics before F adds Container diagnostics. *(Complete.)*
+- **H first** establishes advisory/banner semantics consumed by F's ranged diagnostics. *(Complete.)*
 - **I second**: exposed Secret AE authoring on Character/Creature sheets (previously engine-ready but UI-gated to items only). *(Complete — no longer a Story J prerequisite now that J no longer touches secret resolution.)*
 - **J** implements `$typed(damageType, formula)` and typed-damage display — see Story J's rescope above for why DR/resistance/disclosure moved to alpha instead. *(Complete.)*
-- **F** is partial: ammo/container foundations and projectile model/roll-dialog groundwork are implemented. Next are the projectile action editor, all projectile chat-card/defense/resolution work, and the separate thrown implementation; recovery remains open. F adopts H's severity model; its Ammo Recovery card ships its own simple Undo button rather than depending on a shared cross-card contract.
+- **F** implementation is covered by focused tests and approved user-led live Foundry testing. *(Complete.)*
+- **U** owns ammo recovery: per-ammo recovery chance, automatic/manual recovery modes, Combat Tracker controls, and out-of-combat behavior. It depends on F's consumption and hit/miss results.
+- **T** owns thrown weapon attacks and the generic Throw action, implemented separately from Story F's projectile and generic/shared ranged work.
+- **V** owns quick-access container drawing and optional item-count limits.
 - **O / G / P / Q / R** reserve the bonus-round, AoO, weapon-trip, threat geometry/visualization and flanking stories respectively. Their detailed execution order and story-level design remain to be agreed.
 
 #### Structural dependencies and historical parallelization
@@ -2260,11 +2298,14 @@ Story C (ActionDataModel + TWF)      ──┤
 Story H (PreparationWarning alerts/warnings split — structurally independent; complete)
 Story I (Secrets as a Character capability — structurally independent; complete)
 Story J (typed damage via `$typed()` — follows D/E's existing damage-roll pipeline; no longer dependent on Story I)
+Story T (thrown weapon attacks — separate from F; uses F's shared ranged infrastructure)
+Story U (ammo recovery — depends on Story F's consumed-ammo references and hit/miss results)
+Story V (quick-access container drawing and item-count limits — follows F's container foundations)
 Story O (bonus-round foundation) ──┐
 Story Q (threat geometry) ─────────┴──► Story G (AoO detection/reactions) ──► Story P (weapon trip)
 Story R (flanking) — separately planned
 ```
 
-Spikes 1, 2, and 3 (already resolved above) were fully independent research tasks that informed downstream scope. Historically, B and C could start simultaneously; A consumed B's action-economy shape; D joined the attack trigger, execution engine and attack card; E followed D with defense/resolution. G additionally needs B's movement foundation, O's bonus sequencing and Q's threat geometry; F supplies completed ranged attacks. H and I were both structurally independent and are now complete.
+Spikes 1, 2, and 3 (already resolved above) were fully independent research tasks that informed downstream scope. Historically, B and C could start simultaneously; A consumed B's action-economy shape; D joined the attack trigger, execution engine and attack card; E followed D with defense/resolution. G additionally needs B's movement foundation, O's bonus sequencing and Q's threat geometry; F supplies the ranged-provocation signal when its projectile execution work is complete. U consumes F's resolved ammunition outcomes. H and I were both structurally independent and are now complete.
 
-Story J depends only on D/E's existing damage-roll pipeline — its original dependency on Story I's Secret-authoring UI no longer applies, since DR/resistance/disclosure moved to alpha (see Story J's rescope above). (The uniform undo/Ctrl+Z architecture once drafted for this phase under a story letter since reassigned to Story I above was pushed to the post-release wishlist rather than scheduled in this phase; Resolution, Move Action, and Story F's Ammo Recovery cards each ship their own independent button-based Undo.)
+Story J depends only on D/E's existing damage-roll pipeline — its original dependency on Story I's Secret-authoring UI no longer applies, since DR/resistance/disclosure moved to alpha (see Story J's rescope above). (The uniform undo/Ctrl+Z architecture once drafted for this phase under a story letter since reassigned to Story I above was pushed to the post-release wishlist rather than scheduled in this phase; Resolution, Move Action, and Story U's Combat Tracker ammo recovery each ship their own independent button-based Undo.)

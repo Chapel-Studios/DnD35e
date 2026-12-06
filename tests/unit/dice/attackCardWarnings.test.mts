@@ -100,6 +100,27 @@ describe('attack card warnings', () => {
     expect(!!html.querySelector('.callout.fumble')).toBe(natural === 1);
   });
 
+  it('renders the selected ammunition snapshot on the attack card', () => {
+    const { flags, roll } = fixture([]);
+    flags.selectedAmmo = { itemUuid: 'Actor.archer.Item.arrows', name: 'Fire Arrows' };
+    const html = document.createElement('div');
+    html.innerHTML = buildAttackCardContent(roll, flags, '');
+
+    expect(html.querySelector('.attack-card-ammo')?.textContent).toContain('Fire Arrows');
+  });
+
+  it('renders an untargeted ranged attack with its ammo snapshot and retarget control', () => {
+    const { flags, roll } = fixture([]);
+    flags.targets = [];
+    flags.selectedAmmo = { itemUuid: 'Actor.archer.Item.arrows', name: 'Fire Arrows' };
+    const html = document.createElement('div');
+    html.innerHTML = buildAttackCardContent(roll, flags, '');
+
+    expect(html.querySelector('.actor-info.target .no-target')).not.toBeNull();
+    expect(html.querySelector('[data-action="retarget"]')).not.toBeNull();
+    expect(html.querySelector('.attack-card-ammo')?.textContent).toContain('Fire Arrows');
+  });
+
   it.each([
     { mode: 'public', whisper: [], blind: false },
     { mode: 'gm', whisper: ['gm'], blind: false },
@@ -159,17 +180,30 @@ describe('attack card warnings', () => {
     expect(!!html.querySelector('[data-action="apply-attack"]')).toBe(visible);
   });
 
-  it('replaces an undone target instead of retaining the resolved row when retargeting', async () => {
+  it('replaces an undone target while preserving other resolved rows and attack snapshots', async () => {
     const { flags, token } = retargetFixture(false);
+    flags.selectedAmmo = { itemUuid: 'Actor.archer.Item.arrows', name: 'Fire Arrows' };
+    flags.targetDistance = 35;
+    flags.modifierList = [{ id: 'rangePenalty', label: 'Range', value: -2 }];
+    flags.warnings = ['Out of range'];
     flags.targets[0] = { ...flags.targets[0], resolved: true, hit: true, resolutionMessageId: 'old' };
+    flags.targets.push({
+      actorUuid: 'Actor.prior', tokenUuid: 'Scene.a.Token.prior', targetImage: '',
+      resolved: true, hit: false, resolutionMessageId: 'prior-resolution',
+    });
     flags.lastResolutionMessageId = 'old';
     flags.replayAvailable = true;
     const old = { getFlag: () => ({ undone: true, attackAttemptId: flags.attackAttemptId }) };
     (game.messages as unknown as Map<string, unknown>).set('old', old);
     await retargetAttack('card', [token.uuid], 'owner');
     expect(flags.targets).toEqual([
+      expect.objectContaining({ actorUuid: 'Actor.prior', resolved: true, hit: false }),
       expect.objectContaining({ tokenUuid: token.uuid, resolved: false }),
     ]);
+    expect(flags.selectedAmmo).toEqual({ itemUuid: 'Actor.archer.Item.arrows', name: 'Fire Arrows' });
+    expect(flags.targetDistance).toBe(35);
+    expect(flags.modifierList).toEqual([{ id: 'rangePenalty', label: 'Range', value: -2 }]);
+    expect(flags.warnings).toEqual(['Out of range']);
   });
 
   it.each([false, true])('serializes retarget before claims (combat=%s), rejecting stale snapshots', async inCombat => {

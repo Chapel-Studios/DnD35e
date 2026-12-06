@@ -38,6 +38,12 @@ in the abstract. In priority order:
    Do not take the reviewer's claim about either system at face value if it changes the
    verdict — confirm it.
 
+Prioritize pragmatic fixes for this freeware project. Generally defer rare race conditions,
+edge cases, and correctness concerns that would be costly to fix or test, while disclosing
+the risk and proposing deferral during assessment. Do not defer issues with serious
+consequences; explicitly flag them instead. Always honor explicit user direction, including
+direction to implement a low-priority or deferred item.
+
 ### 3. Classify each item
 For each item, classify as one of:
 - **Valid** — the feedback is correct and should be applied as-is.

@@ -3,6 +3,7 @@ import type { FormulaDataSource } from '@helpers/formulae/index.mjs';
 import { FormulaData, FormulaField } from '@helpers/formulae/index.mjs';
 import { ActionDataModel } from '@items/baseItem/actions/ActionDataModel.mjs';
 import type { ActionResult } from '@items/baseItem/actions/types.mjs';
+import { ProjectileAttack } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackDataModel.mjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 class FixtureAction extends ActionDataModel {
@@ -31,7 +32,20 @@ function makeAction(id = 'one', owned = true, itemId = 'sword') {
   return { action, item };
 }
 
-describe('shared action roll-formula preparation diagnostics (melee first)', () => {
+function makeProjectileAction(owned = true) {
+  const { item } = makeAction('shot', owned, 'bow');
+  Object.assign(item, { system: { isCarried: true, isEquipped: true, equippedSlotIds: ['mainHand'] } });
+  const action = new ProjectileAttack({});
+  Object.defineProperties(action, {
+    _id: { value: 'shot' }, parent: { value: { parent: item } },
+    name: { value: { resolvedValue: 'Bow attack' } },
+    attackFormula: { value: { formula: '0', expectedType: 'rollFormula', resolvedValue: null } },
+    damageFormula: { value: { formula: '1d8', expectedType: 'rollFormula', resolvedValue: null } },
+  });
+  return { action, item };
+}
+
+describe('shared action roll-formula preparation diagnostics', () => {
   const validate = vi.fn();
   beforeEach(() => {
     Object.defineProperty(FixtureAction, 'schema', {
@@ -43,6 +57,7 @@ describe('shared action roll-formula preparation diagnostics (melee first)', () 
         damageFormula: new FormulaField({ expectedType: 'rollFormula' }),
       } },
     });
+    Object.defineProperty(ProjectileAttack, 'schema', { configurable: true, value: FixtureAction.schema });
     vi.stubGlobal('Roll', { validate });
     validate.mockReset().mockReturnValue(true);
     vi.spyOn(FormulaData, 'resolveSource').mockImplementation((source, _map, _fallback, _excluded, onFailure) => {
@@ -99,6 +114,61 @@ describe('shared action roll-formula preparation diagnostics (melee first)', () 
     owned.action.attackFormula.formula = '#self.badPath';
     owned.action.resolveFormulaFields();
     expect(owned.item._preparationWarnings).toMatchObject([{ severity: 'error', message: 'Unresolved reference' }]);
+  });
+
+  it('validates projectile roll formulas and gates only the broken action', () => {
+    const { action, item } = makeProjectileAction();
+    action.resolveFormulaFields();
+    expect(item._preparationWarnings).toEqual([]);
+    expect(action.createActionChange()).not.toBeNull();
+
+    action.attackFormula.formula = ' ';
+    action.damageFormula.formula = '1d8 + (';
+    validate.mockReturnValue(false);
+    action.resolveFormulaFields();
+    expect(item._preparationWarnings).toMatchObject([
+      { id: 'action:shot:formula:attackFormula', severity: 'error', message: 'srd35e.COMMON.PreparationWarningMissingFormula' },
+      { id: 'action:shot:formula:damageFormula', severity: 'error', message: 'srd35e.COMMON.PreparationWarningInvalidFormula' },
+    ]);
+    expect(action.hasCriticalPreparationIssue).toBe(true);
+    expect(action.createActionChange()).toBeNull();
+
+    item._preparationWarnings = [];
+    action.attackFormula.formula = '0';
+    action.damageFormula.formula = '1d8';
+    validate.mockReturnValue(true);
+    action.resolveFormulaFields();
+    expect(item._preparationWarnings).toEqual([]);
+    expect(action.createActionChange()).not.toBeNull();
+  });
+
+  it('defers projectile owner references until an owner is available', () => {
+    const unowned = makeProjectileAction(false);
+    unowned.action.attackFormula.formula = '#self.badPath';
+    unowned.action.resolveFormulaFields();
+    expect(unowned.item._preparationWarnings).toEqual([]);
+    expect(unowned.action.hasCriticalPreparationIssue).toBe(false);
+
+    const owned = makeProjectileAction();
+    owned.action.attackFormula.formula = '#self.badPath';
+    owned.action.resolveFormulaFields();
+    expect(owned.item._preparationWarnings).toMatchObject([
+      { id: 'action:shot:formula:attackFormula', severity: 'error', message: 'Unresolved reference' },
+    ]);
+    expect(owned.action.createActionChange()).toBeNull();
+  });
+
+  it('accepts a projectile default with real damage-die scaling before validation', () => {
+    const { action, item } = makeProjectileAction();
+    action.damageFormula.formula = '$scaleDamage(1d4)';
+    vi.mocked(FormulaData.resolveSource).mockRestore();
+    vi.spyOn(FormulaData, 'buildFamiliarSchema').mockReturnValue({ thisAttack: { properties: {} } });
+
+    action.resolveFormulaFields();
+
+    expect(validate).toHaveBeenCalledWith('1d4');
+    expect(item._preparationWarnings).toEqual([]);
+    expect(action.createActionChange()).not.toBeNull();
   });
 });
 

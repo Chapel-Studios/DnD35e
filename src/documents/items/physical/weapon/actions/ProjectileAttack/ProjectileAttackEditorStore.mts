@@ -12,6 +12,7 @@ const useProjectileAttackEditorStore = (params: ProjectileAttackEditorStoreParam
 
   const getters: ProjectileAttackEditorStoreGetters = {
     ...baseStore.getters,
+    strRating: computed(() => params.action.value.strRating),
     isAmmoRequired: computed(() => params.action.value.isAmmoRequired),
     allowedAmmoBaseTypes: computed(() => params.action.value.allowedAmmoBaseTypes),
     allowedAmmoBaseTypesSource: computed(() => {
@@ -27,6 +28,7 @@ const useProjectileAttackEditorStore = (params: ProjectileAttackEditorStoreParam
 };
 
 interface ProjectileAttackEditorStoreGetters extends RangedAttackEditorStoreGetters {
+  strRating: ComputedRef<number>;
   isAmmoRequired: ComputedRef<boolean>;
   allowedAmmoBaseTypes: ComputedRef<Set<string>>;
   allowedAmmoBaseTypesSource: ComputedRef<Set<string> | undefined>;

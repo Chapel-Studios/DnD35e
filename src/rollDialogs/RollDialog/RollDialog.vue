@@ -82,6 +82,8 @@
     display: grid;
     grid-template-rows: min-content 1fr;
     height: 100%;
+    min-height: 0;
+    overflow: auto;
   }
 
   .options {

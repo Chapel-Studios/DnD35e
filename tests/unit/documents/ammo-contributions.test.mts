@@ -129,11 +129,18 @@ describe('ammo actor contributions', () => {
   it.each([
     { isCarried: false },
     { isBroken: true },
-    { quantity: 0 },
   ])('does not contribute ineligible ammo: %o', state => {
     const { ammo } = makeAmmo();
     Object.assign(ammo.system, state);
     expect(ammo.getContributedActorChanges(EFFECT_CHANGE_PHASE.POST)).toEqual([inheritedChange]);
+  });
+
+  it('contributes depleted loose ammo so it remains visible in the picker', () => {
+    const { ammo } = makeAmmo();
+    ammo.system.quantity = 0;
+    expect(ammo.getContributedActorChanges(EFFECT_CHANGE_PHASE.POST)).toContainEqual(
+      expect.objectContaining({ key: 'system.attacks.ammoOptions', value: expect.objectContaining({ quantity: 0 }) })
+    );
   });
 
   it.each([

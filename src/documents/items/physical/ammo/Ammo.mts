@@ -27,7 +27,6 @@ class Ammo extends PhysicalItem {
     const changes = super.getContributedActorChanges(phase);
     if (
       phase !== EFFECT_CHANGE_PHASE.POST
-      || !this.system.quantity
       || this.system.isBroken
       || !this.system.isCarried
     ) return changes;

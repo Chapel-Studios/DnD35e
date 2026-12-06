@@ -50,6 +50,7 @@ import type { ActionParticipant } from '@items/baseItem/actions/logic/actionPart
 import { participantActor, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
+import type { AmmoSelection } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import { syncMovementCardSpend } from '@source/dice/chatCards/moveActionCard/moveActionCard.mjs';
 import { evaluateDefense } from '@source/dice/chatCards/resolutionCard/evaluateDefense.mjs';
 import type { AttackCardFlags, AttackCardTargetRow, ResolutionCardData, RollModifier } from '@source/dice/index.mjs';
@@ -217,6 +218,14 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     formulaContexts: FamiliarSchema
   ): Promise<AttackRollDialogResult | null>;
 
+  protected _getAttackRollDialogData(_context: UseWeaponAttackContext): Partial<WeaponAttackRollDialogData> {
+    return {};
+  }
+
+  protected _requiresAmmo(): boolean {
+    return false;
+  }
+
   protected async _resolveAttackRollDialog(
     context: UseWeaponAttackContext,
     formulaContext: FormulaContext,
@@ -252,6 +261,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       damageRoll,
       combatModifierToggles,
       warnings,
+      ...this._getAttackRollDialogData(context),
     };
 
     const formulaContexts = FormulaData.buildFamiliarSchema(formulaContext, [], buildAttackerSelfAlias());
@@ -463,8 +473,8 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     return hand === OFF_HAND_EQUIP_SLOT ? 0.5 : 1;
   }
 
-  protected _getDamageAbilityCap(): number {
-    return 0;
+  protected _getDamageAbilityCap(): number | null {
+    return null;
   }
 
   private _buildDamageData(context: UseWeaponAttackContext, formulaContext: FormulaContext): WeaponDamageRollBreakdownData {
@@ -487,7 +497,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
         ? Math.floor(formulaContext.actor.system.abilities[context.damageAbility].mod * multiplier)
         : 0;
       const abilityCap = this._getDamageAbilityCap();
-      if (abilityCap > 0) {
+      if (abilityCap !== null) {
         abilityValue = Math.min(abilityValue, abilityCap);
       }
 
@@ -512,6 +522,20 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
         bothHands: modifiersForHand(BOTH_HANDS_EQUIP_SLOT),
       },
     };
+  }
+
+  private _getSelectedAmmoSnapshot(dialog: AttackRollDialogResult): AmmoSelection {
+    if (!('selectedAmmo' in dialog)) return null;
+    const selectedAmmo = dialog.selectedAmmo;
+    if (
+      typeof selectedAmmo !== 'object'
+      || selectedAmmo === null
+      || !('itemUuid' in selectedAmmo)
+      || typeof selectedAmmo.itemUuid !== 'string'
+      || !('name' in selectedAmmo)
+      || typeof selectedAmmo.name !== 'string'
+    ) return null;
+    return { itemUuid: selectedAmmo.itemUuid, name: selectedAmmo.name };
   }
 
   protected override async _executeCheck(context: UseWeaponAttackContext, warnings: readonly string[] = []): Promise<WeaponAttackActionResult> {
@@ -593,16 +617,19 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       : null;
 
     const damage = buildModifiersDamageFormula(dialog.damageModifiers);
+    const selectedAmmo = this._getSelectedAmmoSnapshot(dialog);
 
     const targetRows: AttackCardTargetRow[] = (context.target ?? []).map(participant => {
       const target = participantActor(participant);
       const token = participantToken(participant) ?? target.getActiveTokens()[0] as TokenSrd35e | undefined;
       return { actorUuid: target.uuid, tokenUuid: token?.document.uuid ?? null, targetImage: target.img ?? '', resolved: false, hit: null };
     });
+
     const flags: AttackCardFlags = {
       attackAttemptId: foundry.utils.randomID(),
       replayAvailable: false,
       actionChainId: buildActionChainId(actor, this),
+      ...(this.type === WEAPON_ACTION_TYPE.PROJECTILE ? { provokesRanged: true } : {}),
       ...(context.aoo
         ? { aooProvocationId: context.aoo.provocationId }
         : {}
@@ -610,6 +637,8 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       attackerTokenUuid: participantToken(context.actor)?.document.uuid ?? null,
       attackerImage: actor.img ?? '',
       weaponName: attackName,
+      ...(selectedAmmo ? { selectedAmmo } : {}),
+      ...(this._requiresAmmo() ? { ammoSpend: { status: 'pending', itemUuid: selectedAmmo?.itemUuid ?? null } } : {}),
       hand: dialog.wieldMode,
       nonLethal: isNonLethal,
       damageModifiers: dialog.damageModifiers,
@@ -624,6 +653,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       critConfirmTotal: critConfirmRoll?.total ?? null,
       damageType: this._resolveLiveDamageTypes(formulaContext),
       targets: targetRows,
+      ...(dialog.targetDistance !== undefined ? { targetDistance: dialog.targetDistance } : {}),
       actionEconomySpent: null,
       ...(context.bonusRoundId && context.bonusCombatUuid && context.bonusSequenceId
         && context.bonusRoundRevision !== undefined && combatant
@@ -637,7 +667,10 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
         } }
         : {}),
       modifierList: dialog.attackModifiers,
-      warnings: [...new Set([...warnings, ...this._buildWieldModeWarnings(context, item)])],
+      warnings: [...new Set([
+        ...(dialog.warnings ?? warnings),
+        ...this._buildWieldModeWarnings(context, item),
+      ])],
     };
     const attackMessage = await buildAttackCard(
       actor,
@@ -651,7 +684,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     return {
       cancelled: false,
       reason: '',
-      warnings: [],
+      warnings: dialog.warnings?.filter(warning => !warnings.includes(warning)) ?? [],
       attackTotal: attackRoll.total,
       nonLethal: isNonLethal,
       finalHand: dialog.wieldMode,
@@ -722,6 +755,10 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     const cancelled: WeaponAttackActionResult = { cancelled: true, reason: '', warnings: [] };
     let flags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
     if (!flags) return { ...cancelled, reason: 'noAttackCard' };
+    if (flags.ammoSpend?.status === 'pending') {
+      ui.notifications.error(game.i18n.localize('srd35e.COMBAT.AmmoSettlementPending'));
+      return { ...cancelled, reason: 'ammoSettlementPending' };
+    }
     const currentRow = flags.targets?.find(row => row.actorUuid === targetId);
     if (currentRow?.resolved && !flags.replayAvailable) {
       ui.notifications.warn(game.i18n.localize('srd35e.ROLL.ATTACK_CARD.UndoFirst'));
@@ -828,8 +865,13 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
         ...evaluation, attackName: flags.weaponName, checkMode: dialog.checkMode,
         damageType: flags.damageType, nonLethal: flags.nonLethal, applyHalfDamage: dialog.applyHalfDamage,
         actionEconomySpent: flags.actionEconomySpent, damageModifierList: damageModifiers ?? flags.damageModifierList,
-        resourceSpent: !!flags.actionEconomySpent || flags.bonusSettlement?.isAoO === true,
+        resourceSpent: !!flags.actionEconomySpent || flags.bonusSettlement?.isAoO === true || flags.ammoSpend?.status === 'spent',
         attackMessageId: message.id, attackAttemptId: flags.attackAttemptId,
+        ...(flags.selectedAmmo ? { selectedAmmo: flags.selectedAmmo } : {}),
+        ...(flags.ammoSpend ? { ammoSpend: flags.ammoSpend } : {}),
+        ...(flags.targetDistance !== undefined ? { targetDistance: flags.targetDistance } : {}),
+        attackModifiers: flags.modifierList,
+        warnings: flags.warnings,
       };
       mayReleaseClaim = false;
       const resolutionMessage = await buildResolutionCard(attacker, target, resolutionData, damageRoll);

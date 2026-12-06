@@ -52,6 +52,11 @@ interface AttackCardTargetRow {
   resolutionMessageId?: string;
 }
 
+type AmmoSelection = {
+  itemUuid: string;
+  name: string;
+} | null;
+
 /**
  * Persisted in `message.flags.srd35e.attackCard` — everything needed to re-render the card
  * (Change Target(s)) or, in Story E, resolve the hit. `actionChainId` is `buildActionChainId()`'s
@@ -67,6 +72,7 @@ interface AttackCardFlags {
   replayStatus?: 'processing' | null;
   aooOverrideTargetTokenUuid?: string;
   aooProvocationId?: string;
+  provokesRanged?: boolean;
   /** Authoritative damage snapshot; old cards continue to use their serialized formula. */
   damageModifiers?: WeaponDamageRollModifier[];
   actionChainId: string;
@@ -74,6 +80,13 @@ interface AttackCardFlags {
   attackerTokenUuid: string | null;
   attackerImage: string;
   weaponName: string;
+  /** Editable ranged distance chosen in the attack dialog, in the world's localized measurement unit. */
+  targetDistance?: number;
+  /** Selected projectile ammunition, captured at roll time so later retargeting cannot change it. */
+  selectedAmmo?: AmmoSelection;
+  ammoSpend?: { status: 'pending' | 'spent' | 'unavailable'; itemUuid: string | null };
+  /** Localized ammunition advisory recorded for the current attempt, if any. */
+  ammoUnavailableWarning?: string | null;
   hand: WieldedHand;
   nonLethal: boolean;
   /** Unrolled damage formula (STR term included), snapshotted at attack-roll time — actually rolled by Story E's `_continue()`. */
@@ -177,6 +190,8 @@ function buildAttackCardContent(roll: D20Roll, flags: AttackCardFlags, diceRollH
     nonLethal: flags.nonLethal,
     targets: flags.targets,
     warnings: flags.warnings,
+    ammoLabel: game.i18n.localize('srd35e.COMBAT.Ammo'),
+    selectedAmmo: flags.selectedAmmo ?? null,
   });
 }
 
@@ -238,6 +253,35 @@ async function appendAttackCardWarnings(message: ChatMessage, additionalWarnings
     content: buildAttackCardContent(roll, updatedFlags, diceRollHtml),
     'flags.srd35e.attackCard.warnings': warnings,
   });
+}
+
+async function updateAttackCardAmmoSpend(
+  message: ChatMessage,
+  ammoSpend: { status: 'spent' | 'unavailable'; itemUuid: string | null }
+): Promise<void> {
+  const flags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+  if (!flags) throw new Error('Ammunition expenditure has no attack card.');
+
+  const warning = game.i18n.localize('srd35e.COMBAT.AmmoUnavailable');
+  const previousWarning = flags.ammoUnavailableWarning ?? warning;
+  const warnings = flags.warnings.filter(entry => entry !== previousWarning);
+  if (ammoSpend.status === 'unavailable' && !warnings.includes(warning)) warnings.push(warning);
+  const changed = warnings.length !== flags.warnings.length
+    || warnings.some((entry, index) => entry !== flags.warnings[index]);
+  let contentUpdate = {};
+  if (changed) {
+    const roll = message.rolls[0] as D20Roll;
+    const diceRollHtml = await buildDiceRollHtmlWithModifiers(roll, flags.modifierList);
+    contentUpdate = {
+      content: buildAttackCardContent(roll, { ...flags, warnings }, diceRollHtml),
+      'flags.srd35e.attackCard.warnings': warnings,
+    };
+  }
+  if (!await message.update({
+    ...contentUpdate,
+    'flags.srd35e.attackCard.ammoSpend': ammoSpend,
+    'flags.srd35e.attackCard.ammoUnavailableWarning': ammoSpend.status === 'unavailable' ? warning : null,
+  })) throw new Error('Ammunition expenditure could not be recorded on the attack card.');
 }
 
 /**
@@ -483,5 +527,22 @@ function wireAttackRollCardButton(message: ChatMessage, html: HTMLElement): void
   });
 }
 
-export { advanceActionChain, AOO_RETARGET_REQUEST, appendAttackCardWarnings, ATTACK_RETARGET_REQUEST, buildAttackCard, buildAttackCardContent, markTargetRowResolved, resolveVisibleActorName, retargetAoOAttack, retargetAttack, wireAttackRollCardButton };
-export type { AttackCardFlags, AttackCardTargetRow };
+export {
+  advanceActionChain,
+  AOO_RETARGET_REQUEST,
+  appendAttackCardWarnings,
+  ATTACK_RETARGET_REQUEST,
+  buildAttackCard,
+  buildAttackCardContent,
+  markTargetRowResolved,
+  resolveVisibleActorName,
+  retargetAoOAttack,
+  retargetAttack,
+  updateAttackCardAmmoSpend,
+  wireAttackRollCardButton,
+};
+export type {
+  AmmoSelection,
+  AttackCardFlags,
+  AttackCardTargetRow,
+};

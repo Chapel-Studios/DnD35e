@@ -30,12 +30,13 @@ import { isSameCombatTurn } from '@documents/combat/combatTurnSnapshot.mjs';
 import { requestGm } from '@helpers/gmRequests.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { participantActor, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
+import { refundProjectileAmmo } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import type { CheckMode } from '@source/rollDialogs/RollDefenseDialog/types.mjs';
 
 import type { DamageRoll } from '../../DamageRoll.mjs';
 import type { RollModifier } from '../../types.mjs';
-import type { AttackCardFlags } from '../attackRollCard/attackRollCard.mjs';
+import type { AmmoSelection, AttackCardFlags } from '../attackRollCard/attackRollCard.mjs';
 import { resolveVisibleActorName } from '../attackRollCard/attackRollCard.mjs';
 import { buildDiceRollHtmlWithModifiers, buildRawBreakdownHtml } from '../modifierBreakdown/modifierBreakdown.mjs';
 import { syncMovementCardSpend } from '../moveActionCard/moveActionCard.mjs';
@@ -56,6 +57,11 @@ interface ResolutionCardData extends DefenseEvaluation {
   resourceSpent: boolean;
   attackMessageId?: string;
   attackAttemptId: string;
+  selectedAmmo?: AmmoSelection;
+  ammoSpend?: AttackCardFlags['ammoSpend'];
+  targetDistance?: number;
+  attackModifiers?: RollModifier[];
+  warnings?: string[];
   /** Labeled breakdown (Str modifier, damage situational bonus) for the damage roll's dice tooltip — see `_buildDamageSnapshot()`. Empty on a miss. */
   damageModifierList: RollModifier[];
 }
@@ -324,6 +330,7 @@ async function onUndoResolution(message: ChatMessage, flags: ResolutionCardFlags
   let actionRefunded = false;
   const attackMessage = flags.attackMessageId ? game.messages.get(flags.attackMessageId) : undefined;
   const attack = attackMessage?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+  if (attack?.attackAttemptId === flags.attackAttemptId) await refundProjectileAmmo(attack);
   const combatUuid = spent?.combatUuid ?? attack?.bonusSettlement?.combatUuid;
   const combat = combatUuid ? foundry.utils.fromUuidSync<CombatSrd35e>(combatUuid) : null;
   const isBonus = !!attack?.bonusSettlement;

@@ -3,10 +3,11 @@ import type { WeaponAttackRollDialogData, WeaponAttackRollDialogResult } from '.
 interface AmmoOption {
   itemUuid: string;
   name: string;
+  quantity: number;
 }
 
 interface RangedAttackRollDialogData extends WeaponAttackRollDialogData {
-  /** Reserved Ammo select slot (poc.10 Story D/F) — populated by Story F; empty/undefined hides the field. */
+  /** Action-eligible ammunition choices. */
   ammoOptions?: AmmoOption[];
   ammo?: string | null;
 }
@@ -14,6 +15,10 @@ interface RangedAttackRollDialogData extends WeaponAttackRollDialogData {
 interface RangedAttackRollDialogResult extends WeaponAttackRollDialogResult {
   /** The selected ammo for the ranged attack — present only when `RangedAttackRollDialogData.ammoOptions` was provided. */
   ammo?: string | null;
+  selectedAmmo?: {
+    itemUuid: string;
+    name: string;
+  } | null;
 }
 
 export type {

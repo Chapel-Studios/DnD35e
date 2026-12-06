@@ -7,6 +7,7 @@ import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35
 import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import type { TokenDocumentSrd35e } from '@documents/scene/tokenDocument/TokenDocumentSrd35e.mjs';
 import { requestGm } from '@helpers/gmRequests.mjs';
+import { settleProjectileAmmo } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
 import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import { parseActionChainId } from '@source/dice/chatCards/attackRollCard/actionChainSteps.mjs';
@@ -14,6 +15,7 @@ import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/atta
 import { syncMovementCardSpend } from '@source/dice/chatCards/moveActionCard/moveActionCard.mjs';
 
 import { getDetectedAoOAttack, getIndexedAoOAction, hasAoOAttack, isCurrentAoOTargetInReach, isSameAoOAttack } from './aoo/attack.mjs';
+import { consumeRangedProvocation, reportProvocationError } from './aoo/detection.mjs';
 import { getBonusAttackReceipt, setBonusAttackReceipt } from './bonusAttackReceipt.mjs';
 import { requireBonusTurnParticipant } from './bonusRoundActions.mjs';
 import { getActiveBonusRound, runBonusRoundTask } from './bonusRoundStore.mjs';
@@ -294,6 +296,21 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
     throw new Error(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.ActionNotAuthorized'));
   }
   authorizeTarget(flags);
+  const settleReplayAmmo = async (): Promise<void> => {
+    const current = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+    if (!current?.ammoSpend) return;
+    await settleProjectileAmmo(messageId, game.user.id);
+  };
+  const signalReplayProvocation = async (): Promise<void> => {
+    const current = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+    if (!game.combat?.started || !current?.provokesRanged || !current.attackerTokenUuid) return;
+    try {
+      await consumeRangedProvocation(messageId, game.user.id, current.attackAttemptId);
+    } catch (error) {
+      reportProvocationError(error);
+      throw error;
+    }
+  };
 
   if (flags.bonusSettlement) {
     const combat = foundry.utils.fromUuidSync<CombatSrd35e>(flags.bonusSettlement.combatUuid);
@@ -393,12 +410,15 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
         'flags.srd35e.attackCard.actionEconomySpent': null,
         'flags.srd35e.attackCard.bonusSettlement.status': 'pending',
         'flags.srd35e.attackCard.bonusRefundStatus': null,
+        ...(current.ammoSpend ? { 'flags.srd35e.attackCard.ammoSpend.status': 'pending' } : {}),
       });
     });
     const receipt = getBonusAttackReceipt(combat, messageId);
     if (!receipt?.isAoO) {
       await settleBonusAttack(messageId, game.user.id);
+      await settleReplayAmmo();
       await message.update({ 'flags.srd35e.attackCard.replayStatus': null });
+      await signalReplayProvocation();
     }
     return;
   }
@@ -423,9 +443,12 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
       await message!.update({
         'flags.srd35e.attackCard.attackAttemptId': foundry.utils.randomID(),
         'flags.srd35e.attackCard.replayAvailable': false,
-        'flags.srd35e.attackCard.replayStatus': null,
+        ...(current.ammoSpend ? { 'flags.srd35e.attackCard.ammoSpend.status': 'pending' } : {}),
       });
+      await settleReplayAmmo();
+      await message!.update({ 'flags.srd35e.attackCard.replayStatus': null });
     });
+    await signalReplayProvocation();
     return;
   }
   const combat = spent?.combatUuid ? foundry.utils.fromUuidSync<CombatSrd35e>(spent.combatUuid) : null;
@@ -458,13 +481,16 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
     await message.update({
       'flags.srd35e.attackCard.attackAttemptId': attemptId,
       'flags.srd35e.attackCard.replayAvailable': false,
-      'flags.srd35e.attackCard.replayStatus': null,
+      ...(flags.ammoSpend ? { 'flags.srd35e.attackCard.ammoSpend.status': 'pending' } : {}),
       'flags.srd35e.attackCard.actionEconomySpent': {
         ...actionSpent, hand, babSpent, combatUuid: combat.uuid, combatantId: combatant.id,
         turnSnapshot: getCombatTurnSnapshot(combat),
       },
     });
+    await settleReplayAmmo();
+    await message.update({ 'flags.srd35e.attackCard.replayStatus': null });
   });
+  await signalReplayProvocation();
 }
 
 async function requestBonusAttackSettlement(message: ChatMessage): Promise<void> {

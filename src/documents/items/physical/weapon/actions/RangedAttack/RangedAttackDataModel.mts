@@ -1,9 +1,8 @@
 import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
-import type { WieldedHand } from '@constants/equipmentSlots.mjs';
 import { getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
-import { getRangeIncrement } from '@documents/token/logic/rangeIncrement.mjs';
+import { getRangeIncrement, getTokenDistance } from '@documents/token/logic/rangeIncrement.mjs';
 import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import { requiredNumberField, useSrd35eField } from '@fields/fieldBuilders.mjs';
 import type { RangedActionType } from '@items/baseItem/actions/constants.mjs';
@@ -14,7 +13,8 @@ import {
 } from '@items/baseItem/actions/constants.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { participantActor, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
-import type { RollModifier } from '@source/dice/types.mjs';
+import { useSettingsStore } from '@settings/index.mjs';
+import type { WeaponAttackRollDialogData } from '@source/rollDialogs/WeaponAttackRollDialog/types.mjs';
 
 import type { UseWeaponAttackContext, WeaponAttackActionResult } from '../WeaponAttack/types.mjs';
 import { WeaponAttackDataModel } from '../WeaponAttack/WeaponAttackDataModel.mjs';
@@ -33,11 +33,6 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
   declare readonly _source: RangedAttackSourceData;
   declare properties: RangedAttackData['properties'];
   declare abstract maxRange: number;
-
-  /** Story F will enable roll-formula diagnostics for ranged actions; H proves melee first. */
-  protected override get preparationRollFormulaFields(): readonly string[] {
-    return [];
-  }
 
   static override defineSchema(): Record<string, any> {
     const schema = super.defineSchema();
@@ -99,10 +94,26 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
     } else if (rangeIncrement >= this.maxRange) {
       const warning = game.i18n.localize('srd35e.WEAPON.ACTIONS.outOfRange');
       ui.notifications.warn(warning);
-      result.warnings.push(warning);
     }
 
     return result;
+  }
+
+  protected override _getAttackRollDialogData(context: UseWeaponAttackContext): Partial<WeaponAttackRollDialogData> {
+    const attackerToken = participantToken(context.actor);
+    const targetToken = context.target?.[0]
+      ? participantToken(context.target[0])
+      : undefined;
+    const targetDistance = attackerToken && targetToken
+      ? getTokenDistance(attackerToken, targetToken)
+      : null;
+    const { measurement: { convertToLocalizedDistance } } = useSettingsStore();
+
+    return {
+      rangeIncrement: this.rangeIncrement,
+      maxRange: this.maxRange,
+      targetDistance: targetDistance ?? convertToLocalizedDistance(2),
+    };
   }
 
   private _getRangeIncrement(context: UseWeaponAttackContext): number | null {
@@ -113,25 +124,6 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
     if (!actorToken || !targetToken) return null;
     
     return getRangeIncrement(actorToken, targetToken, this.rangeIncrement);
-  }
-
-  protected override _buildAttackModifiersForHand(
-    context: UseWeaponAttackContext,
-    hand: WieldedHand,
-    additional: RollModifier[] = []
-  ): RollModifier[] {
-    const modifiers = super._buildAttackModifiersForHand(context, hand, additional);
-
-    const rangeIncrement = this._getRangeIncrement(context);
-    if ((rangeIncrement ?? 0) > 0) {
-      modifiers.push({
-        id: 'rangePenalty',
-        label: game.i18n.localize('srd35e.WEAPON.ACTIONS.rangePenalty'),
-        value: rangeIncrement! * -2,
-      });
-    }
-
-    return modifiers;
   }
   
   protected override _getCombatModifiers(
