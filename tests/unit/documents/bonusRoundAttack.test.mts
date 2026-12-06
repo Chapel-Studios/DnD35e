@@ -902,6 +902,7 @@ describe('GM-authoritative bonus attack settlement', () => {
     const sourceFlags = flags as unknown as AttackCardFlags;
     sourceFlags.selectedAmmo = { itemUuid: ammo.uuid, name: 'Arrows' };
     sourceFlags.ammoSpend = { status: 'pending', itemUuid: ammo.uuid };
+    sourceFlags.warnings = [];
     sourceFlags.provokesRanged = true;
     if (mode === 'bonus') {
       await initializeBonusRoundBudget(combatant, 'budget', ['standard'], 6);

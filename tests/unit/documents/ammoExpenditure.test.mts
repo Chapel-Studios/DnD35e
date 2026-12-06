@@ -1,11 +1,15 @@
+// @vitest-environment happy-dom
+
 import { RANGED_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import { refundProjectileAmmo, settleProjectileAmmo } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@source/dice/chatCards/attackRollCard/attackRollCard.mjs', () => ({
-  appendAttackCardWarnings: vi.fn(async (message: { warnings: string[] }, warnings: string[]) => { message.warnings.push(...warnings); }),
-}));
+vi.hoisted(async () => {
+  const handlebars = (await import('handlebars')).default;
+  handlebars.registerHelper('localize', (key: string) => key);
+  vi.stubGlobal('Handlebars', handlebars);
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -34,12 +38,26 @@ function setup(quantity: number) {
       attackAttemptId: id, actionChainId: 'Actor.archer|Actor.archer.Item.bow|shot',
       selectedAmmo: { itemUuid: ammo.uuid, name: 'Arrows' },
       ammoSpend: { status: 'pending', itemUuid: ammo.uuid },
+      ammoUnavailableWarning: null as string | null,
+      warnings: [] as string[],
+      targets: [], modifierList: [], expectedDamageModifierList: [], expectedDamageFormula: '1d6',
+      critRange: 20, critMultiplier: 2, critConfirmTotal: null,
     };
+    const roll = { getTooltip: async () => '', isCriticalThreat: () => false };
     const message = {
-      id, author: { id: 'owner' }, warnings: [] as string[],
+      id, author: { id: 'owner' }, rolls: [roll], content: '',
       getFlag: () => flags,
       update: vi.fn(async (data: Record<string, unknown>) => {
-        Object.assign(flags, { ammoSpend: data['flags.srd35e.attackCard.ammoSpend'] });
+        if ('flags.srd35e.attackCard.ammoSpend' in data) {
+          Object.assign(flags, { ammoSpend: data['flags.srd35e.attackCard.ammoSpend'] });
+        }
+        if ('flags.srd35e.attackCard.warnings' in data) {
+          Object.assign(flags, { warnings: data['flags.srd35e.attackCard.warnings'] });
+        }
+        if ('flags.srd35e.attackCard.ammoUnavailableWarning' in data) {
+          Object.assign(flags, { ammoUnavailableWarning: data['flags.srd35e.attackCard.ammoUnavailableWarning'] });
+        }
+        if (typeof data.content === 'string') message.content = data.content;
         return message;
       }),
     };
@@ -66,7 +84,7 @@ describe('projectile ammunition expenditure', () => {
     expect(ammo._source.system.quantity).toBe(0);
     expect(first.flags.ammoSpend.status).toBe('spent');
     expect(second.flags.ammoSpend.status).toBe('unavailable');
-    expect(second.message.warnings).toEqual(['srd35e.COMBAT.AmmoUnavailable']);
+    expect(second.flags.warnings).toEqual(['srd35e.COMBAT.AmmoUnavailable']);
     await settleProjectileAmmo('first', 'owner');
     expect(ammo.update).toHaveBeenCalledOnce();
   });
@@ -99,7 +117,7 @@ describe('projectile ammunition expenditure', () => {
     Object.assign(attack.flags, { selectedAmmo: null, ammoSpend: { status: 'pending', itemUuid: null } });
     await settleProjectileAmmo('unselected', 'owner');
     expect(attack.flags.ammoSpend).toEqual({ status: 'unavailable', itemUuid: null });
-    expect(attack.message.warnings).toEqual(['srd35e.COMBAT.AmmoUnavailable']);
+    expect(attack.flags.warnings).toEqual(['srd35e.COMBAT.AmmoUnavailable']);
     expect(ammo.update).not.toHaveBeenCalled();
   });
 
@@ -124,5 +142,85 @@ describe('projectile ammunition expenditure', () => {
     await settleProjectileAmmo('cancelled', 'owner');
     expect(attack.flags.ammoSpend.status).toBe('spent');
     expect(ammo.update).toHaveBeenCalledOnce();
+  });
+
+  it('clears only the previous attempt’s ammunition warning after successful replay, even after a language change', async () => {
+    const { ammo, actor, makeMessage } = setup(0);
+    const attack = makeMessage('first');
+    attack.flags.warnings = ['Other warning'];
+    await settleProjectileAmmo('first', 'owner');
+    expect(attack.flags.warnings).toEqual(['Other warning', 'srd35e.COMBAT.AmmoUnavailable']);
+    expect(attack.message.content).toContain('srd35e.COMBAT.AmmoUnavailable');
+
+    ammo._source.system.quantity = 1;
+    actor.system.attacks.ammoOptions[0].quantity = 1;
+    attack.flags.attackAttemptId = 'replay';
+    attack.flags.ammoSpend.status = 'pending';
+    vi.stubGlobal('game', {
+      ...game,
+      i18n: { localize: (key: string) => key === 'srd35e.COMBAT.AmmoUnavailable' ? 'Translated ammunition warning' : key },
+    });
+    await settleProjectileAmmo('first', 'owner');
+
+    expect(ammo._source.system.quantity).toBe(0);
+    expect(attack.flags.ammoSpend.status).toBe('spent');
+    expect(attack.flags.ammoUnavailableWarning).toBeNull();
+    expect(attack.flags.warnings).toEqual(['Other warning']);
+    expect(attack.message.content).toContain('Other warning');
+    expect(attack.message.content).not.toContain('srd35e.COMBAT.AmmoUnavailable');
+    expect(attack.message.update).toHaveBeenLastCalledWith(expect.objectContaining({
+      'flags.srd35e.attackCard.ammoSpend': { status: 'spent', itemUuid: ammo.uuid },
+      'flags.srd35e.attackCard.warnings': ['Other warning'],
+      content: expect.not.stringContaining('srd35e.COMBAT.AmmoUnavailable'),
+    }));
+  });
+
+  it('clears a stale warning when retrying a spend whose card update failed', async () => {
+    const { ammo, makeMessage } = setup(1);
+    const attack = makeMessage('retryWarning');
+    attack.flags.warnings = ['Other warning', 'srd35e.COMBAT.AmmoUnavailable'];
+    attack.flags.ammoUnavailableWarning = 'srd35e.COMBAT.AmmoUnavailable';
+    attack.message.update.mockRejectedValueOnce(new Error('message update failed'));
+
+    await expect(settleProjectileAmmo('retryWarning', 'owner')).rejects.toThrow('message update failed');
+    expect(ammo._source.system.quantity).toBe(0);
+    await settleProjectileAmmo('retryWarning', 'owner');
+    expect(ammo.update).toHaveBeenCalledOnce();
+    expect(attack.flags.ammoSpend.status).toBe('spent');
+    expect(attack.flags.warnings).toEqual(['Other warning']);
+    expect(attack.message.content).toContain('Other warning');
+    expect(attack.message.content).not.toContain('srd35e.COMBAT.AmmoUnavailable');
+  });
+
+  it.each(['settlement', 'refund'])('rejects a queued %s after active GM authority changes', async operation => {
+    const { ammo, makeMessage } = setup(2);
+    const first = makeMessage('first');
+    const second = makeMessage('second');
+    const originalUpdate = ammo.update.getMockImplementation()!;
+    let release!: () => void;
+    let started!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const began = new Promise<void>(resolve => { started = resolve; });
+    ammo.update.mockImplementationOnce(async data => {
+      started();
+      await gate;
+      return originalUpdate(data);
+    });
+
+    const firstSettlement = settleProjectileAmmo('first', 'owner');
+    await began;
+    const queued = operation === 'settlement'
+      ? settleProjectileAmmo('second', 'owner')
+      : refundProjectileAmmo({ ...first.flags, ammoSpend: { status: 'spent', itemUuid: ammo.uuid } } as unknown as AttackCardFlags);
+    const outcome = queued.then(() => null, (error: Error) => error);
+    Object.assign(game.users, { activeGM: { id: 'other-gm', isGM: true } });
+    release();
+
+    await firstSettlement;
+    expect(await outcome).toEqual(expect.objectContaining({ message: 'Only the active GM can modify ammunition.' }));
+    expect(ammo.update).toHaveBeenCalledOnce();
+    expect(ammo._source.system.quantity).toBe(1);
+    expect(first.flags.ammoSpend.status).toBe('spent');
+    expect(second.flags.ammoSpend.status).toBe('pending');
   });
 });

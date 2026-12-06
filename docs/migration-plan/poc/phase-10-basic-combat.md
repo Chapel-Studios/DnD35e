@@ -1476,7 +1476,7 @@ Implemented through the roll-dialog boundary:
 
 **Implemented**: when a projectile action has `isAmmoRequired === true`, `ProjectileAttack` filters `system.attacks.ammoOptions` by membership of `ammoType` in `allowedAmmoBaseTypes` and passes those options to `RangedAttackRollDialog`. The dialog shows the choice even when empty, includes zero-quantity stacks and their quantities, and returns the selected UUID; `isAmmoRequired === false` omits it.
 
-**Expenditure**: after the attack card is posted, the active GM serializes expenditure per attacker and revalidates the selected stack against the current actor options and allowed types. Unavailable, unselected, stale, or depleted ammunition adds an advisory to the Attack card without consuming a stack. The attack and resolution cards snapshot the selection and expenditure outcome.
+**Expenditure**: after the attack card is posted, the active GM serializes expenditure per attacker and revalidates the selected stack against the current actor options and allowed types. Queued expenditure and refunds recheck active-GM authority before starting; this does not make an already-running operation transactional across GM failover. Unavailable, unselected, stale, or depleted ammunition adds an advisory to the Attack card without consuming a stack; a successful replay removes that advisory while preserving other warnings. The attack and resolution cards snapshot the selection and expenditure outcome.
 
 ### Range, attack modifiers & ammo consumption
 

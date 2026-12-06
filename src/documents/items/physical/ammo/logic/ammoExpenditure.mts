@@ -7,13 +7,18 @@ import type { ProjectileAttack } from '@items/physical/weapon/actions/Projectile
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import { parseActionChainId } from '@source/dice/chatCards/attackRollCard/actionChainSteps.mjs';
-import { appendAttackCardWarnings, type AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
+import { type AttackCardFlags, updateAttackCardAmmoSpend } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 
 const AMMO_EXPENDITURE_REQUEST = 'settleProjectileAmmo';
 const pending = new Map<string, Promise<void>>();
 
 async function withAmmoLock<T>(actorUuid: string, operation: () => Promise<T>): Promise<T> {
-  const task = (pending.get(actorUuid) ?? Promise.resolve()).then(operation);
+  const task = (pending.get(actorUuid) ?? Promise.resolve()).then(() => {
+    if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) {
+      throw new Error('Only the active GM can modify ammunition.');
+    }
+    return operation();
+  });
   const finished = task.then(() => {}, () => {});
   pending.set(actorUuid, finished);
   try {
@@ -51,9 +56,7 @@ async function settleProjectileAmmo(messageId: string, userId: string): Promise<
     const receiptKey = `ammoExpenditures.${flags.attackAttemptId}`;
     const prior = ammo?.getFlag(SYSTEM_ID, receiptKey);
     if (prior === 'spent') {
-      if (!await message.update({ 'flags.srd35e.attackCard.ammoSpend': { status: 'spent', itemUuid: ammo!.uuid } })) {
-        throw new Error('Ammunition expenditure could not be recorded on the attack card.');
-      }
+      await updateAttackCardAmmoSpend(message, { status: 'spent', itemUuid: ammo!.uuid });
       return;
     }
     if (prior !== undefined) throw new Error('Ammunition expenditure receipt is no longer available.');
@@ -63,10 +66,7 @@ async function settleProjectileAmmo(messageId: string, userId: string): Promise<
     const sourceQuantity: unknown = ammo ? foundry.utils.getProperty(ammo._source, 'system.quantity') : undefined;
     if (!projectile.isAmmoRequired || !ammo || !option || option.quantity <= 0
       || typeof sourceQuantity !== 'number' || !Number.isFinite(sourceQuantity) || sourceQuantity < 1) {
-      await appendAttackCardWarnings(message, [game.i18n.localize('srd35e.COMBAT.AmmoUnavailable')]);
-      if (!await message.update({ 'flags.srd35e.attackCard.ammoSpend': { status: 'unavailable', itemUuid: selected?.itemUuid ?? null } })) {
-        throw new Error('Ammunition availability could not be recorded on the attack card.');
-      }
+      await updateAttackCardAmmoSpend(message, { status: 'unavailable', itemUuid: selected?.itemUuid ?? null });
       return;
     }
     const updated = await ammo.update({
@@ -74,9 +74,7 @@ async function settleProjectileAmmo(messageId: string, userId: string): Promise<
       [`flags.${SYSTEM_ID}.${receiptKey}`]: 'spent',
     });
     if (!updated) throw new Error('Ammunition expenditure was not accepted.');
-    if (!await message.update({ 'flags.srd35e.attackCard.ammoSpend': { status: 'spent', itemUuid: ammo.uuid } })) {
-      throw new Error('Ammunition expenditure could not be recorded on the attack card.');
-    }
+    await updateAttackCardAmmoSpend(message, { status: 'spent', itemUuid: ammo.uuid });
   });
 }
 
