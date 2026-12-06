@@ -79,7 +79,7 @@ if (!fs.existsSync(templatePath)) {
 let content = fs.readFileSync(templatePath, 'utf8');
 
 // Substitute {{VERSION}}
-content = content.replace('{{VERSION}}', version);
+content = content.replaceAll('{{VERSION}}', version);
 
 // Validate result is valid JSON and parse so we can expand packs/packFolders.
 let manifest;
