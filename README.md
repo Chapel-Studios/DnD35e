@@ -65,8 +65,10 @@ Build output is written to `<foundryRootPath>/Data/systems/srd35e/` (or `<foundr
   installation, extract it into Foundry's `Data/systems/srd35e/` directory;
   `system.json` must be at that directory's root.
 
-Node is pinned via `.nvmrc` and used by CI. The hosted manifest URL and
-automatic update flow are not configured yet.
+Node is pinned via `.nvmrc` and used by CI. Newly built release manifests
+include versioned GitHub manifest and ZIP URLs for Foundry installation.
+Versioned manifest URLs do not provide an automatic update channel; the
+already-published `v14.0.0` manifest does not include these URLs.
 
 Milestones track planning goals, not release cadence. Bug patches can ship
 between milestones with a new numeric version and matching tag; do not reuse
