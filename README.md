@@ -1,5 +1,9 @@
 # 3.5 SRD System
 
+This is an in-progress remake of the current
+[3.5e SRD system for Foundry VTT](https://foundryvtt.com/packages/D35E).
+It is an early proof of concept and is not yet a replacement for that system.
+
 Project code, game content, and artwork have different terms. See
 [`NOTICE`](NOTICE), [`LICENSE`](LICENSE), [`OGL-1.0a.txt`](OGL-1.0a.txt), and
 [`THIRD_PARTY_LICENSES.txt`](THIRD_PARTY_LICENSES.txt).
