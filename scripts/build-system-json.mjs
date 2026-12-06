@@ -8,7 +8,7 @@
  * (not the srd35e subfolder — the script appends that automatically).
  * If the path ends with /srd35e, it is normalized to the parent.
  *
- * Substitutes {{VERSION}} from version.yaml.
+ * Substitutes {{VERSION}} from package.json.
  *
  * Pack handling:
  *   - Each entry in packs[] may carry an internal "_dev": true flag.
@@ -32,6 +32,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+import { readPackageVersion } from './package-version.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -65,14 +67,7 @@ if (foundrySystemDir && !fs.existsSync(foundrySystemDir)) {
   process.exit(1);
 }
 
-// --- Read version from version.yaml ---
-const versionYamlPath = path.join(root, 'version.yaml');
-let version = '0.0.0';
-if (fs.existsSync(versionYamlPath)) {
-  const yaml = fs.readFileSync(versionYamlPath, 'utf8');
-  const match = yaml.match(/current:\s*"([^"]+)"/);
-  if (match) version = match[1];
-}
+const version = readPackageVersion(root);
 
 // --- Read template ---
 const templatePath = path.join(root, 'system.json.template');

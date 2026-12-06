@@ -41,14 +41,20 @@ Build output is written to `<foundryRootPath>/Data/systems/srd35e/` (or `<foundr
 
 ### CI (GitHub Actions)
 
-This repo ships a GitHub Actions workflow at `.github/workflows/build.yml`.
+- Pull requests to `dev` or `main` run prebuild checks, unit tests, and coverage.
+  Coverage thresholds are not configured yet.
+- A `v*.*.*` tag must match the numeric `package.json` version and point to a
+  commit on `main`. The release workflow runs the checks before building.
+- Until the E2E release gate is implemented, the workflow creates a **draft
+  prerelease**, not a published release. Do not publish it before that gate
+  is in place and has passed.
+- Release assets include `srd35e-dist-<tag>.zip` and `system.json`. The ZIP
+  contains the system files at its root, without source maps. For a manual
+  installation, extract it into Foundry's `Data/systems/srd35e/` directory;
+  `system.json` must be at that directory's root.
 
-- Trigger: pushing a SemVer tag matching `v*.*.*` (example: `v0.1.0`)
-- Steps: `npm ci` then `npm run build`
-- Artifact: `srd35e-dist-<tag>.zip` (example: `srd35e-dist-v0.1.0.zip`) containing a top-level `dist/` folder (source maps excluded)
-- Delivery: the zip is uploaded to the corresponding GitHub Release
-
-Node is pinned via `.nvmrc` and used by CI.
+Node is pinned via `.nvmrc` and used by CI. The hosted manifest URL and
+automatic update flow are not configured yet.
 
 ## Foundry Version Updates
 
@@ -132,27 +138,11 @@ chore(foundry): bump verified version to <X.Y.Z>
 
 ## Version metadata automation
 
-This repo maintains a `version.yaml` file that tracks the current system version and GitHub milestone mapping.
-
-### Local update
-
-Run the updater script to refresh `version.yaml` from GitHub milestones:
-
-- `npm run update:version`
-
-Optional environment variables:
-
-- `GITHUB_TOKEN` (recommended to avoid API rate limits)
-- `GITHUB_REPOSITORY` or `--repo=owner/name` (override the default repo)
-
-### CI updater
-
-There is an automatic workflow in `.github/workflows/update-version.yml` that:
-
-- Runs daily on a schedule (06:00 UTC) and via manual dispatch
-- Uses `.nvmrc` + `npm ci`
-- Runs `npm run update:version`
-- Commits and pushes changes to `version.yaml` if it changed
+`package.json` is the source of the system version. The build uses it to
+generate both `system.json` and the E2E test world's `world.json`. Update the
+package and lockfile together, for example with `npm version <version>
+--no-git-tag-version`, before tagging a release. Versions use three numeric
+components; release titles and GitHub's prerelease flag identify POC builds.
 
 ## AI Tooling (GitHub Copilot)
 

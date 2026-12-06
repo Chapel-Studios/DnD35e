@@ -104,7 +104,7 @@ Lives at the repo root and is the tracked source for the generated, git-ignored 
 #### `scripts/build-system-json.mjs`
 - Reads `local.config.json` (git-ignored, **not** `.env.local`/dotenv) for the per-developer `foundrySystemDir` path
 - Normalizes `foundrySystemDir`: strips trailing `/srd35e` if developer included it
-- Reads version from `version.yaml` (the canonical version source — see `scripts/update-version-yaml.mjs`), **not** `package.json`
+- Reads the version from `package.json`, the canonical version source.
 - Substitutes `{{VERSION}}`, expands pack entries, filters `_dev: true` entries unless passed `--dev`, and validates pack-folder references
 - Validates the result parses as JSON before writing
 - Writes to repo-root `system.json`
@@ -1051,7 +1051,7 @@ task_1c:
   routing: Lead dev
   depends_on: [1a]
   blocking: [1d]
-  verify: "system.json.template carries the prod packs[] entries with explicit path values matching the canonical layout (§5.3); packFolders[] declares sidebar grouping (e.g. Gear, Magic, Documentation — §5.4.5); build:system-json --dev appends macros-dev + d35e-docs-workflows-dev; without --dev they are excluded; per-pack expansion fills path: packs/{name} (when absent) and system: 'srd35e'; build fails when packFolders references an unknown pack; existing local.config.json copy-out and CI mode still work; version still sourced from version.yaml"
+  verify: "system.json.template carries the prod packs[] entries with explicit path values matching the canonical layout (§5.3); packFolders[] declares sidebar grouping (e.g. Gear, Magic, Documentation — §5.4.5); build:system-json --dev appends macros-dev + d35e-docs-workflows-dev; without --dev they are excluded; per-pack expansion fills path: packs/{name} (when absent) and system: 'srd35e'; build fails when packFolders references an unknown pack; existing local.config.json copy-out and CI mode still work; version sourced from package.json"
 
 task_1d:
   name: "Wire package.json scripts to pass dev mode (extend dev:watch, add a build:dev if needed) + vite.config.ts plugin registration"
