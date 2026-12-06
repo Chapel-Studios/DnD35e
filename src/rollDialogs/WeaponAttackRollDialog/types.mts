@@ -37,6 +37,8 @@ interface WeaponAttackRollDialogData extends RollDialogData {
   targetDistance?: number;
   /** Weapon range increment in canonical squares, used by ranged attacks. */
   rangeIncrement?: number;
+  /** Maximum number of range increments, used by ranged attacks. */
+  maxRange?: number;
   attackRoll: WeaponRollBreakdownData;
   damageRoll: WeaponDamageRollBreakdownData;
   combatModifierToggles: WeaponAttackModifierToggle[];
@@ -50,6 +52,8 @@ interface WeaponAttackRollDialogResult extends RollDialogResult {
   damageModifiers: WeaponDamageRollModifier[];
   /** Chosen ranged target distance in the world's localized measurement unit. */
   targetDistance?: number;
+  /** Final advisory notices, when the dialog can update them. */
+  warnings?: readonly string[];
   /** Choices with non-numeric consequences, including zero-penalty nonlethal attacks. */
   combatModifiers: Pick<ModifierToggle, 'id' | 'checked'>[];
 }

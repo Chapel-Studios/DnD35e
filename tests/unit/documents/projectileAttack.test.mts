@@ -210,12 +210,15 @@ describe('projectile range handling', () => {
     expect(measureRangeIncrement(token, target, 0)).toBe(0);
   });
 
-  it('keeps an out-of-range attack advisory and passes its warning through the dialog and initial chat card', async () => {
+  it.each([
+    { initialIncrements: 12, chosenDistance: 15, warnings: [] },
+    { initialIncrements: 2, chosenDistance: 1001, warnings: ['srd35e.WEAPON.ACTIONS.outOfRange'] },
+  ])('snapshots the final range advisory at distance $chosenDistance', async ({ initialIncrements, chosenDistance, warnings }) => {
     const { actor, token, target, context } = fixture();
     Object.defineProperty(actor, 'items', { value: [] });
     Object.assign(token, { document: { uuid: 'Scene.test.Token.attacker' } });
     Object.assign(target, { document: { uuid: 'Scene.test.Token.target' } });
-    vi.mocked(getRangeIncrement).mockReturnValue(12);
+    vi.mocked(getRangeIncrement).mockReturnValue(initialIncrements);
     const action = Object.assign(new PipelineProjectile({}), {
       rangeIncrement: 20, properties: new Set<RangedWeaponProperty>(), strRating: 0,
       critRange: 20, damageTypes: new Set(), _id: 'shot', type: ACTION_TYPE.PROJECTILE,
@@ -237,7 +240,8 @@ describe('projectile range handling', () => {
       attackModifiers: [],
       damageModifiers: [],
       combatModifiers: [],
-      targetDistance: 15,
+      targetDistance: chosenDistance,
+      warnings,
       ammo: 'Item.fire-arrows',
       selectedAmmo: { itemUuid: 'Item.fire-arrows', name: 'Fire Arrows' },
     });
@@ -251,16 +255,16 @@ describe('projectile range handling', () => {
     Object.defineProperty(dice.D20Roll.prototype, 'evaluate', { configurable: true, value: vi.fn().mockResolvedValue(undefined) });
     try {
       const result = await action.executeAction(context);
-      const warnings = ['srd35e.WEAPON.ACTIONS.outOfRange'];
       expect(result).toMatchObject({ cancelled: false, warnings });
       expect(dialog).toHaveBeenCalledWith(expect.objectContaining({
-        warnings,
+        warnings: [],
         rangeIncrement: 20,
+        maxRange: 10,
         targetDistance: 10,
       }), expect.anything(), expect.anything());
       expect(card).toHaveBeenCalledOnce();
       expect(flags?.warnings).toEqual(warnings);
-      expect(flags?.targetDistance).toBe(15);
+      expect(flags?.targetDistance).toBe(chosenDistance);
       expect(flags?.selectedAmmo).toEqual({ itemUuid: 'Item.fire-arrows', name: 'Fire Arrows' });
       expect(flags?.ammoSpend).toBeUndefined();
       expect(flags?.provokesRanged).toBe(true);
@@ -270,12 +274,11 @@ describe('projectile range handling', () => {
     }
   });
 
-  it.each([9, 10, 12])('warns without cancellation only beyond the maximum: %s increments', async increments => {
+  it.each([9, 10, 12])('notifies without cancellation when the measured range exceeds the maximum: %s increments', async increments => {
     const { context, action, token, target } = fixture();
     vi.mocked(getRangeIncrement).mockReturnValue(increments);
     const result = await action.executeAction(context);
     expect(result.cancelled).toBe(false);
-    expect(result.warnings).toEqual(increments >= 10 ? ['srd35e.WEAPON.ACTIONS.outOfRange'] : []);
     expect(ui.notifications.warn).toHaveBeenCalledTimes(increments >= 10 ? 1 : 0);
     expect(getRangeIncrement).toHaveBeenCalledWith(token, target, 20);
   });
@@ -393,7 +396,7 @@ describe('projectile range handling', () => {
   it('passes measured target distance and the weapon range increment into the dialog', () => {
     const { context, action } = fixture();
     vi.mocked(getTokenDistance).mockReturnValue(35);
-    expect(action.dialogData(context)).toEqual({ rangeIncrement: 20, targetDistance: 35 });
+    expect(action.dialogData(context)).toEqual({ rangeIncrement: 20, maxRange: 10, targetDistance: 35 });
   });
 
   it('defaults the dialog target distance to 10 feet when no target is available', () => {
@@ -403,7 +406,7 @@ describe('projectile range handling', () => {
       measurement: { convertToLocalizedDistance: (squares: number) => squares * 5 },
     } as ReturnType<typeof settings.useSettingsStore>);
 
-    expect(action.dialogData(context)).toEqual({ rangeIncrement: 20, targetDistance: 10 });
+    expect(action.dialogData(context)).toEqual({ rangeIncrement: 20, maxRange: 10, targetDistance: 10 });
   });
 });
 

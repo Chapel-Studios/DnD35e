@@ -667,7 +667,10 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
         } }
         : {}),
       modifierList: dialog.attackModifiers,
-      warnings: [...new Set([...warnings, ...this._buildWieldModeWarnings(context, item)])],
+      warnings: [...new Set([
+        ...(dialog.warnings ?? warnings),
+        ...this._buildWieldModeWarnings(context, item),
+      ])],
     };
     const attackMessage = await buildAttackCard(
       actor,
@@ -681,7 +684,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     return {
       cancelled: false,
       reason: '',
-      warnings: [],
+      warnings: dialog.warnings?.filter(warning => !warnings.includes(warning)) ?? [],
       attackTotal: attackRoll.total,
       nonLethal: isNonLethal,
       finalHand: dialog.wieldMode,

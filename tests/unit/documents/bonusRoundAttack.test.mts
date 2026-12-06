@@ -872,8 +872,15 @@ describe('GM-authoritative bonus attack settlement', () => {
     expect(combatFlags.bonusAttackReceipts).toMatchObject({ card: { status: 'refunded' } });
   });
 
-  it.each(['bonus', 'normal', 'unbudgeted'])('refunds projectile ammunition on Undo and spends it again on %s replay', async mode => {
-    const { actor, target, combatant, flags, weapon, combat } = setup();
+  it.each([
+    { mode: 'bonus', author: 'lost ownership' },
+    { mode: 'normal', author: 'lost ownership' },
+    { mode: 'unbudgeted', author: 'lost ownership' },
+    { mode: 'bonus', author: 'missing' },
+    { mode: 'normal', author: 'missing' },
+    { mode: 'unbudgeted', author: 'missing' },
+  ])('refunds ammunition and spends it on $mode replay when the original author is $author', async ({ mode, author }) => {
+    const { actor, target, combatant, flags, weapon, combat, message } = setup();
     const receipts: Record<string, string> = {};
     const ammo = {
       uuid: 'Actor.attacker.Item.arrows', type: 'ammo', _source: { system: { quantity: 2 } },
@@ -932,11 +939,14 @@ describe('GM-authoritative bonus attack settlement', () => {
 
     await undoBonusAttackResolution(resolution.id, 'targetOwner');
     expect(ammo._source.system.quantity).toBe(2);
+    if (author === 'missing') Object.assign(message, { author: null });
+    else Object.assign(actor, { testUserPermission: (user: { isGM: boolean }) => user.isGM });
     vi.stubGlobal('game', { ...game, combat });
     const signal = vi.spyOn(provocationDetection, 'consumeRangedProvocation').mockResolvedValue();
     await replayAttack('card', 'gm', target.uuid);
     expect(ammo._source.system.quantity).toBe(1);
     expect(sourceFlags.ammoSpend?.status).toBe('spent');
+    expect(sourceFlags.replayStatus).toBeNull();
     expect(sourceFlags.attackAttemptId).not.toBe('card');
     expect(signal).toHaveBeenCalledWith('card', 'gm', sourceFlags.attackAttemptId);
   });

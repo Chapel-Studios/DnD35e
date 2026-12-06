@@ -94,7 +94,6 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
     } else if (rangeIncrement >= this.maxRange) {
       const warning = game.i18n.localize('srd35e.WEAPON.ACTIONS.outOfRange');
       ui.notifications.warn(warning);
-      result.warnings.push(warning);
     }
 
     return result;
@@ -112,6 +111,7 @@ abstract class RangedWeaponAttack extends WeaponAttackDataModel {
 
     return {
       rangeIncrement: this.rangeIncrement,
+      maxRange: this.maxRange,
       targetDistance: targetDistance ?? convertToLocalizedDistance(2),
     };
   }

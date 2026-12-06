@@ -299,8 +299,7 @@ async function replayAttack(messageId: string, userId: string, targetUuid: strin
   const settleReplayAmmo = async (): Promise<void> => {
     const current = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
     if (!current?.ammoSpend) return;
-    if (!message.author?.id) throw new Error('Original attack author is unavailable.');
-    await settleProjectileAmmo(messageId, message.author.id);
+    await settleProjectileAmmo(messageId, game.user.id);
   };
   const signalReplayProvocation = async (): Promise<void> => {
     const current = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;

@@ -39,6 +39,8 @@ describe('ranged attack roll dialog distance', () => {
       handBab: { mainHand: 1, offHand: 1, bothHands: 1 },
       targetDistance: 10,
       rangeIncrement: 20,
+      maxRange: 10,
+      warnings: ['Unmeasured range', 'Other warning'],
     });
     const context: RollDialogContext<RangedAttackRollDialogData, RangedAttackRollDialogResult> = {
       data,
@@ -62,6 +64,29 @@ describe('ranged attack roll dialog distance', () => {
     expect(resolve).toHaveBeenCalledWith(expect.objectContaining({
       targetDistance: 101,
       attackModifiers: [expect.objectContaining({ id: 'rangePenalty', value: -2 })],
+      warnings: ['Unmeasured range', 'Other warning'],
+    }));
+
+    store.ranged.targetDistance.value = 1000;
+    expect(store.app.warnings.value).toEqual(['Unmeasured range', 'Other warning']);
+    store.ranged.targetDistance.value = 1001;
+    expect(store.attackRoll.modifiers.value).toEqual([expect.objectContaining({ id: 'rangePenalty', value: -20 })]);
+    expect(store.app.warnings.value).toEqual([
+      'Unmeasured range', 'Other warning', 'srd35e.WEAPON.ACTIONS.outOfRange',
+    ]);
+    store.actions.roll();
+    expect(resolve).toHaveBeenLastCalledWith(expect.objectContaining({
+      targetDistance: 1001,
+      warnings: ['Unmeasured range', 'Other warning', 'srd35e.WEAPON.ACTIONS.outOfRange'],
+    }));
+
+    data.warnings = ['Unmeasured range', 'srd35e.WEAPON.ACTIONS.outOfRange'];
+    store.ranged.targetDistance.value = 1000;
+    expect(store.app.warnings.value).toEqual(['Unmeasured range']);
+    store.actions.roll();
+    expect(resolve).toHaveBeenLastCalledWith(expect.objectContaining({
+      targetDistance: 1000,
+      warnings: ['Unmeasured range'],
     }));
   });
 

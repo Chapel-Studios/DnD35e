@@ -40,6 +40,15 @@ function useRangedAttackRollDialogStore(
       if (value !== null && Number.isFinite(value)) context.data.targetDistance = Math.max(0, value);
     },
   });
+  const warnings = computed(() => {
+    const { targetDistance, rangeIncrement, maxRange } = context.data;
+    const existing = context.data.warnings ?? [];
+    if (targetDistance === undefined || rangeIncrement === undefined || maxRange === undefined) return existing;
+    const outOfRange = game.i18n.localize('srd35e.WEAPON.ACTIONS.outOfRange');
+    const updated = existing.filter(warning => warning !== outOfRange);
+    if (getRangeIncrementForDistance(targetDistance, rangeIncrement) >= maxRange) updated.push(outOfRange);
+    return updated;
+  });
 
   const rollAction = (): void => {
     const selectedAmmo = context.data.ammoOptions?.find(option => option.itemUuid === context.data.ammo);
@@ -49,12 +58,14 @@ function useRangedAttackRollDialogStore(
       selectedAmmo: selectedAmmo
         ? { itemUuid: selectedAmmo.itemUuid, name: selectedAmmo.name }
         : null,
+      warnings: [...warnings.value],
       ...(context.data.targetDistance !== undefined ? { targetDistance: context.data.targetDistance } : {}),
     });
   };
 
   return {
     ...baseStore,
+    app: { ...baseStore.app, warnings },
     ranged: { ammoOptions, ammo, targetDistance, requiresAmmo: context.data.ammoOptions !== undefined },
     actions: { ...baseStore.actions, roll: rollAction },
   };
