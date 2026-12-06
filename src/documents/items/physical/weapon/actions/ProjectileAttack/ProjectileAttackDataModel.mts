@@ -5,6 +5,9 @@ import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { RANGED_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { participantActor } from '@items/baseItem/actions/logic/actionParticipant.mjs';
+import { requestProjectileAmmo } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
+import { SYSTEM_ID } from '@settings/shared.mjs';
+import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import type { RollModifier } from '@source/dice/types.mjs';
 import { RangedAttackRollDialogConfig } from '@source/rollDialogs/RangedAttackRollDialog/RangedAttackRollDialogConfig.mjs';
 import type { RangedAttackRollDialogData } from '@source/rollDialogs/RangedAttackRollDialog/types.mjs';
@@ -13,7 +16,7 @@ import type { AttackRollDialogResult, WeaponAttackRollDialogData } from '@source
 import type { Weapon } from '../../Weapon.mjs';
 import { RANGED_WEAPON_PROPERTIES, RANGED_WEAPON_PROPERTY } from '../RangedAttack/constants.mjs';
 import { RangedWeaponAttack } from '../RangedAttack/RangedAttackDataModel.mjs';
-import type { UseWeaponAttackContext } from '../WeaponAttack/types.mjs';
+import type { UseWeaponAttackContext, WeaponAttackActionResult } from '../WeaponAttack/types.mjs';
 import type { FormulaContext } from '../WeaponAttack/WeaponAttackDataModel.mjs';
 import type { ProjectileAttackData, ProjectileAttackSourceData } from './ProjectileAttackSourceData.mjs';
 
@@ -30,6 +33,28 @@ class ProjectileAttack extends RangedWeaponAttack {
   declare properties: ProjectileAttackData['properties'];
 
   maxRange = 10;
+
+  protected override _requiresAmmo(): boolean {
+    return this.isAmmoRequired;
+  }
+
+  protected override async _postExecute(context: UseWeaponAttackContext, result: WeaponAttackActionResult): Promise<void> {
+    await super._postExecute(context, result);
+    if (result.cancelled) return;
+    if (!result.attackMessage) {
+      if (this.isAmmoRequired) throw new Error('Cannot settle ammunition without an attack card.');
+      return;
+    }
+    const flags = result.attackMessage.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+    if (!flags?.ammoSpend) return;
+    try {
+      await requestProjectileAmmo(result.attackMessage);
+    } catch (error) {
+      console.error('srd35e | Could not settle projectile ammunition', error);
+      ui.notifications.error(game.i18n.localize('srd35e.COMBAT.AmmoSettlementPending'));
+      throw error;
+    }
+  }
 
   static override defineSchema(): Record<string, any> {
     const schema = super.defineSchema();

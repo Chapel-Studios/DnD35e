@@ -1414,7 +1414,7 @@ The current templates and handlers live under `src/dice/chatCards/attackRollCard
 
 ### Delivery boundary: Story F projectile/ranged, Story T thrown
 
-**Story F is partially implemented, not an end-to-end projectile/ranged combat feature.** Story F owns projectile attacks and the generic/shared ranged behavior used across ranged attack types; Story T owns the thrown-specific leaf and behavior built on that shared infrastructure. The current branch establishes the projectile data model and its path through the Attack Roll Dialog, but post-dialog execution, ammunition validation/consumption, and resolution integration remain unfinished. The ranged action editor is a separate follow-up, and **projectile-specific chat-card and Roll Defense Dialog work remains pending**, including reviewing/adapting the existing melee Attack/Resolution pipeline. The shared warning plumbing below does not establish complete projectile support.
+**Story F remains partial.** Story F owns projectile attacks and the generic/shared ranged behavior used across ranged attack types; Story T owns the thrown-specific leaf and behavior built on that shared infrastructure. Projectile authoring, selected-ammo expenditure and the shared attack/defense/resolution flow are implemented with focused regression tests. Preparation diagnostics and ranged-provocation emission remain open; ammunition recovery belongs to Story U. Live Foundry verification of the projectile lifecycle remains outstanding.
 
 Current runtime composition: `WeaponAttackDataModel` → abstract `RangedWeaponAttack` → concrete `ProjectileAttack` (`projectile_attack`). A dedicated thrown leaf is a later deliverable, not a property-based alias for projectile attacks. `thrown_attack` is deliberately not registered or offered for authoring until its own model exists.
 
@@ -1474,15 +1474,15 @@ Implemented through the roll-dialog boundary:
 
 ### Ammo selection in the Attack Roll Dialog
 
-**Implemented**: when a projectile action has `isAmmoRequired === true`, `ProjectileAttack` filters `system.attacks.ammoOptions` by membership of `ammoType` in `allowedAmmoBaseTypes` and passes those options to `RangedAttackRollDialog`. The dialog shows the choice and returns the selected UUID; `isAmmoRequired === false` omits it.
+**Implemented**: when a projectile action has `isAmmoRequired === true`, `ProjectileAttack` filters `system.attacks.ammoOptions` by membership of `ammoType` in `allowedAmmoBaseTypes` and passes those options to `RangedAttackRollDialog`. The dialog shows the choice even when empty, includes zero-quantity stacks and their quantities, and returns the selected UUID; `isAmmoRequired === false` omits it.
 
-**Still required**: include zero-quantity stacks in the filtered choices; show each option as `${name} (x${quantity})`; keep the choice visible when there are no options; and carry the selected UUID through post-dialog execution and chat/resolution. If ammo is required but unavailable, unselected, stale, or depleted, allow the attack but add the violation through the existing Attack-card error path. Consume ammo only when a selected stack is still viable.
+**Expenditure**: after the attack card is posted, the active GM serializes expenditure per attacker and revalidates the selected stack against the current actor options and allowed types. Unavailable, unselected, stale, or depleted ammunition adds an advisory to the Attack card without consuming a stack. The attack and resolution cards snapshot the selection and expenditure outcome.
 
 ### Range, attack modifiers & ammo consumption
 
 - **Range penalty**: range-increment penalty is `-2` for each increment beyond the first, using the action's `rangeIncrement`. On square grids, range is measured between the closest squares of the attacker's and target's footprints; other grids retain center-to-center measurement. The first increment includes its exact endpoint, and the maximum range includes the endpoint of the last permitted increment. Add an editable target-distance field to the ranged Attack Roll Dialog, populate it from measured token distance when available, and default it to 10 ft when there is no target. Editing distance updates the range modifier immediately. If target geometry cannot be measured, retain a manual distance entry and surface the existing warning.
 - **Firing into melee**: when a ranged attack's target is engaged in melee with a visible creature sharing the attacker's token disposition, apply the automatic −4 penalty. Engagement is detected when either participant's current top-level melee reach threatens the other, using footprint geometry on square grids and the existing localized-distance reach check on other grids. No automatic detection is made without placed tokens or opposed dispositions. Present it as an auto-detected combat-status toggle so it can be corrected in the dialog.
-- **Ammo consumption**: on a projectile action requiring ammo, decrement 1 from the selected `Ammo` item's quantity per attack attempt (hit or miss). Carry the selected item reference through the Attack card and resolution. If ammo is unavailable, unselected, stale, or depleted, allow the attack but add the existing violation to the Attack card and do not consume a nonexistent/empty stack.
+- **Ammo consumption**: on a projectile action requiring ammo, decrement 1 from the selected `Ammo` item's quantity per attack attempt (hit or miss). Carry the selected item reference through the Attack card and resolution. If ammo is unavailable, unselected, stale, or depleted, allow the attack but add the existing violation to the Attack card and do not consume a nonexistent/empty stack. Resolution Undo restores the recorded shot, including after the combat turn changes; replay revalidates and spends it again. The stack stores per-attempt receipts so retrying an interrupted card update does not spend or refund twice; an unsettled expenditure blocks defense and reports that GM recovery is required.
 - `isAmmoRequired` is the action-level flag: `false` omits the ammo choice and skips consumption. Thrown weapons consume their own item quantity under Story T.
 
 ### Ammo recovery — Story U
@@ -1932,12 +1932,13 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 
 ### Story F — Projectile and generic ranged attacks & ammo
 **User**: Player (during combat)  
-**Status**: 🔶 Partial — projectile data model through the Attack Roll Dialog only; not complete end-to-end  
+**Status**: 🔶 Partial — attack/defense/resolution and ammo expenditure implemented; diagnostics and provocation remain open
+
 **Delivers when complete**: "Projectile attacks use generic/shared ranged behavior, allow players to choose eligible ammunition, apply ranged modifiers, and resolve through the attack/defense/resolution flow. Projectile execution provides the ranged-provocation signal consumed by Story G. Story U handles ammunition recovery; Story T implements thrown-specific behavior using Story F's shared ranged infrastructure."
 **Routing**: Lead dev (attack models, execution/resolution, ammo consumption) + Jr dev (action editor, dialog/card UI)
 **Depends on**: Story C (action hierarchy), Story D (Attack Roll Dialog and attack-card infrastructure), Story E (defense/resolution infrastructure). In the agreed execution order, also consumes Story H's severity tiers and Story J's typed-damage behavior.
 
-The projectile model is **partly done**, not a completed model awaiting only UI polish. This delivery stops at roll-dialog groundwork. Remaining Story F work covers **(1) ranged action authoring and distance/modifier handling, (2) projectile chat cards and Roll Defense Dialog integration, and (3) ammo choice, validation, and consumption**. Story U separately owns ammo recovery; Story T separately covers thrown weapon attacks. Existing melee cards/defense remain baseline infrastructure; projectile Attack-card behavior is covered below, while projectile-specific defense and resolution remain open.
+The projectile model is **partly done**, not yet fully verified in Foundry. Action authoring, ranged modifiers, ammo selection/expenditure and shared attack/defense/resolution integration have focused regression coverage. Preparation diagnostics and the ranged-provocation signal remain open. Story U separately owns ammo recovery; Story T separately covers thrown weapon attacks.
 
 #### Completed foundations
 
@@ -1970,19 +1971,15 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 #### Follow-up 2 — Projectile chat cards and Roll Defense Dialog
 
 - [x] Work through **all projectile Attack card behavior**: snapshot and display selected ammunition; preserve ammunition, ranged modifiers, target distance, warnings, and resolution history through retargeting; support untargeted attacks. Focused tests cover these behaviors; the existing melee card alone is not evidence this is complete.
-- [ ] Work through **all projectile Roll Defense Dialog behavior** and its context/modifier/critical handling
-- [ ] Work through **all projectile Resolution card behavior**, including damage, application, and Undo; preserve typed-damage behavior while adapting the melee pipeline
-- [ ] Implement ammo consumption: decrement the **selected** `Ammo` item's quantity per attack (hit or miss), snapshot its reference for resolution/recovery, and skip consumption for `isAmmoRequired === false`
+- [x] Work through **all projectile Roll Defense Dialog behavior** and its context/modifier/critical handling
+- [x] Work through **all projectile Resolution card behavior**, including damage, application, and Undo; preserve typed-damage behavior while adapting the melee pipeline
+- [x] Implement ammo consumption: decrement the **selected** `Ammo` item's quantity per attack (hit or miss), snapshot its reference for resolution/recovery, and skip consumption for `isAmmoRequired === false`; Undo restores the shot and replay spends again.
 - [ ] Emit the ranged-provocation signal from projectile attack execution for Story G to consume; projectile attacks are not themselves eligible AoO responses
-- [ ] Snapshot ranged modifiers, editable target distance, selected ammo, and ammo availability violations on the Attack card; preserve them through retargeting and resolution
+- [x] Snapshot ranged modifiers, editable target distance, selected ammo, and ammo availability violations on the Attack card; preserve them through retargeting and resolution
 
-**Container verification**: a disallowed type/subtype drop warns without adding the item; an accepted world-item drop appears without reopening the sheet. Clearing the type selection removes restrictions. Purses reject items and retain their coin field. Disabling Allow Currency hides the coin field and excludes coins from rollups without clearing their stored stacks. Focused unit tests cover preparation/acceptance, drop routing/refresh, and base-name cache/lifecycle; these are not full live-Foundry verification of every control.
-- [ ] Ensure items inside of quivers are treated the same as those not in containers (quick draw effect)
-- [ ] add option to limit number of items in a container, e.g. a sheath can only hold 1 sword
+**Projectile boundary verification**: focused unit/component regressions cover concrete STR/DEX context dispatch, ranged modifiers, ammo choices including empty stacks, selected-ammo expenditure, competing attacks, Undo/replay, and projectile defense/critical outcomes and snapshots. Shared resolution and typed-damage regressions cover damage application and attribution. Live Foundry verification of the complete projectile lifecycle remains outstanding; ammo recovery is Story U.
 
-**Projectile boundary verification**: focused unit/component regressions cover concrete STR/DEX context dispatch, availability, shared defensive fighting, known/unknown range, exact ammo-name filtering, and saved selector values surviving incomplete caches without writes. Attack-card tests cover selected-ammo snapshots, untargeted cards, retargeting, and preservation of ranged distance/modifier snapshots. Live Foundry reaches `game.ready`; its real schema accepts original/uncached nonblank ammo names and rejects blank names. A temporary projectile precheck uses DEX and permits an untargeted attack with the explicit range warning and no automatic range penalty. This does **not** verify projectile-specific defense, resolution, damage application, or an end-to-end ammo lifecycle.
-
-**Remaining Story F verification**: finish ranged action authoring; prove the editable distance field and live range modifier, the firing-into-melee modifier, and projectile Attack → Roll Defense → Resolution (including untargeted/retargeted cases). Verify the ammo choice appears only when required, includes zero-quantity stacks and their counts, allows attacks with an ammo violation recorded on the card, consumes only a still-viable selected stack per attempt, and skips consumption when ammo is not required. Verify ranged-provocation emission for Story G. Ammo recovery is verified separately in Story U.
+**Remaining Story F verification**: verify projectile Attack → Roll Defense → Resolution in live Foundry, including untargeted/retargeted cases and ammo spend/Undo/replay. Finish preparation diagnostics and verify ranged-provocation emission for Story G. Ammo recovery is verified separately in Story U.
 
 ---
 
@@ -2015,6 +2012,21 @@ The projectile model is **partly done**, not a completed model awaiting only UI 
 - [ ] Add focused tests for recovery chance boundaries, hit/miss eligibility, automatic/manual modes, repeated manual recovery, and out-of-combat behavior
 
 **Verify**: A GM can recover ammo manually during combat, see the result and Undo it, then recover later expended ammo again. With automatic recovery enabled, tracked ammo is resolved when combat ends and out-of-combat attacks recover immediately. With it disabled, combat recovery remains manual and out-of-combat attacks do not recover ammo. Recovery uses each ammo stack's `recoveryChance`; 100% also recovers ammo that hit.
+
+---
+
+### Story V — Quick-access containers and item limits
+**User**: Player and GM
+**Status**: Planned
+**Delivers**: "Quick-access containers let their contents be drawn as if loose, and containers can limit the number of items they hold."
+**Depends on**: Story F's container foundations.
+
+- [ ] Ensure items inside quivers are treated the same as items not in containers for quick drawing.
+- [ ] Add an option to limit the number of items in a container, such as a sheath that holds only one sword.
+
+**Container foundation verification**: a disallowed type/subtype drop warns without adding the item; an accepted world-item drop appears without reopening the sheet. Clearing the type selection removes restrictions. Purses reject items and retain their coin field. Disabling Allow Currency hides the coin field and excludes coins from rollups without clearing their stored stacks. Focused unit tests cover preparation/acceptance, drop routing/refresh, and base-name cache/lifecycle; these are not full live-Foundry verification of every control.
+
+**Verify**: Drawing an item from a quiver follows the same action-cost behavior as drawing it loose. A configured container rejects additions that exceed its item count limit.
 
 ---
 
@@ -2261,9 +2273,10 @@ Story E is merged. Story H (✅), Story I (✅), and Story J (✅) are complete.
 - **H first** establishes advisory/banner semantics consumed by F's ranged diagnostics. *(Complete.)*
 - **I second**: exposed Secret AE authoring on Character/Creature sheets (previously engine-ready but UI-gated to items only). *(Complete — no longer a Story J prerequisite now that J no longer touches secret resolution.)*
 - **J** implements `$typed(damageType, formula)` and typed-damage display — see Story J's rescope above for why DR/resistance/disclosure moved to alpha instead. *(Complete.)*
-- **F** is partial: ammo/container foundations and projectile model/roll-dialog groundwork are implemented. Next are ranged action authoring, distance/modifier handling, projectile chat-card/defense/resolution work, ammo selection/consumption, and the ranged-provocation signal. F consumes H's severity model for ranged diagnostics and card violations.
+- **F** is partial: projectile authoring, ranged modifiers, ammo selection/expenditure, and the shared attack/defense/resolution path have focused coverage. Preparation diagnostics, ranged-provocation emission, and live lifecycle verification remain.
 - **U** owns ammo recovery: per-ammo recovery chance, automatic/manual recovery modes, Combat Tracker controls, and out-of-combat behavior. It depends on F's consumption and hit/miss results.
 - **T** owns thrown weapon attacks and the generic Throw action, implemented separately from Story F's projectile and generic/shared ranged work.
+- **V** owns quick-access container drawing and optional item-count limits.
 - **O / G / P / Q / R** reserve the bonus-round, AoO, weapon-trip, threat geometry/visualization and flanking stories respectively. Their detailed execution order and story-level design remain to be agreed.
 
 #### Structural dependencies and historical parallelization
@@ -2285,6 +2298,7 @@ Story I (Secrets as a Character capability — structurally independent; complet
 Story J (typed damage via `$typed()` — follows D/E's existing damage-roll pipeline; no longer dependent on Story I)
 Story T (thrown weapon attacks — separate from F; uses F's shared ranged infrastructure)
 Story U (ammo recovery — depends on Story F's consumed-ammo references and hit/miss results)
+Story V (quick-access container drawing and item-count limits — follows F's container foundations)
 Story O (bonus-round foundation) ──┐
 Story Q (threat geometry) ─────────┴──► Story G (AoO detection/reactions) ──► Story P (weapon trip)
 Story R (flanking) — separately planned

@@ -55,7 +55,7 @@ function useRangedAttackRollDialogStore(
 
   return {
     ...baseStore,
-    ranged: { ammoOptions, ammo, targetDistance },
+    ranged: { ammoOptions, ammo, targetDistance, requiresAmmo: context.data.ammoOptions !== undefined },
     actions: { ...baseStore.actions, roll: rollAction },
   };
 }
@@ -64,6 +64,7 @@ type RangedAttackRollDialogRangedStore = {
   ammoOptions: ComputedRef<AmmoOption[]>;
   ammo: WritableComputedRef<string | null>;
   targetDistance: WritableComputedRef<number | null>;
+  requiresAmmo: boolean;
 };
 
 interface RangedAttackRollDialogStore extends WeaponAttackRollDialogStore {

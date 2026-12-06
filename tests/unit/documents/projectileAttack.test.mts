@@ -1,4 +1,5 @@
 import { Character } from '@actors/character/Character.mjs';
+import { DAMAGE_TYPE_PIERCING } from '@constants/attacks/damageTypes.mjs';
 import { PRONE_CONDITION_ID } from '@constants/conditions.mjs';
 import { getRangeIncrement, getTokenDistance } from '@documents/token/logic/rangeIncrement.mjs';
 import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
@@ -217,6 +218,7 @@ describe('projectile range handling', () => {
       expect(flags?.warnings).toEqual(warnings);
       expect(flags?.targetDistance).toBe(15);
       expect(flags?.selectedAmmo).toEqual({ itemUuid: 'Item.fire-arrows', name: 'Fire Arrows' });
+      expect(flags?.ammoSpend).toBeUndefined();
       expect(message.update).not.toHaveBeenCalled();
     } finally {
       Reflect.deleteProperty(dice.D20Roll.prototype, 'evaluate');
@@ -264,6 +266,58 @@ describe('projectile range handling', () => {
     }
   });
 
+  it.each([
+    { ac: 18, confirmation: 24, ignoreCriticalHit: false, hit: true, critical: true },
+    { ac: 18, confirmation: 17, ignoreCriticalHit: false, hit: true, critical: false },
+    { ac: 18, confirmation: 24, ignoreCriticalHit: true, hit: true, critical: false },
+    { ac: 22, confirmation: 24, ignoreCriticalHit: false, hit: false, critical: false },
+  ])('resolves projectile defense and carries ranged snapshots into the resolution card: $hit / $critical', async ({ ac, confirmation, ignoreCriticalHit, hit, critical }) => {
+    const { action, actor } = fixture();
+    Object.defineProperties(actor, {
+      effectOverrides: { value: {} },
+      toObject: { value: () => ({}) },
+    });
+    Object.assign(actor.system, { defense: { armorClass: ac, touchAC: 10, concealment: 0, denyDexToAC: false, criticalImmune: false } });
+    Object.defineProperty(action, 'parent', { value: { parent: { actor } } });
+    vi.stubGlobal('game', { ...game, user: { isGM: true }, settings: { get: () => false } });
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: () => actor } });
+    vi.spyOn(FormulaData, 'buildFamiliarSchema').mockReturnValue({});
+    const dialog = vi.spyOn(RollDefenseDialogConfig, 'roll').mockResolvedValue({
+      rollMode: 'publicroll', checkMode: 'normal', finalModifiers: [{ label: 'AC', value: ac }],
+      concealment: 0, applyHalfDamage: true, ignoreCriticalHit,
+    });
+    const damageModifiers = [{ id: 'arrow', label: 'Arrow', value: 0, formula: '1d8', exemptDiceIndices: [1] }];
+    const flags: Partial<dice.AttackCardFlags> = {
+      attackAttemptId: 'attempt', weaponName: 'Bow', targets: [{ actorUuid: 'Actor.target', tokenUuid: null, targetImage: '', resolved: false, hit: null }],
+      warnings: ['Out of ammunition'], selectedAmmo: { itemUuid: 'Actor.archer.Item.arrows', name: 'Arrows' },
+      ammoSpend: { status: 'unavailable', itemUuid: 'Actor.archer.Item.arrows' },
+      targetDistance: 75, modifierList: [{ label: 'Range', value: -4 }],
+      damageModifiers, expectedDamageFormula: '1d8', expectedDamageModifierList: damageModifiers,
+      damageType: [DAMAGE_TYPE_PIERCING], nonLethal: false, actionEconomySpent: null,
+      critRange: 20, critMultiplier: 3, critConfirmTotal: confirmation,
+    };
+    const message = Object.assign(Object.create(null) as ChatMessage, {
+      id: 'attack', getFlag: () => flags,
+      rolls: [{ total: 20, isCriticalThreat: () => true }],
+    });
+    const damage = vi.spyOn(dice.DamageRoll.prototype, 'evaluateCritical').mockResolvedValue({} as dice.DamageRoll);
+    const card = vi.spyOn(dice, 'buildResolutionCard').mockResolvedValue({ id: 'resolution' } as ChatMessage);
+    vi.spyOn(dice, 'markTargetRowResolved').mockResolvedValue();
+
+    const result = await action.continueAction('damage', message, 'Actor.target');
+
+    expect(result).toMatchObject({ cancelled: false, hit, criticalHit: critical });
+    expect(dialog).toHaveBeenCalledWith(expect.objectContaining({
+      actor, attacker: actor, warnings: ['Out of ammunition'], damageModifierList: damageModifiers,
+    }), expect.anything(), expect.anything());
+    expect(card).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({
+      hit, criticalHit: critical, applyHalfDamage: true, damageType: [DAMAGE_TYPE_PIERCING],
+      selectedAmmo: flags.selectedAmmo, targetDistance: 75, attackModifiers: flags.modifierList, warnings: flags.warnings,
+      ammoSpend: flags.ammoSpend,
+    }), hit ? expect.any(dice.DamageRoll) : null);
+    expect(damage).toHaveBeenCalledTimes(hit ? 1 : 0);
+    if (hit) expect(damage).toHaveBeenCalledWith(critical ? 3 : 1, expect.anything());
+  });
   it('does not warn about unknown range when the attack is already blocked', async () => {
     const { actor, context, action } = fixture();
     actor.statuses.add(PRONE_CONDITION_ID);

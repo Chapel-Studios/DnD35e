@@ -4,11 +4,12 @@
       <label for="target-distance">{{ format('srd35e.COMBAT.TargetDistance', { unit: distanceUnit }) }}</label>
       <input id="target-distance" v-model.number="targetDistance" type="number" min="0" step="any">
     </div>
-    <div v-if="ammoOptions.length" class="form-group subgrid">
+    <div v-if="requiresAmmo" class="form-group subgrid">
       <label for="ammo-select">{{ localize('srd35e.COMBAT.Ammo') }}</label>
       <select id="ammo-select" v-model="ammo">
+        <option :value="null">{{ localize('srd35e.COMBAT.AmmoNoneSelected') }}</option>
         <option v-for="opt in ammoOptions" :key="opt.itemUuid" :value="opt.itemUuid">
-          {{ opt.name }}
+          {{ format('srd35e.COMBAT.AmmoOption', { name: opt.name, quantity: opt.quantity }) }}
         </option>
       </select>
     </div>
@@ -30,7 +31,7 @@
   }>();
 
   const store = useRangedAttackRollDialogStore(props.context);
-  const { ammoOptions, ammo, targetDistance } = store.ranged;
+  const { ammoOptions, ammo, targetDistance, requiresAmmo } = store.ranged;
   const { measurement: { distanceDisplayShortLabel: distanceUnit } } = useSettingsStore();
   provide(RollDialogStoreSymbol, store);
 
@@ -38,7 +39,7 @@
     return game.i18n.localize(key);
   }
 
-  function format(key: string, data: Record<string, string>): string {
+  function format(key: string, data: Record<string, string | number>): string {
     return game.i18n.format(key, data);
   }
 </script>

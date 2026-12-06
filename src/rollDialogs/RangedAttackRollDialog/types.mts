@@ -3,6 +3,7 @@ import type { WeaponAttackRollDialogData, WeaponAttackRollDialogResult } from '.
 interface AmmoOption {
   itemUuid: string;
   name: string;
+  quantity: number;
 }
 
 interface RangedAttackRollDialogData extends WeaponAttackRollDialogData {

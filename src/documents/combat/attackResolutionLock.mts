@@ -22,7 +22,7 @@ function resolutionSnapshot(flags: AttackCardFlags): string {
   return JSON.stringify([
     flags.attackAttemptId, flags.replayAvailable, flags.lastResolutionMessageId ?? null,
     flags.attackerTokenUuid, flags.aooProvocationId ?? null, flags.aooOverrideTargetTokenUuid ?? null,
-    flags.actionEconomySpent, flags.bonusSettlement ?? null,
+    flags.actionEconomySpent, flags.bonusSettlement ?? null, flags.ammoSpend ?? null,
     flags.targets.map(row => [
       row.actorUuid, row.tokenUuid, row.targetImage, row.resolved, row.hit, row.resolutionMessageId ?? null,
     ]),
@@ -72,6 +72,7 @@ async function changeResolutionClaim(
       return;
     }
     if (snapshot !== resolutionSnapshot(flags)) throw new Error('Attack targets changed; try again.');
+    if (flags.ammoSpend?.status === 'pending') throw new Error('Ammunition expenditure requires recovery.');
     const row = flags.targets.find(candidate => candidate.actorUuid === targetUuid);
     const target = row && foundry.utils.fromUuidSync<Creature>(targetUuid);
     if (!target || (!user.isGM && !(game.settings.get(SYSTEM_ID, COMBAT_KEYS.PLAYER_SELF_DEFENSE)

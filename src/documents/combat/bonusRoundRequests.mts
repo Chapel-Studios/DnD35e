@@ -1,5 +1,6 @@
 import { BONUS_STAND_UP_REQUEST, performBonusStandUp } from '@actors/creature/Actions/ChangeProneStatus.mjs';
 import { registerGmRequest, requestGm } from '@helpers/gmRequests.mjs';
+import { AMMO_EXPENDITURE_REQUEST, settleProjectileAmmo } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
 import { undoBonusItemAction } from '@source/dice/chatCards/actionSpentCard/actionSpentCard.mjs';
 import { AOO_RETARGET_REQUEST, ATTACK_RETARGET_REQUEST, retargetAoOAttack, retargetAttack } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import { undoBonusProneToggle } from '@source/dice/chatCards/proneToggleCard/proneToggleCard.mjs';
@@ -23,6 +24,12 @@ import type { CombatSrd35e } from './CombatSrd35e.mjs';
 const ADVANCE_BONUS_TURN = 'advanceBonusTurn';
 
 function registerBonusRoundRequests(): void {
+  registerGmRequest(AMMO_EXPENDITURE_REQUEST, async (payload, senderId) => {
+    if (!payload || typeof payload !== 'object' || !('messageId' in payload) || typeof payload.messageId !== 'string') {
+      throw new Error('Invalid ammunition expenditure request.');
+    }
+    await settleProjectileAmmo(payload.messageId, senderId);
+  });
   registerGmRequest(ATTACK_RESOLUTION_LOCK_REQUEST, async (payload, senderId) => {
     if (!payload || typeof payload !== 'object') throw new Error('Invalid attack resolution claim.');
     const data = payload as Record<string, unknown>;

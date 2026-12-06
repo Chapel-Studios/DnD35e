@@ -222,6 +222,10 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     return {};
   }
 
+  protected _requiresAmmo(): boolean {
+    return false;
+  }
+
   protected async _resolveAttackRollDialog(
     context: UseWeaponAttackContext,
     formulaContext: FormulaContext,
@@ -633,6 +637,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       attackerImage: actor.img ?? '',
       weaponName: attackName,
       ...(selectedAmmo ? { selectedAmmo } : {}),
+      ...(this._requiresAmmo() ? { ammoSpend: { status: 'pending', itemUuid: selectedAmmo?.itemUuid ?? null } } : {}),
       hand: dialog.wieldMode,
       nonLethal: isNonLethal,
       damageModifiers: dialog.damageModifiers,
@@ -746,6 +751,10 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
     const cancelled: WeaponAttackActionResult = { cancelled: true, reason: '', warnings: [] };
     let flags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
     if (!flags) return { ...cancelled, reason: 'noAttackCard' };
+    if (flags.ammoSpend?.status === 'pending') {
+      ui.notifications.error(game.i18n.localize('srd35e.COMBAT.AmmoSettlementPending'));
+      return { ...cancelled, reason: 'ammoSettlementPending' };
+    }
     const currentRow = flags.targets?.find(row => row.actorUuid === targetId);
     if (currentRow?.resolved && !flags.replayAvailable) {
       ui.notifications.warn(game.i18n.localize('srd35e.ROLL.ATTACK_CARD.UndoFirst'));
@@ -852,8 +861,13 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
         ...evaluation, attackName: flags.weaponName, checkMode: dialog.checkMode,
         damageType: flags.damageType, nonLethal: flags.nonLethal, applyHalfDamage: dialog.applyHalfDamage,
         actionEconomySpent: flags.actionEconomySpent, damageModifierList: damageModifiers ?? flags.damageModifierList,
-        resourceSpent: !!flags.actionEconomySpent || flags.bonusSettlement?.isAoO === true,
+        resourceSpent: !!flags.actionEconomySpent || flags.bonusSettlement?.isAoO === true || flags.ammoSpend?.status === 'spent',
         attackMessageId: message.id, attackAttemptId: flags.attackAttemptId,
+        ...(flags.selectedAmmo ? { selectedAmmo: flags.selectedAmmo } : {}),
+        ...(flags.ammoSpend ? { ammoSpend: flags.ammoSpend } : {}),
+        ...(flags.targetDistance !== undefined ? { targetDistance: flags.targetDistance } : {}),
+        attackModifiers: flags.modifierList,
+        warnings: flags.warnings,
       };
       mayReleaseClaim = false;
       const resolutionMessage = await buildResolutionCard(attacker, target, resolutionData, damageRoll);

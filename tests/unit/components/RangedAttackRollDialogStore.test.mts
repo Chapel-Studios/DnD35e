@@ -88,7 +88,7 @@ describe('ranged attack roll dialog distance', () => {
       wieldedHand: 'mainHand',
       handBab: { mainHand: 1, offHand: 1, bothHands: 1 },
       ammo: 'Item.arrows',
-      ammoOptions: [{ itemUuid: 'Item.arrows', name: 'Fire Arrows' }],
+      ammoOptions: [{ itemUuid: 'Item.arrows', name: 'Fire Arrows', quantity: 20 }],
     });
     const context: RollDialogContext<RangedAttackRollDialogData, RangedAttackRollDialogResult> = {
       data,

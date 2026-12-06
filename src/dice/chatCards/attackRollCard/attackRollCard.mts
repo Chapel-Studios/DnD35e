@@ -83,6 +83,7 @@ interface AttackCardFlags {
   targetDistance?: number;
   /** Selected projectile ammunition, captured at roll time so later retargeting cannot change it. */
   selectedAmmo?: AmmoSelection;
+  ammoSpend?: { status: 'pending' | 'spent' | 'unavailable'; itemUuid: string | null };
   hand: WieldedHand;
   nonLethal: boolean;
   /** Unrolled damage formula (STR term included), snapshotted at attack-roll time — actually rolled by Story E's `_continue()`. */
