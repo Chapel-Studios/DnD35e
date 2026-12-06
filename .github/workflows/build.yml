@@ -90,9 +90,11 @@ jobs:
         with:
           name: release-assets
 
-      # TEMPORARY until the G.3 E2E gate is implemented: keep this as a draft
-      # prerelease. Do not publish it until that gate has been added and passed.
-      - name: Create draft prerelease (temporary until G.3 E2E gate)
+      # Approved first-release path: keep the tag pipeline draft-only for manual validation.
+      # Download and verify the actual ZIP in an isolated Foundry v14 installation,
+      # including the world and production packs, before manually publishing the verified draft.
+      # Permanent automated E2E runner/publication automation is follow-up work.
+      - name: Create draft prerelease for manual validation
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -104,5 +106,5 @@ jobs:
           draft: true
           prerelease: true
           body: |
-            Temporary POC release: this remains a draft prerelease because the G.3 E2E gate is not implemented yet.
-            Do not publish until the E2E gate has been implemented and passed.
+            First-release validation: download this ZIP and verify it in an isolated Foundry v14 installation, including the world and production packs. Manually publish this verified draft only after validation passes.
+            A permanent automated E2E runner and publication automation are follow-up work; the tag pipeline remains draft-only.

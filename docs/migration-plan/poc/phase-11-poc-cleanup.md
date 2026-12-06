@@ -30,6 +30,7 @@
 
 ### 🔶 In Progress
 - [ ] [G.1 / 11.38](#task-1138--add-pr-and-release-test-gates) Add PR and release test gates. Implementation is locally verified; GitHub workflow execution remains to be verified.
+- [ ] [G.2 / 11.39](#task-1139--add-phase-sync-and-coverage-thresholds) Coverage floors are locally verified and approved; the first-publication milestone exists. GitHub coverage verification remains open. Automated phase sync is deferred.
 
 ### ❌ Not Started — Before PoC release
 
@@ -46,7 +47,6 @@
 - [ ] [F.1 / 11.31](#task-1131--verify-compendium-manifest-and-folder-round-trip) Verify production manifest schema, pack exposure, and Foundry loading.
 - [ ] [F.2](#f2--production-pack-builds) Ensure production builds include packs.
 - [ ] [F.3](#f3--release-pack-data-cleanup) Update release pack data, actions, descriptions, and missing fields for the current system.
-- [ ] [G.2 / 11.39](#task-1139--add-phase-sync-and-coverage-thresholds) Add phase sync and coverage thresholds.
 - [ ] [G.3 / 11.40](#task-1140--finish-e2e-ci-and-repository-protection-setup) Finish E2E CI and repository protection setup.
 
 ### ❌ Not Started — After PoC release
@@ -113,7 +113,7 @@ Original task IDs and headings are retained for cross-references. The checklist 
 | [D](#story-d--equipment-and-action-availability) | Before | Equipment slot correctness and action policies. | No additional story dependency specified. |
 | [E](#story-e--licensing-and-provenance) | Before | Project and Foundry types review, plus SRD/OGL licensing. | No additional story dependency specified. |
 | [F](#story-f--production-compendium-packaging) | Before | Production pack builds, manifests, loading, and release data cleanup. | Pack data cleanup coordinates with E.2 for SRD/OGL licensing. |
-| [G](#story-g--pipeline-and-repository-protection) | Before | Release and PR gates, phase sync, and E2E CI. | Coverage and workflow/branch checks depend on G.1; phase sync and runner provisioning can proceed independently. |
+| [G](#story-g--pipeline-and-repository-protection) | Before | Release and PR gates, current release tracking/feedback forms, coverage, and E2E CI. | Coverage and workflow/branch checks depend on G.1; release tracking/forms and runner provisioning can proceed independently. |
 | [H](#story-h--formgroup-api-cleanup) | After | Updater contracts and remaining FormGroup audit. | No additional story dependency specified. |
 | [I](#story-i--token-hud-and-hp-test-follow-ups) | After | Token HUD store refactor and masked HP test. | No additional story dependency specified. |
 | [J](#story-j--active-effects-materials-and-secrets) | After | AE pipeline, duration inputs, Material suggestions, and whole-item Secrets. | No additional story dependency specified. |
@@ -399,7 +399,7 @@ Ensure production builds include packs. Restricting non-production pack-build tr
 
 **Timing**: Before PoC release.
 
-**Scope**: Release and PR gates, phase sync, and E2E CI.
+**Scope**: Release and PR gates, current release tracking/feedback forms, coverage, and E2E CI.
 
 #### Task 11.38 — Add PR and release test gates
 
@@ -407,7 +407,7 @@ Ensure production builds include packs. Restricting non-production pack-build tr
 
 **Objective**: Complete the repository-owned PR and release workflows from poc.8, using the existing test commands.
 
-**Progress**: The [Story G plan](story-11g-pipeline-release.md) tracks the locally verified version and workflow implementation. PR execution, required checks, release E2E, and the repository-name decision remain open.
+**Progress**: The [Story G plan](story-11g-pipeline-release.md) tracks the version and workflow implementation merged in PR #116, whose GitHub PR checks passed. Required checks, release execution/E2E, and the repository-name decision remain open.
 
 **Acceptance criteria**:
 - Add the PR gate for pull requests to `dev` and `main`, running install, prebuild checks, `npm run test:ci`, and `npm run coverage` so configured thresholds are enforced.
@@ -420,13 +420,16 @@ Ensure production builds include packs. Restricting non-production pack-build tr
 
 **Story reference**: G.2
 
-**Objective**: Complete `phases.json`-driven GitHub milestone/label synchronization and establish measurable coverage gates.
+**Objective**: Establish measurable coverage gates, track the immediate first POC publication, and provide predefined user bug/feedback forms.
 
-Coverage enforcement depends on Task 11.38's PR workflow; phase synchronization can proceed independently.
+**Progress**: Coverage floors are locally verified and owner-approved; GitHub execution remains pending the next PR. The owner withdrew automated phase synchronization because the roadmap is not trusted and Alpha will be replanned. Its unmerged implementation was removed before any GitHub writes. [Milestone 9](https://github.com/Chapel-Studios/DnD35e/milestone/9) and [#117](https://github.com/Chapel-Studios/DnD35e/issues/117) now track the first-publication goal for this conversation; remaining POC milestone grouping is follow-up work. See the [Story G plan](story-11g-pipeline-release.md).
+
+Coverage enforcement depends on Task 11.38's PR workflow; POC milestone setup can proceed independently.
 
 **Acceptance criteria**:
-- Add and verify scripts/workflows that sync milestones and generated phase labels from `phases.json`.
-- Add the generated-label configuration and ensure the sync remains idempotent.
+- Track the current first-publication goal with a POC milestone, preserving existing milestones, labels, and issue assignments unless separately approved.
+- Add and verify GitHub issue forms for bug reports and feedback/suggestions, collecting useful version/reproduction context without exposing secrets or changing team assignments.
+- Defer automated phase/label synchronization, generated configuration, and future-wave tracking until planning is reliable; do not make roadmap consistency a build or release gate.
 - Run the existing coverage command, record the baseline, and configure thresholds in `vitest.config.ts` just below that baseline.
 - Verify that a below-threshold change fails the CI coverage check.
 
@@ -435,6 +438,8 @@ Coverage enforcement depends on Task 11.38's PR workflow; phase synchronization 
 **Story reference**: G.3
 
 **Objective**: Complete the self-hosted Foundry E2E workflows and configure branch protections to enforce the intended checks.
+
+**First-publication scope (owner approval: 2026-12-06):** the first POC may be manually published after the tag pipeline's actual ZIP passes isolated Foundry v14 world/production-pack verification. Permanent E2E runner and automatic publication gates remain follow-up work; this task is not marked complete by that manual release.
 
 The workflow and branch-check portions depend on Task 11.38; runner provisioning can proceed independently.
 
