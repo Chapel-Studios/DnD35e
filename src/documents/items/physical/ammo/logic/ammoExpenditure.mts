@@ -5,6 +5,7 @@ import { ammoItemType } from '@items/itemTypes.mjs';
 import type { Ammo } from '@items/physical/ammo/Ammo.mjs';
 import type { ProjectileAttack } from '@items/physical/weapon/actions/ProjectileAttack/ProjectileAttackDataModel.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
+import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import { parseActionChainId } from '@source/dice/chatCards/attackRollCard/actionChainSteps.mjs';
 import { type AttackCardFlags, updateAttackCardAmmoSpend } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
@@ -60,6 +61,10 @@ async function settleProjectileAmmo(messageId: string, userId: string): Promise<
       return;
     }
     if (prior !== undefined) throw new Error('Ammunition expenditure receipt is no longer available.');
+    if (game.settings.get(SYSTEM_ID, COMBAT_KEYS.DISABLE_AMMO_TRACKING)) {
+      await updateAttackCardAmmoSpend(message, { status: 'waived', itemUuid: selected?.itemUuid ?? null });
+      return;
+    }
     const option = selected && actor.system.attacks.ammoOptions.find(candidate =>
       candidate.itemUuid === selected.itemUuid && projectile.allowedAmmoBaseTypes.has(candidate.ammoType)
     );

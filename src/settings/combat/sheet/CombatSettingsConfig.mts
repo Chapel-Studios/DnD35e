@@ -69,7 +69,7 @@ class CombatSettingsConfig extends VueSettingsBase {
       key: 'ammunition',
       label: 'srd35e.SETTINGS.Combat.Ammunition',
       fields: [
-        { key: COMBAT_KEYS.ALLOW_NO_AMMO, label: 'srd35e.SETTINGS.AllowNoAmmo.Name', hint: 'srd35e.SETTINGS.AllowNoAmmo.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.DISABLE_AMMO_TRACKING, label: 'srd35e.SETTINGS.DisableAmmoTracking.Name', hint: 'srd35e.SETTINGS.DisableAmmoTracking.Hint', type: 'boolean' },
         { key: COMBAT_KEYS.USE_AUTO_AMMO_RECOVERY, label: 'srd35e.SETTINGS.UseAutoAmmoRecovery.Name', hint: 'srd35e.SETTINGS.UseAutoAmmoRecovery.Hint', type: 'boolean' },
       ],
     },

@@ -17,5 +17,8 @@ it('registers automatic ammunition recovery as an enabled-by-default world setti
   expect(register).toHaveBeenCalledWith(SYSTEM_ID, COMBAT_KEYS.USE_AUTO_AMMO_RECOVERY, expect.objectContaining({
     scope: 'world', type: Boolean, default: true,
   }));
+  expect(register).toHaveBeenCalledWith(SYSTEM_ID, COMBAT_KEYS.DISABLE_AMMO_TRACKING, expect.objectContaining({
+    scope: 'world', type: Boolean, default: false,
+  }));
   expect(registerMenu).toHaveBeenCalledWith(SYSTEM_ID, expect.any(String), expect.objectContaining({ restricted: true }));
 });

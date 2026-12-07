@@ -69,6 +69,7 @@ function setup(quantity: number) {
     user: gm, users: { activeGM: gm, get: (id: string) => id === 'owner' ? { id, isGM: false } : gm },
     messages: { get: (id: string) => messages.get(id)?.message },
     i18n: { localize: (key: string) => key },
+    settings: { get: () => false },
   });
   vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: (uuid: string) =>
     uuid === actor.uuid ? actor : uuid === 'Actor.archer.Item.bow' ? weapon : null } });
@@ -76,6 +77,49 @@ function setup(quantity: number) {
 }
 
 describe('projectile ammunition expenditure', () => {
+  it('waives pending expenditure without consuming or warning when tracking is disabled', async () => {
+    const { ammo, makeMessage } = setup(2);
+    const attack = makeMessage('waived');
+    attack.flags.warnings = ['srd35e.COMBAT.AmmoUnavailable'];
+    attack.flags.ammoUnavailableWarning = 'srd35e.COMBAT.AmmoUnavailable';
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+
+    await settleProjectileAmmo('waived', 'owner');
+
+    expect(attack.flags.ammoSpend).toEqual({ status: 'waived', itemUuid: ammo.uuid });
+    expect(attack.flags.warnings).toEqual([]);
+    expect(ammo.update).not.toHaveBeenCalled();
+  });
+
+  it('records an already-completed spend before honoring a newly disabled setting', async () => {
+    const { ammo, makeMessage } = setup(2);
+    const attack = makeMessage('retryDisabled');
+    attack.message.update.mockRejectedValueOnce(new Error('message update failed'));
+    await expect(settleProjectileAmmo('retryDisabled', 'owner')).rejects.toThrow('message update failed');
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+
+    await settleProjectileAmmo('retryDisabled', 'owner');
+    await refundProjectileAmmo(attack.flags as unknown as AttackCardFlags);
+    expect(attack.flags.ammoSpend.status).toBe('spent');
+    expect(ammo._source.system.quantity).toBe(2);
+  });
+
+  it('revalidates a waived shot when tracking is re-enabled for replay', async () => {
+    const { ammo, makeMessage } = setup(2);
+    const attack = makeMessage('replayWaived');
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    await settleProjectileAmmo('replayWaived', 'owner');
+    expect(attack.flags.ammoSpend.status).toBe('waived');
+
+    attack.flags.attackAttemptId = 'newAttempt';
+    attack.flags.ammoSpend.status = 'pending';
+    vi.stubGlobal('game', { ...game, settings: { get: () => false } });
+    await settleProjectileAmmo('replayWaived', 'owner');
+
+    expect(attack.flags.ammoSpend.status).toBe('spent');
+    expect(ammo._source.system.quantity).toBe(1);
+  });
+
   it('serializes competing attacks and records a depleted-stack warning instead of overspending', async () => {
     const { ammo, makeMessage } = setup(1);
     const first = makeMessage('first');

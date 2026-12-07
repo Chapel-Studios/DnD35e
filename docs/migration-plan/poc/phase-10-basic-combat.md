@@ -2014,7 +2014,7 @@ Action authoring, ranged modifiers, preparation diagnostics, ammo selection/expe
 
 - [x] Replace `Ammo.system.isAlwaysRecoverable` with integer `Ammo.system.recoveryChance` (0–100, default 50), and add a tested d100 recovery calculation. No legacy migration is required for this PoC data.
 - [ ] Integrate one d100 roll per eligible shot and recover on `roll <= recoveryChance`; hits are eligible only at 100%.
-- [ ] Add a GM game setting for automatic ammo recovery, default `true`
+- [x] Add a GM game setting for automatic ammo recovery, default `true` (recovery behavior is integrated below).
 - [ ] Add a world setting to disable ammunition requirements, selection, consumption, and recovery tracking.
 - [ ] Track presumed misses for party-member attackers by owner and item; subtract ordinary hits without taking the count below zero, and retain 100%-chance hits. Preserve tallies across turns/rounds.
 - [ ] Add a GM recovery button to the Combat Tracker, disabled when the queue is empty; manual recovery clears the current queue and posts a detailed recovery chat card with Undo.

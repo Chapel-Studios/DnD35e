@@ -218,9 +218,11 @@ describe('projectile range handling', () => {
   });
 
   it.each([
-    { initialIncrements: 12, chosenDistance: 15, warnings: [] },
-    { initialIncrements: 2, chosenDistance: 1001, warnings: ['srd35e.WEAPON.ACTIONS.outOfRange'] },
-  ])('snapshots the final range advisory at distance $chosenDistance', async ({ initialIncrements, chosenDistance, warnings }) => {
+    { initialIncrements: 12, chosenDistance: 15, warnings: [], isAmmoRequired: false, disabled: false },
+    { initialIncrements: 2, chosenDistance: 1001, warnings: ['srd35e.WEAPON.ACTIONS.outOfRange'], isAmmoRequired: false, disabled: false },
+    { initialIncrements: 2, chosenDistance: 15, warnings: [], isAmmoRequired: true, disabled: false },
+    { initialIncrements: 2, chosenDistance: 15, warnings: [], isAmmoRequired: true, disabled: true },
+  ])('snapshots the attack at distance $chosenDistance with tracking disabled=$disabled', async ({ initialIncrements, chosenDistance, warnings, isAmmoRequired, disabled }) => {
     const { actor, token, target, context } = fixture();
     Object.defineProperty(actor, 'items', { value: [] });
     Object.assign(token, { document: { uuid: 'Scene.test.Token.attacker' } });
@@ -229,7 +231,10 @@ describe('projectile range handling', () => {
     const action = Object.assign(new PipelineProjectile({}), {
       rangeIncrement: 20, properties: new Set<RangedWeaponProperty>(), strRating: 0,
       critRange: 20, damageTypes: new Set(), _id: 'shot', type: ACTION_TYPE.PROJECTILE,
+      isAmmoRequired, allowedAmmoBaseTypes: new Set(['Arrow']),
     });
+    vi.stubGlobal('game', { ...game, settings: { get: (_scope: string, key: string) => key === 'disableAmmoTracking' && disabled } });
+    const spend = vi.spyOn(ammoExpenditure, 'requestProjectileAmmo').mockResolvedValue();
     const item = { actor, uuid: 'Actor.archer.Item.bow', name: 'Bow', effectOverrides: {}, system: { actions: [action], equippedSlotIds: ['mainHand'] } };
     Object.defineProperty(action, 'parent', { value: { parent: item } });
     vi.spyOn(FormulaData, 'resolveSource').mockReturnValue('0');
@@ -249,8 +254,10 @@ describe('projectile range handling', () => {
       combatModifiers: [],
       targetDistance: chosenDistance,
       warnings,
-      ammo: 'Item.fire-arrows',
-      selectedAmmo: { itemUuid: 'Item.fire-arrows', name: 'Fire Arrows' },
+      ...(!disabled ? {
+        ammo: 'Item.fire-arrows',
+        selectedAmmo: { itemUuid: 'Item.fire-arrows', name: 'Fire Arrows' },
+      } : {}),
     });
     let flags: dice.AttackCardFlags | undefined;
     const message = Object.assign(Object.create(null) as ChatMessage, { getFlag: () => flags, update: vi.fn() });
@@ -272,8 +279,12 @@ describe('projectile range handling', () => {
       expect(card).toHaveBeenCalledOnce();
       expect(flags?.warnings).toEqual(warnings);
       expect(flags?.targetDistance).toBe(chosenDistance);
-      expect(flags?.selectedAmmo).toEqual({ itemUuid: 'Item.fire-arrows', name: 'Fire Arrows' });
-      expect(flags?.ammoSpend).toBeUndefined();
+      expect(flags?.selectedAmmo).toEqual(disabled ? undefined : { itemUuid: 'Item.fire-arrows', name: 'Fire Arrows' });
+      expect(flags?.ammoSpend).toEqual(isAmmoRequired ? {
+        status: disabled ? 'waived' : 'pending',
+        itemUuid: disabled ? null : 'Item.fire-arrows',
+      } : undefined);
+      expect(spend).toHaveBeenCalledTimes(isAmmoRequired && !disabled ? 1 : 0);
       expect(flags?.provokesRanged).toBe(true);
       expect(message.update).not.toHaveBeenCalled();
     } finally {
@@ -418,6 +429,27 @@ describe('projectile range handling', () => {
 });
 
 describe('projectile ammunition names', () => {
+  it('omits ammunition selection when tracking is disabled', async () => {
+    const { actor, action } = fixture();
+    action.isAmmoRequired = true;
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    const roll = vi.spyOn(RangedAttackRollDialogConfig, 'roll').mockResolvedValue(null);
+    const item = Object.create(null) as Weapon;
+    const formulaContext: FormulaContext = {
+      actor, self: actor, item, weapon: item, thisAttack: action, target: null,
+    };
+    const modifiersByHand = { mainHand: [], offHand: [], bothHands: [] };
+    await action.openDialog({
+      actor, title: 'Projectile Attack', rollMode: 'publicroll', target: null,
+      wieldedHand: 'mainHand', handBab: { mainHand: 4, offHand: 4, bothHands: 4 },
+      attackRoll: { label: 'Attack', immutableModifiersByHand: modifiersByHand },
+      damageRoll: { label: 'Damage', immutableModifiersByHand: modifiersByHand },
+      combatModifierToggles: [],
+    }, formulaContext);
+
+    expect(roll.mock.calls[0][0].ammoOptions).toBeUndefined();
+  });
+
   it('passes matching compendium names and saved uncached names to the dialog without case conversion', async () => {
     const { actor, action } = fixture();
     action.isAmmoRequired = true;

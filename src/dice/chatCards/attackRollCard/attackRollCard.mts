@@ -57,6 +57,8 @@ type AmmoSelection = {
   name: string;
 } | null;
 
+type AmmoSpendStatus = 'spent' | 'unavailable' | 'waived';
+
 /**
  * Persisted in `message.flags.srd35e.attackCard` — everything needed to re-render the card
  * (Change Target(s)) or, in Story E, resolve the hit. `actionChainId` is `buildActionChainId()`'s
@@ -84,7 +86,10 @@ interface AttackCardFlags {
   targetDistance?: number;
   /** Selected projectile ammunition, captured at roll time so later retargeting cannot change it. */
   selectedAmmo?: AmmoSelection;
-  ammoSpend?: { status: 'pending' | 'spent' | 'unavailable'; itemUuid: string | null };
+  ammoSpend?: {
+    status: AmmoSpendStatus | 'pending';
+    itemUuid: string | null;
+  };
   /** Localized ammunition advisory recorded for the current attempt, if any. */
   ammoUnavailableWarning?: string | null;
   hand: WieldedHand;
@@ -257,7 +262,10 @@ async function appendAttackCardWarnings(message: ChatMessage, additionalWarnings
 
 async function updateAttackCardAmmoSpend(
   message: ChatMessage,
-  ammoSpend: { status: 'spent' | 'unavailable'; itemUuid: string | null }
+  ammoSpend: {
+    status: AmmoSpendStatus;
+    itemUuid: string | null;
+  }
 ): Promise<void> {
   const flags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
   if (!flags) throw new Error('Ammunition expenditure has no attack card.');
@@ -543,6 +551,7 @@ export {
 };
 export type {
   AmmoSelection,
+  AmmoSpendStatus,
   AttackCardFlags,
   AttackCardTargetRow,
 };

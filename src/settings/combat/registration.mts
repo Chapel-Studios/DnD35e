@@ -58,9 +58,9 @@ function registerCombatSettings(): void {
     default: STANDARD_ACTOR_DEATH_THRESHOLD_DEFAULT,
   });
 
-  game.settings.register(SYSTEM_ID, COMBAT_KEYS.ALLOW_NO_AMMO, {
-    name: 'srd35e.SETTINGS.AllowNoAmmo.Name',
-    hint: 'srd35e.SETTINGS.AllowNoAmmo.Hint',
+  game.settings.register(SYSTEM_ID, COMBAT_KEYS.DISABLE_AMMO_TRACKING, {
+    name: 'srd35e.SETTINGS.DisableAmmoTracking.Name',
+    hint: 'srd35e.SETTINGS.DisableAmmoTracking.Hint',
     scope: 'world',
     config: false,
     type: Boolean,

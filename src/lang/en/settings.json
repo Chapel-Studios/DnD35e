@@ -152,9 +152,9 @@
         "Label": "Sharing",
         "Default": "Use World Default"
       },
-      "AllowNoAmmo": {
-        "Name": "Allow No Ammo",
-        "Hint": "Allow ranged attacks even without ammunition."
+      "DisableAmmoTracking": {
+        "Name": "Disable Ammo Tracking",
+        "Hint": "Ignore ammunition requirements, consumption, and recovery."
       },
       "AutoAmmoRecovery": {
         "Name": "Auto Ammo Recovery",
