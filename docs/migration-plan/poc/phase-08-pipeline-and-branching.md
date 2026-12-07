@@ -6,7 +6,7 @@
 > **Dependencies**: —
 > **Goal**: Lock in the branching model, PR gates, and release pipeline so every subsequent phase ships through the same flow. Independent of the rest of POC — can run any time before POC closes — but the test runner from poc.4 plugs into the PR gate when it lands.
 
-This phase is closed for the POC audit. The repo-owned workflow work and GitHub-side setup that remain are tracked in POC 11 Tasks 11.38–11.40. The earlier pipeline proposal, PR #45, was closed without merging and is historical rather than a completion signal.
+This phase is closed for the POC audit. PR/release and branch-check work was accepted in POC 11; the Foundry E2E runner moved to [Alpha Phase 12](../alpha/phase-12-enhancements.md#completion-checklist). The earlier pipeline proposal, PR #45, was closed without merging and is historical rather than a completion signal.
 
 ---
 
@@ -49,31 +49,9 @@ A new workflow `.github/workflows/test.yml` runs on every PR targeting `dev` or 
 
 ## 8.4 E2E in CI
 
-E2E tests do **not** run on every PR — they require a live Foundry instance with a license, which is not redistributable to GitHub-hosted runners. Instead, E2E runs in three places, all on a self-hosted runner that has the Foundry installer and license file available:
+Foundry E2E tests do not currently run in CI. The earlier self-hosted runner, schedule, and release-gate proposal was not implemented or selected. Revisit hosting, license handling, and automation scope under the [Alpha runner task](../alpha/phase-12-enhancements.md#completion-checklist).
 
-| When | Workflow | Trigger | Purpose |
-|------|----------|---------|---------|
-| **Nightly against `dev`** | `.github/workflows/e2e-nightly.yml` | `schedule: cron` (overnight, repo timezone) | Catch drift early on the integration branch |
-| **Dev → main promotion** | `.github/workflows/e2e-promotion.yml` | `pull_request` to `main` | Required check; no promotion to `main` on broken E2E |
-| **Release tag** | `build.yml` (existing) | `push` of `v*.*.*` tag | Final gate before release; no bad release ships |
-
-**Self-hosted runner requirements** (one-time admin setup, tracked separately as ops):
-- Linux host (or Windows if preferred)
-- Foundry v14 installed at a known root path; runner sets `FOUNDRY_ROOT_PATH` env (consumed by `scripts/setup-e2e.mjs` in lieu of `local.config.json`)
-- Node 20+, Playwright browsers installed (`npx playwright install`)
-- Repo `runs-on` label set to identify the runner (e.g. `[self-hosted, foundry]`)
-
-**License provisioning** (CI runs without a Foundry license at the default path):
-- Store the contents of a signed `Config/license.json` (from any activated Foundry install) as a GitHub Actions secret named `E2E_LICENSE_JSON`
-- `scripts/setup-e2e.mjs` writes it verbatim to the provisioned data dir — no network call to Foundry's license server
-- Signed payloads are portable across machines; the same secret works for nightly, promotion, and release workflows
-- Resolution order in the script: `E2E_LICENSE_JSON` env → `E2E_LICENSE_PATH`/`foundryLicenseFile` config → `<foundryRootPath>/Config/license.json` (local dev fallback)
-
-**Test world snapshot**: committed under `tests/e2e/fixtures/test-world/`. `world.json` is generated from `world.json.template` (sibling of the world dir) by `scripts/build-test-world-json.mjs`, wired into `pretest:e2e`. CI does not need to rebuild the snapshot — it's pristine in the repo and copied into the runner's data dir each run.
-
-**Local dev**: `npm run test:e2e` runs against the developer's local Foundry, configured via `local.config.json` (`foundryRootPath` canonical, `foundryDataPath`/`foundryLicenseFile` optional overrides). Same Playwright config as CI.
-
-E2E test scaffold and helpers are owned by **poc.4**. This phase only wires them into CI.
+Local Playwright tests use a configured Foundry installation and a test-world snapshot. The current setup wipes its configured E2E data directory and teardown kills the process on its configured port; it must not be used against shared or unverified resources.
 
 ## 8.5 Coverage Monitoring
 
@@ -90,7 +68,7 @@ This replaces the legacy `version.yaml` / `update-version.yml` stack.
 
 ## 8.7 Files Involved
 
-These are the target files for the remaining repository-owned work, now tracked in POC 11 Tasks 11.38–11.40. `phases.json` already exists; its synchronization scripts and workflows do not.
+These are historical proposal targets, not a current implementation checklist. Foundry E2E automation moved to [Alpha Phase 12](../alpha/phase-12-enhancements.md#completion-checklist); phase synchronization remains deferred.
 
 | Action | Path | Notes |
 |--------|------|-------|
@@ -128,7 +106,7 @@ These are the target files for the remaining repository-owned work, now tracked 
 - [x] Story 1 — PR gate implementation and verification routed to POC 11 Task 11.38.
 - [x] Story 2 — Release test/build pipeline and verification routed to POC 11 Task 11.38.
 - [x] Stories 3–4 — `phases.json` synchronization and coverage thresholds routed to POC 11 Task 11.39.
-- [x] Story 5 — E2E workflows, runner/license provisioning, branch-protection checks, and verification routed to POC 11 Task 11.40.
+- [x] Story 5 — branch checks accepted in POC 11; unimplemented E2E runner work moved to [Alpha Phase 12](../alpha/phase-12-enhancements.md#completion-checklist).
 - [x] Preserve current branch-review requirements while adding required checks: two approvals on `dev`, one on `main`.
 
 ---

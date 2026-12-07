@@ -27,10 +27,9 @@
 - [x] [E.3](#e3--remove-placeholder-roll-cursor) Disable the unfinished roll cursor.
 - [x] [A.3 / 11.24](#a3--formgroup-permissions-and-masked-editing) Check FormGroup permissions and masked editing, coordinating with 11.11 and 11.13; fix actual gaps.
 - [x] [P](#story-p--system-rebrand) Rebrand the system as 3.5 SRD System (`srd35e`).
-
-### 🔶 In Progress
-- [ ] [G.1 / 11.38](#task-1138--add-pr-and-release-test-gates) Add PR and release test gates. Implementation is locally verified; GitHub workflow execution remains to be verified.
-- [ ] [G.2 / 11.39](#task-1139--add-phase-sync-and-coverage-thresholds) Coverage floors are locally verified and approved; the first-publication milestone exists. GitHub coverage verification remains open. Automated phase sync is deferred.
+- [x] [G.1 / 11.38](#task-1138--add-pr-and-release-test-gates) PR and release workflows are accepted by the owner.
+- [x] [G.2 / 11.39](#task-1139--add-phase-sync-and-coverage-thresholds) Coverage, issue forms, and first-publication tracking are complete; automated phase sync is deferred.
+- [x] G.3 branch checks are accepted; the Foundry E2E runner is moved to [Alpha Phase 12](../alpha/phase-12-enhancements.md#completion-checklist).
 
 ### ❌ Not Started — Before PoC release
 
@@ -47,7 +46,7 @@
 - [ ] [F.1 / 11.31](#task-1131--verify-compendium-manifest-and-folder-round-trip) Verify production manifest schema, pack exposure, and Foundry loading.
 - [ ] [F.2](#f2--production-pack-builds) Ensure production builds include packs.
 - [ ] [F.3](#f3--release-pack-data-cleanup) Update release pack data, actions, descriptions, and missing fields for the current system.
-- [ ] [G.3 / 11.40](#task-1140--finish-e2e-ci-and-repository-protection-setup) Finish E2E CI and repository protection setup.
+- [ ] Address poc.10's prerelease playtest follow-ups: [ranged attacks](./phase-10-basic-combat.md#prerelease-playtest--ranged-attacks), [AoO experience](./phase-10-basic-combat.md#prerelease-playtest--aoo-experience), and [bonus rounds](./phase-10-basic-combat.md#prerelease-playtest--bonus-rounds).
 
 ### ❌ Not Started — After PoC release
 
@@ -113,7 +112,7 @@ Original task IDs and headings are retained for cross-references. The checklist 
 | [D](#story-d--equipment-and-action-availability) | Before | Equipment slot correctness and action policies. | No additional story dependency specified. |
 | [E](#story-e--licensing-and-provenance) | Before | Project and Foundry types review, plus SRD/OGL licensing. | No additional story dependency specified. |
 | [F](#story-f--production-compendium-packaging) | Before | Production pack builds, manifests, loading, and release data cleanup. | Pack data cleanup coordinates with E.2 for SRD/OGL licensing. |
-| [G](#story-g--pipeline-and-repository-protection) | Before | Release and PR gates, current release tracking/feedback forms, coverage, and E2E CI. | Coverage and workflow/branch checks depend on G.1; release tracking/forms and runner provisioning can proceed independently. |
+| [G](#story-g--pipeline-and-repository-protection) | Before | Release and PR gates, current release tracking/feedback forms, coverage, and branch protection. | The Foundry E2E runner moved to [Alpha Phase 12](../alpha/phase-12-enhancements.md#completion-checklist). |
 | [H](#story-h--formgroup-api-cleanup) | After | Updater contracts and remaining FormGroup audit. | No additional story dependency specified. |
 | [I](#story-i--token-hud-and-hp-test-follow-ups) | After | Token HUD store refactor and masked HP test. | No additional story dependency specified. |
 | [J](#story-j--active-effects-materials-and-secrets) | After | AE pipeline, duration inputs, Material suggestions, and whole-item Secrets. | No additional story dependency specified. |
@@ -122,7 +121,7 @@ Original task IDs and headings are retained for cross-references. The checklist 
 | [M](#story-m--tooling-and-document-infrastructure) | After | ESLint, event-check registration, and document ID typing. | No additional story dependency specified. |
 | [N](#story-n--sheet-presentation-and-localization) | After | Language organization, display-name accessors, and formula wrapper review. | No additional story dependency specified. |
 | [O](#story-o--testing-and-verification-backfill) | After | Deferred component, integration, manual, and E2E verification. | No additional story dependency specified. |
-| [P](#story-p--system-rebrand) | Before | System rebrand to 3.5 SRD System (`srd35e`). | Repository rename remains in G.1; release ZIP verification remains in F.3. |
+| [P](#story-p--system-rebrand) | Before | System rebrand to 3.5 SRD System (`srd35e`). | Repository-name decision remains separate; release ZIP content review remains in F.3. |
 | [Q](#story-q--repository-and-code-maintenance) | After | Branch cleanup and code maintainability review. | No additional story dependency specified. |
 
 Fix test flakiness before release if it blocks the required pipeline. The [Advanced Active Effect change editor](../post-release/WISHLIST.md#advanced-active-effect-change-editor) remains on the wishlist with no assigned phase.
@@ -399,7 +398,7 @@ Ensure production builds include packs. Restricting non-production pack-build tr
 
 **Timing**: Before PoC release.
 
-**Scope**: Release and PR gates, current release tracking/feedback forms, coverage, and E2E CI.
+**Scope**: Release and PR gates, current release tracking/feedback forms, coverage, and branch protection. Foundry E2E CI moved to Alpha.
 
 #### Task 11.38 — Add PR and release test gates
 
@@ -407,12 +406,12 @@ Ensure production builds include packs. Restricting non-production pack-build tr
 
 **Objective**: Complete the repository-owned PR and release workflows from poc.8, using the existing test commands.
 
-**Progress**: The [Story G plan](story-11g-pipeline-release.md) tracks the version and workflow implementation merged in PR #116, whose GitHub PR checks passed. Required checks, release execution/E2E, and the repository-name decision remain open.
+**Progress**: The [Story G plan](story-11g-pipeline-release.md) tracks the version and workflow implementation merged in PR #116, passing GitHub PR/release workflows, and required `Checks` configuration on `dev` and `main`. The owner accepts branching and releasing as complete without further verification. Foundry E2E automation moved to [Alpha Phase 12](../alpha/phase-12-enhancements.md#completion-checklist).
 
 **Acceptance criteria**:
 - Add the PR gate for pull requests to `dev` and `main`, running install, prebuild checks, `npm run test:ci`, and `npm run coverage` so configured thresholds are enforced.
 - Update the tag-driven release workflow to validate the package version and require the test suite to pass before building and publishing release assets.
-- Rename the GitHub repository to match the `srd35e` system ID and update repository links, remotes, and pipeline references as appropriate; preserve required historical attribution and verify releases and CI still work.
+- Retain the current repository name while its trademark implications are investigated; do not rename it without separate approval.
 - Reconcile or remove the legacy `version.yaml` updater workflow and script so version handling matches the chosen `package.json` source of truth.
 - Update the pipeline reference documentation to match the workflows that actually ship.
 
@@ -422,7 +421,7 @@ Ensure production builds include packs. Restricting non-production pack-build tr
 
 **Objective**: Establish measurable coverage gates, track the immediate first POC publication, and provide predefined user bug/feedback forms.
 
-**Progress**: Coverage floors are locally verified and owner-approved; GitHub execution remains pending the next PR. The owner withdrew automated phase synchronization because the roadmap is not trusted and Alpha will be replanned. Its unmerged implementation was removed before any GitHub writes. [Milestone 9](https://github.com/Chapel-Studios/DnD35e/milestone/9) and [#117](https://github.com/Chapel-Studios/DnD35e/issues/117) now track the first-publication goal for this conversation; remaining POC milestone grouping is follow-up work. See the [Story G plan](story-11g-pipeline-release.md).
+**Progress**: Coverage floors are locally verified and owner-approved, and GitHub PR checks have passed with coverage enabled. The owner verified issue-form rendering. The owner withdrew automated phase synchronization because the roadmap is not trusted and Alpha will be replanned. Its unmerged implementation was removed before any GitHub writes. [Milestone 9](https://github.com/Chapel-Studios/DnD35e/milestone/9) and [#117](https://github.com/Chapel-Studios/DnD35e/issues/117) tracked the first-publication goal; the issue is closed after owner acceptance. Remaining POC milestone grouping is follow-up work. See the [Story G plan](story-11g-pipeline-release.md).
 
 Coverage enforcement depends on Task 11.38's PR workflow; POC milestone setup can proceed independently.
 
@@ -437,18 +436,7 @@ Coverage enforcement depends on Task 11.38's PR workflow; POC milestone setup ca
 
 **Story reference**: G.3
 
-**Objective**: Complete the self-hosted Foundry E2E workflows and configure branch protections to enforce the intended checks.
-
-**First-publication scope (owner approval: 2026-12-06):** the first POC may be manually published after the tag pipeline's actual ZIP passes isolated Foundry v14 world/production-pack verification. Permanent E2E runner and automatic publication gates remain follow-up work; this task is not marked complete by that manual release.
-
-The workflow and branch-check portions depend on Task 11.38; runner provisioning can proceed independently.
-
-**Acceptance criteria**:
-- Add nightly `dev`, `dev`→`main` promotion, and tag-release E2E workflows using the existing Playwright setup.
-- Provision a self-hosted runner with Foundry v14 and Playwright, plus the `E2E_LICENSE_JSON` repository secret; do not expose secret contents in logs.
-- Require the PR test workflow on both `dev` and `main`, and the promotion E2E workflow on `main`.
-- Preserve the current review requirements: two approvals on `dev`, one on `main`.
-- Verify that failing required checks block promotion/release and that the nightly workflow reports failures.
+**Disposition (owner decision: 2026-12-06):** required PR checks are configured and accepted, with review rules preserved. The Foundry E2E runner and its automation are **not implemented** and have moved to [Alpha Phase 12](../alpha/phase-12-enhancements.md#completion-checklist). They are not a PoC completion requirement; their hosting and any future release gates remain undecided.
 
 ---
 
@@ -864,7 +852,7 @@ Duplicate registration currently attempts to delete a newly constructed object f
 
 **Result**: Implemented and merged in [PR #112](https://github.com/Chapel-Studios/DnD35e/pull/112). Validation included typecheck, production build, pack validation, a development build, and the full unit suite (1,631 passed, 12 todo). Following conflict resolution, typecheck and 18 targeted tests passed.
 
-Repository renaming remains in G.1, remaining branding and trademark references are noted in E.2, and final release ZIP verification is tracked in F.3.
+The repository-name decision remains separate, remaining branding and trademark references are noted in E.2, and release ZIP content review is tracked in F.3.
 
 ---
 

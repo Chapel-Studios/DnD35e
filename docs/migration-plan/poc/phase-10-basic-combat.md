@@ -1970,6 +1970,11 @@ Action authoring, ranged modifiers, preparation diagnostics, ammo selection/expe
 - [x] Add the editable target-distance field to the ranged Attack Roll Dialog: populate it from measured distance when available, default to 10 ft when there is no target, and update the range modifier immediately when edited.
 - [x] Include the firing-into-melee penalty in ranged attack modifiers; automatically detect whether the target is engaged with a visible friendly token by checking either participant's current melee reach, and expose it as an auto-detected combat-status toggle.
 
+#### Prerelease playtest — ranged attacks
+
+- [ ] Exclude the attacker from firing-into-melee detection: an attacker alone among enemies does not incur this penalty merely for being in their melee reach. Other qualifying allies can still trigger it. Independently retain the enemies' eligible AoOs against the ranged attack, and test both cases.
+- [ ] Show the provoking-action symbol beside ranged attacks in the token HUD, consistent with provoking movement actions; verify its combat visibility and non-provoking actions.
+
 #### Follow-up 2 — Projectile chat cards and Roll Defense Dialog
 
 - [x] Work through **all projectile Attack card behavior**: snapshot and display selected ammunition; preserve ammunition, ranged modifiers, target distance, warnings, and resolution history through retargeting; support untargeted attacks. Focused tests cover these behaviors; the existing melee card alone is not evidence this is complete.
@@ -2112,6 +2117,11 @@ Action authoring, ranged modifiers, preparation diagnostics, ammo selection/expe
 
 **Verify**: A move granted by a bonus round that leaves a threatened square creates an AoO card. Starting that AoO round suspends the parent bonus round. Ending it resumes the parent with the same participant and spent movement, without returning to or changing the normal turn. Multiple attackers at different path positions act in path order, with initiative breaking ties at a position. One attacker threatening several squares gets only its first movement opportunity against that mover in the combat round, including across separate drags; a new reactor, a later combat round, or a separate non-movement provoking action can still create an opportunity when capacity permits. A 5-foot step does not provoke; Withdraw can provoke after its starting square. Standing or making a projectile attack while threatened provokes. Delayed start preserves the correct round ID, rechecks capacity, and leaves the normal turn intact.
 
+#### Prerelease playtest — AoO experience
+
+- [ ] Conduct a design pass on the AoO card and the full reaction process, from the provoking action and opt-in through the bonus turn and completion. Agree on the revised experience before implementing it.
+- [ ] Replace the separate AoO Attacks token-HUD menu during an AoO bonus round: show an available AoO action in the normal action's existing position, and disable actions without an AoO counterpart. Preserve normal menus outside the AoO round; verify eligibility and spending through the revised flow.
+
 ---
 
 ### Story O — Bonus-round foundation
@@ -2138,6 +2148,11 @@ Multi-session GM authority and failover are deferred to the [post-release wishli
 - [x] Show the bonus sequence in the combat tracker in place of the normal turn list, with animated transitions; provide GM start, Next, Skip and End controls, preserving the normal turn and avoiding normal turn-start resets and duration expiry
 - [x] Support the AoO consumer in Story G while designing for later granted move actions and surprise rounds; do not implement marshal abilities or surprise-round rules here
 - [x] Verify delayed start, multiple pending rounds, reload, permissions and return to the current normal turn; settle authority and concurrent-update handling during detailed design
+
+#### Prerelease playtest — bonus rounds
+
+- [ ] Move the active-token combat ring to the current bonus-round combatant, including participant changes and nested reactions, and restore it to the correct combatant when the bonus round ends.
+- [ ] Conduct a broader bonus-round update pass, including the ring and [Story G's AoO card and HUD redesign](#prerelease-playtest--aoo-experience); agree on the complete scope and interaction design before implementation.
 
 **Verify**: Starting and completing a bonus sequence, including one started turns after creation, returns to the normal turn current at start without refilling normal action pools, clearing movement history or advancing ordinary combat durations.
 
