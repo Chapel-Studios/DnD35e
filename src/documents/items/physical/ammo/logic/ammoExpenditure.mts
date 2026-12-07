@@ -1,4 +1,6 @@
 import type { Creature } from '@actors/creature/Creature.mjs';
+import { changeAmmoRecoveryQueue, getAmmoRecoveryCombat } from '@documents/combat/ammoRecoveryQueue.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { requestGm } from '@helpers/gmRequests.mjs';
 import { RANGED_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import { ammoItemType } from '@items/itemTypes.mjs';
@@ -56,12 +58,12 @@ async function settleProjectileAmmo(messageId: string, userId: string): Promise<
     const ammo = selected ? actor.items.find(item => item.uuid === selected.itemUuid && item.type === ammoItemType) as Ammo | undefined : undefined;
     const receiptKey = `ammoExpenditures.${flags.attackAttemptId}`;
     const prior = ammo?.getFlag(SYSTEM_ID, receiptKey);
-    if (prior === 'spent') {
-      await updateAttackCardAmmoSpend(message, { status: 'spent', itemUuid: ammo!.uuid });
-      return;
-    }
-    if (prior !== undefined) throw new Error('Ammunition expenditure receipt is no longer available.');
+    if (prior !== undefined && prior !== 'spent') throw new Error('Ammunition expenditure receipt is no longer available.');
     if (game.settings.get(SYSTEM_ID, COMBAT_KEYS.DISABLE_AMMO_TRACKING)) {
+      if (prior === 'spent') {
+        await updateAttackCardAmmoSpend(message, { status: 'spent', itemUuid: ammo!.uuid });
+        return;
+      }
       await updateAttackCardAmmoSpend(message, { status: 'waived', itemUuid: selected?.itemUuid ?? null });
       return;
     }
@@ -69,17 +71,29 @@ async function settleProjectileAmmo(messageId: string, userId: string): Promise<
       candidate.itemUuid === selected.itemUuid && projectile.allowedAmmoBaseTypes.has(candidate.ammoType)
     );
     const sourceQuantity: unknown = ammo ? foundry.utils.getProperty(ammo._source, 'system.quantity') : undefined;
-    if (!projectile.isAmmoRequired || !ammo || !option || option.quantity <= 0
-      || typeof sourceQuantity !== 'number' || !Number.isFinite(sourceQuantity) || sourceQuantity < 1) {
+    if (prior !== 'spent' && (!projectile.isAmmoRequired || !ammo || !option || option.quantity <= 0
+      || typeof sourceQuantity !== 'number' || !Number.isFinite(sourceQuantity) || sourceQuantity < 1)) {
       await updateAttackCardAmmoSpend(message, { status: 'unavailable', itemUuid: selected?.itemUuid ?? null });
       return;
     }
-    const updated = await ammo.update({
-      'system.quantity': sourceQuantity - 1,
-      [`flags.${SYSTEM_ID}.${receiptKey}`]: 'spent',
-    });
-    if (!updated) throw new Error('Ammunition expenditure was not accepted.');
-    await updateAttackCardAmmoSpend(message, { status: 'spent', itemUuid: ammo.uuid });
+    if (!ammo) throw new Error('The spent ammunition stack no longer exists.');
+    if (prior !== 'spent') {
+      if (typeof sourceQuantity !== 'number') throw new Error('Ammunition quantity is invalid.');
+      const updated = await ammo.update({
+        'system.quantity': sourceQuantity - 1,
+        [`flags.${SYSTEM_ID}.${receiptKey}`]: 'spent',
+      });
+      if (!updated) throw new Error('Ammunition expenditure was not accepted.');
+    }
+    const combat = getAmmoRecoveryCombat(actor, flags.attackerTokenUuid);
+    if (combat && !combat.uuid) throw new Error('Ammunition recovery requires a saved combat.');
+    const recovery = combat?.uuid ? { combatUuid: combat.uuid, recoveryChance: ammo.system.recoveryChance } : undefined;
+    if (combat && recovery) {
+      await changeAmmoRecoveryQueue(combat, {
+        ownerUuid: actor.uuid, itemUuid: ammo.uuid, name: ammo.name, recoveryChance: recovery.recoveryChance,
+      }, 1);
+    }
+    await updateAttackCardAmmoSpend(message, { status: 'spent', itemUuid: ammo.uuid, ...(recovery ? { recovery } : {}) });
   });
 }
 
@@ -89,7 +103,20 @@ async function requestProjectileAmmo(message: ChatMessage): Promise<void> {
   else await requestGm(AMMO_EXPENDITURE_REQUEST, { messageId: message.id });
 }
 
-async function refundProjectileAmmo(flags: AttackCardFlags): Promise<void> {
+async function removeTrackedProjectileAmmo(flags: AttackCardFlags): Promise<void> {
+  const recovery = flags.ammoSpend?.recovery;
+  const itemUuid = flags.ammoSpend?.itemUuid;
+  const parsed = parseActionChainId(flags.actionChainId);
+  if (!recovery) return;
+  if (!itemUuid || !parsed) throw new Error('Tracked ammunition has no owner or item.');
+  const combat = foundry.utils.fromUuidSync<CombatSrd35e>(recovery.combatUuid);
+  if (!combat) return;
+  await changeAmmoRecoveryQueue(combat, {
+    ownerUuid: parsed.actorUuid, itemUuid, name: flags.selectedAmmo?.name ?? '', recoveryChance: recovery.recoveryChance,
+  }, -1);
+}
+
+async function refundProjectileAmmo(flags: AttackCardFlags, hit = false): Promise<void> {
   if (flags.ammoSpend?.status !== 'spent' || !flags.ammoSpend.itemUuid) return;
   const parsed = parseActionChainId(flags.actionChainId);
   if (!parsed) throw new Error('Ammunition expenditure has no attacker.');
@@ -108,7 +135,8 @@ async function refundProjectileAmmo(flags: AttackCardFlags): Promise<void> {
       [`flags.${SYSTEM_ID}.${receiptKey}`]: 'refunded',
     });
     if (!updated) throw new Error('Ammunition refund was not accepted.');
+    if (!hit || flags.ammoSpend?.recovery?.recoveryChance === 100) await removeTrackedProjectileAmmo(flags);
   });
 }
 
-export { AMMO_EXPENDITURE_REQUEST, refundProjectileAmmo, requestProjectileAmmo, settleProjectileAmmo };
+export { AMMO_EXPENDITURE_REQUEST, refundProjectileAmmo, removeTrackedProjectileAmmo, requestProjectileAmmo, settleProjectileAmmo };

@@ -37,7 +37,7 @@ function setup() {
     uuid: 'Actor.attacker',
     statuses: new Set<string>(),
     system: {
-      bab: 6, aooCount: 1,
+      bab: 6, aooCount: 1, settings: { isPartyMember: false },
       actions: {
         weapon_attack: {
           id: 'attack', itemId: 'weapon', itemUuid: 'Actor.attacker.Item.weapon', type: WEAPON_ACTION_TYPE.MELEE,

@@ -1,5 +1,8 @@
 // @vitest-environment happy-dom
 
+import { getAmmoRecoveryQueue } from '@documents/combat/ammoRecoveryQueue.mjs';
+import { changeResolutionClaim, resolutionSnapshot } from '@documents/combat/attackResolutionLock.mjs';
+import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { RANGED_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import { refundProjectileAmmo, settleProjectileAmmo } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
@@ -57,6 +60,9 @@ function setup(quantity: number) {
         if ('flags.srd35e.attackCard.ammoUnavailableWarning' in data) {
           Object.assign(flags, { ammoUnavailableWarning: data['flags.srd35e.attackCard.ammoUnavailableWarning'] });
         }
+        if ('flags.srd35e.attackCard.resolutionClaim' in data) {
+          Object.assign(flags, { resolutionClaim: data['flags.srd35e.attackCard.resolutionClaim'] });
+        }
         if (typeof data.content === 'string') message.content = data.content;
         return message;
       }),
@@ -76,7 +82,90 @@ function setup(quantity: number) {
   return { ammo, actor, weapon, makeMessage };
 }
 
+function addCombat(fixture: ReturnType<typeof setup>, chance: number) {
+  const tokenUuid = 'Scene.test.Token.archer';
+  Object.assign(fixture.actor.system, { settings: { isPartyMember: true } });
+  Object.assign(fixture.ammo, { name: 'Arrows', system: { recoveryChance: chance } });
+  let stored: unknown;
+  const combat = {
+    uuid: 'Combat.test', started: true,
+    combatants: [{ actor: fixture.actor, token: { uuid: tokenUuid } }],
+    getFlag: () => stored,
+    setFlag: vi.fn(async (_scope: string, _key: string, value: unknown) => { stored = structuredClone(value); }),
+  };
+  const defender = { uuid: 'Actor.defender' };
+  const resolve = foundry.utils.fromUuidSync;
+  vi.stubGlobal('game', { ...game, combat });
+  vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: (uuid: string) =>
+    uuid === combat.uuid ? combat : uuid === defender.uuid ? defender : resolve(uuid) } });
+  return { combat: combat as unknown as CombatSrd35e, tokenUuid };
+}
+
 describe('projectile ammunition expenditure', () => {
+  it('adds party-member shots to the recovery queue and removes a refunded miss', async () => {
+    const fixture = setup(3);
+    const { combat, tokenUuid } = addCombat(fixture, 50);
+    const first = fixture.makeMessage('first');
+    const second = fixture.makeMessage('second');
+    Object.assign(first.flags, { attackerTokenUuid: tokenUuid });
+    Object.assign(second.flags, { attackerTokenUuid: tokenUuid });
+
+    await settleProjectileAmmo('first', 'owner');
+    await settleProjectileAmmo('second', 'owner');
+    expect(getAmmoRecoveryQueue(combat)).toEqual([{
+      ownerUuid: fixture.actor.uuid, itemUuid: fixture.ammo.uuid, name: 'Arrows', recoveryChance: 50, quantity: 2,
+    }]);
+    await refundProjectileAmmo(first.flags as unknown as AttackCardFlags);
+    expect(getAmmoRecoveryQueue(combat)[0].quantity).toBe(1);
+  });
+
+  it('spends ammunition without tracking recovery for non-party attackers', async () => {
+    const fixture = setup(1);
+    const { combat, tokenUuid } = addCombat(fixture, 50);
+    Object.assign(fixture.actor.system, { settings: { isPartyMember: false } });
+    const attack = fixture.makeMessage('npc');
+    Object.assign(attack.flags, { attackerTokenUuid: tokenUuid });
+
+    await settleProjectileAmmo('npc', 'owner');
+    expect(fixture.ammo._source.system.quantity).toBe(0);
+    expect(getAmmoRecoveryQueue(combat)).toEqual([]);
+  });
+
+  it.each([50, 100])('adjusts a resolved hit at %i%% recovery', async chance => {
+    const fixture = setup(2);
+    const { combat, tokenUuid } = addCombat(fixture, chance);
+    const attack = fixture.makeMessage('shot');
+    Object.assign(attack.flags, {
+      attackerTokenUuid: tokenUuid,
+      targets: [{ actorUuid: 'Actor.defender', tokenUuid: null, targetImage: '', resolved: false, hit: null }],
+    });
+    await settleProjectileAmmo('shot', 'owner');
+    const flags = attack.flags as unknown as AttackCardFlags;
+    await changeResolutionClaim('shot', 'Actor.defender', 'claim', 'gm', false, resolutionSnapshot(flags));
+    Object.assign(flags.targets[0], { resolved: true, hit: true, resolutionMessageId: 'resolution' });
+    await changeResolutionClaim('shot', 'Actor.defender', 'claim', 'gm', true, '');
+    expect(getAmmoRecoveryQueue(combat)).toHaveLength(chance === 100 ? 1 : 0);
+
+    await refundProjectileAmmo(flags, true);
+    expect(getAmmoRecoveryQueue(combat)).toHaveLength(0);
+    expect(fixture.ammo._source.system.quantity).toBe(2);
+  });
+
+  it('keeps a presumed miss queued when defense is cancelled', async () => {
+    const fixture = setup(1);
+    const { combat, tokenUuid } = addCombat(fixture, 50);
+    const attack = fixture.makeMessage('shot');
+    Object.assign(attack.flags, {
+      attackerTokenUuid: tokenUuid,
+      targets: [{ actorUuid: 'Actor.defender', tokenUuid: null, targetImage: '', resolved: false, hit: null }],
+    });
+    await settleProjectileAmmo('shot', 'owner');
+    const flags = attack.flags as unknown as AttackCardFlags;
+    await changeResolutionClaim('shot', 'Actor.defender', 'claim', 'gm', false, resolutionSnapshot(flags));
+    await changeResolutionClaim('shot', 'Actor.defender', 'claim', 'gm', true, '');
+    expect(getAmmoRecoveryQueue(combat)[0].quantity).toBe(1);
+  });
+
   it('waives pending expenditure without consuming or warning when tracking is disabled', async () => {
     const { ammo, makeMessage } = setup(2);
     const attack = makeMessage('waived');
