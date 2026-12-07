@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+
 import './styles/core.scss';
 
 import { reinitializeSharedVision } from '@canvas/vision/sharedVisionPool.mjs';
@@ -90,19 +92,21 @@ Hooks.once('ready', async () => {
     AmmoTypeCache.getNames(),
   ]);
 
-  try {
-    const resp = await fetch(`systems/${game.system.id}/build-warnings.json`).catch(() => null);
-    if (!resp?.ok) return;
-    const data: { stalePacks?: string[] } = await resp.json().catch(() => ({}));
-    if (data.stalePacks?.length) {
-      ui.notifications.warn(
-        `[srd35e dev] Stale packs (Foundry was open during last build): ${data.stalePacks.join(', ')}. `
-        + 'Close Foundry and run <code>npm run build:dev</code> to recompile.',
-        { permanent: true }
-      );
+  if (import.meta.env.MODE === 'development') {
+    try {
+      const resp = await fetch(`systems/${game.system.id}/build-warnings.json`).catch(() => null);
+      if (!resp?.ok) return;
+      const data: { stalePacks?: string[] } = await resp.json().catch(() => ({}));
+      if (data.stalePacks?.length) {
+        ui.notifications.warn(
+          `[srd35e dev] Stale packs (Foundry was open during last build): ${data.stalePacks.join(', ')}. `
+          + 'Close Foundry and run <code>npm run build:dev</code> to recompile.',
+          { permanent: true }
+        );
+      }
+    } catch {
+      // do nothing, this is the expected outcome if there are no stale packs
     }
-  } catch {
-    // do nothing, this is the expected outcome if there are no stale packs
   }
 });
 

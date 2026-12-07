@@ -1,12 +1,12 @@
 # POC 11G: Pipeline and Release Plumbing
 
-**Status**: In progress
+**Status**: ✅ Complete for PoC; Foundry E2E runner moved to Alpha
 
 **Parent**: [POC 11 Story G](phase-11-poc-cleanup.md#story-g--pipeline-and-repository-protection)
 
 **Goal**: Prove a safe, repeatable path from tested source to an installable Foundry v14 GitHub prerelease. A public, unadvertised and unpolished GitHub prerelease is acceptable; a Foundry package listing is deferred.
 
-**Immediate delivery**: Publish `POC 14.0.0` / `v14.0.0` at the end of this conversation. [Milestone 9](https://github.com/Chapel-Studios/DnD35e/milestone/9) and [tracking issue #117](https://github.com/Chapel-Studios/DnD35e/issues/117) track this first publication, not completion of all Phase 10/11 work.
+**First publication**: `v14.0.0` and `v14.0.1` have been published as GitHub prereleases. [Milestone 9](https://github.com/Chapel-Studios/DnD35e/milestone/9) and [tracking issue #117](https://github.com/Chapel-Studios/DnD35e/issues/117) track the first publication, not completion of all Phase 10/11 work.
 
 ## Table of Contents
 
@@ -20,34 +20,36 @@
 
 ## Checklist: suggested order
 
-Each numbered item is a proposed execution stop; agree on grouping before implementation and verify each stop before proceeding. G.1-G.3 in the parent phase remain the summary checklist until their full criteria are satisfied.
+PoC release and branch work is accepted. Foundry E2E automation is assigned to [Alpha Phase 12](../alpha/phase-12-enhancements.md#completion-checklist), not a PoC completion requirement.
 
-1. [ ] **Agree on release and version policy.** Settle the remaining installation method and runner host/trust boundaries. The owner approved numeric POC versions, retaining the existing team review setup, and an unadvertised public GitHub prerelease. Keep the existing repository name while its trademark implications are investigated.
-2. [ ] **G.1: Version and package foundation.** Make `package.json` the version source for both generated manifests; keep the lockfile consistent; replace the legacy version updater; build an isolated production ZIP with a valid `system.json`, production packs, and required notices. Test archive layout and installability without overwriting a live installation.
+1. [x] **Agree on PoC release and version policy.** The owner approved numeric POC versions, retaining the existing team review setup, and an unadvertised public GitHub prerelease. Keep the existing repository name while its trademark implications are investigated.
+2. [x] **G.1: Version and package foundation.** Use `package.json` as the version source for generated manifests, build the production ZIP, and establish installability.
    - [x] Implement the numeric package version source and remove the legacy updater; verify the isolated build, generated manifests, ZIP contents, and manual extraction.
-   - [ ] Verify installation and production pack loading in Foundry using the actual release artifact.
-3. [ ] **G.1: PR and release gates.** Add a PR workflow for `dev` and `main`; validate package version against the tag; require test success before packaging and release creation. Fail on mismatches and failing checks. Update pipeline/installation reference documentation.
+   - [x] Owner accepted the reported installation and production-pack loading as sufficient; the installed version and data-directory isolation were not established.
+3. [x] **G.1: PR and release gates.** Add a PR workflow for `dev` and `main`; validate package version against the tag; require test success before packaging and release creation. Fail on mismatches and failing checks. Update pipeline/installation reference documentation.
    - [x] Implement the workflows and verify unit tests, coverage, YAML parsing, and tag/ancestry guard locally.
    - [x] Verify the PR checks in GitHub: #116 passed `CI / Checks` and merged into `dev` on 2026-12-06.
-   - [ ] Verify the release workflow in GitHub; keep automatic publication disabled and manually publish only after verifying the actual artifact in isolated Foundry.
-4. [ ] **G.2: Coverage, current release tracking, and user feedback.** Measure and record coverage, set enforceable floors just below baseline, prove a failing threshold fails the gate, track the immediate first-publication goal, and provide guided bug/feedback issue forms. Automated roadmap/phase synchronization and future-wave tracking are deferred.
-   - [x] Verify locally and approve coverage floors and the below-threshold failure path (owner approval: 2026-12-06). GitHub execution remains pending the next PR.
+   - [x] GitHub release workflows succeeded for `v14.0.0` and `v14.0.1`, both prereleases are published, and the workflow remains draft-only. The published `v14.0.1` ZIP and manifest have been inspected.
+4. [x] **G.2: Coverage, current release tracking, and user feedback.** Measure and record coverage, set enforceable floors just below baseline, prove a failing threshold fails the gate, track the immediate first-publication goal, and provide guided bug/feedback issue forms. Automated roadmap/phase synchronization and future-wave tracking are deferred.
+   - [x] Verify locally and approve coverage floors and the below-threshold failure path (owner approval: 2026-12-06); GitHub PR checks have subsequently passed with the coverage gate.
    - [x] Create the first-publication milestone and one progress-tracking issue: milestone 9 and #117. Existing milestones, labels, and issue assignments were preserved.
    - [x] Implement, locally validate, and obtain owner approval for predefined Bug report and Feedback / suggestion issue forms; preserve the existing user-story template.
-   - [ ] Verify issue forms are available through the default branch before publication.
-5. [ ] **G.3 follow-up: Foundry runner and E2E automation.** Decide and provision a trusted v14 runner and license securely; implement nightly, promotion, and tag-release E2E gates. Verify passing and failing paths, isolation, and secret handling. Not a prerequisite for the owner-approved manually verified first prerelease; automatic publication remains disabled.
-6. [ ] **G.1/G.3: GitHub configuration.** Add required checks while retaining the existing team review setup. Identify obsolete Actions and remove or disable them only after verifying they are unused. Verify checks actually block merges and release publication when they fail. Do not rename the repository unless separately approved.
-7. [ ] **End-to-end proof and GitHub prerelease.** Run the pipeline on an approved commit: inspect the actual ZIP and manifest, install into an isolated Foundry v14 data directory, launch a test world, and verify representative production packs load. Record workflow runs, artifact/version identity, and results.
+   - [x] Verify issue forms are available and render through the default branch (owner verified).
+5. **G.3 follow-up moved:** Foundry runner and E2E automation are unimplemented and assigned to [Alpha Phase 12](../alpha/phase-12-enhancements.md#completion-checklist).
+6. [x] **G.1/G.3: GitHub configuration.** Required checks were added while retaining the existing team review setup. The owner accepts the branch configuration without further verification. Do not rename the repository unless separately approved.
+   - [x] Require GitHub Actions' `Checks` check on `dev` and `main`; preserve the existing classic review settings and rulesets.
+   - [x] Exercise deliberately failing and passing `Checks` runs on controlled PRs against both branches and confirm GitHub reports the check as required.
+7. [x] **GitHub prerelease.** The owner accepts the published prerelease and reported installation and pack loading as sufficient. Exact installed version and data-directory isolation were not established; no further proof is required for this release.
 
 The owner's prerelease checklist and remaining POC 10 work still precede an advertised public release, but do not prevent an unadvertised GitHub prerelease to prove this pipeline. A Foundry directory listing is explicitly deferred pending agreement with the D35E team.
 
 ## Scope and release boundary
 
-**In scope:** PR and tag gates, versioning, production packaging necessary for an installable artifact, current release tracking, guided user bug/feedback forms, coverage, E2E runner and workflows, repository protection, release instructions, and proof of the pipeline.
+**In scope:** PR and tag gates, versioning, production packaging necessary for an installable artifact, current release tracking, guided user bug/feedback forms, coverage, repository protection, and release instructions. The E2E runner and workflows moved to Alpha.
 
 **Owner scope revision (2026-12-06):** the roadmap is not trusted while Alpha is awaiting replanning. Do not enforce roadmap/phase-data agreement or create future-wave milestones/labels. The unmerged automated sync implementation was withdrawn before any GitHub writes; retain the approved coverage work. Use the current Phase 10/11 plans to propose POC milestones, and obtain approval for their grouping and any issue assignments before changing GitHub.
 
-**Immediate priority and publication approval (2026-12-06):** remaining POC milestone grouping is follow-up work, not a prerequisite for this conversation's release. The owner approved the first-publication path: the tag pipeline creates a draft, its actual ZIP is installed and verified in isolated Foundry v14 (world launch and production packs), then the verified draft is manually published. Permanent E2E runner/publication automation is follow-up work; automatic publishing remains draft-only.
+**Publication approval and subsequent scope revision (2026-12-06):** the owner initially requested isolated installation proof before publication. After installing a prerelease and confirming the expected actors and compendiums load, the owner accepted branching and releasing as complete without further verification. The tag pipeline still creates a draft for manual publication; E2E automation remains separate work.
 
 **Not automatically in scope:** finishing the POC 10 checklist or the product and content work in Stories B-F. The parent phase marks B-F as pre-release work; this plan does not change those dispositions. They are not blanket prerequisites for implementing CI, but a specific failure can block an installable proof or safe distribution:
 
@@ -57,7 +59,7 @@ The owner's prerelease checklist and remaining POC 10 work still precede an adve
 
 The repository is public. A GitHub **prerelease** is visible to repository readers; it is not private. The owner accepts this for an unadvertised, unpolished POC. Pushing tags and workflow logs may themselves be public; do not put sensitive data or restricted content in them.
 
-**Install contract:** At minimum, the GitHub release contains a ZIP that a user can extract to a directory named `srd35e` under Foundry's `Data/systems`, with `system.json` at that system directory's root. The merged workflow packages the contents of `dist/` at the ZIP root; actual release installation still requires verification. A separate hosted manifest with `manifest` and `download` URLs is needed if installation through Foundry's manifest-URL UI is desired; this is distinct from manual ZIP extraction and must not be assumed.
+**Install contract:** At minimum, the GitHub release contains a ZIP that a user can extract to a directory named `srd35e` under Foundry's `Data/systems`, with `system.json` at that system directory's root. The merged workflow packages the contents of `dist/` at the ZIP root. A separate hosted manifest with `manifest` and `download` URLs is needed if installation through Foundry's manifest-URL UI is desired; this is distinct from manual ZIP extraction and must not be assumed.
 
 ## Current state
 
@@ -75,7 +77,12 @@ Historical snapshot from read-only GitHub and repository inspection on 2026-12-0
 ### Progress after the initial snapshot
 
 - On 2026-12-06, PR #116 merged into `dev` at `15d0ea93922917fc83e34e74c7dd2a8689bad1f1`; its `CI / Checks` run passed. It establishes the numeric package version source, PR checks, and checked root-layout packaging into a draft prerelease, and removes the legacy updater.
-- Release execution, actual Foundry installation, E2E, and required-check configuration remain unverified or pending.
+- GitHub release workflows succeeded for [`v14.0.0`](https://github.com/Chapel-Studios/DnD35e/actions/runs/47681149502) and [`v14.0.1`](https://github.com/Chapel-Studios/DnD35e/actions/runs/47685361338); both prereleases are published with ZIP and manifest assets. The owner reports installing a prerelease and loading all PoC actors and expected compendiums. The installed version and whether its data directory was isolated have not been established.
+- Downloaded the published `v14.0.1` ZIP and manifest; both SHA-256 hashes match GitHub's published asset digests. The ZIP has a root manifest matching the separate manifest byte-for-byte, version `14.0.1`, verified Foundry `14.365`, runtime files, English localization, all three production pack directories, and the license/notice files. It contains no source maps or `assets/srd-journal/` entries. This inspection does not establish that the owner installed this particular version or verify notice completeness.
+- The owner verified issue-form rendering. The forms are present on the default `dev` branch.
+- Classic protection now requires the `Checks` check from GitHub Actions (app 15368) on both `dev` and `main`, with strict up-to-date checks enabled. Main already had strict checking enabled; enabling checks on dev activates its previously configured strict setting, so PRs must be up to date. Classic review counts and bypasses and the active rulesets were unchanged on readback.
+- Controlled test PRs #126 (`dev`) and #127 (`main`) both reported the deliberately failing `Checks` run as required, then reported a passing required run after a second commit. The failed runs were caused by the deliberate test: [dev](https://github.com/Chapel-Studios/DnD35e/actions/runs/47693934594), [main](https://github.com/Chapel-Studios/DnD35e/actions/runs/47693936739). Passing runs included coverage: [dev](https://github.com/Chapel-Studios/DnD35e/actions/runs/47694292486), [main](https://github.com/Chapel-Studios/DnD35e/actions/runs/47718385006). Both PRs were closed without merging. Merge state remained blocked after checks passed because of independent review requirements; the owner accepts that failed-check blocking was not independently isolated and will revisit only if it becomes an issue.
+- Foundry E2E automation is not implemented and moved to Alpha; whether to add a release E2E gate remains undecided.
 
 ## Versioning proposal
 
@@ -106,13 +113,13 @@ Versioned releases should be immutable in practice: build the same source commit
 - Inspect the current build plugin and pack sources; ensure the release uses an isolated output directory, not the developer's or runner's live system directory. Verify `system.json` agrees with `package.json`, the lockfile and tag. Cover missing/invalid versions and mismatches with focused tests.
 - Validate the manifest and ZIP contents, including pack paths, release files, excluded development-only content, license texts and attribution. Test extraction and a Foundry launch from a clean, separate data directory. Do not assume automatic manifest-URL installation from a manual ZIP test.
 - Run install, prebuild checks, `npm run test:ci`, and `npm run coverage` for PRs targeting both protected branches. Avoid silent lint fixes on CI. Ensure forks and ordinary PRs do not get release credentials.
-- Release checks must fail closed: no release asset is created or published on a version mismatch or failed unit/E2E gate. Confirm tag targets are allowed commits on the intended release branch; a tag trigger alone does not enforce ancestry.
+- Release checks must fail closed on a version mismatch or failed unit gate. Confirm tag targets are allowed commits on the intended release branch; a tag trigger alone does not enforce ancestry. An E2E gate is not currently implemented.
 
 ### Current release tracking and coverage
 
-- Milestone 9, `POC 14.0.0 - First GitHub prerelease`, and #117 track current publication progress. The seven historical milestones, existing labels, and existing issue assignments were preserved. Remaining Phase 10/11 milestone grouping is deferred until after the immediate release path is agreed.
+- Milestone 9, `POC 14.0.0 - First GitHub prerelease`, and #117 tracked the first publication; #117 is closed following owner acceptance. The seven historical milestones, existing labels, and existing issue assignments were preserved. Remaining Phase 10/11 milestone grouping is follow-up work.
 - **Owner addition (2026-12-06):** GitHub Issue Forms for bug reports and general feedback/suggestions belong to this release story. Bug reports collect system/Foundry versions, reproduction steps, and expected/actual behavior; logs, screenshots, and browser/OS context are optional. Feedback must not require a full bug report. Warn against posting license keys, passwords, secrets, or private world data; preserve unrelated templates/contact links and do not change team assignments.
-- **Issue-form implementation (2026-12-06), locally validated and owner-approved:** added [Bug report](../../../.github/ISSUE_TEMPLATE/bug-report.yml), [Feedback / suggestion](../../../.github/ISSUE_TEMPLATE/feedback.yml), and [form chooser configuration](../../../.github/ISSUE_TEMPLATE/config.yml). YAML parsing, unique field IDs, and required/optional shapes passed local validation. Bug reports use the existing `bug` label; feedback has no automatic label or assignee. The existing user-story template remains unchanged. Blank issues are disabled. GitHub rendering/availability remains to be verified after merge into `dev`.
+- **Issue-form implementation (2026-12-06), locally validated and owner-approved:** added [Bug report](../../../.github/ISSUE_TEMPLATE/bug-report.yml), [Feedback / suggestion](../../../.github/ISSUE_TEMPLATE/feedback.yml), and [form chooser configuration](../../../.github/ISSUE_TEMPLATE/config.yml). YAML parsing, unique field IDs, and required/optional shapes passed local validation. Bug reports use the existing `bug` label; feedback has no automatic label or assignee. The existing user-story template remains unchanged. Blank issues are disabled. The owner verified GitHub rendering on the default branch.
 - Automatic milestone/label sync, generated label files, and roadmap-based build checks are deferred until planning is reliable. Their unmerged scripts, workflow, tests, configuration, and phase-data edits were removed; no milestones or labels were created on GitHub.
 
 - Coverage baseline measured on the merged PR #116 source on 2026-12-06:
@@ -124,7 +131,7 @@ Versioned releases should be immutable in practice: build the same source commit
   | Functions | 49.32% | 49% |
   | Lines | 59.06% | 59% |
 
-  Floors apply to the existing coverage scope; they do not exclude additional source files or enforce per-file coverage. Locally verified and owner-approved on 2026-12-06; GitHub execution remains pending.
+  Floors apply to the existing coverage scope; they do not exclude additional source files or enforce per-file coverage. Locally verified and owner-approved on 2026-12-06; subsequent GitHub PR checks passed with coverage enabled.
 
   - `npm run coverage` passed with the configured floors: 171 test files, 1,780 passed tests, and 8 todo. Branch coverage varied between 53.46% and 53.48% across local runs; both remain above the 53% floor.
   - `node node_modules\vitest\vitest.mjs run --coverage --coverage.thresholds.lines 100` ran the same full suite and exited 1 with `Coverage for lines (59.06%) does not meet global threshold (100%)`. No committed threshold or source regression was needed.
@@ -136,29 +143,31 @@ Versioned releases should be immutable in practice: build the same source commit
 
 ### E2E and GitHub protection
 
+**Moved to Alpha:** The following are design considerations, not PoC requirements or selected implementation decisions. The new task is in [Alpha Phase 12](../alpha/phase-12-enhancements.md#completion-checklist).
+
 - Choose the runner OS and Foundry installation; test Node, Playwright browsers, app path and the existing E2E snapshot. Use a dedicated test data directory, verify the cleanup target before running setup, and avoid concurrent tests on the same port or data directory.
+- Runner safety findings: setup recursively removes its configured E2E data directory; Playwright may reuse an existing server, and global teardown kills the process listening on the configured port. Do not run these unchanged against a shared host or data directory; establish safe ownership and cleanup before automation.
 - Runner options to investigate: a GitHub-hosted ephemeral VM, with licensed Foundry provisioned securely per job if feasible and permitted; or a separately hosted self-managed VM with Foundry preinstalled. The owner's laptop is not available as the runner. Compare costs, access to licensed binaries, license handling, E2E runtime and reliability before deciding.
 - GitHub documents standard hosted runners as free for public repositories; its standard public Linux VM lists 4 CPUs and 16 GB RAM. This does not prove that the Foundry/Playwright suite works there. Foundry's dedicated-server requirements specify Node 24 or 26 for v14, whereas this repository's `.nvmrc` currently specifies Node 20; check the actual Foundry and build requirements before selecting Node versions.
-- Provision the license without printing or committing its contents. Use repository, organization or environment secrets as appropriate; verify availability and cleanup of any temporary files. Do not assume license portability or reuse policy without testing and checking applicable terms.
+- Handle license material securely without printing or committing its contents. Do not assume license portability, provisioning method, or reuse policy without checking applicable terms.
 - Never run untrusted fork PR code on a persistent privileged self-hosted runner with secrets. Define trusted-source/approval rules or an isolated, disposable runner strategy; ensure required checks cannot be bypassed by a skipped job or an untrusted workflow change.
-- Run E2E on nightly `dev`, `dev` → `main` promotion, and release candidates. Ensure release publication waits for actual E2E success, not just tag creation. Verify failures surface and block the intended operation.
+- Consider whether E2E should run nightly, during promotion, or for release candidates, and whether any run should be a required gate. These choices remain open.
 - Preserve the current dev-team review setup, including effective classic protections, rulesets and bypass rules; do not reduce approvals to accommodate a solo maintainer. Inspect both layers before adding and testing required check names. Use a controlled PR to verify required checks, and keep a documented recovery path.
 - Inventory Actions workflows and their triggers before cleanup. Distinguish files present on `dev`, historic registry entries, and GitHub-managed dynamic workflows; do not disable active review or team-notification functionality.
 - The existing repository name and `srd35e` system ID need not match for CI or installation. Keep the current name while its trademark implications are investigated. If a rename is later approved, inventory links and remotes and verify redirects, permissions and workflows.
 
 ### Proof and publication
 
-- Create the GitHub prerelease and retrieve its actual ZIP for the installation test. A draft may be used for staging, but is not a substitute for proving the published artifact.
-- Verify archive paths, production packs, notices, generated version and compatibility, then launch a world using a separate Foundry data directory. Capture results without exposing license material.
+- The owner accepts the published prerelease, reported installation, and pack loading without additional installation verification. The archive inspection and its limits are recorded above.
 - A GitHub prerelease is publicly accessible in this public repository; do not advertise it or submit a Foundry directory listing during 11g. The separate prerelease checklist and remaining POC 10 work precede an advertised release.
 
 ## Open decisions
 
 1. Is extracting the ZIP manually sufficient, or should 11g also support installation by a hosted manifest URL and subsequent update checks?
-2. Which runner approach is feasible and permitted, and what is the safe policy for untrusted PRs? Can promotion and tag runs be restricted to trusted source commits?
+2. **Moved to Alpha:** Which runner approach is feasible and permitted, and what is the safe policy for untrusted PRs? Can promotion and tag runs be restricted to trusted source commits?
 3. **Scope revised by owner (2026-12-06):** preserve existing milestones, labels, and issue assignments; defer automated phase sync and future-wave tracking while Alpha is awaiting replanning. The immediate first-publication milestone and tracking issue exist; remaining POC milestone grouping is follow-up work. The repository-name question remains under investigation.
 4. Are the proposed execution stops and sequencing acceptable, or should any be grouped differently?
-5. **Resolved (owner approval: 2026-12-06):** manually publish the pipeline-created first draft only after isolated Foundry installation/world/production-pack verification; automatic publication remains disabled pending E2E automation.
+5. **Owner scope revision (2026-12-06):** the published prerelease and reported installation are accepted without additional isolated-installation proof. Automatic publication remains disabled.
 
 ## References
 

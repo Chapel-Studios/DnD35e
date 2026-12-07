@@ -73,6 +73,13 @@ What this phase does NOT implement (deferred to Beta Phase 25):
 
 ### ❌ Not Started
 
+**Cross-cutting Alpha infrastructure — Foundry E2E runner:**
+- [ ] Establish a trusted runner during Alpha that can launch Foundry v14, run the existing Playwright E2E suite, and report results. This work is independent of enhancement implementation and is placed here provisionally for the upcoming Alpha reorganization; it can start earlier.
+  - Evaluate the free GitHub-hosted runner first, including lawful and secure Foundry binary/license provisioning; compare other hosting only if needed. The owner's personal computer is not the runner.
+  - Isolate test data and execution from real worlds, other processes, untrusted PRs, and license material. Existing setup wipes its configured data directory, may reuse a running server, and teardown kills the process on the configured port; address these risks before CI use.
+  - Choose the simplest useful automation and schedule; nightly runs, promotion/release gates, and automatic publication are not predetermined requirements. Preserve existing branch-review rules.
+  - Origin: [POC 11G runner follow-up](../poc/story-11g-pipeline-release.md#e2e-and-github-protection).
+
 **Enhancement AE Type:**
 - [ ] Create `EnhancementSystemModel` extending AE base
 - [ ] Define schema: enhancementBonus (NumberField, 1-5), targetType, specialAbilities

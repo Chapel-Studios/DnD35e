@@ -1,8 +1,13 @@
 # 3.5 SRD System
 
-This is an in-progress remake of the current
-[3.5e SRD system for Foundry VTT](https://foundryvtt.com/packages/D35E).
-It is an early proof of concept and is not yet a replacement for that system.
+## Acknowledgments
+
+This project is a ground-up remake of the original [3.5e SRD system for Foundry VTT](https://foundryvtt.com/packages/D35E), developed by Antoni "Rughalt" Sobkowicz. We thank Rughalt for building and maintaining the D35E system and for allowing this successor project to move forward.
+
+The original D35E codebase served as our primary technical reference throughout development. Its data models, UI conventions, and overall feature set directly shaped the architecture and scope of this implementation.
+
+> **Note:** This repository is currently an early proof of concept and is not yet a feature-complete replacement for the original D35E system.
+
 
 Project code, game content, and artwork have different terms. See
 [`NOTICE`](NOTICE), [`LICENSE`](LICENSE), [`OGL-1.0a.txt`](OGL-1.0a.txt), and

@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import fsExtra from 'fs-extra';
 import type { Plugin } from 'vite';
+import { transformWithEsbuild } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const { copyStaticFiles } = await vi.importActual<{
@@ -14,6 +15,19 @@ const { copyStaticFiles } = await vi.importActual<{
 afterEach(() => vi.restoreAllMocks());
 
 describe('SRD release exclusion', () => {
+  it.each([
+    ['development', true],
+    ['production', false],
+    ['dist', false],
+  ])('includes the build-warning request in %s mode: %s', async (mode, expected) => {
+    const source = fs.readFileSync('src/main.mts', 'utf8');
+    const result = await transformWithEsbuild(source, 'src/main.mts', {
+      define: { 'import.meta.env.MODE': JSON.stringify(mode) },
+      minifySyntax: true,
+    });
+    expect(result.code.includes('build-warnings.json')).toBe(expected);
+  });
+
   it('omits the documentation pack from the production manifest but retains it in development', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'srd35e-srd-manifest-'));
     try {
