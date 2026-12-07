@@ -17,7 +17,14 @@ class AmmoSystemModel extends PhysicalItemSystemModel {
       { contextName: 'Owner', resolvePath: 'parent', documentType: 'Actor', fallbackSubtypes: ['character'], aliases: ['Parent'] },
     ];
 
-    schema.isAlwaysRecoverable = requiredBooleanField(false);
+    schema.recoveryChance = new foundry.data.fields.NumberField<number, number, true, false, true>({
+      required: true,
+      nullable: false,
+      initial: 50,
+      integer: true,
+      min: 0,
+      max: 100,
+    });
     schema.isBaseAmmoType = useSrd35eField(requiredBooleanField(false));
     schema.ammoType = useSrd35eField(
       requiredNullableStringField(),

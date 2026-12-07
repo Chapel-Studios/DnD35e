@@ -17,17 +17,20 @@ describe('ammo sheet type', () => {
     const isBase = ref(true);
     const name = ref('Visible Arrow');
     const selectedType = ref('Bolt');
+    const recoveryChance = ref(50);
     const document = Object.assign(Object.create(null) as Ammo, {
       uuid: 'Item.arrows',
-      system: { isAlwaysRecoverable: false },
+      system: { recoveryChance: 50 },
     });
     mocks.physicalStore.mockReturnValue({
       _storeUtils: { document: ref(document) },
       documentGetters: {
         name: computed(() => name.value),
-        getViewAwareFieldValue: (path: string) => path === 'system.isBaseAmmoType'
-          ? isBase.value
-          : selectedType.value,
+        getViewAwareFieldValue: (path: string) => {
+          if (path === 'system.isBaseAmmoType') return isBase.value;
+          if (path === 'system.recoveryChance') return recoveryChance.value;
+          return selectedType.value;
+        },
       },
     });
     const context: VueApplicationContext<Ammo> = {
@@ -44,5 +47,8 @@ describe('ammo sheet type', () => {
     expect(documentGetters.ammoType.value).toBe('Bolt');
     selectedType.value = 'Masked Type';
     expect(documentGetters.ammoType.value).toBe('Masked Type');
+    expect(documentGetters.recoveryChance.value).toBe(50);
+    recoveryChance.value = 25;
+    expect(documentGetters.recoveryChance.value).toBe(25);
   });
 });
