@@ -14,6 +14,10 @@
         "Undo": "Undo Recovery",
         "Undone": "Recovery undone",
         "ActiveGmOnly": "Only the active GM can recover or undo ammunition recovery.",
+        "EndWarning": "There is ammunition waiting to be recovered.",
+        "RecoverAndEnd": "Recover and End Combat",
+        "IgnoreAndEnd": "Ignore and End Combat",
+        "NewAmmo": "More ammunition was queued during recovery. Recover it before ending combat.",
         "Failed": "Ammunition recovery may be incomplete. Check the ammunition and recovery card before retrying.",
         "UndoFailed": "Recovery Undo may be incomplete. Check the ammunition and recovery card before retrying."
       },

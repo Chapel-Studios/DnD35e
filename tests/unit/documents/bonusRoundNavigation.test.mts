@@ -2,6 +2,11 @@ import { createBonusRound, startBonusRound } from '@documents/combat/bonusRounds
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@actors/creature/index.mjs', () => ({ Creature: class Creature {} }));
+const recoverAmmo = vi.hoisted(() => vi.fn());
+vi.mock('@source/dice/chatCards/ammoRecoveryCard/ammoRecoveryCard.mjs', () => ({ recoverAmmo }));
+
+const confirmEnd = vi.fn();
+const chooseRecovery = vi.fn();
 
 class CombatStub {
   round = 4;
@@ -18,6 +23,7 @@ class CombatStub {
   async previousTurn(): Promise<this> { this.turn -= 1; return this; }
   async previousRound(): Promise<this> { this.round -= 1; return this; }
   async endCombat(): Promise<this> { this.round = 0; return this; }
+  async delete(): Promise<this> { this.round = 0; return this; }
   async _preDelete(): Promise<boolean | void> {}
 }
 
@@ -33,8 +39,90 @@ function activeRound(id: string) {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('game', { user: { id: 'gm', isGM: true }, users: { activeGM: { id: 'gm' } } });
+  vi.resetAllMocks();
+  vi.stubGlobal('game', {
+    user: { id: 'gm', isGM: true }, users: { activeGM: { id: 'gm' } },
+    settings: { get: vi.fn(() => true) },
+    i18n: { localize: (key: string) => key },
+  });
+  vi.stubGlobal('foundry', {
+    ...foundry,
+    applications: { ...foundry.applications, api: { ...foundry.applications?.api, DialogV2: { confirm: confirmEnd, wait: chooseRecovery } } },
+  });
   vi.stubGlobal('ui', { notifications: { warn: vi.fn(), error: vi.fn() } });
+});
+
+describe('combat-end ammunition recovery', () => {
+  const entry = {
+    ownerUuid: 'Actor.archer', itemUuid: 'Actor.archer.Item.arrows', name: 'Arrows', recoveryChance: 50, quantity: 1,
+  };
+
+  it('uses the normal end flow without a recovery dialog when the queue is empty', async () => {
+    const combat = new CombatSrd35e();
+    await combat.endCombat();
+    expect(combat.round).toBe(0);
+    expect(confirmEnd).not.toHaveBeenCalled();
+    expect(chooseRecovery).not.toHaveBeenCalled();
+    expect(recoverAmmo).not.toHaveBeenCalled();
+  });
+
+  it('recovers only after the normal end confirmation is accepted', async () => {
+    const combat = new CombatSrd35e();
+    await combat.setFlag('srd35e', 'retrievableAmmo', [entry]);
+    confirmEnd.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    recoverAmmo.mockImplementationOnce(async () => combat.setFlag('srd35e', 'retrievableAmmo', []));
+    await combat.endCombat();
+    expect(combat.round).toBe(4);
+    expect(recoverAmmo).not.toHaveBeenCalled();
+    await combat.endCombat();
+    expect(recoverAmmo).toHaveBeenCalledWith(combat);
+    expect(combat.round).toBe(0);
+  });
+
+  it.each([
+    ['recover', true, true],
+    ['ignore', true, false],
+    ['cancel', false, false],
+    [null, false, false],
+  ])('handles the manual end choice %s', async (choice, deleted, recovered) => {
+    const combat = new CombatSrd35e();
+    await combat.setFlag('srd35e', 'retrievableAmmo', [entry]);
+    vi.mocked(game.settings.get).mockReturnValue(false);
+    chooseRecovery.mockResolvedValueOnce(choice);
+    recoverAmmo.mockImplementationOnce(async () => combat.setFlag('srd35e', 'retrievableAmmo', []));
+    await combat.endCombat();
+    expect(chooseRecovery).toHaveBeenCalledWith(expect.objectContaining({
+      buttons: [
+        expect.objectContaining({ action: 'recover' }),
+        expect.objectContaining({ action: 'ignore' }),
+        expect.objectContaining({ action: 'cancel', default: true }),
+      ],
+    }));
+    expect(combat.round).toBe(deleted ? 0 : 4);
+    expect(recoverAmmo).toHaveBeenCalledTimes(recovered ? 1 : 0);
+  });
+
+  it('keeps combat open and reports a recovery failure', async () => {
+    const combat = new CombatSrd35e();
+    await combat.setFlag('srd35e', 'retrievableAmmo', [entry]);
+    confirmEnd.mockResolvedValueOnce(true);
+    recoverAmmo.mockRejectedValueOnce(new Error('unavailable stack'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await combat.endCombat();
+    expect(combat.round).toBe(4);
+    expect(ui.notifications.error).toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  it('keeps combat open when new ammunition remains after recovery', async () => {
+    const combat = new CombatSrd35e();
+    await combat.setFlag('srd35e', 'retrievableAmmo', [entry]);
+    confirmEnd.mockResolvedValueOnce(true);
+    recoverAmmo.mockResolvedValueOnce(undefined);
+    await combat.endCombat();
+    expect(combat.round).toBe(4);
+    expect(ui.notifications.warn).toHaveBeenCalledWith('srd35e.COMBAT.AMMO_RECOVERY.NewAmmo', { localize: true });
+  });
 });
 
 describe('combat navigation during bonus rounds', () => {
