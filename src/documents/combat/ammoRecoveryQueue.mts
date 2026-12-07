@@ -44,10 +44,7 @@ async function changeAmmoRecoveryQueue(
     || entry.recoveryChance < 0 || entry.recoveryChance > 100) {
     throw new Error('Invalid ammunition recovery entry.');
   }
-  const operation = (pending.get(combat) ?? Promise.resolve()).then(async () => {
-    if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) {
-      throw new Error('Only the active GM can change the ammunition recovery queue.');
-    }
+  await runAmmoRecoveryQueueTask(combat, async () => {
     const queue = getAmmoRecoveryQueue(combat).map(existing => ({ ...existing }));
     const index = queue.findIndex(existing => existing.ownerUuid === entry.ownerUuid && existing.itemUuid === entry.itemUuid);
     if (index < 0) {
@@ -59,14 +56,53 @@ async function changeAmmoRecoveryQueue(
     }
     await combat.setFlag(SYSTEM_ID, AMMO_RECOVERY_FLAG, queue);
   });
+}
+
+async function runAmmoRecoveryQueueTask<T>(combat: CombatSrd35e, task: () => Promise<T>): Promise<T> {
+  const operation = (pending.get(combat) ?? Promise.resolve()).then(async () => {
+    if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) {
+      throw new Error('Only the active GM can change the ammunition recovery queue.');
+    }
+    return task();
+  });
   const completion = operation.then(() => {}, () => {});
   pending.set(combat, completion);
   try {
-    await operation;
+    return await operation;
   } finally {
     if (pending.get(combat) === completion) pending.delete(combat);
   }
 }
 
-export { changeAmmoRecoveryQueue, getAmmoRecoveryCombat, getAmmoRecoveryQueue };
+async function takeAmmoRecoveryEntry(combat: CombatSrd35e, entry: AmmoRecoveryEntry): Promise<AmmoRecoveryEntry | null> {
+  return runAmmoRecoveryQueueTask(combat, async () => {
+    const queue = getAmmoRecoveryQueue(combat).map(existing => ({ ...existing }));
+    const index = queue.findIndex(existing => existing.ownerUuid === entry.ownerUuid && existing.itemUuid === entry.itemUuid);
+    if (index < 0) return null;
+    const quantity = Math.min(queue[index].quantity, entry.quantity);
+    const taken = { ...queue[index], quantity };
+    queue[index].quantity -= quantity;
+    if (queue[index].quantity === 0) queue.splice(index, 1);
+    await combat.setFlag(SYSTEM_ID, AMMO_RECOVERY_FLAG, queue);
+    return taken;
+  });
+}
+
+async function restoreAmmoRecoveryEntry(combat: CombatSrd35e, entry: AmmoRecoveryEntry): Promise<void> {
+  await runAmmoRecoveryQueueTask(combat, async () => {
+    const queue = getAmmoRecoveryQueue(combat).map(existing => ({ ...existing }));
+    const existing = queue.find(candidate => candidate.ownerUuid === entry.ownerUuid && candidate.itemUuid === entry.itemUuid);
+    if (existing) existing.quantity += entry.quantity;
+    else queue.push({
+      ownerUuid: entry.ownerUuid,
+      itemUuid: entry.itemUuid,
+      name: entry.name,
+      recoveryChance: entry.recoveryChance,
+      quantity: entry.quantity,
+    });
+    await combat.setFlag(SYSTEM_ID, AMMO_RECOVERY_FLAG, queue);
+  });
+}
+
+export { AMMO_RECOVERY_FLAG, changeAmmoRecoveryQueue, getAmmoRecoveryCombat, getAmmoRecoveryQueue, restoreAmmoRecoveryEntry, takeAmmoRecoveryEntry };
 export type { AmmoRecoveryEntry };

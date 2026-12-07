@@ -6,6 +6,17 @@
       "Rejected": "The GM could not process the request. The turn or your permissions may have changed."
     },
     "COMBAT": {
+      "AMMO_RECOVERY": {
+        "Recover": "Recover Ammunition",
+        "Title": "Ammunition Recovery",
+        "Outcome": "{recovered} of {quantity} recovered ({chance}% chance)",
+        "Rolls": "Recovery rolls: {rolls}",
+        "Undo": "Undo Recovery",
+        "Undone": "Recovery undone",
+        "ActiveGmOnly": "Only the active GM can recover or undo ammunition recovery.",
+        "Failed": "Ammunition recovery may be incomplete. Check the ammunition and recovery card before retrying.",
+        "UndoFailed": "Recovery Undo may be incomplete. Check the ammunition and recovery card before retrying."
+      },
       "AOO_CARD": {
         "Title": "Attack of Opportunity",
         "Pending": "Choose whether to react. A GM may start this round now or later.",

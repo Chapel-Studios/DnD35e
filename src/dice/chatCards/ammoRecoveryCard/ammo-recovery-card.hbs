@@ -1,0 +1,21 @@
+<div class="srd35e chat-card ammo-recovery-card {{#if undone}}is-undone{{/if}}">
+  <header class="card-header">
+    <h5>{{localize "srd35e.COMBAT.AMMO_RECOVERY.Title"}}</h5>
+  </header>
+  <div class="card-body">
+    {{#each entries}}
+    <div class="ammo-recovery-entry">
+      <strong>{{ownerName}}: {{name}}</strong>
+      <div>{{outcome}}</div>
+      <small>{{rollsLabel}}</small>
+    </div>
+    {{/each}}
+  </div>
+  <footer class="card-footer">
+    {{#if undone}}
+    <span>{{localize "srd35e.COMBAT.AMMO_RECOVERY.Undone"}}</span>
+    {{else if canUndo}}
+    <button type="button" data-action="undo-ammo-recovery">{{localize "srd35e.COMBAT.AMMO_RECOVERY.Undo"}}</button>
+    {{/if}}
+  </footer>
+</div>

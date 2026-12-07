@@ -5,6 +5,7 @@
  */
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
+import { AMMO_RECOVERY_FLAG } from './ammoRecoveryQueue.mjs';
 import { registerProvocationDetection } from './aoo/detection.mjs';
 import { registerAoOCards } from './aoo/rounds.mjs';
 import { registerBonusRoundRequests } from './bonusRoundRequests.mjs';
@@ -28,7 +29,10 @@ export const registerCombat = () => {
     });
   });
   foundry.helpers.Hooks.on('updateCombat', (combat, changes) => {
-    if (ui.combat.viewed?.id === combat.id && foundry.utils.getProperty(changes, `flags.${SYSTEM_ID}.bonusRounds`) !== undefined) {
+    if (ui.combat.viewed?.id === combat.id && (
+      foundry.utils.getProperty(changes, `flags.${SYSTEM_ID}.bonusRounds`) !== undefined
+      || foundry.utils.getProperty(changes, `flags.${SYSTEM_ID}.${AMMO_RECOVERY_FLAG}`) !== undefined
+    )) {
       ui.combat.render();
     }
   });

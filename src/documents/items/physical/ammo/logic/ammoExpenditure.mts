@@ -139,4 +139,11 @@ async function refundProjectileAmmo(flags: AttackCardFlags, hit = false): Promis
   });
 }
 
-export { AMMO_EXPENDITURE_REQUEST, refundProjectileAmmo, removeTrackedProjectileAmmo, requestProjectileAmmo, settleProjectileAmmo };
+export {
+  AMMO_EXPENDITURE_REQUEST,
+  refundProjectileAmmo,
+  removeTrackedProjectileAmmo,
+  requestProjectileAmmo,
+  settleProjectileAmmo,
+  withAmmoLock,
+};
