@@ -62,7 +62,7 @@ type AmmoSpendStatus = 'spent' | 'unavailable' | 'waived';
 interface AmmoSpend {
   status: AmmoSpendStatus | 'pending';
   itemUuid: string | null;
-  recovery?: { combatUuid: string; recoveryChance: number };
+  recovery?: { combatUuid?: string; recoveryChance: number };
 }
 
 /**

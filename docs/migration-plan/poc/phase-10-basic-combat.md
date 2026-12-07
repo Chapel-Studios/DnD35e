@@ -1495,7 +1495,7 @@ Add a world setting to disable ammunition tracking. When disabled, attacks neith
 
 The GM-only Combat Tracker recovery button is disabled when the queue is empty. Manual recovery resolves and clears the current queue, so later shots can be recovered separately. Each recovery posts a detailed chat card with Undo: during combat, Undo reverses recovered quantities and restores the queue; after combat ends, Undo reverses quantities while retaining the card's results for reference.
 
-For attacks outside combat, automatically resolve per-shot recovery at the end of each attack when automatic recovery is enabled; when disabled, do not recover out-of-combat ammunition. Recovery updates the original Ammo stack quantity.
+For party-member attacks outside combat, automatically resolve per-shot recovery when the attack is spent if automatic recovery is enabled; otherwise, do not recover out-of-combat ammunition. As with the combat queue, assume a miss until defense resolves. If a later hit makes an automatically recovered shot ineligible, remove it from the original stack without taking the quantity below zero. Recovery and attack Undo update the original Ammo stack quantity.
 
 ---
 
@@ -2018,7 +2018,7 @@ Action authoring, ranged modifiers, preparation diagnostics, ammo selection/expe
 - [x] Add a world setting to disable ammunition requirements, selection, consumption, and recovery tracking.
 - [x] Track presumed misses for party-member attackers by owner and item; subtract ordinary hits without taking the count below zero, and retain 100%-chance hits. Preserve tallies across turns/rounds.
 - [x] Add a GM recovery button to the Combat Tracker, disabled when the queue is empty; manual recovery clears the current queue and posts a detailed recovery chat card with Undo.
-- [ ] When automatic recovery is enabled, resolve tracked ammunition at combat end. When disabled and the queue is nonempty, offer Recover and End, Ignore and End, or Cancel.
+- [x] When automatic recovery is enabled, resolve tracked ammunition at combat end. When disabled and the queue is nonempty, offer Recover and End, Ignore and End, or Cancel.
 - [ ] For attacks outside combat, automatically resolve recovery after each attack when automatic recovery is enabled; otherwise, do not recover out-of-combat ammunition
 - [ ] Add focused tests for recovery chance boundaries, hit/miss eligibility, automatic/manual modes, repeated manual recovery, and out-of-combat behavior
 

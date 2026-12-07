@@ -5,6 +5,8 @@ import { changeResolutionClaim, resolutionSnapshot } from '@documents/combat/att
 import type { CombatSrd35e } from '@documents/combat/CombatSrd35e.mjs';
 import { RANGED_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import { refundProjectileAmmo, settleProjectileAmmo } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
+import { rollAmmoRecovery } from '@items/physical/ammo/logic/ammoRecoveryRoll.mjs';
+import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,17 +16,22 @@ vi.hoisted(async () => {
   vi.stubGlobal('Handlebars', handlebars);
 });
 
-afterEach(() => vi.unstubAllGlobals());
+vi.mock('@items/physical/ammo/logic/ammoRecoveryRoll.mjs', () => ({ rollAmmoRecovery: vi.fn() }));
+
+afterEach(() => {
+  vi.mocked(rollAmmoRecovery).mockReset();
+  vi.unstubAllGlobals();
+});
 
 function setup(quantity: number) {
-  const receipts: Record<string, string> = {};
+  const receipts: Record<string, unknown> = {};
   const ammo = {
-    uuid: 'Actor.archer.Item.arrows', type: 'ammo', _source: { system: { quantity } },
+    uuid: 'Actor.archer.Item.arrows', type: 'ammo', system: { recoveryChance: 50 }, _source: { system: { quantity } },
     getFlag: (_scope: string, key: string) => receipts[key],
     update: vi.fn(async (data: Record<string, unknown>) => {
       ammo._source.system.quantity = data['system.quantity'] as number;
       const key = Object.keys(data).find(path => path.startsWith('flags.srd35e.ammoExpenditures.'))!;
-      receipts[key.slice('flags.srd35e.'.length)] = data[key] as string;
+      receipts[key.slice('flags.srd35e.'.length)] = data[key];
       actor.system.attacks.ammoOptions[0].quantity = ammo._source.system.quantity;
       return ammo;
     }),
@@ -32,7 +39,7 @@ function setup(quantity: number) {
   const actor = {
     uuid: 'Actor.archer', items: [ammo],
     testUserPermission: () => true,
-    system: { attacks: { ammoOptions: [{ itemUuid: ammo.uuid, ammoType: 'Arrow', quantity }] } },
+    system: { settings: { isPartyMember: false }, attacks: { ammoOptions: [{ itemUuid: ammo.uuid, ammoType: 'Arrow', quantity }] } },
   };
   const weapon = { actor, system: { actions: [{ _id: 'shot', type: RANGED_ACTION_TYPE.PROJECTILE, isAmmoRequired: true, allowedAmmoBaseTypes: new Set(['Arrow']) }] } };
   const messages = new Map<string, ReturnType<typeof makeMessage>>();
@@ -77,6 +84,7 @@ function setup(quantity: number) {
     i18n: { localize: (key: string) => key },
     settings: { get: () => false },
   });
+  vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
   vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: (uuid: string) =>
     uuid === actor.uuid ? actor : uuid === 'Actor.archer.Item.bow' ? weapon : null } });
   return { ammo, actor, weapon, makeMessage };
@@ -101,7 +109,137 @@ function addCombat(fixture: ReturnType<typeof setup>, chance: number) {
   return { combat: combat as unknown as CombatSrd35e, tokenUuid };
 }
 
+function enableAutoRecovery() {
+  vi.stubGlobal('game', {
+    ...game, settings: { get: (_scope: string, key: string) => key === COMBAT_KEYS.USE_AUTO_AMMO_RECOVERY },
+  });
+}
+
+function addDefender() {
+  const original = foundry.utils.fromUuidSync;
+  vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, fromUuidSync: (uuid: string) =>
+    uuid === 'Actor.defender' ? { uuid } : original(uuid) } });
+}
+
 describe('projectile ammunition expenditure', () => {
+  it.each([
+    [0, false, 1],
+    [50, false, 1],
+    [50, true, 2],
+    [100, true, 2],
+  ])('immediately recovers an outside-combat party shot at %i%% when the roll succeeds: %s', async (chance, recovered, quantity) => {
+    const f = setup(2);
+    f.actor.system.settings.isPartyMember = true;
+    f.ammo.system.recoveryChance = chance;
+    enableAutoRecovery();
+    vi.mocked(rollAmmoRecovery).mockResolvedValueOnce({ roll: recovered ? 1 : 100, recovered });
+    const attack = f.makeMessage('outside');
+    await settleProjectileAmmo('outside', 'owner');
+    expect(rollAmmoRecovery).toHaveBeenCalledWith(chance);
+    expect(f.ammo._source.system.quantity).toBe(quantity);
+    await refundProjectileAmmo(attack.flags as unknown as AttackCardFlags);
+    expect(f.ammo._source.system.quantity).toBe(2);
+  });
+
+  it('does not recover outside combat when automatic recovery is off or the attacker is not a party member', async () => {
+    const f = setup(2);
+    f.actor.system.settings.isPartyMember = true;
+    f.makeMessage('manual');
+    await settleProjectileAmmo('manual', 'owner');
+    enableAutoRecovery();
+    f.actor.system.settings.isPartyMember = false;
+    f.makeMessage('npc');
+    await settleProjectileAmmo('npc', 'owner');
+    expect(rollAmmoRecovery).not.toHaveBeenCalled();
+    expect(f.ammo._source.system.quantity).toBe(0);
+  });
+
+  it('does not roll or consume outside combat when ammunition tracking is disabled', async () => {
+    const f = setup(2);
+    f.actor.system.settings.isPartyMember = true;
+    vi.stubGlobal('game', { ...game, settings: { get: () => true } });
+    const attack = f.makeMessage('waivedOutside');
+    await settleProjectileAmmo('waivedOutside', 'owner');
+    expect(attack.flags.ammoSpend.status).toBe('waived');
+    expect(f.ammo._source.system.quantity).toBe(2);
+    expect(rollAmmoRecovery).not.toHaveBeenCalled();
+  });
+
+  it.each([50, 100])('corrects an outside-combat hit at %i%% without over-refunding', async chance => {
+    const f = setup(2);
+    f.actor.system.settings.isPartyMember = true;
+    f.ammo.system.recoveryChance = chance;
+    enableAutoRecovery();
+    addDefender();
+    vi.mocked(rollAmmoRecovery).mockResolvedValueOnce({ roll: 1, recovered: true });
+    const attack = f.makeMessage('outsideHit');
+    Object.assign(attack.flags, {
+      targets: [{ actorUuid: 'Actor.defender', tokenUuid: null, targetImage: '', resolved: false, hit: null }],
+    });
+    await settleProjectileAmmo('outsideHit', 'owner');
+    const flags = attack.flags as unknown as AttackCardFlags;
+    await changeResolutionClaim('outsideHit', 'Actor.defender', 'claim', 'gm', false, resolutionSnapshot(flags));
+    Object.assign(flags.targets[0], { resolved: true, hit: true, resolutionMessageId: 'resolution' });
+    await changeResolutionClaim('outsideHit', 'Actor.defender', 'claim', 'gm', true, '');
+    expect(f.ammo._source.system.quantity).toBe(chance === 100 ? 2 : 1);
+    await refundProjectileAmmo(flags, true);
+    expect(f.ammo._source.system.quantity).toBe(2);
+  });
+
+  it('does not reroll or duplicate recovery when the attack card update is retried', async () => {
+    const f = setup(2);
+    f.actor.system.settings.isPartyMember = true;
+    enableAutoRecovery();
+    vi.mocked(rollAmmoRecovery).mockResolvedValueOnce({ roll: 1, recovered: true });
+    const attack = f.makeMessage('retryOutside');
+    attack.message.update.mockRejectedValueOnce(new Error('message update failed'));
+    await expect(settleProjectileAmmo('retryOutside', 'owner')).rejects.toThrow('message update failed');
+    f.ammo.system.recoveryChance = 100;
+    await settleProjectileAmmo('retryOutside', 'owner');
+    expect(rollAmmoRecovery).toHaveBeenCalledOnce();
+    expect(attack.flags.ammoSpend).toEqual({ status: 'spent', itemUuid: f.ammo.uuid, recovery: { recoveryChance: 50 } });
+    expect(f.ammo._source.system.quantity).toBe(2);
+  });
+
+  it('keeps presumed-miss recovery when defense is cancelled', async () => {
+    const f = setup(2);
+    f.actor.system.settings.isPartyMember = true;
+    enableAutoRecovery();
+    addDefender();
+    vi.mocked(rollAmmoRecovery).mockResolvedValueOnce({ roll: 1, recovered: true });
+    const attack = f.makeMessage('cancelOutside');
+    Object.assign(attack.flags, {
+      targets: [{ actorUuid: 'Actor.defender', tokenUuid: null, targetImage: '', resolved: false, hit: null }],
+    });
+    await settleProjectileAmmo('cancelOutside', 'owner');
+    const flags = attack.flags as unknown as AttackCardFlags;
+    await changeResolutionClaim('cancelOutside', 'Actor.defender', 'claim', 'gm', false, resolutionSnapshot(flags));
+    await changeResolutionClaim('cancelOutside', 'Actor.defender', 'claim', 'gm', true, '');
+    expect(f.ammo._source.system.quantity).toBe(2);
+    await refundProjectileAmmo(flags);
+    expect(f.ammo._source.system.quantity).toBe(2);
+  });
+
+  it('warns and never makes the stack negative if recovered ammunition was already spent', async () => {
+    const f = setup(1);
+    f.actor.system.settings.isPartyMember = true;
+    enableAutoRecovery();
+    addDefender();
+    vi.mocked(rollAmmoRecovery).mockResolvedValueOnce({ roll: 1, recovered: true });
+    const attack = f.makeMessage('spentOutside');
+    Object.assign(attack.flags, {
+      targets: [{ actorUuid: 'Actor.defender', tokenUuid: null, targetImage: '', resolved: false, hit: null }],
+    });
+    await settleProjectileAmmo('spentOutside', 'owner');
+    f.ammo._source.system.quantity = 0;
+    const flags = attack.flags as unknown as AttackCardFlags;
+    await changeResolutionClaim('spentOutside', 'Actor.defender', 'claim', 'gm', false, resolutionSnapshot(flags));
+    Object.assign(flags.targets[0], { resolved: true, hit: true, resolutionMessageId: 'resolution' });
+    await changeResolutionClaim('spentOutside', 'Actor.defender', 'claim', 'gm', true, '');
+    expect(f.ammo._source.system.quantity).toBe(0);
+    expect(ui.notifications.warn).toHaveBeenCalledWith('srd35e.COMBAT.AMMO_RECOVERY.RecoveredAmmoAlreadySpent', { localize: true });
+  });
+
   it('adds party-member shots to the recovery queue and removes a refunded miss', async () => {
     const fixture = setup(3);
     const { combat, tokenUuid } = addCombat(fixture, 50);
