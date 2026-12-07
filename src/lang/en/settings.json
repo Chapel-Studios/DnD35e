@@ -158,7 +158,7 @@
       },
       "AutoAmmoRecovery": {
         "Name": "Auto Ammo Recovery",
-        "Hint": "Automatically recover ammunition after combat."
+        "Hint": "Automatically recover ammunition when combat ends and after attacks outside combat."
       },
       "NoAutoSpellpointsCost": {
         "Name": "Manual Spellpoint Cost",
@@ -249,7 +249,7 @@
       },
       "UseAutoAmmoRecovery": {
         "Name": "Auto Ammo Recovery",
-        "Hint": "Automatically recover ammunition after combat."
+        "Hint": "Automatically recover ammunition when combat ends and after attacks outside combat."
       },
       "PlayerSelfDefense": {
         "Name": "Allow Player Self-Defense",

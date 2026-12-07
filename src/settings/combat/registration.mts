@@ -73,7 +73,7 @@ function registerCombatSettings(): void {
     scope: 'world',
     config: false,
     type: Boolean,
-    default: false,
+    default: true,
   });
 
   game.settings.register(SYSTEM_ID, COMBAT_KEYS.NO_AUTO_SPELLPOINTS_COST, {
