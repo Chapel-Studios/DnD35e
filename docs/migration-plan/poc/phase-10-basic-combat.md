@@ -2008,19 +2008,19 @@ Action authoring, ranged modifiers, preparation diagnostics, ammo selection/expe
 
 ### Story U — Ammunition recovery
 **User**: GM
-**Status**: 🔶 In Progress — separate from Story F's projectile attack lifecycle
+**Status**: 🔶 In Progress — implementation and focused tests complete; live Foundry verification pending
 **Delivers**: "Ammunition recovery is configurable per item and globally. The GM can recover eligible ammunition from the Combat Tracker manually at any time, or have it recovered automatically at combat end."
 **Depends on**: Story F's selected-ammo consumption and resolved hit/miss outcomes.
 
 - [x] Replace `Ammo.system.isAlwaysRecoverable` with integer `Ammo.system.recoveryChance` (0–100, default 50), and add a tested d100 recovery calculation. No legacy migration is required for this PoC data.
-- [ ] Integrate one d100 roll per eligible shot and recover on `roll <= recoveryChance`; hits are eligible only at 100%.
+- [x] Integrate one d100 roll per eligible shot and recover on `roll <= recoveryChance`; hits are eligible only at 100%.
 - [x] Add a GM game setting for automatic ammo recovery, default `true` (recovery behavior is integrated below).
 - [x] Add a world setting to disable ammunition requirements, selection, consumption, and recovery tracking.
 - [x] Track presumed misses for party-member attackers by owner and item; subtract ordinary hits without taking the count below zero, and retain 100%-chance hits. Preserve tallies across turns/rounds.
 - [x] Add a GM recovery button to the Combat Tracker, disabled when the queue is empty; manual recovery clears the current queue and posts a detailed recovery chat card with Undo.
 - [x] When automatic recovery is enabled, resolve tracked ammunition at combat end. When disabled and the queue is nonempty, offer Recover and End, Ignore and End, or Cancel.
-- [ ] For attacks outside combat, automatically resolve recovery after each attack when automatic recovery is enabled; otherwise, do not recover out-of-combat ammunition
-- [ ] Add focused tests for recovery chance boundaries, hit/miss eligibility, automatic/manual modes, repeated manual recovery, and out-of-combat behavior
+- [x] For attacks outside combat, automatically resolve recovery after each attack when automatic recovery is enabled; otherwise, do not recover out-of-combat ammunition
+- [x] Add focused tests for recovery chance boundaries, hit/miss eligibility, automatic/manual modes, repeated manual recovery, and out-of-combat behavior
 
 **Verify**: A GM can recover ammo manually during combat, see the result and Undo it, then recover later expended ammo again. With automatic recovery enabled, tracked ammo is resolved when combat ends and out-of-combat attacks recover immediately. With it disabled, combat recovery remains manual and out-of-combat attacks do not recover ammo. Recovery uses each ammo stack's `recoveryChance`; 100% also recovers ammo that hit.
 
