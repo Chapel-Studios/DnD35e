@@ -37,7 +37,7 @@ function setup() {
     uuid: 'Actor.attacker',
     statuses: new Set<string>(),
     system: {
-      bab: 6, aooCount: 1,
+      bab: 6, aooCount: 1, settings: { isPartyMember: false },
       actions: {
         weapon_attack: {
           id: 'attack', itemId: 'weapon', itemUuid: 'Actor.attacker.Item.weapon', type: WEAPON_ACTION_TYPE.MELEE,
@@ -873,13 +873,14 @@ describe('GM-authoritative bonus attack settlement', () => {
   });
 
   it.each([
-    { mode: 'bonus', author: 'lost ownership' },
-    { mode: 'normal', author: 'lost ownership' },
-    { mode: 'unbudgeted', author: 'lost ownership' },
-    { mode: 'bonus', author: 'missing' },
-    { mode: 'normal', author: 'missing' },
-    { mode: 'unbudgeted', author: 'missing' },
-  ])('refunds ammunition and spends it on $mode replay when the original author is $author', async ({ mode, author }) => {
+    { mode: 'bonus', author: 'lost ownership', disabled: false },
+    { mode: 'normal', author: 'lost ownership', disabled: false },
+    { mode: 'unbudgeted', author: 'lost ownership', disabled: false },
+    { mode: 'bonus', author: 'missing', disabled: false },
+    { mode: 'normal', author: 'missing', disabled: false },
+    { mode: 'unbudgeted', author: 'missing', disabled: false },
+    { mode: 'unbudgeted', author: 'lost ownership', disabled: true },
+  ])('replays $mode ammunition with author $author and tracking disabled=$disabled', async ({ mode, author, disabled }) => {
     const { actor, target, combatant, flags, weapon, combat, message } = setup();
     const receipts: Record<string, string> = {};
     const ammo = {
@@ -942,11 +943,11 @@ describe('GM-authoritative bonus attack settlement', () => {
     expect(ammo._source.system.quantity).toBe(2);
     if (author === 'missing') Object.assign(message, { author: null });
     else Object.assign(actor, { testUserPermission: (user: { isGM: boolean }) => user.isGM });
-    vi.stubGlobal('game', { ...game, combat });
+    vi.stubGlobal('game', { ...game, combat, settings: { get: (_scope: string, key: string) => key === 'disableAmmoTracking' && disabled } });
     const signal = vi.spyOn(provocationDetection, 'consumeRangedProvocation').mockResolvedValue();
     await replayAttack('card', 'gm', target.uuid);
-    expect(ammo._source.system.quantity).toBe(1);
-    expect(sourceFlags.ammoSpend?.status).toBe('spent');
+    expect(ammo._source.system.quantity).toBe(disabled ? 2 : 1);
+    expect(sourceFlags.ammoSpend?.status).toBe(disabled ? 'waived' : 'spent');
     expect(sourceFlags.replayStatus).toBeNull();
     expect(sourceFlags.attackAttemptId).not.toBe('card');
     expect(signal).toHaveBeenCalledWith('card', 'gm', sourceFlags.attackAttemptId);

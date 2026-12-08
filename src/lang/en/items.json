@@ -99,9 +99,9 @@
           "label": "Ammo Type",
           "hint": "The base type of ammunition."
         },
-        "isAlwaysRecoverable": {
-          "label": "Always Recoverable",
-          "hint": "Whether this ammo can always be recovered."
+        "recoveryChance": {
+          "label": "Recovery Chance",
+          "hint": "Percentage chance to recover missed ammunition. At 100%, ammunition that hits can also be recovered."
         }
       }
     },

@@ -26,10 +26,12 @@ import type { ApplicationRenderContext } from '@client/applications/_types.mjs';
 import type { HandlebarsRenderOptions } from '@client/applications/api/handlebars-application.mjs';
 import { AOO_ACTION, FULL_ROUND_ACTION, MOVE_ACTION, STANDARD_ACTION, SWIFT_ACTION } from '@constants/actionEconomy.mjs';
 import type { CombatTrackerContext, CombatTrackerTurn } from '@documents/combat/combatTrackerTypes.mjs';
+import { recoverAmmo } from '@source/dice/chatCards/ammoRecoveryCard/ammoRecoveryCard.mjs';
 import { useVueAppBaseMixin } from '@vueApps/VueAppBaseMixin.mjs';
 import type { App, Component } from 'vue';
 import { createApp, reactive } from 'vue';
 
+import { getAmmoRecoveryQueue } from './ammoRecoveryQueue.mjs';
 import { getPendingBonusOperations, reconcileBonusOperation } from './bonusRoundPending.mjs';
 import { activateBonusRound, canEndOwnedBonusTurn, discardPendingBonusRound, endActiveBonusRound, getActiveBonusRound, getBonusRounds, runBonusRoundTask, skipActiveBonusTurn } from './bonusRoundStore.mjs';
 import { prepareBonusRoundTracker, prepareBonusRoundTurns } from './bonusRoundTracker.mjs';
@@ -74,6 +76,7 @@ class CombatTrackerSrd35e extends CombatTrackerVueBase {
         startBonusRound: CombatTrackerSrd35e.#onStartBonusRound,
         discardBonusRound: CombatTrackerSrd35e.#onDiscardBonusRound,
         reconcileBonusOperation: CombatTrackerSrd35e.#onReconcileBonusOperation,
+        recoverAmmo: CombatTrackerSrd35e.#onRecoverAmmo,
       },
     },
     { inplace: false }
@@ -83,6 +86,7 @@ class CombatTrackerSrd35e extends CombatTrackerVueBase {
   private readonly reactiveContext: CombatTrackerContext = reactive({
     isGM: false,
     hasCombat: false,
+    hasRecoverableAmmo: false,
     combatName: null,
     combatRound: 0,
     combatTurnsLength: 0,
@@ -136,6 +140,7 @@ class CombatTrackerSrd35e extends CombatTrackerVueBase {
     return {
       isGM: raw.user.isGM,
       hasCombat: raw.hasCombat,
+      hasRecoverableAmmo: raw.user.isGM && !!combat && getAmmoRecoveryQueue(combat).length > 0,
       combatName: raw.combat?.name ?? null,
       combatRound: raw.combat?.round ?? 0,
       combatTurnsLength: raw.combat?.turns.length ?? 0,
@@ -173,6 +178,20 @@ class CombatTrackerSrd35e extends CombatTrackerVueBase {
 
   protected override _createVueApp (): App {
     return createApp(this.vueComponent, { context: this.reactiveContext });
+  }
+
+  static async #onRecoverAmmo(this: CombatTrackerSrd35e): Promise<void> {
+    if (!game.user?.isGM || !this.viewed) return;
+    if (game.users.activeGM?.id !== game.user.id) {
+      ui.notifications.warn('srd35e.COMBAT.AMMO_RECOVERY.ActiveGmOnly', { localize: true });
+      return;
+    }
+    try {
+      await recoverAmmo(this.viewed);
+    } catch (error) {
+      console.error('srd35e | Could not recover ammunition', error);
+      ui.notifications.error('srd35e.COMBAT.AMMO_RECOVERY.Failed', { localize: true });
+    }
   }
 
   static async #onEndBonusRound (this: CombatTrackerSrd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {

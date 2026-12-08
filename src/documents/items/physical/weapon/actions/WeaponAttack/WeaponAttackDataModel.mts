@@ -638,7 +638,12 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       attackerImage: actor.img ?? '',
       weaponName: attackName,
       ...(selectedAmmo ? { selectedAmmo } : {}),
-      ...(this._requiresAmmo() ? { ammoSpend: { status: 'pending', itemUuid: selectedAmmo?.itemUuid ?? null } } : {}),
+      ...(this._requiresAmmo()
+        ? { ammoSpend: {
+          status: game.settings.get(SYSTEM_ID, COMBAT_KEYS.DISABLE_AMMO_TRACKING) ? 'waived' : 'pending',
+          itemUuid: selectedAmmo?.itemUuid ?? null,
+        } }
+        : {}),
       hand: dialog.wieldMode,
       nonLethal: isNonLethal,
       damageModifiers: dialog.damageModifiers,

@@ -133,6 +133,15 @@
         </button>
         <div v-else class="spacer" />
         <button
+          v-if="context.isGM"
+          type="button"
+          class="inline-control combat-control icon fa-solid fa-bullseye"
+          data-action="recoverAmmo"
+          :disabled="!context.hasRecoverableAmmo"
+          data-tooltip
+          :aria-label="localize('srd35e.COMBAT.AMMO_RECOVERY.Recover')"
+        />
+        <button
           type="button"
           class="encounter-context-menu inline-control combat-control icon fa-solid fa-ellipsis-vertical"
           :disabled="!(context.isGM && context.hasCombat)"

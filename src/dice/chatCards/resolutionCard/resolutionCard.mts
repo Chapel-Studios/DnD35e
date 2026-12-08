@@ -330,7 +330,7 @@ async function onUndoResolution(message: ChatMessage, flags: ResolutionCardFlags
   let actionRefunded = false;
   const attackMessage = flags.attackMessageId ? game.messages.get(flags.attackMessageId) : undefined;
   const attack = attackMessage?.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
-  if (attack?.attackAttemptId === flags.attackAttemptId) await refundProjectileAmmo(attack);
+  if (attack?.attackAttemptId === flags.attackAttemptId) await refundProjectileAmmo(attack, flags.hit);
   const combatUuid = spent?.combatUuid ?? attack?.bonusSettlement?.combatUuid;
   const combat = combatUuid ? foundry.utils.fromUuidSync<CombatSrd35e>(combatUuid) : null;
   const isBonus = !!attack?.bonusSettlement;

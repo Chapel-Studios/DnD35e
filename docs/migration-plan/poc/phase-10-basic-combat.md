@@ -1428,9 +1428,9 @@ Implemented through the roll-dialog boundary:
 ### Ammo item type
 
 
-`Ammo` is a stackable physical item type (extends `PhysicalItem` directly, not `EquippableItem` — ammo isn't worn/wielded) with `quantity` and `ammoType` (a base ammunition name, matched against a projectile action's `allowedAmmoBaseTypes`). Story U replaces the existing `isAlwaysRecoverable` boolean with a per-item `recoveryChance` percentage.
+`Ammo` is a stackable physical item type (extends `PhysicalItem` directly, not `EquippableItem` — ammo isn't worn/wielded) with `quantity`, `recoveryChance`, and `ammoType` (a base ammunition name, matched against a projectile action's `allowedAmmoBaseTypes`).
 
-**Implemented schema/registration**: the Ammo document, schema, sheet, and manifest registration shipped in the preceding ammo branch. The current runtime field is `system.isAlwaysRecoverable`; Story U replaces it with `system.recoveryChance`. Actor ammo contributions, projectile selection validation and consumption are implemented; recovery remains in Story U.
+**Implemented schema/registration**: the Ammo document, schema, sheet, and manifest registration shipped in the preceding ammo branch. Story U replaced `system.isAlwaysRecoverable` with `system.recoveryChance` and added a tested d100 calculation. Actor ammo contributions, projectile selection validation and consumption are implemented; recovery integration remains in Story U.
 
 **Ammo base types**: compendium ammunition marked `system.isBaseAmmoType` defines a type by its source name; other ammunition selects that name in `system.ammoType`. A separate cache supplies live sheet and container-filter options, refreshing on base ammo creation, rename, flag change, or deletion. Actor contributions and container acceptance use the same source-name-or-selection rule.
 
@@ -1487,13 +1487,15 @@ Implemented through the roll-dialog boundary:
 
 ### Ammo recovery — Story U
 
-Ammo recovery is separate from Story F's projectile attack lifecycle and is implemented in Story U. The current Ammo schema's `system.isAlwaysRecoverable` is replaced by an integer `system.recoveryChance` (0–100, initial 50). Ordinary ammunition that hits is destroyed; missed ammunition is eligible for recovery using its per-item chance. A 100% chance also makes hit ammunition recoverable, preserving the existing always-recoverable behavior.
+Ammo recovery is separate from Story F's projectile attack lifecycle and is implemented in Story U. `system.recoveryChance` is an integer percentage (0–100, initial 50). Ordinary ammunition that hits is destroyed; missed ammunition is eligible for recovery using its per-item chance. A 100% chance also makes hit ammunition recoverable.
 
-Story U tracks eligible ammunition per combatant and stack in `flags.srd35e.retrievableAmmo`, keyed by Ammo UUID and retaining the item's name, quantity, and recovery chance. As in the current design, combat recovery tracking is limited to party-member attackers (`system.settings.isPartyMember === true`) and survives turn/round resets.
+The recovery queue is stored on the Combat document and groups shots by owner and exact item, retaining the item name, quantity, and recovery chance. Tracking is limited to party-member attackers (`system.settings.isPartyMember === true`) and survives turn/round resets. A spent shot enters the queue as a presumed miss when the attack card is created; a later hit removes one from the matching queue entry unless its chance is 100%. Counts never go below zero. No per-shot reconciliation is required: if recovery occurs before a late hit, a newer shot in the same queue entry may be removed instead.
 
-Add a GM game setting for automatic recovery, default `true`. When enabled, automatically resolve tracked ammunition at combat end; when disabled, do not automatically resolve it. A GM-only recovery button is always available on the Combat Tracker, regardless of the setting. Manual recovery resolves the current tally and clears that memory, so a later manual recovery in the same combat can resolve newly expended ammunition again.
+Add a world setting to disable ammunition tracking. When disabled, attacks neither require, select, nor consume ammunition and do not track recovery. A separate GM world setting controls automatic recovery, default `true`. When enabled, resolve the queue at combat end; when disabled and the queue is nonempty, offer Recover and End, Ignore and End, or Cancel.
 
-For attacks outside combat, automatically resolve per-shot recovery at the end of each attack when the setting is enabled; when disabled, do not recover out-of-combat ammunition. Recovery updates the original Ammo stack quantity. In-combat recovery controls and feedback live in the Combat Tracker, not in an Ammo Recovery chat card.
+The GM-only Combat Tracker recovery button is disabled when the queue is empty. Manual recovery resolves and clears the current queue, so later shots can be recovered separately. Each recovery posts a detailed chat card with Undo: during combat, Undo reverses recovered quantities and restores the queue; after combat ends, Undo reverses quantities while retaining the card's results for reference. If an attack is undone after recovery, its ammunition may be refunded twice; the active GM receives a temporary warning and can correct the quantity manually. This deliberately avoids per-shot reconciliation.
+
+For party-member attacks outside combat, automatically resolve per-shot recovery when the attack is spent if automatic recovery is enabled; otherwise, do not recover out-of-combat ammunition. As with the combat queue, assume a miss until defense resolves. If a later hit makes an automatically recovered shot ineligible, remove it from the original stack without taking the quantity below zero. Recovery and attack Undo update the original Ammo stack quantity.
 
 ---
 
@@ -1656,7 +1658,7 @@ Decisions from the initial spec are listed below. The newer Stories O/G/P/Q/R re
 5. FormulaFamiliar preferred-alias support — §10.7 "FormulaFamiliar context aliasing"
 6. `PLAYER_SELF_DEFENSE` default — §10.7 "GM-gated attack resolution"
 7. Multi-target flanking / target capping — §10.3's `maxTargets` field and §10.7 "executeAction()" / "Retargeting"
-8. Real-Ctrl+Z coverage for non-movement combat-card mutations (added after the initial spec, during poc.9's Drop Prone/Stand Up Undo fix) — **deferred to the post-release wishlist** rather than resolved in this phase; see "Uniform undo architecture & real Ctrl+Z support across combat chat cards" in `docs/migration-plan/post-release/WISHLIST.md`. poc.10 ships independent button-based Undo only (Resolution, Move Action, and Story U's Combat Tracker ammo recovery).
+8. Real-Ctrl+Z coverage for non-movement combat-card mutations (added after the initial spec, during poc.9's Drop Prone/Stand Up Undo fix) — **deferred to the post-release wishlist** rather than resolved in this phase; see "Uniform undo architecture & real Ctrl+Z support across combat chat cards" in `docs/migration-plan/post-release/WISHLIST.md`. poc.10 ships independent button-based Undo only (Resolution, Move Action, and Story U's ammo recovery card).
 
 ---
 
@@ -1671,11 +1673,11 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 |------|-------------|
 | `src/documents/combat/combatant/CombatantSrd35e.mts` | Custom Combatant class (no system model) |
 | `src/documents/combat/combatant/combatantActionEconomy.mts` | Flags-based action economy module (§10.1), incl. `refundMoveAction()`/`refundStandardAction()`/`refundHandBab()` undo primitives and `markChargedThisTurn()` (§10.6, §10.7) |
-| `src/documents/combat/combatant/combatantAmmoTracking.mts` | Story U flags-based `retrievableAmmo` tally module (§10.9): `recordRetrievableAmmo()`, `getRetrievableAmmo()`, `clearRetrievableAmmo()` |
+| `src/documents/combat/ammoRecoveryQueue.mts` | Story U flags-based `retrievableAmmo` queue grouped by owner and item (§10.9) |
 | `src/documents/items/physical/weapon/data/ActionDataModel.mts` | `ActionDataModel` base + `MeleeWeaponAttack`/`RangedWeaponAttack`/`ThrownWeaponAttack` subtypes + `ActionChainLinkModel`, dispatched via `TypedSchemaField` (co-located with `Weapon`; weapon-only per §10.3); base class implements the public `executeAction()` interface method (§10.7) shared by all three subtypes this phase |
 | `src/documents/items/physical/weapon/logic/weaponActionSync.mts` | Auto-create/auto-delete sync for `MeleeWeaponAttack`/`RangedWeaponAttack`/`ThrownWeaponAttack` on `weaponSubtype`/`properties` changes — sibling pattern to `masterworkAe.mts`'s `syncMasterworkAeState()` (§10.3) |
 | `src/constants/weapons/weaponProperties.mts` | `WEAPON_PROPERTY_*` constants (`finesse`, `reach`, `threatensAdjacent`, `thrown`, `nonLethal`, `nonLethalNoPenalty`) + `WEAPON_PROPERTIES` choices array (§10.3) — alpha.3 extends this with the remaining 11 |
-| `src/documents/items/physical/ammo/` | New `Ammo` item type (model, data, sheet); `getContributedActorChanges()` pushes `system.attacks.ammoOptions` entries; Story U replaces `isAlwaysRecoverable` with `recoveryChance`
+| `src/documents/items/physical/ammo/` | `Ammo` item type (model, data, sheet); `getContributedActorChanges()` pushes `system.attacks.ammoOptions` entries; Story U adds `recoveryChance` and recovery handling |
 | `src/documents/combat/CombatSrd35e.mts` | Custom Combat class; `_onStartTurn()` override resets action economy on turn advance, `_onStartRound()` override auto-applies Flat-Footed on combat's first round (§10.1) |
 | `src/documents/combat/CombatTrackerSrd35e.mts` | Custom `CombatTracker` (or template/hook injection, per Spike 2's verdict): action pips (§10.2) and Story U's ammo recovery controls |
 | `src/canvas/token/hud/` | Token HUD bottom row: Weapon Attacks (expandable list of weapon actions + Throw) and Combat Maneuvers (single Total Defense entry this phase; alpha.3 adds real maneuvers) controls |
@@ -2006,17 +2008,19 @@ Action authoring, ranged modifiers, preparation diagnostics, ammo selection/expe
 
 ### Story U — Ammunition recovery
 **User**: GM
-**Status**: Planned — separate from Story F's projectile attack lifecycle
+**Status**: 🔶 In Progress — implementation and focused tests complete; live Foundry verification pending
 **Delivers**: "Ammunition recovery is configurable per item and globally. The GM can recover eligible ammunition from the Combat Tracker manually at any time, or have it recovered automatically at combat end."
 **Depends on**: Story F's selected-ammo consumption and resolved hit/miss outcomes.
 
-- [ ] Replace `Ammo.system.isAlwaysRecoverable` with integer `Ammo.system.recoveryChance` (0–100, default 50); resolve one d100 per eligible shot and recover on `roll <= recoveryChance`. 100 preserves the existing behavior of recovering hit or missed ammo, while ordinary ammunition that hits remains destroyed. No legacy migration is required for this PoC data.
-- [ ] Add a GM game setting for automatic ammo recovery, default `true`
-- [ ] Implement combatant ammo tracking per Ammo UUID for party-member attackers; misses enter the recoverable tally, and 100%-chance ammo is tracked on both hits and misses. Preserve tallies across turns/rounds
-- [ ] Add an always-available GM recovery button to the Combat Tracker. Manual recovery resolves and clears the current tally so later attacks can be recovered separately; keep recovery results and Undo in the Combat Tracker
-- [ ] When automatic recovery is enabled, resolve tracked ammunition at combat end. When disabled, do not automatically resolve in-combat tallies
-- [ ] For attacks outside combat, automatically resolve recovery after each attack when automatic recovery is enabled; otherwise, do not recover out-of-combat ammunition
-- [ ] Add focused tests for recovery chance boundaries, hit/miss eligibility, automatic/manual modes, repeated manual recovery, and out-of-combat behavior
+- [x] Replace `Ammo.system.isAlwaysRecoverable` with integer `Ammo.system.recoveryChance` (0–100, default 50), and add a tested d100 recovery calculation. No legacy migration is required for this PoC data.
+- [x] Integrate one d100 roll per eligible shot and recover on `roll <= recoveryChance`; hits are eligible only at 100%.
+- [x] Add a GM game setting for automatic ammo recovery, default `true` (recovery behavior is integrated below).
+- [x] Add a world setting to disable ammunition requirements, selection, consumption, and recovery tracking.
+- [x] Track presumed misses for party-member attackers by owner and item; subtract ordinary hits without taking the count below zero, and retain 100%-chance hits. Preserve tallies across turns/rounds.
+- [x] Add a GM recovery button to the Combat Tracker, disabled when the queue is empty; manual recovery clears the current queue and posts a detailed recovery chat card with Undo.
+- [x] When automatic recovery is enabled, resolve tracked ammunition at combat end. When disabled and the queue is nonempty, offer Recover and End, Ignore and End, or Cancel.
+- [x] For attacks outside combat, automatically resolve recovery after each attack when automatic recovery is enabled; otherwise, do not recover out-of-combat ammunition
+- [x] Add focused tests for recovery chance boundaries, hit/miss eligibility, automatic/manual modes, repeated manual recovery, and out-of-combat behavior
 
 **Verify**: A GM can recover ammo manually during combat, see the result and Undo it, then recover later expended ammo again. With automatic recovery enabled, tracked ammo is resolved when combat ends and out-of-combat attacks recover immediately. With it disabled, combat recovery remains manual and out-of-combat attacks do not recover ammo. Recovery uses each ammo stack's `recoveryChance`; 100% also recovers ammo that hit.
 
@@ -2323,4 +2327,4 @@ Story R (flanking) — separately planned
 
 Spikes 1, 2, and 3 (already resolved above) were fully independent research tasks that informed downstream scope. Historically, B and C could start simultaneously; A consumed B's action-economy shape; D joined the attack trigger, execution engine and attack card; E followed D with defense/resolution. G additionally needs B's movement foundation, O's bonus sequencing and Q's threat geometry; F supplies the ranged-provocation signal when its projectile execution work is complete. U consumes F's resolved ammunition outcomes. H and I were both structurally independent and are now complete.
 
-Story J depends only on D/E's existing damage-roll pipeline — its original dependency on Story I's Secret-authoring UI no longer applies, since DR/resistance/disclosure moved to alpha (see Story J's rescope above). (The uniform undo/Ctrl+Z architecture once drafted for this phase under a story letter since reassigned to Story I above was pushed to the post-release wishlist rather than scheduled in this phase; Resolution, Move Action, and Story U's Combat Tracker ammo recovery each ship their own independent button-based Undo.)
+Story J depends only on D/E's existing damage-roll pipeline — its original dependency on Story I's Secret-authoring UI no longer applies, since DR/resistance/disclosure moved to alpha (see Story J's rescope above). (The uniform undo/Ctrl+Z architecture once drafted for this phase under a story letter since reassigned to Story I above was pushed to the post-release wishlist rather than scheduled in this phase; Resolution, Move Action, and Story U's ammo recovery card each ship their own independent button-based Undo.)

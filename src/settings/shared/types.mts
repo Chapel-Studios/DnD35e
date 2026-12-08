@@ -55,7 +55,7 @@ export interface SystemSettings {
   // Combat settings
   autosizeWeapons: boolean;
   autoScaleAttacksBab: boolean;
-  allowNoAmmo: boolean;
+  disableAmmoTracking: boolean;
   useAutoAmmoRecovery: boolean;
   partyMemberDeathThreshold: DeathThresholdSetting;
   standardActorDeathThreshold: DeathThresholdSetting;

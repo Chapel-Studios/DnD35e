@@ -1,5 +1,6 @@
 import type { Creature } from '@actors/creature/Creature.mjs';
 import { requestGm } from '@helpers/gmRequests.mjs';
+import { removeTrackedProjectileAmmo } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
 import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
@@ -16,6 +17,7 @@ interface ResolutionClaim {
   userId: string;
   targetUuid: string;
   attemptId: string;
+  previousResolutionMessageId: string | null;
 }
 
 function resolutionSnapshot(flags: AttackCardFlags): string {
@@ -67,6 +69,13 @@ async function changeResolutionClaim(
         throw new Error('Attack resolution claim is stale.');
       }
       if (flags.replayStatus === 'processing') throw new Error('Attack replay requires GM recovery.');
+      const row = flags.targets.find(candidate => candidate.actorUuid === targetUuid);
+      if (row?.resolved && row.hit && row.resolutionMessageId
+        && row.resolutionMessageId !== claim.previousResolutionMessageId
+        && flags.ammoSpend?.status === 'spent' && flags.ammoSpend.recovery
+        && flags.ammoSpend.recovery.recoveryChance !== 100) {
+        await removeTrackedProjectileAmmo(flags);
+      }
       await message.update({ 'flags.srd35e.attackCard.resolutionClaim': null });
       activeClaims.delete(messageId);
       return;
@@ -89,7 +98,10 @@ async function changeResolutionClaim(
     if (flags.replayAvailable && flags.targets.filter(candidate => candidate.resolved).length > 1) {
       throw new Error('Cannot replay an attack with multiple resolved targets.');
     }
-    const newClaim: ResolutionClaim = { id: claimId, userId, targetUuid, attemptId: flags.attackAttemptId };
+    const newClaim: ResolutionClaim = {
+      id: claimId, userId, targetUuid, attemptId: flags.attackAttemptId,
+      previousResolutionMessageId: row.resolutionMessageId ?? null,
+    };
     activeClaims.set(messageId, newClaim);
     await message.update({ 'flags.srd35e.attackCard.resolutionClaim': newClaim });
   });

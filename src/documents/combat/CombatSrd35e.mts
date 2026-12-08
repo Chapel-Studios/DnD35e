@@ -30,7 +30,11 @@ import type { RollInitiativeOptions } from '@client/documents/combat.mjs';
 import type { DatabaseDeleteCallbackOptions } from '@common/abstract/_types.mjs';
 import type EmbeddedCollection from '@common/abstract/embedded-collection.mjs';
 import { FLAT_FOOTED_CONDITION_ID } from '@constants/conditions.mjs';
+import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
+import { SYSTEM_ID } from '@settings/shared.mjs';
+import { recoverAmmo } from '@source/dice/chatCards/ammoRecoveryCard/ammoRecoveryCard.mjs';
 
+import { getAmmoRecoveryQueue } from './ammoRecoveryQueue.mjs';
 import { requestBonusTurn } from './bonusRoundRequests.mjs';
 import { advanceActiveBonusRound, getActiveBonusRound, rewindActiveBonusRound } from './bonusRoundStore.mjs';
 import { resetActionEconomy } from './combatant/combatantActionEconomy.mjs';
@@ -101,7 +105,46 @@ class CombatSrd35e extends foundry.documents.Combat {
       ui.notifications.warn('srd35e.COMBAT.BONUS_ROUND.ResolveBeforeEnding', { localize: true });
       return this;
     }
-    return super.endCombat();
+    if (!getAmmoRecoveryQueue(this).length) return super.endCombat();
+    if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) {
+      ui.notifications.warn('srd35e.COMBAT.AMMO_RECOVERY.ActiveGmOnly', { localize: true });
+      return this;
+    }
+
+    const automatic = game.settings.get(SYSTEM_ID, COMBAT_KEYS.USE_AUTO_AMMO_RECOVERY);
+    const content = `<p>${game.i18n.localize('COMBAT.EndConfirmation')}</p>`;
+    const choice = automatic
+      ? await foundry.applications.api.DialogV2.confirm({
+        window: { icon: 'fa-solid fa-xmark', title: 'COMBAT.EndTitle' },
+        content,
+        modal: true,
+      })
+      : await foundry.applications.api.DialogV2.wait({
+        window: { icon: 'fa-solid fa-xmark', title: 'COMBAT.EndTitle' },
+        content: `${content}<p>${game.i18n.localize('srd35e.COMBAT.AMMO_RECOVERY.EndWarning')}</p>`,
+        buttons: [
+          { action: 'recover', label: 'srd35e.COMBAT.AMMO_RECOVERY.RecoverAndEnd', icon: 'fa-solid fa-bullseye' },
+          { action: 'ignore', label: 'srd35e.COMBAT.AMMO_RECOVERY.IgnoreAndEnd', icon: 'fa-solid fa-xmark' },
+          { action: 'cancel', label: 'COMMON.Cancel', default: true },
+        ],
+        modal: true,
+      });
+    if (choice !== true && choice !== 'recover' && choice !== 'ignore') return this;
+    if (choice !== 'ignore') {
+      try {
+        await recoverAmmo(this);
+      } catch (error) {
+        console.error('srd35e | Could not recover ammunition before ending combat', error);
+        ui.notifications.error('srd35e.COMBAT.AMMO_RECOVERY.Failed', { localize: true });
+        return this;
+      }
+      if (getAmmoRecoveryQueue(this).length) {
+        ui.notifications.warn('srd35e.COMBAT.AMMO_RECOVERY.NewAmmo', { localize: true });
+        return this;
+      }
+    }
+    await this.delete();
+    return this;
   }
 
   protected override async _preDelete(

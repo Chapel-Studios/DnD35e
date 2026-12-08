@@ -7,6 +7,7 @@ import { RANGED_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { participantActor } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { requestProjectileAmmo } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
+import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import type { RollModifier } from '@source/dice/types.mjs';
@@ -43,11 +44,13 @@ class ProjectileAttack extends RangedWeaponAttack {
     await super._postExecute(context, result);
     if (result.cancelled) return;
     if (!result.attackMessage) {
-      if (this.isAmmoRequired) throw new Error('Cannot settle ammunition without an attack card.');
+      if (this.isAmmoRequired && !game.settings.get(SYSTEM_ID, COMBAT_KEYS.DISABLE_AMMO_TRACKING)) {
+        throw new Error('Cannot settle ammunition without an attack card.');
+      }
       return;
     }
     const flags = result.attackMessage.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
-    if (flags?.ammoSpend) {
+    if (flags?.ammoSpend?.status === 'pending') {
       try {
         await requestProjectileAmmo(result.attackMessage);
       } catch (error) {
@@ -143,7 +146,7 @@ class ProjectileAttack extends RangedWeaponAttack {
     const rangedDialogData: RangedAttackRollDialogData = {
       ...dialogData,
     };
-    if (this.isAmmoRequired) {
+    if (this.isAmmoRequired && !game.settings.get(SYSTEM_ID, COMBAT_KEYS.DISABLE_AMMO_TRACKING)) {
       rangedDialogData.ammoOptions = dialogData.actor.system.attacks.ammoOptions
         .filter(ao => this.allowedAmmoBaseTypes.has(ao.ammoType));
     }

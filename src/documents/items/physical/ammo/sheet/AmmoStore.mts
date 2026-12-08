@@ -27,7 +27,7 @@ const useAmmoStore = (
     ...physicalStore.documentGetters,
     isBaseAmmoType,
     ammoType,
-    isAlwaysRecoverable: computed(() => document.value.system.isAlwaysRecoverable),
+    recoveryChance: computed(() => getViewAwareFieldValue<number>('system.recoveryChance')),
   };
 
   const store: AmmoStore = {
@@ -45,7 +45,7 @@ const useAmmoStore = (
 interface AmmoGetters extends PhysicalItemGetters {
   isBaseAmmoType: ComputedRef<boolean>;
   ammoType: ComputedRef<string>;
-  isAlwaysRecoverable: ComputedRef<boolean>;
+  recoveryChance: ComputedRef<number>;
 }
 
 type AmmoStore = PhysicalDocumentStore<Ammo> & {
