@@ -23,6 +23,7 @@ interface AmmoRecoveryCardFlags {
 }
 
 const template = Handlebars.compile(templateSource, { preventIndent: true });
+const pendingUndos = new Map<string, Promise<void>>();
 
 function cardContent(flags: AmmoRecoveryCardFlags): string {
   return template({
@@ -119,6 +120,19 @@ async function recoverAmmo(combat: CombatSrd35e): Promise<void> {
 }
 
 async function undoAmmoRecovery(message: ChatMessage): Promise<void> {
+  if (!message.id) throw new Error('Ammunition recovery card is unavailable.');
+  const messageId = message.id;
+  const operation = (pendingUndos.get(messageId) ?? Promise.resolve()).then(() => undoAmmoRecoveryOnce(message));
+  const completion = operation.then(() => {}, () => {});
+  pendingUndos.set(messageId, completion);
+  try {
+    await operation;
+  } finally {
+    if (pendingUndos.get(messageId) === completion) pendingUndos.delete(messageId);
+  }
+}
+
+async function undoAmmoRecoveryOnce(message: ChatMessage): Promise<void> {
   if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id || !message.author?.isGM) {
     throw new Error('Only the active GM can undo ammunition recovery.');
   }

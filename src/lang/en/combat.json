@@ -19,6 +19,7 @@
         "IgnoreAndEnd": "Ignore and End Combat",
         "NewAmmo": "More ammunition was queued during recovery. Recover it before ending combat.",
         "RecoveredAmmoAlreadySpent": "Recovered ammunition was already spent before the attack was resolved; the stack cannot be reduced below zero.",
+        "AttackUndoCheck": "Attack Undo refunded {ammo} for {owner}. If it was already recovered, check and manually correct the ammunition quantity.",
         "Failed": "Ammunition recovery may be incomplete. Check the ammunition and recovery card before retrying.",
         "UndoFailed": "Recovery Undo may be incomplete. Check the ammunition and recovery card before retrying."
       },

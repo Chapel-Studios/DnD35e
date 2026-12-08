@@ -164,7 +164,7 @@ async function refundProjectileAmmo(flags: AttackCardFlags, hit = false): Promis
   await withAmmoLock(parsed.actorUuid, async () => {
     const actor = foundry.utils.fromUuidSync<Creature>(parsed.actorUuid);
     const ammo = actor?.items.find(item => item.uuid === flags.ammoSpend?.itemUuid && item.type === ammoItemType) as Ammo | undefined;
-    if (!ammo) throw new Error('The spent ammunition stack no longer exists.');
+    if (!actor || !ammo) throw new Error('The spent ammunition stack no longer exists.');
     const receiptKey = `ammoExpenditures.${flags.attackAttemptId}`;
     const receipt = ammo.getFlag(SYSTEM_ID, receiptKey);
     if (receipt === 'refunded') return;
@@ -176,6 +176,11 @@ async function refundProjectileAmmo(flags: AttackCardFlags, hit = false): Promis
       [`flags.${SYSTEM_ID}.${receiptKey}`]: 'refunded',
     });
     if (!updated) throw new Error('Ammunition refund was not accepted.');
+    if (flags.ammoSpend?.recovery?.combatUuid) {
+      ui.notifications.warn('srd35e.COMBAT.AMMO_RECOVERY.AttackUndoCheck', {
+        format: { owner: actor.name, ammo: ammo.name },
+      });
+    }
     if (flags.ammoSpend?.recovery?.combatUuid && (!hit || flags.ammoSpend.recovery.recoveryChance === 100)) {
       await removeTrackedProjectileAmmo(flags);
     }

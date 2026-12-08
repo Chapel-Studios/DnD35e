@@ -26,7 +26,7 @@ afterEach(() => {
 function setup(quantity: number) {
   const receipts: Record<string, unknown> = {};
   const ammo = {
-    uuid: 'Actor.archer.Item.arrows', type: 'ammo', system: { recoveryChance: 50 }, _source: { system: { quantity } },
+    uuid: 'Actor.archer.Item.arrows', name: 'Arrows', type: 'ammo', system: { recoveryChance: 50 }, _source: { system: { quantity } },
     getFlag: (_scope: string, key: string) => receipts[key],
     update: vi.fn(async (data: Record<string, unknown>) => {
       ammo._source.system.quantity = data['system.quantity'] as number;
@@ -37,7 +37,7 @@ function setup(quantity: number) {
     }),
   };
   const actor = {
-    uuid: 'Actor.archer', items: [ammo],
+    uuid: 'Actor.archer', name: 'Archer', items: [ammo],
     testUserPermission: () => true,
     system: { settings: { isPartyMember: false }, attacks: { ammoOptions: [{ itemUuid: ammo.uuid, ammoType: 'Arrow', quantity }] } },
   };
@@ -255,6 +255,32 @@ describe('projectile ammunition expenditure', () => {
     }]);
     await refundProjectileAmmo(first.flags as unknown as AttackCardFlags);
     expect(getAmmoRecoveryQueue(combat)[0].quantity).toBe(1);
+  });
+
+  it('warns the active GM after refunding a combat shot that may already have been recovered', async () => {
+    const fixture = setup(3);
+    const { combat, tokenUuid } = addCombat(fixture, 100);
+    const attack = fixture.makeMessage('recovered');
+    Object.assign(attack.flags, { attackerTokenUuid: tokenUuid });
+    await settleProjectileAmmo('recovered', 'owner');
+    await combat.setFlag('srd35e', 'retrievableAmmo', []);
+    fixture.ammo._source.system.quantity += 1;
+
+    await refundProjectileAmmo(attack.flags as unknown as AttackCardFlags, true);
+    await refundProjectileAmmo(attack.flags as unknown as AttackCardFlags, true);
+    expect(fixture.ammo._source.system.quantity).toBe(4);
+    expect(ui.notifications.warn).toHaveBeenCalledOnce();
+    expect(ui.notifications.warn).toHaveBeenCalledWith('srd35e.COMBAT.AMMO_RECOVERY.AttackUndoCheck', {
+      format: { owner: 'Archer', ammo: 'Arrows' },
+    });
+  });
+
+  it('does not warn about combat recovery when refunding an untracked shot', async () => {
+    const fixture = setup(2);
+    const attack = fixture.makeMessage('untracked');
+    await settleProjectileAmmo('untracked', 'owner');
+    await refundProjectileAmmo(attack.flags as unknown as AttackCardFlags);
+    expect(ui.notifications.warn).not.toHaveBeenCalled();
   });
 
   it('spends ammunition without tracking recovery for non-party attackers', async () => {

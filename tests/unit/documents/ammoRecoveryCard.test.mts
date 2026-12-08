@@ -44,6 +44,7 @@ function setup(entries: AmmoRecoveryEntry[]) {
   const messages: TestMessage[] = [];
   type CardFlags = { combatUuid: string; entries: (AmmoRecoveryEntry & { ownerName: string; rolls: number[]; recovered: number })[]; complete: boolean; undone: boolean };
   class TestMessage {
+    id = `message${messages.length}`;
     author = { isGM: true };
     content: string;
     whisper: string[];
@@ -132,6 +133,20 @@ describe('ammunition recovery card', () => {
     expect(getAmmoRecoveryQueue(f.combat)).toEqual([{ ...arrows, quantity: 3 }]);
     expect(f.messages[0].flags.undone).toBe(true);
     await expect(undoAmmoRecovery(f.messages[0] as unknown as ChatMessage)).rejects.toThrow();
+  });
+
+  it('serializes simultaneous Undo requests for the same recovery card', async () => {
+    const arrows = entry('arrows', 100, 1);
+    const f = setup([arrows]);
+    rolls(1);
+    await recoverAmmo(f.combat);
+    const message = f.messages[0] as unknown as ChatMessage;
+    const [first, second] = await Promise.allSettled([undoAmmoRecovery(message), undoAmmoRecovery(message)]);
+    expect(first.status).toBe('fulfilled');
+    expect(second.status).toBe('rejected');
+    expect(f.items.get(arrows.itemUuid)!._source.system.quantity).toBe(3);
+    expect(getAmmoRecoveryQueue(f.combat)).toEqual([arrows]);
+    expect(f.messages[0].flags.undone).toBe(true);
   });
 
   it('undoes recovered ammunition without restoring a deleted combat queue', async () => {
