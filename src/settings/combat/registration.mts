@@ -65,6 +65,7 @@ function registerCombatSettings(): void {
     config: false,
     type: Boolean,
     default: false,
+    requiresReload: true,
   });
 
   game.settings.register(SYSTEM_ID, COMBAT_KEYS.USE_AUTO_AMMO_RECOVERY, {
