@@ -42,7 +42,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.stubGlobal('game', {
     user: { id: 'gm', isGM: true }, users: { activeGM: { id: 'gm' } },
-    settings: { get: vi.fn(() => true) },
+    settings: { get: vi.fn((_scope: string, key: string) => key !== 'disableAmmoTracking') },
     i18n: { localize: (key: string) => key },
   });
   vi.stubGlobal('foundry', {
@@ -62,6 +62,16 @@ describe('combat-end ammunition recovery', () => {
     await combat.endCombat();
     expect(combat.round).toBe(0);
     expect(confirmEnd).not.toHaveBeenCalled();
+    expect(chooseRecovery).not.toHaveBeenCalled();
+    expect(recoverAmmo).not.toHaveBeenCalled();
+  });
+
+  it('uses the normal end flow when ammunition tracking is disabled, even with shots queued', async () => {
+    const combat = new CombatSrd35e();
+    await combat.setFlag('srd35e', 'retrievableAmmo', queued);
+    vi.mocked(game.settings.get).mockReturnValue(true);
+    await combat.endCombat();
+    expect(combat.round).toBe(0);
     expect(chooseRecovery).not.toHaveBeenCalled();
     expect(recoverAmmo).not.toHaveBeenCalled();
   });

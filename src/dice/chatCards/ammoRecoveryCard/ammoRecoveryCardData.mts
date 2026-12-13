@@ -8,7 +8,8 @@ interface AmmoRecoveryCardEntry {
   ownerName: string;
   itemUuid: string;
   name: string;
-  recoveryChance: number;
+  /** Distinct recovery chances among this stack's shots (usually one). */
+  recoveryChances: number[];
   quantity: number;
   rolls: number[];
   recovered: number;
@@ -32,7 +33,7 @@ function cardContent(flags: AmmoRecoveryCardFlags): string {
     entries: flags.entries.map(entry => ({
       ...entry,
       outcome: game.i18n.format('srd35e.COMBAT.AMMO_RECOVERY.Outcome', {
-        recovered: entry.recovered, quantity: entry.quantity, chance: entry.recoveryChance,
+        recovered: entry.recovered, quantity: entry.quantity, chance: entry.recoveryChances.join('/'),
       }),
       rollsLabel: game.i18n.format('srd35e.COMBAT.AMMO_RECOVERY.Rolls', { rolls: entry.rolls.join(', ') }),
     })),

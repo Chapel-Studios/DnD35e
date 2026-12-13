@@ -1491,7 +1491,7 @@ Ammo recovery is separate from Story F's projectile attack lifecycle and is impl
 
 The recovery queue is stored on the Combat document at `flags.srd35e.retrievableAmmo`, keyed by attack attempt ID; each entry keeps the owner, exact item, item name, and recovery chance. Keyed writes merge server-side, so concurrent shots need no lock, and grouping by owner and item happens only when recovery runs or a view needs a count. Tracking is limited to party-member attackers (`system.settings.isPartyMember === true`) and survives turn/round resets. A spent shot enters the queue as a presumed miss when the attack card is created; a later hit (reported by `ProjectileAttack#_continue`) removes exactly that shot unless its chance is 100%. If recovery has already consumed the shot before a late hit, nothing further is removed.
 
-Add a world setting to disable ammunition tracking. When disabled, attacks neither require, select, nor consume ammunition and do not track recovery. A separate GM world setting controls automatic recovery, default `true`. When enabled, resolve the queue at combat end; when disabled and the queue is nonempty, offer Recover and End, Ignore and End, or Cancel.
+Add a world setting to disable ammunition tracking. When disabled, attacks neither require, select, nor consume ammunition and do not track recovery; shots queued before it was disabled are ignored (ending combat uses the normal flow, the tracker recovery button is disabled, and recovery does nothing). A separate GM world setting controls automatic recovery, default `true`. When enabled, resolve the queue at combat end; when disabled and the queue is nonempty, offer Recover and End, Ignore and End, or Cancel.
 
 The GM-only Combat Tracker recovery button is disabled when the queue is empty. Manual recovery resolves and clears the current queue, so later shots can be recovered separately; shots whose stack no longer exists are discarded with a GM warning. Each recovery posts a detailed chat card with Undo: during combat, Undo reverses recovered quantities and re-queues the recovered shots; after combat ends, Undo reverses quantities while retaining the card's results for reference. If an attack is undone after its shot was recovered, the ammunition is refunded twice; the active GM receives a warning naming the stack and can correct the quantity manually.
 
@@ -1499,7 +1499,7 @@ For party-member attacks outside combat, automatically resolve per-shot recovery
 
 #### Accepted edge cases (Story F/U ammunition)
 
-Only the active GM writes ammunition, and these paths deliberately use no locks, receipts, or per-shot reconciliation. The rare outcomes this allows are tracked as [KI-001–KI-008 in the known-issues register](../../known-issues.md#ammunition-poc10-stories-f-and-u).
+Only the active GM writes ammunition, and these paths deliberately use no locks, receipts, or per-shot reconciliation. The rare outcomes this allows are tracked as [KI-001–KI-009 in the known-issues register](../../known-issues.md#ammunition-poc10-stories-f-and-u).
 
 ---
 

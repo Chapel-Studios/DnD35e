@@ -59,10 +59,13 @@ type AmmoSelection = {
 
 type AmmoSpendStatus = 'spent' | 'unavailable' | 'waived' | 'refunded';
 
-/** Present while a spent shot is still recoverable: queued on `combatUuid`, or already recovered outside combat. */
+/**
+ * Present while a spent shot is still recoverable: queued on `combatUuid`, or (null) already recovered outside
+ * combat. Every key is always written because Foundry merges flag objects and would keep a stale `combatUuid`.
+ */
 interface AmmoSpendRecovery {
   recoveryChance: number;
-  combatUuid?: string;
+  combatUuid: string | null;
 }
 
 interface AmmoSpend {

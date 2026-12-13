@@ -47,6 +47,7 @@ When an entry is fixed, set its status to `Resolved` with a link to the change r
 | [KI-006](#ki-006--recovery-fails-partway) | Ammunition | Recovery fails partway | Accepted |
 | [KI-007](#ki-007--hit-report-to-the-gm-fails) | Ammunition | Hit report to the GM fails | Accepted |
 | [KI-008](#ki-008--queued-shots-stack-was-deleted) | Ammunition | Queued shot's stack was deleted | Accepted |
+| [KI-009](#ki-009--recovery-undo-clicked-twice) | Ammunition | Recovery Undo clicked twice | Accepted |
 
 ---
 
@@ -145,3 +146,14 @@ Spec: [phase-10-basic-combat.md — Ammo recovery](migration-plan/poc/phase-10-b
 - **Recovery**: add recovered ammunition to another stack by hand if desired.
 - **Why accepted**: there is no stack to return them to; failing instead would block ending combat.
 - **Revisit when**: ammunition stacks can be merged or split automatically.
+
+### KI-009 — Recovery Undo clicked twice
+
+- **Status**: Accepted
+- **Accepted**: poc.10 Story U, 2026-12-13
+- **Case**: the active GM clicks Undo on the same recovery card in two renderings (for example, the chat log and a popped-out chat) before the first Undo finishes.
+- **Outcome**: both Undos can pass the stock check, so the recovered ammunition is deducted twice and the shots re-queued twice (the second re-queue is harmless because the queue is keyed per shot).
+- **Signal**: None.
+- **Recovery**: add the recovered quantity back to each affected stack.
+- **Why accepted**: only the active GM can Undo, the window is one round-trip, and each rendering disables its own button on click. Serializing Undo across renderings reintroduces the promise-queue machinery removed in the architecture review.
+- **Revisit when**: duplicate Undo is observed in practice.

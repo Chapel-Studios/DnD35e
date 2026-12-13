@@ -110,7 +110,7 @@ async function settleProjectileAmmo(messageId: string, userId: string): Promise<
   const recoveryChance = spent.system.recoveryChance;
   const recovered = plan.tracking === 'roll' && (await rollAmmoRecovery(recoveryChance)).recovered;
   if (!recovered) await adjustAmmoQuantity(spent, -1);
-  let recovery: AmmoSpendRecovery | null = recovered ? { recoveryChance } : null;
+  let recovery: AmmoSpendRecovery | null = recovered ? { recoveryChance, combatUuid: null } : null;
   if (plan.tracking === 'combat' && combatUuid) {
     await queueRecoveryShots(plan.combat, {
       [flags.attackAttemptId]: { ownerUuid: actor.uuid, itemUuid: spent.uuid, name: spent.name, recoveryChance },

@@ -70,7 +70,11 @@ function setup(quantity: number, options: { partyMember?: boolean; chance?: numb
       id, author: { id: 'owner' }, rolls: [roll], content: '',
       getFlag: () => flags,
       update: vi.fn(async (data: Record<string, unknown>) => {
-        for (const key of ['ammoSpend', 'warnings', 'ammoUnavailableWarning'] as const) {
+        // Foundry merges object values into existing flags rather than replacing them.
+        if ('flags.srd35e.attackCard.ammoSpend' in data) {
+          flags.ammoSpend = foundry.utils.mergeObject(structuredClone(flags.ammoSpend), data['flags.srd35e.attackCard.ammoSpend'] as object);
+        }
+        for (const key of ['warnings', 'ammoUnavailableWarning'] as const) {
           const path = `flags.srd35e.attackCard.${key}`;
           if (path in data) Object.assign(flags, { [key]: data[path] });
         }
@@ -251,6 +255,24 @@ describe('projectile ammunition in combat', () => {
     await settleProjectileAmmo('npc', 'owner');
     expect(f.ammo._source.system.quantity).toBe(0);
     expect(getAmmoRecoveryQueue(combat)).toEqual({});
+  });
+
+  it('drops the previous combat from recovery when a replay recovers outside combat', async () => {
+    const f = setup(2, { partyMember: true });
+    const combat = f.startCombat();
+    const attack = f.makeMessage('first');
+    await settleProjectileAmmo('first', 'owner');
+    expect(attack.flags.ammoSpend.recovery).toEqual({ recoveryChance: 50, combatUuid: combat.uuid });
+
+    (game as { combat: unknown }).combat = null;
+    vi.mocked(rollAmmoRecovery).mockResolvedValueOnce({ roll: 1, recovered: true });
+    Object.assign(attack.flags, { attackAttemptId: 'replay', ammoSpend: { ...attack.flags.ammoSpend, status: 'pending' } });
+    await settleProjectileAmmo('first', 'owner');
+    expect(attack.flags.ammoSpend.recovery).toEqual({ recoveryChance: 50, combatUuid: null });
+
+    attack.hit();
+    await settleProjectileHit('first');
+    expect(f.ammo._source.system.quantity).toBe(0);
   });
 });
 

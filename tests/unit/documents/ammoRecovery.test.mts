@@ -74,8 +74,10 @@ function setup() {
   const gm = { id: 'gm', isGM: true };
   const users = [gm, { id: 'player', isGM: false }];
   Object.assign(users, { activeGM: gm });
+  const settings: Record<string, boolean> = { disableAmmoTracking: false };
   vi.stubGlobal('game', {
     user: gm, users, i18n: { format: (key: string, values: object) => `${key} ${JSON.stringify(values)}` },
+    settings: { get: (_scope: string, key: string) => settings[key] },
   });
   vi.stubGlobal('ui', { notifications: { warn: vi.fn() } });
   vi.stubGlobal('ChatMessage', TestMessage);
@@ -85,7 +87,7 @@ function setup() {
     fromUuidSync: (uuid: string) => uuid === combat.uuid ? (combatExists ? combat : null) : uuid === actor.uuid ? actor : null,
   } });
   return {
-    combat, makeAmmo, messages,
+    combat, makeAmmo, messages, settings,
     deleteCombat: () => { combatExists = false; },
     card: (index = 0) => messages[index] as unknown as ChatMessage,
   };
@@ -118,11 +120,38 @@ describe('ammunition recovery', () => {
     expect(stones._source.system.quantity).toBe(3);
     expect(f.messages[0].whisper).toEqual(['gm']);
     expect(f.messages[0].flags.entries).toMatchObject([
-      { ...shot('arrows', 50), ownerName: 'Archer', quantity: 3, rolls: [1, 50, 51], recovered: 2 },
-      { ...shot('bolts', 100), quantity: 1, rolls: [100], recovered: 1 },
-      { ...shot('stones', 0), quantity: 1, rolls: [1], recovered: 0 },
+      { ownerUuid: 'Actor.archer', ownerName: 'Archer', itemUuid: arrows.uuid, recoveryChances: [50], quantity: 3, rolls: [1, 50, 51], recovered: 2 },
+      { itemUuid: bolts.uuid, recoveryChances: [100], quantity: 1, rolls: [100], recovered: 1 },
+      { itemUuid: stones.uuid, recoveryChances: [0], quantity: 1, rolls: [1], recovered: 0 },
     ]);
     expect(f.messages[0].content).toContain('data-action="undo-ammo-recovery"');
+  });
+
+  it('batches every queued shot from one stack into a single update, even with mixed chances', async () => {
+    const f = setup();
+    const arrows = f.makeAmmo('arrows', 1);
+    await queueRecoveryShots(f.combat, { a1: shot('arrows', 50), a2: shot('arrows', 100), a3: shot('arrows', 50) });
+    rolls(10, 99, 99);
+
+    await recoverAmmo(f.combat);
+    expect(arrows.update).toHaveBeenCalledOnce();
+    expect(arrows._source.system.quantity).toBe(3);
+    expect(f.messages[0].flags.entries).toMatchObject([{ recoveryChances: [50, 100], quantity: 3, rolls: [10, 99, 99], recovered: 2 }]);
+
+    arrows._source.system.quantity = 1;
+    await expect(undoAmmoRecovery(f.card())).rejects.toThrow('Not enough');
+    expect(arrows.update).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the queue alone when ammunition tracking is disabled', async () => {
+    const f = setup();
+    f.makeAmmo('arrows');
+    await queueRecoveryShots(f.combat, { first: shot('arrows', 50) });
+    f.settings.disableAmmoTracking = true;
+    await recoverAmmo(f.combat);
+    expect(rollAmmoRecovery).not.toHaveBeenCalled();
+    expect(Object.keys(getAmmoRecoveryQueue(f.combat))).toEqual(['first']);
+    expect(f.messages).toHaveLength(0);
   });
 
   it('recovers again after Undo restores earlier shots alongside newer ones', async () => {
