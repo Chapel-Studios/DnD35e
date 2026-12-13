@@ -10,6 +10,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeRecoveryCombat } from './fakeRecoveryCombat.mjs';
 
 vi.hoisted(async () => {
+  // Recompile cached card templates with real Handlebars, not the shared setup stub.
+  vi.resetModules();
   const handlebars = (await import('handlebars')).default;
   handlebars.registerHelper('localize', (key: string) => key);
   vi.stubGlobal('Handlebars', handlebars);
@@ -166,6 +168,8 @@ describe('ammunition recovery', () => {
     expect(arrows._source.system.quantity).toBe(3);
     expect(Object.keys(getAmmoRecoveryQueue(f.combat)).sort()).toEqual(['first', 'second']);
     expect(f.messages[0].flags.undone).toBe(true);
+    expect(f.messages[0].content).toContain('srd35e.COMBAT.AMMO_RECOVERY.Undone');
+    expect(f.messages[0].content).not.toContain('data-action="undo-ammo-recovery"');
     await expect(undoAmmoRecovery(f.card())).rejects.toThrow();
 
     rolls(1, 99);
