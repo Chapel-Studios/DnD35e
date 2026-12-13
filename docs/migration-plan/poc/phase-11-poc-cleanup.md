@@ -6,6 +6,8 @@
 > **Dependencies**: poc.1, poc.2, poc.3, poc.4, poc.5, poc.6, poc.7, poc.8, poc.9, poc.10  
 > **Goal**: Separate cleanup needed for a working PoC release from follow-up hardening and polish.
 
+> **To story — settings access**: all system setting reads should go through the typed `getSystemSetting()` accessor (`src/settings/shared/systemSettings.mts`); `useSettingsStore` already builds on it. About 40 direct `game.settings.get(SYSTEM_ID, ...)` call sites remain, and `SystemSettings` does not yet list every registered key. Migrate them and complete the type.
+
 ---
 
 ## Table of Contents

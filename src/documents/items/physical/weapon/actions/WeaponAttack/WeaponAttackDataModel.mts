@@ -50,6 +50,7 @@ import type { ActionParticipant } from '@items/baseItem/actions/logic/actionPart
 import { participantActor, participantToken } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
+import { getSystemSetting } from '@settings/shared/systemSettings.mjs';
 import type { AmmoSelection } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import { syncMovementCardSpend } from '@source/dice/chatCards/moveActionCard/moveActionCard.mjs';
 import { evaluateDefense } from '@source/dice/chatCards/resolutionCard/evaluateDefense.mjs';
@@ -640,7 +641,7 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       ...(selectedAmmo ? { selectedAmmo } : {}),
       ...(this._requiresAmmo()
         ? { ammoSpend: {
-          status: game.settings.get(SYSTEM_ID, COMBAT_KEYS.DISABLE_AMMO_TRACKING) ? 'waived' : 'pending',
+          status: getSystemSetting(COMBAT_KEYS.DISABLE_AMMO_TRACKING) ? 'waived' : 'pending',
           itemUuid: selectedAmmo?.itemUuid ?? null,
         } }
         : {}),

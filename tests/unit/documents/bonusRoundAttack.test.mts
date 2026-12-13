@@ -882,14 +882,11 @@ describe('GM-authoritative bonus attack settlement', () => {
     { mode: 'unbudgeted', author: 'lost ownership', disabled: true },
   ])('replays $mode ammunition with author $author and tracking disabled=$disabled', async ({ mode, author, disabled }) => {
     const { actor, target, combatant, flags, weapon, combat, message } = setup();
-    const receipts: Record<string, string> = {};
     const ammo = {
-      uuid: 'Actor.attacker.Item.arrows', type: 'ammo', _source: { system: { quantity: 2 } },
-      getFlag: (_scope: string, key: string) => receipts[key],
+      uuid: 'Actor.attacker.Item.arrows', name: 'Arrows', type: 'ammo', system: { recoveryChance: 50 },
+      _source: { system: { quantity: 2 } },
       update: vi.fn(async (changes: Record<string, unknown>) => {
         ammo._source.system.quantity = changes['system.quantity'] as number;
-        const key = Object.keys(changes).find(path => path.startsWith('flags.srd35e.ammoExpenditures.'))!;
-        receipts[key.slice('flags.srd35e.'.length)] = changes[key] as string;
         option.quantity = ammo._source.system.quantity;
         return ammo;
       }),

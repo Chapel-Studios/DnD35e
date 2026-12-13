@@ -10,6 +10,10 @@ const timeoutMs = 10000;
 const replayWindowMs = 60000;
 const maxHandledRequests = 1000;
 
+function isActiveGm(): boolean {
+  return !!game.user?.isGM && game.users.activeGM?.id === game.user.id;
+}
+
 function registerGmRequest(type: string, handler: GmRequestHandler): void {
   if (handlers.has(type)) throw new Error(`Duplicate GM request handler: ${type}`);
   handlers.set(type, handler);
@@ -53,8 +57,7 @@ function activateGmRequests(): void {
       else request.reject(new Error(game.i18n.localize('srd35e.GM_REQUEST.Rejected')));
       return;
     }
-    if (data.eventType !== 'gmRequest' || typeof data.type !== 'string'
-      || !game.user?.isGM || game.users.activeGM?.id !== game.user.id) return;
+    if (data.eventType !== 'gmRequest' || typeof data.type !== 'string' || !isActiveGm()) return;
     const handler = handlers.get(data.type);
     if (!game.users.get(senderId)) return;
     void (async () => {
@@ -90,4 +93,4 @@ function activateGmRequests(): void {
   });
 }
 
-export { activateGmRequests, registerGmRequest, requestGm };
+export { activateGmRequests, isActiveGm, registerGmRequest, requestGm };

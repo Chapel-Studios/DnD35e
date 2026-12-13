@@ -3,9 +3,10 @@
  *
  * @module
  */
+import { registerAmmoRequests } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
+import { AMMO_RECOVERY_FLAG } from '@items/physical/ammo/logic/ammoRecoveryQueue.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
-import { AMMO_RECOVERY_FLAG } from './ammoRecoveryQueue.mjs';
 import { registerProvocationDetection } from './aoo/detection.mjs';
 import { registerAoOCards } from './aoo/rounds.mjs';
 import { registerBonusRoundRequests } from './bonusRoundRequests.mjs';
@@ -15,6 +16,7 @@ import { CombatSrd35e } from './CombatSrd35e.mjs';
 import { CombatTrackerSrd35e } from './CombatTrackerSrd35e.mjs';
 
 export const registerCombat = () => {
+  registerAmmoRequests();
   registerBonusRoundRequests();
   registerProvocationDetection();
   registerAoOCards();

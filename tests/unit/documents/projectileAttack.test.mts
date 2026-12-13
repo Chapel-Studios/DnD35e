@@ -178,6 +178,29 @@ describe('projectile range handling', () => {
     expect(signal).toHaveBeenCalledTimes(2);
   });
 
+  it('withdraws hit ammunition from recovery only after a resolved hit with tracked recovery', async () => {
+    const hit = vi.spyOn(ammoExpenditure, 'requestProjectileHit').mockResolvedValue();
+    const resolve = vi.spyOn(Object.getPrototypeOf(ProjectileAttack.prototype) as ProjectileAttack, '_continue');
+    const flags: Record<string, unknown> = { ammoSpend: { status: 'spent', recovery: { recoveryChance: 50 } } };
+    const message = { getFlag: () => flags } as unknown as ChatMessage;
+    const action = new PipelineProjectile({});
+
+    resolve.mockResolvedValueOnce({ cancelled: false, reason: '', warnings: [], hit: false });
+    await action._continue('damage', message, 'Actor.target');
+    resolve.mockResolvedValueOnce({ cancelled: true, reason: 'dialogCancelled', warnings: [] });
+    await action._continue('damage', message, 'Actor.target');
+    expect(hit).not.toHaveBeenCalled();
+
+    resolve.mockResolvedValueOnce({ cancelled: false, reason: '', warnings: [], hit: true });
+    await action._continue('damage', message, 'Actor.target');
+    expect(hit).toHaveBeenCalledWith(message);
+
+    flags.ammoSpend = { status: 'spent', recovery: null };
+    resolve.mockResolvedValueOnce({ cancelled: false, reason: '', warnings: [], hit: true });
+    await action._continue('damage', message, 'Actor.target');
+    expect(hit).toHaveBeenCalledOnce();
+  });
+
   it('rejects projectile attacks as AoO responses even if marked eligible', async () => {
     const { context } = fixture();
     context.isAoO = true;

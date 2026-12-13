@@ -57,12 +57,18 @@ type AmmoSelection = {
   name: string;
 } | null;
 
-type AmmoSpendStatus = 'spent' | 'unavailable' | 'waived';
+type AmmoSpendStatus = 'spent' | 'unavailable' | 'waived' | 'refunded';
+
+/** Present while a spent shot is still recoverable: queued on `combatUuid`, or already recovered outside combat. */
+interface AmmoSpendRecovery {
+  recoveryChance: number;
+  combatUuid?: string;
+}
 
 interface AmmoSpend {
   status: AmmoSpendStatus | 'pending';
   itemUuid: string | null;
-  recovery?: { combatUuid?: string; recoveryChance: number };
+  recovery?: AmmoSpendRecovery | null;
 }
 
 /**
@@ -287,7 +293,11 @@ async function updateAttackCardAmmoSpend(
   }
   if (!await message.update({
     ...contentUpdate,
-    'flags.srd35e.attackCard.ammoSpend': ammoSpend,
+    'flags.srd35e.attackCard.ammoSpend': {
+      ...ammoSpend,
+      recovery: ammoSpend.recovery
+        ?? null,
+    },
     'flags.srd35e.attackCard.ammoUnavailableWarning': ammoSpend.status === 'unavailable' ? warning : null,
   })) throw new Error('Ammunition expenditure could not be recorded on the attack card.');
 }
@@ -551,6 +561,8 @@ export {
 };
 export type {
   AmmoSelection,
+  AmmoSpend,
+  AmmoSpendRecovery,
   AmmoSpendStatus,
   AttackCardFlags,
   AttackCardTargetRow,

@@ -30,11 +30,12 @@ import type { RollInitiativeOptions } from '@client/documents/combat.mjs';
 import type { DatabaseDeleteCallbackOptions } from '@common/abstract/_types.mjs';
 import type EmbeddedCollection from '@common/abstract/embedded-collection.mjs';
 import { FLAT_FOOTED_CONDITION_ID } from '@constants/conditions.mjs';
+import { isActiveGm } from '@helpers/gmRequests.mjs';
+import { recoverAmmo } from '@items/physical/ammo/logic/ammoRecovery.mjs';
+import { hasRecoverableAmmo } from '@items/physical/ammo/logic/ammoRecoveryQueue.mjs';
 import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
-import { SYSTEM_ID } from '@settings/shared.mjs';
-import { recoverAmmo } from '@source/dice/chatCards/ammoRecoveryCard/ammoRecoveryCard.mjs';
+import { getSystemSetting } from '@settings/shared/systemSettings.mjs';
 
-import { getAmmoRecoveryQueue } from './ammoRecoveryQueue.mjs';
 import { requestBonusTurn } from './bonusRoundRequests.mjs';
 import { advanceActiveBonusRound, getActiveBonusRound, rewindActiveBonusRound } from './bonusRoundStore.mjs';
 import { resetActionEconomy } from './combatant/combatantActionEconomy.mjs';
@@ -100,18 +101,23 @@ class CombatSrd35e extends foundry.documents.Combat {
     return this;
   }
 
+  /**
+   * `super.endCombat()` is only a confirm dialog that deletes on "yes", with no hook between
+   * confirmation and deletion. Ammunition recovery must run there (and can cancel the end), so
+   * we only defer to core when nothing is queued.
+   */
   override async endCombat(): Promise<this> {
     if (getActiveBonusRound(this)) {
       ui.notifications.warn('srd35e.COMBAT.BONUS_ROUND.ResolveBeforeEnding', { localize: true });
       return this;
     }
-    if (!getAmmoRecoveryQueue(this).length) return super.endCombat();
-    if (!game.user?.isGM || game.users.activeGM?.id !== game.user.id) {
+    if (!hasRecoverableAmmo(this)) return super.endCombat();
+    if (!isActiveGm()) {
       ui.notifications.warn('srd35e.COMBAT.AMMO_RECOVERY.ActiveGmOnly', { localize: true });
       return this;
     }
 
-    const automatic = game.settings.get(SYSTEM_ID, COMBAT_KEYS.USE_AUTO_AMMO_RECOVERY);
+    const automatic = getSystemSetting(COMBAT_KEYS.USE_AUTO_AMMO_RECOVERY);
     const content = `<p>${game.i18n.localize('COMBAT.EndConfirmation')}</p>`;
     const choice = automatic
       ? await foundry.applications.api.DialogV2.confirm({
@@ -138,7 +144,7 @@ class CombatSrd35e extends foundry.documents.Combat {
         ui.notifications.error('srd35e.COMBAT.AMMO_RECOVERY.Failed', { localize: true });
         return this;
       }
-      if (getAmmoRecoveryQueue(this).length) {
+      if (hasRecoverableAmmo(this)) {
         ui.notifications.warn('srd35e.COMBAT.AMMO_RECOVERY.NewAmmo', { localize: true });
         return this;
       }

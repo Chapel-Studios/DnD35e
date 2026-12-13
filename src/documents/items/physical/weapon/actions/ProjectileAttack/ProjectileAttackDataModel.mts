@@ -6,9 +6,10 @@ import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { RANGED_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
 import { participantActor } from '@items/baseItem/actions/logic/actionParticipant.mjs';
-import { requestProjectileAmmo } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
+import { requestProjectileAmmo, requestProjectileHit } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
 import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
+import { getSystemSetting } from '@settings/shared/systemSettings.mjs';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 import type { RollModifier } from '@source/dice/types.mjs';
 import { RangedAttackRollDialogConfig } from '@source/rollDialogs/RangedAttackRollDialog/RangedAttackRollDialogConfig.mjs';
@@ -44,7 +45,7 @@ class ProjectileAttack extends RangedWeaponAttack {
     await super._postExecute(context, result);
     if (result.cancelled) return;
     if (!result.attackMessage) {
-      if (this.isAmmoRequired && !game.settings.get(SYSTEM_ID, COMBAT_KEYS.DISABLE_AMMO_TRACKING)) {
+      if (this.isAmmoRequired && !getSystemSetting(COMBAT_KEYS.DISABLE_AMMO_TRACKING)) {
         throw new Error('Cannot settle ammunition without an attack card.');
       }
       return;
@@ -67,6 +68,20 @@ class ProjectileAttack extends RangedWeaponAttack {
         throw error;
       }
     }
+  }
+
+  override async _continue(stepId: string, message: ChatMessage, targetId: string): Promise<WeaponAttackActionResult> {
+    const result = await super._continue(stepId, message, targetId);
+    const flags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
+    if (!result.cancelled && result.hit && flags?.ammoSpend?.recovery) {
+      try {
+        await requestProjectileHit(message);
+      } catch (error) {
+        console.error('srd35e | Could not withdraw hit ammunition from recovery', error);
+        ui.notifications.error('srd35e.COMBAT.AMMO_RECOVERY.Failed', { localize: true });
+      }
+    }
+    return result;
   }
 
   static override defineSchema(): Record<string, any> {
@@ -146,7 +161,7 @@ class ProjectileAttack extends RangedWeaponAttack {
     const rangedDialogData: RangedAttackRollDialogData = {
       ...dialogData,
     };
-    if (this.isAmmoRequired && !game.settings.get(SYSTEM_ID, COMBAT_KEYS.DISABLE_AMMO_TRACKING)) {
+    if (this.isAmmoRequired && !getSystemSetting(COMBAT_KEYS.DISABLE_AMMO_TRACKING)) {
       rangedDialogData.ammoOptions = dialogData.actor.system.attacks.ammoOptions
         .filter(ao => this.allowedAmmoBaseTypes.has(ao.ammoType));
     }

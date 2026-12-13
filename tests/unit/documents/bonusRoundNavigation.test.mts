@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@actors/creature/index.mjs', () => ({ Creature: class Creature {} }));
 const recoverAmmo = vi.hoisted(() => vi.fn());
-vi.mock('@source/dice/chatCards/ammoRecoveryCard/ammoRecoveryCard.mjs', () => ({ recoverAmmo }));
+vi.mock('@items/physical/ammo/logic/ammoRecovery.mjs', () => ({ recoverAmmo }));
 
 const confirmEnd = vi.fn();
 const chooseRecovery = vi.fn();
@@ -53,8 +53,8 @@ beforeEach(() => {
 });
 
 describe('combat-end ammunition recovery', () => {
-  const entry = {
-    ownerUuid: 'Actor.archer', itemUuid: 'Actor.archer.Item.arrows', name: 'Arrows', recoveryChance: 50, quantity: 1,
+  const queued = {
+    shot: { ownerUuid: 'Actor.archer', itemUuid: 'Actor.archer.Item.arrows', name: 'Arrows', recoveryChance: 50 },
   };
 
   it('uses the normal end flow without a recovery dialog when the queue is empty', async () => {
@@ -68,9 +68,9 @@ describe('combat-end ammunition recovery', () => {
 
   it('recovers only after the normal end confirmation is accepted', async () => {
     const combat = new CombatSrd35e();
-    await combat.setFlag('srd35e', 'retrievableAmmo', [entry]);
+    await combat.setFlag('srd35e', 'retrievableAmmo', queued);
     confirmEnd.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-    recoverAmmo.mockImplementationOnce(async () => combat.setFlag('srd35e', 'retrievableAmmo', []));
+    recoverAmmo.mockImplementationOnce(async () => combat.setFlag('srd35e', 'retrievableAmmo', {}));
     await combat.endCombat();
     expect(combat.round).toBe(4);
     expect(recoverAmmo).not.toHaveBeenCalled();
@@ -86,10 +86,10 @@ describe('combat-end ammunition recovery', () => {
     [null, false, false],
   ])('handles the manual end choice %s', async (choice, deleted, recovered) => {
     const combat = new CombatSrd35e();
-    await combat.setFlag('srd35e', 'retrievableAmmo', [entry]);
+    await combat.setFlag('srd35e', 'retrievableAmmo', queued);
     vi.mocked(game.settings.get).mockReturnValue(false);
     chooseRecovery.mockResolvedValueOnce(choice);
-    recoverAmmo.mockImplementationOnce(async () => combat.setFlag('srd35e', 'retrievableAmmo', []));
+    recoverAmmo.mockImplementationOnce(async () => combat.setFlag('srd35e', 'retrievableAmmo', {}));
     await combat.endCombat();
     expect(chooseRecovery).toHaveBeenCalledWith(expect.objectContaining({
       buttons: [
@@ -104,7 +104,7 @@ describe('combat-end ammunition recovery', () => {
 
   it('keeps combat open and reports a recovery failure', async () => {
     const combat = new CombatSrd35e();
-    await combat.setFlag('srd35e', 'retrievableAmmo', [entry]);
+    await combat.setFlag('srd35e', 'retrievableAmmo', queued);
     confirmEnd.mockResolvedValueOnce(true);
     recoverAmmo.mockRejectedValueOnce(new Error('unavailable stack'));
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -116,7 +116,7 @@ describe('combat-end ammunition recovery', () => {
 
   it('keeps combat open when new ammunition remains after recovery', async () => {
     const combat = new CombatSrd35e();
-    await combat.setFlag('srd35e', 'retrievableAmmo', [entry]);
+    await combat.setFlag('srd35e', 'retrievableAmmo', queued);
     confirmEnd.mockResolvedValueOnce(true);
     recoverAmmo.mockResolvedValueOnce(undefined);
     await combat.endCombat();
