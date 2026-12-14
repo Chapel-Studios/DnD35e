@@ -1,22 +1,25 @@
 // @vitest-environment happy-dom
 
-import { recoverAmmo, undoAmmoRecovery } from '@items/physical/ammo/logic/ammoRecovery.mjs';
 import type { AmmoRecoveryShot } from '@items/physical/ammo/logic/ammoRecoveryQueue.mjs';
 import { getAmmoRecoveryQueue, queueRecoveryShots } from '@items/physical/ammo/logic/ammoRecoveryQueue.mjs';
 import { rollAmmoRecovery } from '@items/physical/ammo/logic/ammoRecoveryRoll.mjs';
 import type { AmmoRecoveryCardFlags } from '@source/dice/chatCards/ammoRecoveryCard/ammoRecoveryCardData.mjs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { App } from 'vue';
 import { nextTick } from 'vue';
 
 import { fakeRecoveryCombat } from './fakeRecoveryCombat.mjs';
 
-vi.hoisted(async () => {
-  // Recompile cached card templates with real Handlebars, not the shared setup stub.
+let recoverAmmo: typeof import('@items/physical/ammo/logic/ammoRecovery.mjs').recoverAmmo;
+let undoAmmoRecovery: typeof import('@items/physical/ammo/logic/ammoRecovery.mjs').undoAmmoRecovery;
+
+beforeAll(async () => {
+  // Import only after setup completes so cached templates cannot retain its empty renderer.
   vi.resetModules();
   const handlebars = (await import('handlebars')).default;
   handlebars.registerHelper('localize', (key: string) => key);
   vi.stubGlobal('Handlebars', handlebars);
+  ({ recoverAmmo, undoAmmoRecovery } = await import('@items/physical/ammo/logic/ammoRecovery.mjs'));
 });
 
 vi.mock('@items/physical/ammo/logic/ammoRecoveryRoll.mjs', () => ({ rollAmmoRecovery: vi.fn() }));
