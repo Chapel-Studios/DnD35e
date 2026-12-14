@@ -137,7 +137,7 @@
           type="button"
           class="inline-control combat-control icon fa-solid fa-bullseye"
           data-action="recoverAmmo"
-          :disabled="!context.hasRecoverableAmmo"
+          :disabled="context.recoveringAmmo || !context.hasRecoverableAmmo"
           data-tooltip
           :aria-label="localize('srd35e.COMBAT.AMMO_RECOVERY.Recover')"
         />

@@ -88,6 +88,7 @@ class CombatTrackerSrd35e extends CombatTrackerVueBase {
     isGM: false,
     hasCombat: false,
     hasRecoverableAmmo: false,
+    recoveringAmmo: false,
     combatName: null,
     combatRound: 0,
     combatTurnsLength: 0,
@@ -142,6 +143,7 @@ class CombatTrackerSrd35e extends CombatTrackerVueBase {
       isGM: raw.user.isGM,
       hasCombat: raw.hasCombat,
       hasRecoverableAmmo: raw.user.isGM && !!combat && hasRecoverableAmmo(combat),
+      recoveringAmmo: this.reactiveContext.recoveringAmmo,
       combatName: raw.combat?.name ?? null,
       combatRound: raw.combat?.round ?? 0,
       combatTurnsLength: raw.combat?.turns.length ?? 0,
@@ -182,16 +184,20 @@ class CombatTrackerSrd35e extends CombatTrackerVueBase {
   }
 
   static async #onRecoverAmmo(this: CombatTrackerSrd35e): Promise<void> {
-    if (!game.user?.isGM || !this.viewed) return;
+    if (this.reactiveContext.recoveringAmmo || !game.user?.isGM || !this.viewed) return;
     if (!isActiveGm()) {
       ui.notifications.warn('srd35e.COMBAT.AMMO_RECOVERY.ActiveGmOnly', { localize: true });
       return;
     }
+    this.reactiveContext.recoveringAmmo = true;
     try {
       await recoverAmmo(this.viewed);
     } catch (error) {
       console.error('srd35e | Could not recover ammunition', error);
       ui.notifications.error('srd35e.COMBAT.AMMO_RECOVERY.Failed', { localize: true });
+    } finally {
+      this.reactiveContext.hasRecoverableAmmo = !!this.viewed && hasRecoverableAmmo(this.viewed);
+      this.reactiveContext.recoveringAmmo = false;
     }
   }
 

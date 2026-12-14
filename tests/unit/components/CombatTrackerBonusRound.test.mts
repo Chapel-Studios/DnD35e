@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 function context(isGM: boolean): CombatTrackerContext {
   return {
-    isGM, hasCombat: true, hasRecoverableAmmo: false, combatName: 'Combat', combatRound: 3, combatTurnsLength: 0,
+    isGM, hasCombat: true, hasRecoverableAmmo: false, recoveringAmmo: false, combatName: 'Combat', combatRound: 3, combatTurnsLength: 0,
     combats: [{ id: 'combat', name: 'Combat', label: 1, active: true }],
     control: false, css: '', currentIndex: 1, displayCycle: false,
     initiativeIcon: { icon: '', hover: '' }, nextId: undefined, previousId: undefined,
@@ -43,6 +43,10 @@ describe('combat tracker bonus section', () => {
     const wrapper = mount(CombatTrackerApp, { props: { context: data }, global: { stubs: { CombatTrackerRow: true } } });
     expect(wrapper.get('[data-action="recoverAmmo"]').attributes('disabled')).toBeDefined();
     await wrapper.setProps({ context: { ...data, hasRecoverableAmmo: true } });
+    expect(wrapper.get('[data-action="recoverAmmo"]').attributes('disabled')).toBeUndefined();
+    await wrapper.setProps({ context: { ...data, hasRecoverableAmmo: true, recoveringAmmo: true } });
+    expect(wrapper.get('[data-action="recoverAmmo"]').attributes('disabled')).toBeDefined();
+    await wrapper.setProps({ context: { ...data, hasRecoverableAmmo: true, recoveringAmmo: false } });
     expect(wrapper.get('[data-action="recoverAmmo"]').attributes('disabled')).toBeUndefined();
     await wrapper.setProps({ context: { ...data, isGM: false, hasRecoverableAmmo: true } });
     expect(wrapper.find('[data-action="recoverAmmo"]').exists()).toBe(false);
