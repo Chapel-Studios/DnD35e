@@ -4,7 +4,7 @@ import type { PhysicalItemSystemData } from '@items/physical/physicalItem/data/i
 interface AmmoSystemSource {
   isBaseAmmoType: boolean;
   ammoType: string;
-  isAlwaysRecoverable: boolean;
+  recoveryChance: number;
 }
 
 type AmmoSystemData = AmmoSystemSource

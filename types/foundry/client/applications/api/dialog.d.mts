@@ -74,7 +74,7 @@ export default class DialogV2<
      * @param [render]            A function to invoke whenever the dialog is rendered.
      * @param [close]             A function to invoke when the dialog is closed under any
      *                            circumstances.
-     * @param [rejectClose=true] Throw a Promise rejection if the dialog is dismissed.
+     * @param [rejectClose=false] Throw a Promise rejection if the dialog is dismissed.
      * @returns                  Resolves to the identifier of the
      *                           button used to submit the dialog, or the value returned by that button's
      *                           callback. If the dialog was dismissed, and rejectClose is false, the
@@ -86,9 +86,9 @@ export default class DialogV2<
     render,
     ...options
   }: {
-        rejectClose: boolean;
-        close: DialogV2CloseCallback;
-        render: DialogV2RenderCallback;
+        rejectClose?: boolean;
+        close?: DialogV2CloseCallback;
+        render?: DialogV2RenderCallback;
     } & Partial<DialogV2Configuration>): Promise<unknown>;
 }
 

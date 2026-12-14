@@ -10,7 +10,7 @@ export const COMBAT_KEYS = {
   AUTO_SCALE_ATTACKS_BAB: 'autoScaleAttacksBab',
   PARTY_MEMBER_DEATH_THRESHOLD: 'partyMemberDeathThreshold',
   STANDARD_ACTOR_DEATH_THRESHOLD: 'standardActorDeathThreshold',
-  ALLOW_NO_AMMO: 'allowNoAmmo',
+  DISABLE_AMMO_TRACKING: 'disableAmmoTracking',
   USE_AUTO_AMMO_RECOVERY: 'useAutoAmmoRecovery',
   NO_AUTO_SPELLPOINTS_COST: 'noAutoSpellpointsCost',
   SPELLPOINT_COST_FORMULA: 'spellpointCostCustomFormula',

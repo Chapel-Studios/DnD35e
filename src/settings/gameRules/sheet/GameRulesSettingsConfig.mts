@@ -9,6 +9,7 @@ import { createApp } from 'vue';
 
 import type { SettingsSection } from '../../core/index.mjs';
 import { SYSTEM_ID } from '../../shared.mjs';
+import { saveSystemSettings } from '../../shared/systemSettings.mjs';
 import { GAME_RULES_KEYS } from '../constants.mjs';
 import GameRulesSettingsApp from './GameRulesSettingsApp.vue';
 
@@ -171,11 +172,7 @@ class GameRulesSettingsConfig extends VueSettingsBase {
     const data = this.getData();
 
     try {
-      for (const key of GameRulesSettingsConfig.SETTING_KEYS) {
-        if (key in data) {
-          await game.settings.set(SYSTEM_ID, key, data[key]);
-        }
-      }
+      await saveSystemSettings(GameRulesSettingsConfig.SETTING_KEYS, data);
 
       ui.notifications.info(game.i18n.localize('srd35e.SETTINGS.ChangesSaved'));
       await this.close();

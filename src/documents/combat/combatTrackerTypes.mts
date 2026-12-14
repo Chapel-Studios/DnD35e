@@ -60,6 +60,8 @@ interface CombatTrackerBonusRound {
 interface CombatTrackerContext {
   isGM: boolean;
   hasCombat: boolean;
+  hasRecoverableAmmo: boolean;
+  recoveringAmmo: boolean;
   combatName: string | null;
   combatRound: number;
   combatTurnsLength: number;

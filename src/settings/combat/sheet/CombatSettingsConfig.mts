@@ -10,6 +10,7 @@ import { createApp } from 'vue';
 import type { SettingsSection } from '../../core/index.mjs';
 import { SYSTEM_ID } from '../../shared.mjs';
 import { GenericSettingsApp } from '../../shared/sheet/index.mjs';
+import { saveSystemSettings } from '../../shared/systemSettings.mjs';
 import { COMBAT_KEYS, THREAT_DISPLAY_CHOICES } from '../constants.mjs';
 
 // Foundry global UI reference
@@ -69,7 +70,7 @@ class CombatSettingsConfig extends VueSettingsBase {
       key: 'ammunition',
       label: 'srd35e.SETTINGS.Combat.Ammunition',
       fields: [
-        { key: COMBAT_KEYS.ALLOW_NO_AMMO, label: 'srd35e.SETTINGS.AllowNoAmmo.Name', hint: 'srd35e.SETTINGS.AllowNoAmmo.Hint', type: 'boolean' },
+        { key: COMBAT_KEYS.DISABLE_AMMO_TRACKING, label: 'srd35e.SETTINGS.DisableAmmoTracking.Name', hint: 'srd35e.SETTINGS.DisableAmmoTracking.Hint', type: 'boolean' },
         { key: COMBAT_KEYS.USE_AUTO_AMMO_RECOVERY, label: 'srd35e.SETTINGS.UseAutoAmmoRecovery.Name', hint: 'srd35e.SETTINGS.UseAutoAmmoRecovery.Hint', type: 'boolean' },
       ],
     },
@@ -153,11 +154,7 @@ class CombatSettingsConfig extends VueSettingsBase {
     const data = this.getData();
 
     try {
-      for (const key of CombatSettingsConfig.SETTING_KEYS) {
-        if (key in data) {
-          await game.settings.set(SYSTEM_ID, key, data[key]);
-        }
-      }
+      await saveSystemSettings(CombatSettingsConfig.SETTING_KEYS, data);
 
       ui.notifications.info(game.i18n.localize('srd35e.SETTINGS.ChangesSaved'));
       await this.close();

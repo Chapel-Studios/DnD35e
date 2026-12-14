@@ -30,6 +30,11 @@ import type { RollInitiativeOptions } from '@client/documents/combat.mjs';
 import type { DatabaseDeleteCallbackOptions } from '@common/abstract/_types.mjs';
 import type EmbeddedCollection from '@common/abstract/embedded-collection.mjs';
 import { FLAT_FOOTED_CONDITION_ID } from '@constants/conditions.mjs';
+import { isActiveGm } from '@helpers/gmRequests.mjs';
+import { recoverAmmo } from '@items/physical/ammo/logic/ammoRecovery.mjs';
+import { hasRecoverableAmmo } from '@items/physical/ammo/logic/ammoRecoveryQueue.mjs';
+import { COMBAT_KEYS } from '@settings/combat/constants.mjs';
+import { getSystemSetting } from '@settings/shared/systemSettings.mjs';
 
 import { requestBonusTurn } from './bonusRoundRequests.mjs';
 import { advanceActiveBonusRound, getActiveBonusRound, rewindActiveBonusRound } from './bonusRoundStore.mjs';
@@ -96,12 +101,56 @@ class CombatSrd35e extends foundry.documents.Combat {
     return this;
   }
 
+  /**
+   * `super.endCombat()` is only a confirm dialog that deletes on "yes", with no hook between
+   * confirmation and deletion. Ammunition recovery must run there (and can cancel the end), so
+   * we only defer to core when nothing is queued.
+   */
   override async endCombat(): Promise<this> {
     if (getActiveBonusRound(this)) {
       ui.notifications.warn('srd35e.COMBAT.BONUS_ROUND.ResolveBeforeEnding', { localize: true });
       return this;
     }
-    return super.endCombat();
+    if (!hasRecoverableAmmo(this)) return super.endCombat();
+    if (!isActiveGm()) {
+      ui.notifications.warn('srd35e.COMBAT.AMMO_RECOVERY.ActiveGmOnly', { localize: true });
+      return this;
+    }
+
+    const automatic = getSystemSetting(COMBAT_KEYS.USE_AUTO_AMMO_RECOVERY);
+    const content = `<p>${game.i18n.localize('COMBAT.EndConfirmation')}</p>`;
+    const choice = automatic
+      ? await foundry.applications.api.DialogV2.confirm({
+        window: { icon: 'fa-solid fa-xmark', title: 'COMBAT.EndTitle' },
+        content,
+        modal: true,
+      })
+      : await foundry.applications.api.DialogV2.wait({
+        window: { icon: 'fa-solid fa-xmark', title: 'COMBAT.EndTitle' },
+        content: `${content}<p>${game.i18n.localize('srd35e.COMBAT.AMMO_RECOVERY.EndWarning')}</p>`,
+        buttons: [
+          { action: 'recover', label: 'srd35e.COMBAT.AMMO_RECOVERY.RecoverAndEnd', icon: 'fa-solid fa-bullseye' },
+          { action: 'ignore', label: 'srd35e.COMBAT.AMMO_RECOVERY.IgnoreAndEnd', icon: 'fa-solid fa-xmark' },
+          { action: 'cancel', label: 'COMMON.Cancel', default: true },
+        ],
+        modal: true,
+      });
+    if (choice !== true && choice !== 'recover' && choice !== 'ignore') return this;
+    if (choice !== 'ignore') {
+      try {
+        await recoverAmmo(this);
+      } catch (error) {
+        console.error('srd35e | Could not recover ammunition before ending combat', error);
+        ui.notifications.error('srd35e.COMBAT.AMMO_RECOVERY.Failed', { localize: true });
+        return this;
+      }
+      if (hasRecoverableAmmo(this)) {
+        ui.notifications.warn('srd35e.COMBAT.AMMO_RECOVERY.NewAmmo', { localize: true });
+        return this;
+      }
+    }
+    await this.delete();
+    return this;
   }
 
   protected override async _preDelete(

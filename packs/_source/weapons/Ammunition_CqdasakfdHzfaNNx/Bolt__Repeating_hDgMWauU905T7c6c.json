@@ -34,7 +34,7 @@
       ],
       "srdEquivalent": 0.2
     },
-    "isAlwaysRecoverable": false,
+    "recoveryChance": 50,
     "isBaseAmmoType": false,
     "ammoType": "Bolt"
   },

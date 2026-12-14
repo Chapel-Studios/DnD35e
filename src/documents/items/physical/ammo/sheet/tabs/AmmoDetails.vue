@@ -11,8 +11,12 @@
       <ItemSheetIsBrokenCheckbox />
       <ItemSheetContainerSelector />
       <AmmoType />
-      <CheckBoxFormGroup
-        field-path="system.isAlwaysRecoverable"
+      <NumberFormGroup
+        field-path="system.recoveryChance"
+        :min="0"
+        :max="100"
+        :step="1"
+        unit="%"
       />
     </div>
   </DocumentDetails>
@@ -31,7 +35,7 @@
     ItemSize,
     ItemWeight,
   } from '@items/physical/physicalItem/sheet/index.mjs';
-  import { CheckBoxFormGroup } from '@vc/fields/index.mjs';
+  import { NumberFormGroup } from '@vc/fields/index.mjs';
 
   import AmmoType from '../components/AmmoType.vue';
 </script>

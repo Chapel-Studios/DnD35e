@@ -26,6 +26,9 @@ import type { ApplicationRenderContext } from '@client/applications/_types.mjs';
 import type { HandlebarsRenderOptions } from '@client/applications/api/handlebars-application.mjs';
 import { AOO_ACTION, FULL_ROUND_ACTION, MOVE_ACTION, STANDARD_ACTION, SWIFT_ACTION } from '@constants/actionEconomy.mjs';
 import type { CombatTrackerContext, CombatTrackerTurn } from '@documents/combat/combatTrackerTypes.mjs';
+import { isActiveGm } from '@helpers/gmRequests.mjs';
+import { recoverAmmo } from '@items/physical/ammo/logic/ammoRecovery.mjs';
+import { hasRecoverableAmmo } from '@items/physical/ammo/logic/ammoRecoveryQueue.mjs';
 import { useVueAppBaseMixin } from '@vueApps/VueAppBaseMixin.mjs';
 import type { App, Component } from 'vue';
 import { createApp, reactive } from 'vue';
@@ -74,6 +77,7 @@ class CombatTrackerSrd35e extends CombatTrackerVueBase {
         startBonusRound: CombatTrackerSrd35e.#onStartBonusRound,
         discardBonusRound: CombatTrackerSrd35e.#onDiscardBonusRound,
         reconcileBonusOperation: CombatTrackerSrd35e.#onReconcileBonusOperation,
+        recoverAmmo: CombatTrackerSrd35e.#onRecoverAmmo,
       },
     },
     { inplace: false }
@@ -83,6 +87,8 @@ class CombatTrackerSrd35e extends CombatTrackerVueBase {
   private readonly reactiveContext: CombatTrackerContext = reactive({
     isGM: false,
     hasCombat: false,
+    hasRecoverableAmmo: false,
+    recoveringAmmo: false,
     combatName: null,
     combatRound: 0,
     combatTurnsLength: 0,
@@ -136,6 +142,8 @@ class CombatTrackerSrd35e extends CombatTrackerVueBase {
     return {
       isGM: raw.user.isGM,
       hasCombat: raw.hasCombat,
+      hasRecoverableAmmo: raw.user.isGM && !!combat && hasRecoverableAmmo(combat),
+      recoveringAmmo: this.reactiveContext.recoveringAmmo,
       combatName: raw.combat?.name ?? null,
       combatRound: raw.combat?.round ?? 0,
       combatTurnsLength: raw.combat?.turns.length ?? 0,
@@ -173,6 +181,24 @@ class CombatTrackerSrd35e extends CombatTrackerVueBase {
 
   protected override _createVueApp (): App {
     return createApp(this.vueComponent, { context: this.reactiveContext });
+  }
+
+  static async #onRecoverAmmo(this: CombatTrackerSrd35e): Promise<void> {
+    if (this.reactiveContext.recoveringAmmo || !game.user?.isGM || !this.viewed) return;
+    if (!isActiveGm()) {
+      ui.notifications.warn('srd35e.COMBAT.AMMO_RECOVERY.ActiveGmOnly', { localize: true });
+      return;
+    }
+    this.reactiveContext.recoveringAmmo = true;
+    try {
+      await recoverAmmo(this.viewed);
+    } catch (error) {
+      console.error('srd35e | Could not recover ammunition', error);
+      ui.notifications.error('srd35e.COMBAT.AMMO_RECOVERY.Failed', { localize: true });
+    } finally {
+      this.reactiveContext.hasRecoverableAmmo = !!this.viewed && hasRecoverableAmmo(this.viewed);
+      this.reactiveContext.recoveringAmmo = false;
+    }
   }
 
   static async #onEndBonusRound (this: CombatTrackerSrd35e, _event: PointerEvent, target: HTMLElement): Promise<void> {

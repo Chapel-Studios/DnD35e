@@ -6,6 +6,11 @@
 > **Dependencies**: poc.1, poc.2, poc.3, poc.4, poc.5, poc.6, poc.7, poc.8, poc.9, poc.10  
 > **Goal**: Separate cleanup needed for a working PoC release from follow-up hardening and polish.
 
+> **To story — settings cleanup**:
+> - **Reads**: all system setting reads should go through the typed `getSystemSetting()` accessor (`src/settings/shared/systemSettings.mts`); `useSettingsStore` already builds on it. About 40 direct `game.settings.get(SYSTEM_ID, ...)` call sites remain, and `SystemSettings` does not yet list every registered key. Migrate them and complete the type.
+> - **Saves**: settings menus should save through `saveSystemSettings()`, which honours `requiresReload` like Foundry's core dialog. Combat, Game Rules and Display use it; Skills, Roll, Health and Currency still call `game.settings.set` directly.
+> - **Reload audit**: review every registered setting and add `requiresReload: true` where a change only takes effect after reload (data preparation, registration-time behaviour, cached UI). Only `disableAmmoTracking` has it so far.
+
 ---
 
 ## Table of Contents

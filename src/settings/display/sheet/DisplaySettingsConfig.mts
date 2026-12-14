@@ -10,6 +10,7 @@ import { createApp } from 'vue';
 import type { SettingsSection } from '../../core/index.mjs';
 import { SYSTEM_ID } from '../../shared.mjs';
 import { GenericSettingsApp } from '../../shared/sheet/index.mjs';
+import { saveSystemSettings } from '../../shared/systemSettings.mjs';
 import { DISPLAY_KEYS } from '../constants.mjs';
 
 // Foundry global UI reference
@@ -203,11 +204,7 @@ class DisplaySettingsConfig extends VueSettingsBase {
     const data = this.getData();
 
     try {
-      for (const key of DisplaySettingsConfig.SETTING_KEYS) {
-        if (key in data) {
-          await game.settings.set(SYSTEM_ID, key, data[key]);
-        }
-      }
+      await saveSystemSettings(DisplaySettingsConfig.SETTING_KEYS, data);
 
       ui.notifications.info(game.i18n.localize('srd35e.SETTINGS.ChangesSaved'));
       await this.close();

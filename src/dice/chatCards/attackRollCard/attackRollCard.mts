@@ -57,6 +57,23 @@ type AmmoSelection = {
   name: string;
 } | null;
 
+type AmmoSpendStatus = 'spent' | 'unavailable' | 'waived' | 'refunded';
+
+/**
+ * Present while a spent shot is still recoverable: queued on `combatUuid`, or (null) already recovered outside
+ * combat. Every key is always written because Foundry merges flag objects and would keep a stale `combatUuid`.
+ */
+interface AmmoSpendRecovery {
+  recoveryChance: number;
+  combatUuid: string | null;
+}
+
+interface AmmoSpend {
+  status: AmmoSpendStatus | 'pending';
+  itemUuid: string | null;
+  recovery?: AmmoSpendRecovery | null;
+}
+
 /**
  * Persisted in `message.flags.srd35e.attackCard` — everything needed to re-render the card
  * (Change Target(s)) or, in Story E, resolve the hit. `actionChainId` is `buildActionChainId()`'s
@@ -84,7 +101,7 @@ interface AttackCardFlags {
   targetDistance?: number;
   /** Selected projectile ammunition, captured at roll time so later retargeting cannot change it. */
   selectedAmmo?: AmmoSelection;
-  ammoSpend?: { status: 'pending' | 'spent' | 'unavailable'; itemUuid: string | null };
+  ammoSpend?: AmmoSpend;
   /** Localized ammunition advisory recorded for the current attempt, if any. */
   ammoUnavailableWarning?: string | null;
   hand: WieldedHand;
@@ -257,7 +274,7 @@ async function appendAttackCardWarnings(message: ChatMessage, additionalWarnings
 
 async function updateAttackCardAmmoSpend(
   message: ChatMessage,
-  ammoSpend: { status: 'spent' | 'unavailable'; itemUuid: string | null }
+  ammoSpend: AmmoSpend & { status: AmmoSpendStatus }
 ): Promise<void> {
   const flags = message.getFlag(SYSTEM_ID, 'attackCard') as AttackCardFlags | undefined;
   if (!flags) throw new Error('Ammunition expenditure has no attack card.');
@@ -279,7 +296,11 @@ async function updateAttackCardAmmoSpend(
   }
   if (!await message.update({
     ...contentUpdate,
-    'flags.srd35e.attackCard.ammoSpend': ammoSpend,
+    'flags.srd35e.attackCard.ammoSpend': {
+      ...ammoSpend,
+      recovery: ammoSpend.recovery
+        ?? null,
+    },
     'flags.srd35e.attackCard.ammoUnavailableWarning': ammoSpend.status === 'unavailable' ? warning : null,
   })) throw new Error('Ammunition expenditure could not be recorded on the attack card.');
 }
@@ -543,6 +564,9 @@ export {
 };
 export type {
   AmmoSelection,
+  AmmoSpend,
+  AmmoSpendRecovery,
+  AmmoSpendStatus,
   AttackCardFlags,
   AttackCardTargetRow,
 };

@@ -7,4 +7,5 @@
 
 export * from './constants.mjs';
 export * from './sheet/index.mjs';
+export * from './systemSettings.mjs';
 export type { SettingConfig, SettingScope, SystemSettings } from './types.mjs';

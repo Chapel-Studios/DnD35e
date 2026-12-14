@@ -1,11 +1,11 @@
 import { roundToDecimal } from '@helpers/math.mjs';
 import { CURRENCY_KEY } from '@settings/currency/constants.mjs';
 import { visibilityWithinBounds } from '@settings/currency/logic/coinageVisibility.mjs';
-import { COINAGE_VISIBILITIES, type CoinageDefinition, type CurrencyConfig } from '@settings/currency/types.mjs';
+import { COINAGE_VISIBILITIES, type CoinageDefinition } from '@settings/currency/types.mjs';
 import { DISPLAY_WORLD_KEYS } from '@settings/display/constants.mjs';
 import type { UnitOfMeasureOption } from '@settings/display/unitOfMeasure.mjs';
 import { imperialUnitOfMeasure } from '@settings/display/unitOfMeasure.mjs';
-import { SYSTEM_ID } from '@settings/shared.mjs';
+import { getSystemSetting } from '@settings/shared/systemSettings.mjs';
 
 /** 1 square = 5 ft = 1.5 m (SRD's official metric conversion). Storage is always in squares. */
 const FEET_PER_SQUARE = 5;
@@ -14,7 +14,7 @@ import type { ComputedRef } from 'vue';
 import { computed, ref } from 'vue';
 
 const useSettingsStore = (): SettingsStore => {
-  const currencySettings = ref(game.settings.get(SYSTEM_ID, CURRENCY_KEY) as CurrencyConfig);
+  const currencySettings = ref(getSystemSetting(CURRENCY_KEY));
 
   const currency = {
     coinages: computed(() => currencySettings.value?.coinages ?? []),
@@ -28,7 +28,7 @@ const useSettingsStore = (): SettingsStore => {
     }),
   };
 
-  const unitOfMeasure: ComputedRef<UnitOfMeasureOption> = computed(() => game.settings.get(SYSTEM_ID, DISPLAY_WORLD_KEYS.UNITS) as UnitOfMeasureOption ?? imperialUnitOfMeasure);
+  const unitOfMeasure: ComputedRef<UnitOfMeasureOption> = computed(() => getSystemSetting(DISPLAY_WORLD_KEYS.UNITS) ?? imperialUnitOfMeasure);
   const measurement = {
     unitOfMeasure,
     weightDisplayLabel: computed(() => {
@@ -38,7 +38,7 @@ const useSettingsStore = (): SettingsStore => {
       return game.i18n.localize(`srd35e.MEASUREMENT.${unitOfMeasure.value}.weight.abbreviation`);
     }),
     convertToLocalizedWeight: (storedWeight: number) => {
-      const unitOfMeasure = game.settings.get(SYSTEM_ID, DISPLAY_WORLD_KEYS.UNITS) ?? imperialUnitOfMeasure;
+      const unitOfMeasure = getSystemSetting(DISPLAY_WORLD_KEYS.UNITS) ?? imperialUnitOfMeasure;
       if (unitOfMeasure === 'imperial') {
         return storedWeight;
       } else {
@@ -47,7 +47,7 @@ const useSettingsStore = (): SettingsStore => {
       }
     },
     convertToStoredWeight: (localizedWeight: number) => {
-      const unitOfMeasure = game.settings.get(SYSTEM_ID, DISPLAY_WORLD_KEYS.UNITS) ?? imperialUnitOfMeasure;
+      const unitOfMeasure = getSystemSetting(DISPLAY_WORLD_KEYS.UNITS) ?? imperialUnitOfMeasure;
       if (unitOfMeasure === 'imperial') {
         return localizedWeight;
       } else {
@@ -66,12 +66,12 @@ const useSettingsStore = (): SettingsStore => {
     // is no "stored distance is feet" concept anymore, see `$fromFeet`/`$fromMeters` in
     // `FormulaResolver.functionGrammar.mts` for the formula-side equivalent conversion.
     convertToLocalizedDistance: (storedSquares: number) => {
-      const unitOfMeasure = game.settings.get(SYSTEM_ID, DISPLAY_WORLD_KEYS.UNITS) ?? imperialUnitOfMeasure;
+      const unitOfMeasure = getSystemSetting(DISPLAY_WORLD_KEYS.UNITS) ?? imperialUnitOfMeasure;
       const perSquare = unitOfMeasure === 'imperial' ? FEET_PER_SQUARE : METERS_PER_SQUARE;
       return roundToDecimal(storedSquares * perSquare, 2);
     },
     convertToStoredDistance: (localizedDistance: number) => {
-      const unitOfMeasure = game.settings.get(SYSTEM_ID, DISPLAY_WORLD_KEYS.UNITS) ?? imperialUnitOfMeasure;
+      const unitOfMeasure = getSystemSetting(DISPLAY_WORLD_KEYS.UNITS) ?? imperialUnitOfMeasure;
       const perSquare = unitOfMeasure === 'imperial' ? FEET_PER_SQUARE : METERS_PER_SQUARE;
       return roundToDecimal(localizedDistance / perSquare, 2);
     },

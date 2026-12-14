@@ -3,6 +3,8 @@
  *
  * @module
  */
+import { registerAmmoRequests } from '@items/physical/ammo/logic/ammoExpenditure.mjs';
+import { AMMO_RECOVERY_FLAG } from '@items/physical/ammo/logic/ammoRecoveryQueue.mjs';
 import { SYSTEM_ID } from '@settings/shared.mjs';
 
 import { registerProvocationDetection } from './aoo/detection.mjs';
@@ -14,6 +16,7 @@ import { CombatSrd35e } from './CombatSrd35e.mjs';
 import { CombatTrackerSrd35e } from './CombatTrackerSrd35e.mjs';
 
 export const registerCombat = () => {
+  registerAmmoRequests();
   registerBonusRoundRequests();
   registerProvocationDetection();
   registerAoOCards();
@@ -28,7 +31,10 @@ export const registerCombat = () => {
     });
   });
   foundry.helpers.Hooks.on('updateCombat', (combat, changes) => {
-    if (ui.combat.viewed?.id === combat.id && foundry.utils.getProperty(changes, `flags.${SYSTEM_ID}.bonusRounds`) !== undefined) {
+    if (ui.combat.viewed?.id === combat.id && (
+      foundry.utils.getProperty(changes, `flags.${SYSTEM_ID}.bonusRounds`) !== undefined
+      || foundry.utils.getProperty(changes, `flags.${SYSTEM_ID}.${AMMO_RECOVERY_FLAG}`) !== undefined
+    )) {
       ui.combat.render();
     }
   });

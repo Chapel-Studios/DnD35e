@@ -34,7 +34,7 @@
       ],
       "srdEquivalent": 0.01
     },
-    "isAlwaysRecoverable": false,
+    "recoveryChance": 50,
     "isBaseAmmoType": true,
     "ammoType": ""
   },
