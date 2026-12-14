@@ -1,8 +1,7 @@
 import type { DocumentConstructionContext } from '@common/_types.mjs';
-import type { DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';
 import { requestBonusItemReservation } from '@documents/combat/bonusRoundItems.mjs';
 import { getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
-import type { DocumentUpdateOptions } from '@documents/document/DocumentSrd35e.mjs';
+import type { DocumentUpdateCallbackOptions, DocumentUpdateOptions } from '@documents/document/DocumentSrd35e.mjs';
 import { DocumentMixin } from '@documents/document/DocumentSrd35e.mjs';
 import type { IdentifiableDocumentSourceProps } from '@documents/identifiable/IdentifiableDocument.mjs';
 import { IdentifiableDocumentMixin } from '@documents/identifiable/IdentifiableDocument.mjs';
@@ -82,12 +81,18 @@ abstract class PhysicalItem extends IdentifiableItemBase {
     const result = await super._preUpdate(updateData, options, user);
     if (result === false) return false;
     const updatedQuantity = foundry.utils.getProperty(updateData, 'system.quantity');
-    const containerUuid = this.system.containerUuid;
-    if (typeof updatedQuantity === 'number' && containerUuid) {
-      const container = this.actor?.items.find(item =>
-        item.uuid === containerUuid && item.type === containerItemType
-      ) as Container | undefined;
-      if (container && !container.canAcceptItemCount(this, Math.max(updatedQuantity, 0))) return false;
+    const hasContainerUpdate = foundry.utils.hasProperty(updateData, 'system.containerUuid');
+    const containerUuid = hasContainerUpdate
+      ? foundry.utils.getProperty(updateData, 'system.containerUuid')
+      : this.system.containerUuid;
+    if ((typeof updatedQuantity === 'number' || hasContainerUpdate) && containerUuid) {
+      if (typeof containerUuid !== 'string') throw new Error('Cannot validate item count: invalid container UUID.');
+      const container = await foundry.utils.fromUuid<Container>(containerUuid);
+      if (!container || container.documentName !== 'Item' || container.type !== containerItemType) {
+        throw new Error(`Cannot validate item count: container ${containerUuid} is unavailable.`);
+      }
+      const quantity = typeof updatedQuantity === 'number' ? updatedQuantity : this.system.quantity;
+      if (!container.canAcceptItemCount(this, Math.max(quantity, 0))) return false;
     }
 
     const combat = game.combat;
@@ -97,13 +102,13 @@ abstract class PhysicalItem extends IdentifiableItemBase {
     const events = (options.updateMetadata?.pendingEvents ?? []).filter(event =>
       ['itemEquipped', 'itemUnequipped', 'itemStowed', 'itemRetrieved'].includes(event.event)
       && !event.payload?.isUndo);
-    const actionEvents = events.filter(event => !event.payload?.isQuickDraw);
-    if (!actionEvents.length) return;
+    if (!events.length) return;
     const scope = getItemActionBudget(actor);
     if (!scope?.bonusRoundId) {
       ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
       return false;
     }
+    const actionEvents = events.filter(event => !event.payload?.isQuickDraw);
     try {
       for (const event of actionEvents) {
         if (event.event === 'itemEquipped' || event.event === 'itemUnequipped') {
@@ -184,7 +189,7 @@ abstract class PhysicalItem extends IdentifiableItemBase {
    */
   protected override async _onUpdate (
     changed: Record<string, unknown>,
-    options: DatabaseUpdateCallbackOptions,
+    options: DocumentUpdateCallbackOptions,
     userId: string
   ): Promise<void> {
     await super._onUpdate(changed, options, userId);
@@ -197,9 +202,22 @@ abstract class PhysicalItem extends IdentifiableItemBase {
     const containerAlreadyExists = !!this.system.containerUuid;
     const hasKeyValueChanged = hasContainmentContributionChanges(this.type, changed);
 
+    if (hasContainerChanged && (options.updateMetadata?.containmentSync || userId !== game.user?.id)) return;
+    if (hasContainerChanged) {
+      const event = options.updateMetadata?.pendingEvents?.find(
+        event => event.event === 'itemStowed' || event.event === 'itemRetrieved'
+      ) as StowedItemEvent | undefined;
+      if (!event) throw new Error(`Cannot reconcile container change for ${this.uuid} without its previous container.`);
+      const target = this.system.containerUuid
+        ? await foundry.utils.fromUuid<Container>(this.system.containerUuid)
+        : null;
+      if (this.system.containerUuid && !target) throw new Error(`Container ${this.system.containerUuid} is unavailable.`);
+      await syncContainmentAe(this, target, false, event.payload.priorContainerUuid);
+      return;
+    }
+
     if (
-      hasContainerChanged
-      || (hasKeyValueChanged && containerAlreadyExists)
+      hasKeyValueChanged && containerAlreadyExists
     ) {
       const containerUuid = this.system.containerUuid;
       const targetContainer = containerUuid

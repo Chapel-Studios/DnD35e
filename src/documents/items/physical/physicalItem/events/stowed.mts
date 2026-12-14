@@ -70,7 +70,7 @@ const checkForStowedItemEvent: EventChecker<StowedItemPayload> = (
 
   result.event = eventType;
   result.result = true;
-  const priorContainerUuid = parent.system.containerUuid;
+  const priorContainerUuid = parent.system.containerUuid ?? null;
   result.payload = {
     item: parent,
     containerUuid,

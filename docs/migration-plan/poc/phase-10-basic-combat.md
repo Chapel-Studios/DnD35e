@@ -2043,6 +2043,8 @@ Action authoring, ranged modifiers, preparation diagnostics, ammo selection/expe
 
 **Verified**: Unit tests in `tests/unit/documents/container.test.mts` and `tests/unit/documents/stowedItemEconomy.test.mts` cover quantity-based limits, existing-stack accounting, free quiver retrieval, and ordinary-container retrieval costs. `tests/e2e/container-quick-draw.spec.ts` verifies the limit field, rejected over-capacity additions/quantity increases, and equipping a quivered item without paying a second move action. The focused unit tests passed (19 tests); the Foundry E2E passed (1 test), along with lint, type-check, and build.
 
+**Review follow-up**: Quick retrieval still requires the current bonus-turn participant, without reserving or spending an action. Quantity updates resolve world-item containers and validate the resulting container; direct moves and removals reconcile the affected count rollups. Focused Foundry tests cover these cases, including moving a previously loose item; 52 focused unit tests and the isolated distribution build also passed.
+
 ---
 
 ### Story H — PreparationWarning alerts/warnings split
