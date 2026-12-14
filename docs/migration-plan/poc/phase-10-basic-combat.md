@@ -2032,16 +2032,16 @@ Action authoring, ranged modifiers, preparation diagnostics, ammo selection/expe
 
 ### Story V — Quick-access containers and item limits
 **User**: Player and GM
-**Status**: Planned
+**Status**: ✅ Complete — implementation, focused unit/E2E verification, and user approval complete
 **Delivers**: "Quick-access containers let their contents be drawn as if loose, and containers can limit the number of items they hold."
 **Depends on**: Story F's container foundations.
 
-- [ ] Ensure items inside quivers are treated the same as items not in containers for quick drawing.
-- [ ] Add an option to limit the number of items in a container, such as a sheath that holds only one sword.
+- [x] Ensure items inside quivers are treated the same as items not in containers for quick drawing.
+- [x] Add an option to limit the number of items in a container, such as a sheath that holds only one sword. Limits count stack quantity; a one-item sword sheath can use the quiver type with the existing sword filters.
 
 **Container foundation verification**: a disallowed type/subtype drop warns without adding the item; an accepted world-item drop appears without reopening the sheet. Clearing the type selection removes restrictions. Purses reject items and retain their coin field. Disabling Allow Currency hides the coin field and excludes coins from rollups without clearing their stored stacks. Focused unit tests cover preparation/acceptance, drop routing/refresh, and base-name cache/lifecycle; these are not full live-Foundry verification of every control.
 
-**Verify**: Drawing an item from a quiver follows the same action-cost behavior as drawing it loose. A configured container rejects additions that exceed its item count limit.
+**Verified**: Unit tests in `tests/unit/documents/container.test.mts` and `tests/unit/documents/stowedItemEconomy.test.mts` cover quantity-based limits, existing-stack accounting, free quiver retrieval, and ordinary-container retrieval costs. `tests/e2e/container-quick-draw.spec.ts` verifies the limit field, rejected over-capacity additions/quantity increases, and equipping a quivered item without paying a second move action. The focused unit tests passed (19 tests); the Foundry E2E passed (1 test), along with lint, type-check, and build.
 
 ---
 
@@ -2301,7 +2301,7 @@ Story E is merged. Stories F, H, I, and J are complete. The former F → G deliv
 - **F** implementation is covered by focused tests and approved user-led live Foundry testing. *(Complete.)*
 - **U** owns ammo recovery: per-ammo recovery chance, automatic/manual recovery modes, Combat Tracker controls, and out-of-combat behavior. It depends on F's consumption and hit/miss results.
 - **T** owns thrown weapon attacks and the generic Throw action, implemented separately from Story F's projectile and generic/shared ranged work.
-- **V** owns quick-access container drawing and optional item-count limits.
+- **V** owns quick-access container drawing and optional item-count limits. *(Complete; see Story V verification above.)*
 - **O / G / P / Q / R** reserve the bonus-round, AoO, weapon-trip, threat geometry/visualization and flanking stories respectively. Their detailed execution order and story-level design remain to be agreed.
 
 #### Structural dependencies and historical parallelization
@@ -2323,7 +2323,7 @@ Story I (Secrets as a Character capability — structurally independent; complet
 Story J (typed damage via `$typed()` — follows D/E's existing damage-roll pipeline; no longer dependent on Story I)
 Story T (thrown weapon attacks — separate from F; uses F's shared ranged infrastructure)
 Story U (ammo recovery — depends on Story F's consumed-ammo references and hit/miss results)
-Story V (quick-access container drawing and item-count limits — follows F's container foundations)
+Story V (quick-access container drawing and item-count limits — follows F's container foundations; complete)
 Story O (bonus-round foundation) ──┐
 Story Q (threat geometry) ─────────┴──► Story G (AoO detection/reactions) ──► Story P (weapon trip)
 Story R (flanking) — separately planned

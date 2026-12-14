@@ -41,6 +41,7 @@ class ContainerSystemModel extends PhysicalItemSystemModel {
 
     schema.containerType = useSrd35eField(requiredTypedStringField(CONTAINER_TYPES, CONTAINER_TYPE.BAG));
     schema.maxContentWeight = useSrd35eField(new NumberField({ required: true, nullable: true, initial: null, min: 0 }));
+    schema.maxContentCount = useSrd35eField(new NumberField({ required: true, nullable: true, initial: null, min: 0, integer: true }));
     schema.contentsAreWeightless = useSrd35eField(requiredBooleanField(false));
     schema.containedCurrency = useSrd35eField(new CurrencyField());
     schema.allowsCurrency = useSrd35eField(requiredBooleanField(true));

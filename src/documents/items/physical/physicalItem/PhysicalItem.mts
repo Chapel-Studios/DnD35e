@@ -13,6 +13,7 @@ import { multiplyCurrency } from '@fields/currency/logic/mathOperations.mjs';
 import type { ItemSourceSrd35e,ItemSrd35e } from '@items/baseItem/index.mjs';
 import { ItemSrd35e as ItemSrd35eClass } from '@items/baseItem/ItemSrd35e.mjs';
 import type { ItemType } from '@items/index.mjs';
+import { containerItemType } from '@items/itemTypes.mjs';
 
 import type { Container } from '../container/Container.mjs';
 import type { EquippedItemEvent } from '../equippableItem/events/equipped.mjs';
@@ -80,6 +81,15 @@ abstract class PhysicalItem extends IdentifiableItemBase {
   ): Promise<boolean | void> {
     const result = await super._preUpdate(updateData, options, user);
     if (result === false) return false;
+    const updatedQuantity = foundry.utils.getProperty(updateData, 'system.quantity');
+    const containerUuid = this.system.containerUuid;
+    if (typeof updatedQuantity === 'number' && containerUuid) {
+      const container = this.actor?.items.find(item =>
+        item.uuid === containerUuid && item.type === containerItemType
+      ) as Container | undefined;
+      if (container && !container.canAcceptItemCount(this, Math.max(updatedQuantity, 0))) return false;
+    }
+
     const combat = game.combat;
     const actor = this.actor;
     if (!combat?.started || !actor || !getActiveBonusRound(combat)
@@ -87,14 +97,15 @@ abstract class PhysicalItem extends IdentifiableItemBase {
     const events = (options.updateMetadata?.pendingEvents ?? []).filter(event =>
       ['itemEquipped', 'itemUnequipped', 'itemStowed', 'itemRetrieved'].includes(event.event)
       && !event.payload?.isUndo);
-    if (!events.length) return;
+    const actionEvents = events.filter(event => !event.payload?.isQuickDraw);
+    if (!actionEvents.length) return;
     const scope = getItemActionBudget(actor);
     if (!scope?.bonusRoundId) {
       ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
       return false;
     }
     try {
-      for (const event of events) {
+      for (const event of actionEvents) {
         if (event.event === 'itemEquipped' || event.event === 'itemUnequipped') {
           const payload = (event as EquippedItemEvent).payload;
           payload.bonusItemAction = await requestBonusItemReservation(scope.combatant.id, this.uuid, {

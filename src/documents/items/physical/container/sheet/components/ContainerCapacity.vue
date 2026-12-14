@@ -1,5 +1,6 @@
 <template>
   <NumberFormGroup field-path="system.maxContentWeight" />
+  <NumberFormGroup field-path="system.maxContentCount" />
   <CheckBoxFormGroup field-path="system.contentsAreWeightless" />
 </template>
 

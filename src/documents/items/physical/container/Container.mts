@@ -109,7 +109,9 @@ class Container extends PhysicalItem {
       return false;
     }
 
-    const { weight: itemWeight } = computeItemContribution(item);
+    const { count, weight: itemWeight } = computeItemContribution(item);
+    if (!this.canAcceptItemCount(item, count)) return false;
+
     const existingWeight = findContainmentAeByItemUuid(this, item.uuid)?.system.contributedWeight ?? 0;
     const expectedNewWeight = this.system.contentsWeight - existingWeight + itemWeight;
     const result = (
@@ -122,6 +124,19 @@ class Container extends PhysicalItem {
       }));
     }
     return result;
+  }
+
+  canAcceptItemCount (item: PhysicalItemLike, incomingCount = computeItemContribution(item).count): boolean {
+    const existingCount = findContainmentAeByItemUuid(this, item.uuid)?.system.contributedCount ?? 0;
+    if (this.system.maxContentCount === null || incomingCount <= existingCount) return true;
+
+    const expectedNewCount = this.system.contentsCount - existingCount + incomingCount;
+    if (expectedNewCount <= this.system.maxContentCount) return true;
+
+    ui.notifications.warn(game.i18n.format('srd35e.CONTAINER.warnings.tooManyItems', {
+      limit: this.system.maxContentCount,
+    }));
+    return false;
   }
 }
 
