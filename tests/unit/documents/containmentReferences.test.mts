@@ -114,7 +114,9 @@ describe('world item containment backlinks', () => {
     const bag = container();
     stubContainers(bag);
     await expect(syncContainmentAe(item as unknown as PhysicalItemLike, bag as unknown as Container)).resolves.toBe(false);
-    expect(item.update).toHaveBeenCalledWith({ 'system.containerUuid': bag.uuid }, undefined);
+    expect(item.update).toHaveBeenCalledWith({ 'system.containerUuid': bag.uuid }, {
+      updateMetadata: expect.objectContaining({ containmentSync: true }),
+    });
     expect(bag.createEmbeddedDocuments).not.toHaveBeenCalled();
   });
 
@@ -138,5 +140,27 @@ describe('world item containment backlinks', () => {
     const backlinkOrder = item.update.mock.invocationCallOrder[0];
     expect(backlinkOrder).toBeLessThan(oldBag.deleteEmbeddedDocuments.mock.invocationCallOrder[0]);
     expect(backlinkOrder).toBeLessThan(newBag.createEmbeddedDocuments.mock.invocationCallOrder[0]);
+  });
+
+  it('reconciles an already-committed move without writing the backlink again', async () => {
+    const item = worldItem('Item.bag', 'self');
+    const oldBag = bagWithEffect('Item.old', item.uuid);
+    const newBag = container();
+    stubContainers(oldBag, newBag);
+    await syncContainmentAe(item as unknown as PhysicalItemLike, newBag as unknown as Container, false, oldBag.uuid);
+    expect(oldBag.deleteEmbeddedDocuments).toHaveBeenCalledWith('ActiveEffect', ['effect']);
+    expect(newBag.createEmbeddedDocuments).toHaveBeenCalledWith('ActiveEffect', [expect.objectContaining({
+      system: expect.objectContaining({ sourceItemUuid: item.uuid, contributedCount: 20 }),
+    })]);
+    expect(item.update).not.toHaveBeenCalled();
+  });
+
+  it('removes the previous contribution for an already-committed retrieval', async () => {
+    const item = worldItem(null, 'self');
+    const oldBag = bagWithEffect('Item.old', item.uuid);
+    stubContainers(oldBag);
+    await syncContainmentAe(item as unknown as PhysicalItemLike, null, false, oldBag.uuid);
+    expect(oldBag.deleteEmbeddedDocuments).toHaveBeenCalledWith('ActiveEffect', ['effect']);
+    expect(item.update).not.toHaveBeenCalled();
   });
 });

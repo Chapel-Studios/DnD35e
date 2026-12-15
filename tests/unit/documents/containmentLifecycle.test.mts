@@ -19,6 +19,7 @@ vi.mock('@effects/containment/logic/containmentReferences.mjs', () => ({
   registerContainmentReference: vi.fn(() => ({ cancel: vi.fn() })),
 }));
 
+import { DOCUMENT_UPDATE_TYPES } from '@constants/documentUpdateTypes.mjs';
 import { Containment, type ContainmentSource } from '@effects/containment/Containment.mjs';
 import { removeContainmentReference } from '@effects/containment/logic/containmentAe.mjs';
 import { registerContainmentReference } from '@effects/containment/logic/containmentReferences.mjs';
@@ -40,7 +41,7 @@ class Events {
 }
 
 async function fixture (pack: string | null) {
-  const bag = { uuid: 'Item.bag', events: new Events() };
+  const bag = { uuid: 'Item.bag', events: new Events(), getFlag: vi.fn(() => false) };
   const item = { pack, events: new Events(), system: { containerUuid: bag.uuid }, update: vi.fn() };
   vi.stubGlobal('fromUuid', vi.fn().mockResolvedValue(item));
   const effect = new Containment({
@@ -60,7 +61,13 @@ describe('containment subscription cleanup', () => {
     const { bag, item } = await fixture(pack);
     await bag.events.emit('destroyed');
     if (pack) expect(item.update).not.toHaveBeenCalled();
-    else expect(item.update).toHaveBeenCalledWith({ 'system.containerUuid': null });
+    else expect(item.update).toHaveBeenCalledWith({ 'system.containerUuid': null }, {
+      updateMetadata: {
+        updateType: DOCUMENT_UPDATE_TYPES.UNKNOWN_UPDATE,
+        containmentSync: true,
+        containerDestroyed: true,
+      },
+    });
     await item.events.emit('destroyed');
     expect(removeContainmentReference).not.toHaveBeenCalled();
   });
@@ -88,5 +95,15 @@ describe('containment subscription cleanup', () => {
     const subscription = vi.mocked(registerContainmentReference).mock.results[0].value;
     await effect.events.emit('destroyed', {});
     expect(subscription.cancel).toHaveBeenCalledOnce();
+  });
+
+  it('does not subscribe to live contents for a validation projection', async () => {
+    const bag = { uuid: 'Item.bag', events: new Events(), getFlag: vi.fn(() => true) };
+    vi.stubGlobal('fromUuid', vi.fn());
+    new Containment({
+      type: 'containment', system: { sourceItemUuid: 'Item.contents' },
+    } as PreCreate<ContainmentSource>, { parent: bag as unknown as Containment['parent'] });
+    await Promise.resolve();
+    expect(fromUuid).not.toHaveBeenCalled();
   });
 });

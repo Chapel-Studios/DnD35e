@@ -1,20 +1,22 @@
 import type { DocumentConstructionContext } from '@common/_types.mjs';
-import type { DatabaseUpdateCallbackOptions } from '@common/abstract/_types.mjs';
 import { requestBonusItemReservation } from '@documents/combat/bonusRoundItems.mjs';
 import { getActiveBonusRound } from '@documents/combat/bonusRoundStore.mjs';
-import type { DocumentUpdateOptions } from '@documents/document/DocumentSrd35e.mjs';
+import type { DocumentUpdateCallbackOptions, DocumentUpdateOptions } from '@documents/document/DocumentSrd35e.mjs';
 import { DocumentMixin } from '@documents/document/DocumentSrd35e.mjs';
 import type { IdentifiableDocumentSourceProps } from '@documents/identifiable/IdentifiableDocument.mjs';
 import { IdentifiableDocumentMixin } from '@documents/identifiable/IdentifiableDocument.mjs';
 import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import { INITIAL_EFFECT_CHANGE_PHASE } from '@effects/baseActiveEffect/data/constants.mjs';
+import { containmentProjectionFlag } from '@effects/containment/containmentEffectType.mjs';
 import { hasContainmentContributionChanges, syncContainmentAe } from '@effects/containment/logic/containmentAe.mjs';
 import { multiplyCurrency } from '@fields/currency/logic/mathOperations.mjs';
 import type { ItemSourceSrd35e,ItemSrd35e } from '@items/baseItem/index.mjs';
 import { ItemSrd35e as ItemSrd35eClass } from '@items/baseItem/ItemSrd35e.mjs';
 import type { ItemType } from '@items/index.mjs';
+import { containerItemType } from '@items/itemTypes.mjs';
 
 import type { Container } from '../container/Container.mjs';
+import { validateContainerInsertion } from '../container/logic/containerContents.mjs';
 import type { EquippedItemEvent } from '../equippableItem/events/equipped.mjs';
 import type { PhysicalItemSystemData, PhysicalItemSystemSource } from './data/PhysicalItemSystemData.mjs';
 import { registerPhysicalItemEventChecks } from './events/index.mjs';
@@ -80,6 +82,30 @@ abstract class PhysicalItem extends IdentifiableItemBase {
   ): Promise<boolean | void> {
     const result = await super._preUpdate(updateData, options, user);
     if (result === false) return false;
+    const updatedQuantity = foundry.utils.getProperty(updateData, 'system.quantity');
+    const hasContainerUpdate = foundry.utils.hasProperty(updateData, 'system.containerUuid');
+    const containerUuid = hasContainerUpdate
+      ? foundry.utils.getProperty(updateData, 'system.containerUuid')
+      : this.system.containerUuid;
+    if ((typeof updatedQuantity === 'number' || hasContainerUpdate) && containerUuid) {
+      if (typeof containerUuid !== 'string') throw new Error('Cannot validate item count: invalid container UUID.');
+      const container = await foundry.utils.fromUuid<Container>(containerUuid);
+      if (!container || container.documentName !== 'Item' || container.type !== containerItemType) {
+        throw new Error(`Cannot validate item count: container ${containerUuid} is unavailable.`);
+      }
+      if (hasContainerUpdate && containerUuid !== this.system.containerUuid && !options.updateMetadata?.containmentSync) {
+        const projectedUpdate = foundry.utils.deepClone(updateData);
+        // Containment effects on a temporary clone must not subscribe to live items.
+        foundry.utils.setProperty(projectedUpdate, `flags.srd35e.${containmentProjectionFlag}`, true);
+        const candidate = this.clone(projectedUpdate, { keepId: true });
+        await validateContainerInsertion(candidate, containerUuid);
+        if (!container.canAddItemToContents(candidate)) return false;
+      } else {
+        const quantity = typeof updatedQuantity === 'number' ? updatedQuantity : this.system.quantity;
+        if (!container.canAcceptItemCount(this, Math.max(quantity, 0))) return false;
+      }
+    }
+
     const combat = game.combat;
     const actor = this.actor;
     if (!combat?.started || !actor || !getActiveBonusRound(combat)
@@ -93,8 +119,9 @@ abstract class PhysicalItem extends IdentifiableItemBase {
       ui.notifications.warn(game.i18n.localize('srd35e.COMBAT.BONUS_ROUND.NotCurrentParticipant'));
       return false;
     }
+    const actionEvents = events.filter(event => !event.payload?.isQuickDraw);
     try {
-      for (const event of events) {
+      for (const event of actionEvents) {
         if (event.event === 'itemEquipped' || event.event === 'itemUnequipped') {
           const payload = (event as EquippedItemEvent).payload;
           payload.bonusItemAction = await requestBonusItemReservation(scope.combatant.id, this.uuid, {
@@ -173,7 +200,7 @@ abstract class PhysicalItem extends IdentifiableItemBase {
    */
   protected override async _onUpdate (
     changed: Record<string, unknown>,
-    options: DatabaseUpdateCallbackOptions,
+    options: DocumentUpdateCallbackOptions,
     userId: string
   ): Promise<void> {
     await super._onUpdate(changed, options, userId);
@@ -186,9 +213,22 @@ abstract class PhysicalItem extends IdentifiableItemBase {
     const containerAlreadyExists = !!this.system.containerUuid;
     const hasKeyValueChanged = hasContainmentContributionChanges(this.type, changed);
 
+    if (hasContainerChanged && (options.updateMetadata?.containmentSync || userId !== game.user?.id)) return;
+    if (hasContainerChanged) {
+      const event = options.updateMetadata?.pendingEvents?.find(
+        event => event.event === 'itemStowed' || event.event === 'itemRetrieved'
+      ) as StowedItemEvent | undefined;
+      if (!event) throw new Error(`Cannot reconcile container change for ${this.uuid} without its previous container.`);
+      const target = this.system.containerUuid
+        ? await foundry.utils.fromUuid<Container>(this.system.containerUuid)
+        : null;
+      if (this.system.containerUuid && !target) throw new Error(`Container ${this.system.containerUuid} is unavailable.`);
+      await syncContainmentAe(this, target, false, event.payload.priorContainerUuid);
+      return;
+    }
+
     if (
-      hasContainerChanged
-      || (hasKeyValueChanged && containerAlreadyExists)
+      hasKeyValueChanged && containerAlreadyExists
     ) {
       const containerUuid = this.system.containerUuid;
       const targetContainer = containerUuid

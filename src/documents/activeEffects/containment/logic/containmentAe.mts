@@ -134,16 +134,16 @@ export async function removeItemFromContainer (item: ContainmentAeTarget, contai
 export async function syncContainmentAe (
   item: ContainmentAeTarget,
   container: Container | null,
-  isUndo?: boolean
+  isUndo?: boolean,
+  previousContainerUuid?: string | null
 ): Promise<boolean> {
   const { count, weight, price } = computeItemContribution(item);
 
-  const updateMetadata: DocumentUpdateMetadata | null = isUndo
-    ? {
-      updateType: DOCUMENT_UPDATE_TYPES.UNKNOWN_UPDATE,
-      isUndo: !!isUndo,
-    }
-    : null;
+  const updateMetadata: DocumentUpdateMetadata = {
+    updateType: DOCUMENT_UPDATE_TYPES.UNKNOWN_UPDATE,
+    containmentSync: true,
+    ...(isUndo ? { isUndo: true } : {}),
+  };
 
   //cases
   //1 it shouldn't be in a container and isn't, do nothing
@@ -177,8 +177,7 @@ export async function syncContainmentAe (
   };
   
   const setBacklink = async (containerUuid: string | null): Promise<boolean> => {
-    const options = updateMetadata ? { updateMetadata } : undefined;
-    return !!await item.update({ 'system.containerUuid': containerUuid }, options);
+    return !!await item.update({ 'system.containerUuid': containerUuid }, { updateMetadata });
   };
 
   const createContribution = async (container: Container): Promise<void> => {
@@ -227,6 +226,20 @@ export async function syncContainmentAe (
     if (existing) await updateContribution(existing);
     else if (container.canAddItemToContents(item)) await createContribution(container);
     else return false;
+    return true;
+  }
+
+  if (previousContainerUuid !== undefined) {
+    if (previousContainerUuid && previousContainerUuid !== container?.uuid) {
+      const previousContainer = await foundry.utils.fromUuid<Container>(previousContainerUuid);
+      if (!previousContainer) throw new Error(`Previous container ${previousContainerUuid} is unavailable.`);
+      await removeFromWrongContainer(previousContainer);
+    }
+    if (container) {
+      const existing = findContainmentAeByItemUuid(container, item.uuid);
+      if (existing) await updateContribution(existing);
+      else await createContribution(container);
+    }
     return true;
   }
 

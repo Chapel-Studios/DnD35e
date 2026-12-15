@@ -3,6 +3,9 @@ import { ACTION_ECONOMY } from '@constants/actionEconomy.mjs';
 import { requestBonusItemSettlement } from '@documents/combat/bonusRoundItems.mjs';
 import { spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { DocumentEvent, EventChecker, EventCheckResult } from '@helpers/documentEvents/types.mjs';
+import { containerItemType } from '@items/itemTypes.mjs';
+import type { Container } from '@items/physical/container/Container.mjs';
+import { CONTAINER_TYPE } from '@items/physical/container/data/constants.mjs';
 import { buildActionEconomyWarningCard, buildItemActionSpentCard } from '@source/dice/index.mjs';
 
 import type { PhysicalItem, PhysicalItemSystemData } from '../index.mjs';
@@ -11,6 +14,14 @@ import { getItemActionBudget } from './itemActionBudget.mjs';
 const ITEM_STOWED_EVENT = 'itemStowed';
 const ITEM_RETRIEVED_EVENT = 'itemRetrieved';
 
+function isQuickDrawRetrieval (item: PhysicalItem, priorContainerUuid: string | null): boolean {
+  if (!priorContainerUuid || !item.actor) return false;
+  const container = item.actor.items.find(candidate =>
+    candidate.uuid === priorContainerUuid && candidate.type === containerItemType
+  ) as Container | undefined;
+  return container?.system.containerType === CONTAINER_TYPE.QUIVER;
+}
+
 interface StowedItemPayload {
   item: PhysicalItem;
   containerUuid: string | null;
@@ -18,6 +29,8 @@ interface StowedItemPayload {
   priorContainerUuid: string | null;
   /** Set when this update is itself an Undo-button revert — the action-economy listener below no-ops on this to avoid re-spending. */
   isUndo?: boolean;
+  /** Retrieval from a quiver is quick-draw and does not spend a stowing/retrieval action. */
+  isQuickDraw?: boolean;
   bonusItemAction?: { combatId: string; actionId: string };
   sourceMsg?: string;
   sourceActorId?: string;
@@ -34,6 +47,7 @@ interface CheckForStowedItemEventParams {
   sourceMsg?: string;
   sourceActorId?: string;
   isUndo?: boolean;
+  containerDestroyed?: boolean;
 }
 
 // this is for an item to see if it has been stowed in or retrieved from a container, and to fire the appropriate event
@@ -48,7 +62,7 @@ const checkForStowedItemEvent: EventChecker<StowedItemPayload> = (
   };
 
   const updateSystem = updateData.system as Partial<PhysicalItemSystemData> | undefined;
-  if (!updateSystem || !('containerUuid' in updateSystem)) {
+  if (payloadMetaData.containerDestroyed || !updateSystem || !('containerUuid' in updateSystem)) {
     return result;
   }
 
@@ -57,13 +71,15 @@ const checkForStowedItemEvent: EventChecker<StowedItemPayload> = (
 
   result.event = eventType;
   result.result = true;
+  const priorContainerUuid = parent.system.containerUuid ?? null;
   result.payload = {
     item: parent,
     containerUuid,
     // `parent` still reflects pre-update state here — this checker runs from `_preUpdate`,
     // before `updateData` is applied to the document.
-    priorContainerUuid: parent.system.containerUuid,
+    priorContainerUuid,
     isUndo: payloadMetaData.isUndo,
+    isQuickDraw: !containerUuid && isQuickDrawRetrieval(parent, priorContainerUuid),
     sourceMsg: payloadMetaData.sourceMsg,
     sourceActorId: payloadMetaData.sourceActorId,
   };
@@ -86,12 +102,10 @@ export {
 
 /**
  * Spends a move action whenever a physical item is stowed in or retrieved from a
- * container mid-combat (SRD "Manipulate an Item": retrieving or putting away a stored
- * item) — always a plain move action, no BAB-based free-action exception (unlike the
- * weapon draw/shield ready rule in equippableItem/events/equipped.mts). No-ops outside
- * an active combat, or if the item's parent actor has no combatant in the current
- * encounter. Posts a warning card if the combatant has no move action left to spend, or
- * an Action Spent card (with Undo) when the spend succeeds.
+ * container mid-combat (SRD "Manipulate an Item"), except retrieval from a quiver,
+ * which is quick-draw. Quick-draw retrieval itself is free; equipping the item still
+ * uses the normal equip cost. No-ops outside an active combat, or if the item's parent
+ * actor has no combatant in the current encounter.
  */
 async function spendStowMoveAction (item: PhysicalItem, isStowing: boolean, priorContainerUuid: string | null): Promise<void> {
   if (!game.combat?.started) return;
@@ -131,7 +145,7 @@ function registerStowActionEconomyListener (item: PhysicalItem): void {
       : spendStowMoveAction(item, true, event.payload.priorContainerUuid);
   });
   item.events.on<StowedItemEvent>(ITEM_RETRIEVED_EVENT, (event) => {
-    if (event.payload.isUndo || event.userId !== game.user?.id) return;
+    if (event.payload.isUndo || event.payload.isQuickDraw || event.userId !== game.user?.id) return;
     const receipt = event.payload.bonusItemAction;
     return receipt
       ? requestBonusItemSettlement(receipt.combatId, receipt.actionId)

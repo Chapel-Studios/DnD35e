@@ -29,6 +29,10 @@
           "label": "Max Content Weight",
           "hint": "Maximum weight this container can hold. Leave blank for no hard limit."
         },
+        "maxContentCount": {
+          "label": "Max Content Items",
+          "hint": "Maximum number of items this container can hold, counting stack quantity. Leave blank for no hard limit."
+        },
         "containedCurrency": {
           "label": "Contained Currency",
           "hint": "The amount of currency within this container."
@@ -81,6 +85,7 @@
         "notAllowed": "Not added: {type} not allowed in this container",
         "notAllowedSubtype": "Not added: {type} ({subtype}) not allowed in this container",
         "tooHeavy": "Not added: exceeds weight limit ({limit})",
+        "tooManyItems": "Not added: exceeds item limit ({limit})",
         "cyclicContents": "Not added: containers cannot contain themselves, directly or indirectly.",
         "missingContents": "Cannot transfer container: referenced Item {uuid} is missing or is not a physical Item.",
         "lockedDestination": "Cannot change container contents: destination compendium {pack} is unavailable or locked.",

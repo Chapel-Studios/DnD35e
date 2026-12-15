@@ -44,7 +44,9 @@ const makeContainer = () => {
     allowsCurrency: true,
     containedCurrency: currency,
     maxContentWeight: 10,
+    maxContentCount: null,
     contentsWeight: 0,
+    contentsCount: 0,
     allowedItemTypes: null,
     allowedItemSubtypes: { weapon: null, ammo: null, container: null },
   });
@@ -142,6 +144,38 @@ describe('Container contents preparation and acceptance', () => {
 
     model.contentsWeight = 5;
     expect(container.canAddItemToContents(makeItem())).toBe(true);
+  });
+
+  it('limits item quantity and accepts the exact configured count', () => {
+    const { container, model } = makeContainer();
+    model.maxContentCount = 5;
+    model.contentsCount = 4;
+    const item = Object.assign(makeItem(), {
+      system: { ...makeItem().system, quantity: 2 },
+    });
+
+    expect(container.canAddItemToContents(item)).toBe(false);
+    expect(game.i18n.format).toHaveBeenCalledWith('srd35e.CONTAINER.warnings.tooManyItems', { limit: 5 });
+
+    item.system.quantity = 1;
+    expect(container.canAddItemToContents(item)).toBe(true);
+  });
+
+  it('does not count an already-contained stack twice against the item limit', () => {
+    const { container, model } = makeContainer();
+    model.maxContentCount = 5;
+    model.maxContentWeight = 20;
+    model.contentsCount = 5;
+    vi.mocked(findContainmentAeByItemUuid).mockReturnValue({
+      system: { contributedCount: 3 },
+    } as Containment);
+
+    const item = Object.assign(makeItem(), {
+      uuid: 'Item.stacked',
+      system: { ...makeItem().system, quantity: 3 },
+    });
+    expect(container.canAddItemToContents(item)).toBe(true);
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('keeps identically named weapon and container subtypes independent', () => {

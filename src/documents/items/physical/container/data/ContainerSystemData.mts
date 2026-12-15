@@ -7,6 +7,7 @@ import type { ContainerTypeOption } from './constants.mjs';
 
 interface ContainerSystemSource {
   maxContentWeight: number | null;
+  maxContentCount: number | null;
   /** When true, contents weigh nothing for the carrier (e.g. bag of holding). */
   contentsAreWeightless: boolean;
   /** The type of container (bag, quiver, etc.). */
