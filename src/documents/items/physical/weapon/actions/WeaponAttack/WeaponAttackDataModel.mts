@@ -244,6 +244,14 @@ abstract class WeaponAttackDataModel extends ActionDataModel<WeaponAttackActionR
       if (highGround) highGround.checked = isHigherElevation(
         context.aoo.opportunity.reactorPosition.elevation, context.aoo.opportunity.position.elevation
       );
+      // Delayed AoOs only record the target's and the reactor's own historical positions —
+      // not any ally's — so flanking can't be reconstructed reliably. Reset to manual
+      // regardless of what live detection computed against current (possibly stale) positions.
+      const flanking = combatModifierToggles.find(toggle => toggle.id === 'flanking');
+      if (flanking) {
+        flanking.checked = false;
+        flanking.wasAutoDetected = false;
+      }
     }
     
     // const rollAttackToHit = game.i18n.localize('srd35e.ROLL.RollAttackToHit');

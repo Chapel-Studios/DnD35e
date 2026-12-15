@@ -2,6 +2,7 @@ import { CHARGED_CONDITION_ID, PRONE_CONDITION_ID } from '@constants/conditions.
 import { getActiveBonusBudgetId } from '@documents/combat/bonusRoundStore.mjs';
 import { getActionEconomy } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
+import { isTokenFlanking } from '@documents/token/logic/flankingDetection.mjs';
 import { isOnHigherGround } from '@documents/token/logic/highGround.mjs';
 import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import type { ActionParticipant } from '@items/baseItem/actions/logic/actionParticipant.mjs';
@@ -36,8 +37,11 @@ const createMeleeCombatModifiers = (
       group: 'combatStatus',
       label: localize('Flanking.Label'),
       tooltip: localize('Flanking.Tooltip'),
-      checked: false,
-      wasAutoDetected: false,
+      // Live detection only — an already-opted-in ally must be in position and threatening
+      // the target. Delayed AoOs can't reconstruct ally positions and are reset to manual
+      // by WeaponAttackDataModel's `context.aoo` override regardless of what's computed here.
+      checked: !!actorToken && !!targetToken && isTokenFlanking(actorToken, targetToken),
+      wasAutoDetected: true,
       createRollModifiers: (checked) => ({
         attackModifiers: checked
           ? [{
