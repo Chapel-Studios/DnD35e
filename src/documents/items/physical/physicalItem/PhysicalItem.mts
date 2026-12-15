@@ -7,6 +7,7 @@ import type { IdentifiableDocumentSourceProps } from '@documents/identifiable/Id
 import { IdentifiableDocumentMixin } from '@documents/identifiable/IdentifiableDocument.mjs';
 import type { EffectChangeDataSrd35e } from '@effects/baseActiveEffect/data/ActiveEffectSystemData.mjs';
 import { INITIAL_EFFECT_CHANGE_PHASE } from '@effects/baseActiveEffect/data/constants.mjs';
+import { containmentProjectionFlag } from '@effects/containment/containmentEffectType.mjs';
 import { hasContainmentContributionChanges, syncContainmentAe } from '@effects/containment/logic/containmentAe.mjs';
 import { multiplyCurrency } from '@fields/currency/logic/mathOperations.mjs';
 import type { ItemSourceSrd35e,ItemSrd35e } from '@items/baseItem/index.mjs';
@@ -15,6 +16,7 @@ import type { ItemType } from '@items/index.mjs';
 import { containerItemType } from '@items/itemTypes.mjs';
 
 import type { Container } from '../container/Container.mjs';
+import { validateContainerInsertion } from '../container/logic/containerContents.mjs';
 import type { EquippedItemEvent } from '../equippableItem/events/equipped.mjs';
 import type { PhysicalItemSystemData, PhysicalItemSystemSource } from './data/PhysicalItemSystemData.mjs';
 import { registerPhysicalItemEventChecks } from './events/index.mjs';
@@ -91,8 +93,17 @@ abstract class PhysicalItem extends IdentifiableItemBase {
       if (!container || container.documentName !== 'Item' || container.type !== containerItemType) {
         throw new Error(`Cannot validate item count: container ${containerUuid} is unavailable.`);
       }
-      const quantity = typeof updatedQuantity === 'number' ? updatedQuantity : this.system.quantity;
-      if (!container.canAcceptItemCount(this, Math.max(quantity, 0))) return false;
+      if (hasContainerUpdate && containerUuid !== this.system.containerUuid && !options.updateMetadata?.containmentSync) {
+        const projectedUpdate = foundry.utils.deepClone(updateData);
+        // Containment effects on a temporary clone must not subscribe to live items.
+        foundry.utils.setProperty(projectedUpdate, `flags.srd35e.${containmentProjectionFlag}`, true);
+        const candidate = this.clone(projectedUpdate, { keepId: true });
+        await validateContainerInsertion(candidate, containerUuid);
+        if (!container.canAddItemToContents(candidate)) return false;
+      } else {
+        const quantity = typeof updatedQuantity === 'number' ? updatedQuantity : this.system.quantity;
+        if (!container.canAcceptItemCount(this, Math.max(quantity, 0))) return false;
+      }
     }
 
     const combat = game.combat;

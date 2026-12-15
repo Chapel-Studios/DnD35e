@@ -51,6 +51,17 @@ describe('quiver quick-draw item action cost', () => {
     vi.unstubAllGlobals();
   });
 
+  it('does not treat a destroyed container cleanup as an item retrieval', () => {
+    const { item } = makeItem(CONTAINER_TYPE.BAG);
+    const result = checkForStowedItemEvent({
+      parent: item,
+      updateData: { system: { containerUuid: null } },
+      containerDestroyed: true,
+    });
+
+    expect(result.result).toBe(false);
+  });
+
   it('marks retrieval from a quiver as quick-draw and does not spend a retrieval action', async () => {
     const { handlers, item } = makeItem(CONTAINER_TYPE.QUIVER);
     const result = checkForStowedItemEvent({

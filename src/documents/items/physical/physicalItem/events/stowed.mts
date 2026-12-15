@@ -47,6 +47,7 @@ interface CheckForStowedItemEventParams {
   sourceMsg?: string;
   sourceActorId?: string;
   isUndo?: boolean;
+  containerDestroyed?: boolean;
 }
 
 // this is for an item to see if it has been stowed in or retrieved from a container, and to fire the appropriate event
@@ -61,7 +62,7 @@ const checkForStowedItemEvent: EventChecker<StowedItemPayload> = (
   };
 
   const updateSystem = updateData.system as Partial<PhysicalItemSystemData> | undefined;
-  if (!updateSystem || !('containerUuid' in updateSystem)) {
+  if (payloadMetaData.containerDestroyed || !updateSystem || !('containerUuid' in updateSystem)) {
     return result;
   }
 

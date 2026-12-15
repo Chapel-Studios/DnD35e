@@ -1,4 +1,5 @@
 import type { BonusRound } from '@documents/combat/bonusRounds.mjs';
+import type { EventHandler } from '@helpers/documentEvents/types.mjs';
 import type { Container } from '@items/physical/container/Container.mjs';
 import type { Weapon } from '@items/physical/weapon/Weapon.mjs';
 import { expect, test } from '@playwright/test';
@@ -10,7 +11,7 @@ import {
   getCombatantActionEconomy,
   startCombat,
 } from './helpers/combat.mjs';
-import { clearWorld, createActor, createItem, stowItemViaDrop, updateDocument } from './helpers/documents.mjs';
+import { clearWorld, createActiveEffect, createActor, createItem, stowItemViaDrop, updateDocument } from './helpers/documents.mjs';
 import { gotoGame } from './helpers/session.mjs';
 import { closeAllSheets, openDocumentSheet } from './helpers/sheets.mjs';
 
@@ -162,6 +163,159 @@ test.describe('quiver quick-draw and item limits', () => {
     }, { looseSword, target })).toEqual({ quantity: 2, containerUuid: target, count: 2 });
   });
 
+  test('direct moves enforce admission rules against the resulting item', async ({ page }) => {
+    await gotoGame(page);
+    const source = await createItem(page, 'container');
+    const purse = await createItem(page, 'container', { system: { containerType: 'purse' } });
+    const typeFilter = await createItem(page, 'container', { system: { allowedItemTypes: ['ammo'] } });
+    const subtypeFilter = await createItem(page, 'container', {
+      system: { allowedItemTypes: ['weapon'], allowedItemSubtypes: { weapon: ['Longsword'] } },
+    });
+    const weightLimit = await createItem(page, 'container', { system: { maxContentWeight: 5 } });
+    const sword = await createItem(page, 'weapon', {
+      system: { weight: 3, quantity: 1, weaponBaseType: 'Dagger' },
+    });
+    await stowItemViaDrop(page, sword, source);
+    await expect.poll(async () => page.evaluate(async uuid => {
+      const bag = await fromUuid<Container>(uuid);
+      if (!bag) throw new Error('Missing source bag');
+      return bag.system.contentsCount;
+    }, source)).toBe(1);
+
+    for (const target of [purse, typeFilter, subtypeFilter]) {
+      await updateDocument(page, sword, { system: { containerUuid: target } });
+      await expect.poll(async () => page.evaluate(async uuid => {
+        const item = await fromUuid<Weapon>(uuid);
+        if (!item) throw new Error('Missing weapon');
+        return item.system.containerUuid;
+      }, sword)).toBe(source);
+    }
+
+    await updateDocument(page, sword, { system: { quantity: 2, containerUuid: weightLimit } });
+    await expect.poll(async () => page.evaluate(async uuid => {
+      const item = await fromUuid<Weapon>(uuid);
+      if (!item) throw new Error('Missing weapon');
+      return { quantity: item.system.quantity, containerUuid: item.system.containerUuid };
+    }, sword)).toEqual({ quantity: 1, containerUuid: source });
+
+    await updateDocument(page, sword, { system: { weight: 2, quantity: 2, containerUuid: weightLimit } });
+    await expect.poll(async () => page.evaluate(async ({ sword, source, weightLimit }) => {
+      const item = await fromUuid<Weapon>(sword);
+      const oldBag = await fromUuid<Container>(source);
+      const newBag = await fromUuid<Container>(weightLimit);
+      if (!item || !oldBag || !newBag) throw new Error('Missing move fixture');
+      return {
+        weight: item.system.weight, quantity: item.system.quantity, containerUuid: item.system.containerUuid,
+        oldCount: oldBag.system.contentsCount, newCount: newBag.system.contentsCount,
+        newWeight: newBag.system.contentsWeight,
+      };
+    }, { sword, source, weightLimit })).toEqual({
+      weight: 2, quantity: 2, containerUuid: weightLimit, oldCount: 0, newCount: 2, newWeight: 4,
+    });
+
+    await updateDocument(page, sword, { system: { weaponBaseType: 'Longsword', containerUuid: subtypeFilter } });
+    await expect.poll(async () => page.evaluate(async ({ sword, weightLimit, subtypeFilter }) => {
+      const item = await fromUuid<Weapon>(sword);
+      const oldBag = await fromUuid<Container>(weightLimit);
+      const newBag = await fromUuid<Container>(subtypeFilter);
+
+      if (!item || !oldBag || !newBag) throw new Error('Missing subtype move fixture');
+
+      return {
+        subtype: item.system.weaponBaseType,
+        container: item.system.containerUuid,
+        oldCount: oldBag.system.contentsCount,
+        newCount: newBag.system.contentsCount,
+        projectionFlag: item.getFlag('srd35e', 'containmentValidationProjection') ?? null,
+      };
+    }, { sword, weightLimit, subtypeFilter })).toEqual({
+      subtype: 'Longsword', container: subtypeFilter, oldCount: 0, newCount: 2, projectionFlag: null,
+    });
+
+    const countLimit = await createItem(page, 'container', { system: { maxContentCount: 2 } });
+    const modifiedStack = await createItem(page, 'weapon', { system: { quantity: 2 } });
+    await createActiveEffect(page, modifiedStack, {
+      name: 'Halve quantity', type: 'material',
+      system: {
+        materialSubtype: 'standard',
+        changes: [{ key: 'system.quantity', value: 0.5, type: 'multiply', target: 'item', phase: 'initial' }],
+      },
+    });
+    await updateDocument(page, modifiedStack, { system: { quantity: 4, containerUuid: countLimit } });
+    await expect.poll(async () => page.evaluate(async ({ modifiedStack, countLimit }) => {
+      const item = await fromUuid<Weapon>(modifiedStack);
+      const bag = await fromUuid<Container>(countLimit);
+      if (!item || !bag) throw new Error('Missing modified stack fixture');
+      return { quantity: item.system.quantity, container: item.system.containerUuid, count: bag.system.contentsCount };
+    }, { modifiedStack, countLimit })).toEqual({ quantity: 2, container: countLimit, count: 2 });
+
+    const outer = await createItem(page, 'container');
+    const inner = await createItem(page, 'container');
+    await stowItemViaDrop(page, inner, outer);
+    const projection = await page.evaluate(async ({ outer, inner }) => {
+      const bag = await fromUuid<Container>(outer);
+      const child = await fromUuid<Container>(inner);
+      if (!bag || !child) throw new Error('Missing nested bags');
+      const original = child.events.once;
+      let subscriptions = 0;
+      child.events.once = function <T = unknown>(event: string, handler: EventHandler<T>) {
+        if (event === 'destroyed') subscriptions++;
+        const typedOriginal = original<T>;
+        return typedOriginal.call(child.events, event, handler);
+      };
+      let rejected = false;
+      try {
+        await bag.update({ system: { containerUuid: outer } });
+      } catch {
+        rejected = true;
+      } finally {
+        child.events.once = original;
+      }
+      return { rejected, subscriptions };
+    }, { outer, inner });
+    expect(projection).toEqual({ rejected: true, subscriptions: 0 });
+    await expect(updateDocument(page, outer, { system: { containerUuid: inner } })).rejects.toThrow();
+    await expect.poll(async () => page.evaluate(async ({ outer, inner }) => {
+      const outerBag = await fromUuid<Container>(outer);
+      const innerBag = await fromUuid<Container>(inner);
+      if (!outerBag || !innerBag) throw new Error('Missing nested bags');
+      return { outerContainer: outerBag.system.containerUuid ?? null, innerContainer: innerBag.system.containerUuid };
+    }, { outer, inner })).toEqual({ outerContainer: null, innerContainer: outer });
+  });
+
+  test('deleting a populated nested container clears backlinks without reconciliation errors', async ({ page }) => {
+    await gotoGame(page);
+    const errors: string[] = [];
+    const onPageError = (error: Error) => errors.push(error.message);
+    page.on('pageerror', onPageError);
+    page.on('console', message => {
+      if (message.type() === 'error' && message.text().includes('Previous container')) errors.push(message.text());
+    });
+    const outer = await createItem(page, 'container');
+    const inner = await createItem(page, 'container', { system: { weight: 1 } });
+    const sword = await createItem(page, 'weapon', { system: { weight: 3 } });
+    await stowItemViaDrop(page, inner, outer);
+    await stowItemViaDrop(page, sword, inner);
+    await expect.poll(async () => page.evaluate(async uuid => {
+      const bag = await fromUuid<Container>(uuid);
+      if (!bag) throw new Error('Missing outer bag');
+      return bag.system.contentsWeight;
+    }, outer)).toBe(4);
+    await page.evaluate(async uuid => {
+      const bag = await fromUuid<Container>(uuid);
+      if (!bag) throw new Error('Missing inner bag');
+      await bag.delete();
+    }, inner);
+    await expect.poll(async () => page.evaluate(async ({ sword, outer }) => {
+      const item = await fromUuid<Weapon>(sword);
+      const bag = await fromUuid<Container>(outer);
+      if (!item || !bag) throw new Error('Missing deletion fixture');
+      return { container: item.system.containerUuid, count: bag.system.contentsCount, weight: bag.system.contentsWeight };
+    }, { sword, outer })).toEqual({ container: null, count: 0, weight: 0 });
+    expect(errors).toEqual([]);
+    page.off('pageerror', onPageError);
+  });
+
   test('GM can quick-draw only for the current bonus-turn participant without spending its budget', async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width: 1366, height: 850 });
@@ -226,6 +380,18 @@ test.describe('quiver quick-draw and item limits', () => {
       if (!item || !quiver) throw new Error('Missing active quick-draw fixture');
       return { containerUuid: item.system.containerUuid, count: quiver.system.contentsCount };
     }, { activeSword, activeQuiver })).toEqual({ containerUuid: null, count: 0 });
+    expect(await readBudget()).toEqual(before);
+
+    await page.evaluate(async uuid => {
+      const quiver = await fromUuid<Container>(uuid);
+      if (!quiver) throw new Error('Missing other quiver');
+      await quiver.delete();
+    }, otherQuiver);
+    await expect.poll(async () => page.evaluate(async uuid => {
+      const item = await fromUuid<Weapon>(uuid);
+      if (!item) throw new Error('Missing other sword');
+      return item.system.containerUuid;
+    }, otherSword)).toBeNull();
     expect(await readBudget()).toEqual(before);
   });
 });

@@ -2045,6 +2045,8 @@ Action authoring, ranged modifiers, preparation diagnostics, ammo selection/expe
 
 **Review follow-up**: Quick retrieval still requires the current bonus-turn participant, without reserving or spending an action. Quantity updates resolve world-item containers and validate the resulting container; direct moves and removals reconcile the affected count rollups. Focused Foundry tests cover these cases, including moving a previously loose item; 52 focused unit tests and the isolated distribution build also passed.
 
+**Additional review follow-up**: Deleting a populated container clears its contents' backlinks without treating cleanup as a retrieval or reconciling against the deleted container. Direct moves validate cycles and all destination restrictions against the projected item, including effective quantity, subtype, and weight; validation projections do not subscribe to live contents. The focused unit tests (36), five isolated Foundry tests, and distribution build passed.
+
 ---
 
 ### Story H — PreparationWarning alerts/warnings split
