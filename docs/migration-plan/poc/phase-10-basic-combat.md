@@ -4,7 +4,7 @@
 
 > **Milestone**: POC  
 > **Dependencies**: poc.6, poc.7, poc.9  
-> **Goal**: The combat tracker is functional. A character can take moves, 5-foot steps, withdraws, charges, melee attacks (including manual full attacks and two-weapon fighting), projectile attacks with ammo, and thrown weapon attacks — proving the full manual action-economy loop. Charge and weapon-based trip are in scope; other combat maneuvers and automated/progressive full-attack UX remain deferred to alpha.3.
+> **Goal**: The combat tracker is functional. A character can take moves, 5-foot steps, withdraws, charges, melee attacks (including manual full attacks and two-weapon fighting), projectile attacks with ammo, and thrown weapon attacks — proving the full manual action-economy loop. Charge is in scope; trip, other combat maneuvers and automated/progressive full-attack UX are deferred to alpha.3.
 
 ---
 
@@ -30,7 +30,7 @@
 
 ## Overview & Scope
 
-Phase 10 is the proof that a full manual combat exchange works end-to-end. It sits between the actor/roll foundation (poc.6/poc.7) and the full Action System (alpha.3). Charge is implemented here; weapon-based trip and reusable bonus-round sequencing are planned in Stories P and O respectively. Other combat maneuvers and fully-automated/progressive full-attack UX stay deferred to alpha.3.
+Phase 10 is the proof that a full manual combat exchange works end-to-end. It sits between the actor/roll foundation (poc.6/poc.7) and the full Action System (alpha.3). Charge and reusable bonus-round sequencing are implemented here. Trip, other combat maneuvers and fully-automated/progressive full-attack UX are deferred to alpha.3.
 
 ### What Phase 6 already provides
 - Actor HP, `DocumentEventEmitter`, `takeDamage`/`dying`/`death` event cascade
@@ -69,14 +69,14 @@ Phase 10 is the proof that a full manual combat exchange works end-to-end. It si
 - `buildAttackCard()` chat card, mirroring `buildSaveCard()`'s precompiled-Handlebars pattern
 - Story J: typed damage components via a new `$typed(damageType, formula)` formula function — a weapon/AE can express multiple typed damage components (e.g. a flaming longsword's slashing base + fire bonus), displayed consistently across the weapon sheet, attack action editor, and damage roll. No DR/resistance mechanic attached yet — that lands in alpha alongside the Black Dragon's build (see Story J below for the rescope).
 - New `Ammo` item type + equippable Quiver support; projectile actions consume Ammo, while thrown attacks consume the thrown item itself (Story T)
-- Stories O/G/P/Q/R: reusable bonus rounds, AoO detection and public opt-in, weapon-based trip, threat geometry and highlighting, and flanking (§10.10)
-- Token HUD bottom row (new, alongside Foundry's existing left/right HUD columns): **Weapon Attacks**, **Combat Maneuvers**, and **AoO Attacks** controls, each expanding a list on click the same way the existing Movement Action control does. AoO Attacks lists actions whose `canBeUsedAsAoO` flag is true. Story P will decide how weapon-based trip is invoked. Other maneuvers remain alpha.3 work.
+- Stories O/G/Q/R: reusable bonus rounds, AoO detection and public opt-in, threat geometry and highlighting, and flanking (§10.10)
+- Token HUD bottom row (new, alongside Foundry's existing left/right HUD columns): **Weapon Attacks**, **Combat Maneuvers**, and **AoO Attacks** controls, each expanding a list on click the same way the existing Movement Action control does. AoO Attacks lists actions whose `canBeUsedAsAoO` flag is true. Trip and other maneuvers remain alpha.3 work.
 
 ### Scope boundaries — deliberately excluded
 | Feature | Deferred to |
 |---------|-------------|
 | Automated/progressive full-attack UX (auto-suggested iterative sequence, stop/continue flow) | alpha.3 |
-| Combat maneuvers other than weapon-based trip (including unarmed trip, grapple and bull rush) | alpha.3 |
+| Trip and other combat maneuvers (including grapple and bull rush) | alpha.3 |
 | Surprise-round rules and marshal abilities | Future phases; Story O designs bonus-round sequencing for reuse, but does not implement these features |
 | Feats/abilities that grant generic attack overrides (e.g. Cleave-style free attacks) — `useAction()` reserves a `free: true` bypass for this, but no trigger-scanning system is built since no Feat item type exists yet | alpha.3 |
 | Author-added custom weapon actions (`CustomWeaponAction`, weapon sheet "New Action" button) | alpha.3 |
@@ -533,7 +533,7 @@ Any system-created entry that's already detached via a user edit is **not** loop
 
 ### Weapon Property flags (`system.properties`)
 
-The legacy weapon sheet's "Weapon Properties" checkboxes (`srd35e.WEAPON.Property.*` localization keys already exist in `src/lang/en/weapons.json`) have no schema field on `WeaponSystemModel` itself. The current action-level properties cover the mechanics implemented so far. Story P will plan weapon-based `trip`; the other listed properties (`blocking`, `brace`, `double`, `disarm`, `fragile`, `grapple`, `improvised`, `monk`, `performance`, `sunder`) remain future work, including alpha.3 combat maneuvers where applicable.
+The legacy weapon sheet's "Weapon Properties" checkboxes (`srd35e.WEAPON.Property.*` localization keys already exist in `src/lang/en/weapons.json`) have no schema field on `WeaponSystemModel` itself. The current action-level properties cover the mechanics implemented so far. Weapon-based `trip` and the other listed properties (`blocking`, `brace`, `double`, `disarm`, `fragile`, `grapple`, `improvised`, `monk`, `performance`, `sunder`) remain future work, including alpha.3 combat maneuvers where applicable.
 
 ```typescript
 // src/constants/weapons/weaponProperties.mts
@@ -1511,7 +1511,7 @@ Story O provides reusable bonus-round sequencing in the combat tracker, designed
 
 Story G creates a **public** chat card for each provoking action, including the bonus-round ID and eligible combatants. An owner may opt in for their combatant, and the GM may act for them. The GM starts the round with whoever has opted in; others are treated as declining. Starting later, even turns later, is allowed, and the card still addresses its own round. Public names and eligibility can reveal information; this is accepted for the initial version.
 
-**Nested reactions**: An action taken during a bonus sequence can provoke. For example, a granted move can leave a threatened square. Only one sequence may be **active**, so unrelated sequences cannot run concurrently. Starting a reaction sequence while another is active **suspends** the parent sequence on a stack. That includes provoked actions from AoO rounds, which can nest further. On ending the reaction sequence, the tracker resumes the parent at the same round, participant and budget, not the normal turn. Spent actions and movement in the parent budget remain spent. A movement-ending result (Story P) also applies to movement performed within a bonus budget. The parent cannot advance, end or be edited while suspended. Ending normal combat requires the whole stack to be resolved or explicitly ended. Story O's single-active rule applies only to the top of the stack. Story G owns this extension.
+**Nested reactions**: An action taken during a bonus sequence can provoke. For example, a granted move can leave a threatened square. Only one sequence may be **active**, so unrelated sequences cannot run concurrently. Starting a reaction sequence while another is active **suspends** the parent sequence on a stack. That includes provoked actions from AoO rounds, which can nest further. On ending the reaction sequence, the tracker resumes the parent at the same round, participant and budget, not the normal turn. Spent actions and movement in the parent budget remain spent. Future movement-ending results must also handle movement performed within a bonus budget. The parent cannot advance, end or be edited while suspended. Ending normal combat requires the whole stack to be resolved or explicitly ended. Story O's single-active rule applies only to the top of the stack. Story G owns this extension.
 
 Check AoO availability at card creation, opt-in, round start, and before committing an attack. Movement out of multiple squares threatened by the same combatant in one combat round creates only one opportunity for that combatant, even across separate drags or movement budgets; other reactors and separate non-movement provoking actions remain eligible. The selected reaction is one eligible melee attack at full normal attack bonus without spending ordinary turn actions or iterative BAB. When the GM ends the bonus sequence, settle only committed AoOs against the original combatant's pool; cancellation or declining must not spend an AoO, and retry must not spend it twice. Exact authority, concurrent updates, stale eligibility, and recovery after reload require design and verification; the previous client-only prompt model is superseded.
 
@@ -1553,7 +1553,7 @@ Suspension and resumption each increment the parent revision so pre-interruption
 
 **Movement and card refresh follow-up**: Retain later movement snapshots for Undo reconciliation while gating each reactor to the first qualifying movement opportunity against that token in the combat round. Undoing an uncommitted earlier movement can make a later opportunity available; undoing movement does not erase a committed reaction. Refresh only affected visible pending AoO cards, update them once when they close, and react to actor- and item-owned Active Effect changes. Closed cards can reopen if their source becomes pending again. Broader chat-card lifecycle design remains on the [wishlist](../post-release/WISHLIST.md#combat-chat-card-lifecycle-and-hydration).
 
-**Cycle-seven validation**: All 257 combined regression tests across 24 suites pass, covering concurrent owners/start clicks, ownership changes while queued, stale rounds/revisions, removed or replaced tokens, changed target actors, scene/disposition changes and indexed-action removal. The unchanged `bonusRoundStandUp.test.mts` suite hangs during import; the same hang was reproduced on the approved cycle-six commit in a temporary worktree, so it was excluded from this run and left unchanged. Isolated `build:dist` passes lint, typecheck, pack validation and bundling. Five combined real-Foundry tests pass: protected-step promotion plus standing Undo and reload; a player sees both eligible reactors but can opt into only their own; nested movement suspension/reload/resumption; historical attack receipt, target and spending persistence across reload with duplicate use disabled; and token-specific pool/condition display refresh. The development bundle is deployed with all six existing packs preserved. Ranged-provocation production remains Story F, restricted Charge/Withdraw remain Story B follow-ups, and movement-ending outcomes remain Story P.
+**Cycle-seven validation**: All 257 combined regression tests across 24 suites pass, covering concurrent owners/start clicks, ownership changes while queued, stale rounds/revisions, removed or replaced tokens, changed target actors, scene/disposition changes and indexed-action removal. The unchanged `bonusRoundStandUp.test.mts` suite hangs during import; the same hang was reproduced on the approved cycle-six commit in a temporary worktree, so it was excluded from this run and left unchanged. Isolated `build:dist` passes lint, typecheck, pack validation and bundling. Five combined real-Foundry tests pass: protected-step promotion plus standing Undo and reload; a player sees both eligible reactors but can opt into only their own; nested movement suspension/reload/resumption; historical attack receipt, target and spending persistence across reload with duplicate use disabled; and token-specific pool/condition display refresh. The development bundle is deployed with all six existing packs preserved. At that validation point, ranged-provocation production remained Story F, restricted Charge/Withdraw remained Story B follow-ups, and movement-ending outcomes were planned for Story P; the latter are now deferred to alpha.3.
 
 **Attack correction follow-up (implemented; limitations remain)**: Undo reverses applied damage and normally refunds the attack's expenditure in the same combat turn. Later-turn Undo reverses damage only. Both cards remain; replay spends again. Players can retarget their own normal attacks; only the GM can override a detected AoO target, using current positions. Attack and critical-confirmation rolls, including high ground, stay locked. An isolated build and four real-Foundry tests passed for normal correction, AoO correction during and after its reaction, and later-turn Undo/replay; 139 focused unit tests passed.
 
@@ -1561,7 +1561,7 @@ Suspension and resumption each increment the parent revision so pre-interruption
 
 Story Q provides threat geometry for visualization and reuse; it does not detect provoking actions. Story G detects movement and non-spatial opportunities, records and orders them, and handles reactions. Initially, automated detection requires a square grid; on gridless or hex-grid scenes, the GM handles opportunities manually. [Support for both scene types is deferred](../post-release/WISHLIST.md#hex-grid-and-gridless-threat-geometry-and-visualization).
 
-The SRD resolves an AoO as an interruption; post-movement resolution is an intentional approximation. Plan for action results that end movement: return the defender to the triggering position, cancel later-position opportunities, and retain other reactions at that same position. If subsequent movement or other later events make automatic correction unsafe, warn and leave correction to the GM rather than rewinding intervening play. Story P is the planned first consumer via weapon-based trip; until then this is a documented gap, not an assertion that ordinary hits stop movement. Reconciliation with movement history, action spending and Undo is part of the future design.
+The SRD resolves an AoO as an interruption; post-movement resolution is an intentional approximation. Plan for action results that end movement: return the defender to the triggering position, cancel later-position opportunities, and retain other reactions at that same position. If subsequent movement or other later events make automatic correction unsafe, warn and leave correction to the GM rather than rewinding intervening play. [alpha.3 weapon-based trip](../alpha/phase-03-action-system.md#trip) is a planned consumer; until then this is a documented gap, not an assertion that ordinary hits stop movement. Reconciliation with movement history, action spending and Undo is part of the future design.
 
 ### GM manual override
 
@@ -1589,15 +1589,13 @@ The existing world-level `THREATENED_SHOW_SQUARES` setting gates the display. A 
 
 ### Flanking-bonus square highlighting (green)
 
-The initial proposal uses the same highlight layer with a third color: **green** squares are those where moving the *selected* token would grant it the SRD flanking bonus (+2 on melee attack rolls) against an enemy. Computed per selected token, not globally. The geometry below is a starting point for Story R, not a finalized treatment of all token sizes and reach:
+In combat, when a token is selected, green highlights show positions where that token would complete a flank against an enemy with an ally **already in position and threatening that enemy**. Do not highlight positions that would require another creature to move into place. Evaluate positions per selected token, including its melee reach and token size; if its current position qualifies, highlight that too. The highlights are geometric guidance, not a new pathfinding system.
 
-1. For each enemy token adjacent to (threatening range of) any allied token other than the selected one, compute the enemy's "opposite side" square(s) relative to that ally's position.
-2. Highlight those square(s) green if the selected token could occupy them (adjacency to the enemy, normal movement rules — no new pathing logic, just geometry).
-3. If the selected token is *already* in a flanking position with an ally, highlight its own current square green too (visual confirmation flanking is already active), reusing the same opposite-corner check.
+Story R replaces the current solid threat-square coloration with diagonal stripes: a square with only threat or only flanking alternates its color with clear space. When both apply, interleave flank color, clear space, threat color, clear space. Preserve the existing orange/red threat distinction and avoid obscuring the background. Green flank highlighting is combat-only; existing threat-display timing remains independently applicable to threat highlights.
 
-**The flanking bonus itself (+2 to-hit) is in scope for poc.10**. Story R must design how the attack pipeline computes it and ensure the highlight reflects the same eligibility. Extended flanking abuse-prevention (e.g. Improved Uncanny Dodge negation) is out of scope, deferred alongside other flanking-sensitive feats/abilities.
+**The flanking bonus itself (+2 to melee attack rolls) is in scope for poc.10**. The attack roll dialog's existing Flanking checkbox is pre-checked when detection is reliable and remains manually overridable. For delayed AoOs, use historical positions where sufficient information is available; if flanking cannot be determined reliably, leave the checkbox for the player to set manually rather than guessing from current positions. Extended flanking abuse-prevention (e.g. Improved Uncanny Dodge negation) is out of scope, deferred alongside other flanking-sensitive feats/abilities.
 
-Gated by the same `THREATENED_SHOW_SQUARES` setting as the orange/red highlight (no separate setting in the existing design). Story R owns flanking geometry, the attack bonus and green visualization; Story Q owns threat visualization.
+Highlights remain gated by the existing `THREATENED_SHOW_SQUARES` setting. Story R owns flanking geometry, the attack bonus and the striped threat/flanking visualization.
 
 ---
 
@@ -1608,7 +1606,7 @@ Gated by the same `THREATENED_SHOW_SQUARES` setting as the orange/red highlight 
 A new bottom row of controls on the token, alongside Foundry's existing left/right HUD columns — not reusing the right column's Movement Action control, but following the same interaction pattern: a single button that expands into a list on click, rather than one HUD-row button per weapon. Three controls in this row:
 
 - **Weapon Attacks** — expands to top-level weapon actions from the prepared `creature.system.actions` index (§10.3/§10.4). Carry/equip eligibility is applied during projection, not repeated in the HUD. A dual-wielding character sees separate entries for the main-hand and off-hand actions. Entry enabled state follows `canUseHandAttack()` using the indexed wielded hand and active normal/bonus budget. Selecting an entry invokes its indexed item/action IDs through `actor.useAction()`. Generic Throw remains future Story T work.
-- **Combat Maneuvers** — currently exposes **Total Defense** (§10.7). Story P will decide the weapon-trip interaction; other maneuvers remain alpha.3 work.
+- **Combat Maneuvers** — currently exposes **Total Defense** (§10.7). Trip and other maneuvers remain alpha.3 work.
 - **AoO Attacks** — available on the reactor's bonus turn; lists only actions with `canBeUsedAsAoO === true`. The reactor chooses an action on their turn, not when opting in. AoO execution spends the shared AoO pool only when the attack is committed; it does not spend ordinary actions or iterative BAB.
 
 ### Sheet weapon-row trigger
@@ -2171,19 +2169,7 @@ Multi-session GM authority and failover are deferred to the [post-release wishli
 ---
 
 ### Story P — Weapon-based trip and action chains
-**User**: Player / GM
-
-**Delivers**: Weapon-based trip as a real action-chain and movement-ending AoO consumer.
-
-**Depends on**: Stories O/G and existing attack/defense infrastructure.
-
-**Design required before implementation**: Work out how a trip-capable weapon exposes the choice, how `executeAction()` / `continueAction()` and authored chain links cooperate, and how the opposed check, counter-trip choice and weapon-drop option are presented. Trip is chosen in place of a normal damaging attack: a weapon melee touch attack is followed, on success, by the opposed trip check; it is not automatically a bonus trip after a damaging hit. See [SRD Trip](https://www.d20srd.org/srd/combat/specialAttacks.htm#trip).
-
-- [ ] Plan and implement weapon-based trip, including its action-chain interaction and prone result
-- [ ] Integrate a movement-ending result with recorded AoO positions: preserve same-position reactions, cancel later ones, and warn for GM correction when intervening play makes automatic repositioning unsafe
-- [ ] Verify the completed trip flow and the movement-ending integration end-to-end
-
-Unarmed trip, mounted-opponent trip and other maneuvers remain alpha.3 scope. Do not prescribe their implementation here.
+**Status**: Deferred to [alpha.3 Trip](../alpha/phase-03-action-system.md#trip). Opposed ability checks are outside the combat PoC and are expected to be considered alongside skill checks during the upcoming alpha reorganization. The movement-ending AoO integration moves with Trip.
 
 ---
 
@@ -2205,11 +2191,12 @@ Unarmed trip, mounted-opponent trip and other maneuvers remain alpha.3 scope. Do
 ### Story R — Flanking
 **User**: Player / GM
 
-**Delivers**: Flanking geometry, its melee attack bonus and green position highlights.
+**Delivers**: Flanking geometry, its melee attack bonus and striped threat/flanking position highlights. See [Flanking-bonus square highlighting](#flanking-bonus-square-highlighting-green) for the agreed interaction.
 
-- [ ] Design and implement flanking eligibility and geometry, including the +2 melee attack modifier
-- [ ] Add green flanking highlights using the shared overlay; verify the rendered positions match actual attack eligibility
-- [ ] Verify the bonus and highlights for flanking and non-flanking positions, including supported token sizes and reach
+- [ ] Implement flanking eligibility and geometry, including an ally already threatening the target, supported token sizes and melee reach
+- [ ] Auto-detect the +2 melee attack modifier in the existing manually overridable dialog toggle; avoid guessing for delayed AoOs when historical information is insufficient
+- [ ] Replace solid threat highlights with diagonal colored/clear stripes and interleave threat and flank stripes on overlap; show flanking positions only for selected tokens in combat
+- [ ] Verify the bonus and highlights agree for flanking and non-flanking positions, including supported token sizes, reach and delayed AoOs
 
 ---
 
@@ -2297,7 +2284,7 @@ $typed(slashing, 2d6) + $typed(fire, 1d6)
 
 #### Remaining work and execution order
 
-Story E is merged. Stories F, H, I, and J are complete. The former F → G delivery plan predates the split: O and Q are prerequisites for G, and P builds on O/G; R owns flanking. The detailed sequence among remaining work has not been agreed. Story letters identify work, not delivery order. The uniform undo/Ctrl+Z architecture remains in the post-release wishlist.
+Story E is merged. Stories F, H, I, and J are complete. The former F → G delivery plan predates the split: O and Q are prerequisites for G; R owns flanking. Story P is deferred to alpha.3. The detailed sequence among remaining work has not been agreed. Story letters identify work, not delivery order. The uniform undo/Ctrl+Z architecture remains in the post-release wishlist.
 
 - **H first** establishes advisory/banner semantics consumed by F's ranged diagnostics. *(Complete.)*
 - **I second**: exposed Secret AE authoring on Character/Creature sheets (previously engine-ready but UI-gated to items only). *(Complete — no longer a Story J prerequisite now that J no longer touches secret resolution.)*
@@ -2306,7 +2293,7 @@ Story E is merged. Stories F, H, I, and J are complete. The former F → G deliv
 - **U** owns ammo recovery: per-ammo recovery chance, automatic/manual recovery modes, Combat Tracker controls, and out-of-combat behavior. It depends on F's consumption and hit/miss results.
 - **T** owns thrown weapon attacks and the generic Throw action, implemented separately from Story F's projectile and generic/shared ranged work.
 - **V** owns quick-access container drawing and optional item-count limits. *(Complete; see Story V verification above.)*
-- **O / G / P / Q / R** reserve the bonus-round, AoO, weapon-trip, threat geometry/visualization and flanking stories respectively. Their detailed execution order and story-level design remain to be agreed.
+- **O / G / Q / R** cover the bonus-round, AoO, threat geometry/visualization and flanking stories respectively. Trip (P) is deferred to alpha.3.
 
 #### Structural dependencies and historical parallelization
 
@@ -2329,7 +2316,8 @@ Story T (thrown weapon attacks — separate from F; uses F's shared ranged infra
 Story U (ammo recovery — depends on Story F's consumed-ammo references and hit/miss results)
 Story V (quick-access container drawing and item-count limits — follows F's container foundations; complete)
 Story O (bonus-round foundation) ──┐
-Story Q (threat geometry) ─────────┴──► Story G (AoO detection/reactions) ──► Story P (weapon trip)
+Story Q (threat geometry) ─────────┴──► Story G (AoO detection/reactions)
+Story P (weapon trip and movement-ending AoO outcomes) — deferred to alpha.3
 Story R (flanking) — separately planned
 ```
 

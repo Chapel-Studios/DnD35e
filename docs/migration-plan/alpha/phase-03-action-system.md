@@ -551,46 +551,11 @@ Combat maneuvers are **composable from the same action primitives** as everythin
 
 ### Trip
 
-**Scope update**: [poc.10 Story P](../poc/phase-10-basic-combat.md#story-p--weapon-based-trip-and-action-chains) plans weapon-based trip and its action-chain integration. Unarmed trip, mounted-opponent trip and remaining maneuver work stay in alpha; Story P's detailed design is not yet resolved. The original sketch below predates that split and is not an implemented or authoritative trip sequence: consult the SRD for the touch attack, opposed check and optional counter-trip.
+**Scope update**: All Trip variants, including weapon-based Trip and its movement-ending AoO integration, are deferred from [poc.10 Story P](../poc/phase-10-basic-combat.md#story-p--weapon-based-trip-and-action-chains). Opposed ability checks are outside the combat PoC and are expected to be considered alongside skill checks during the alpha reorganization; their final phase placement is not yet settled.
 
-```yaml
-actions:
-  - id: "trip"
-    type: "check"
-    activation: "standard"            # Can replace a melee attack in a full attack
-    provokesAoO: true                 # Unless Improved Trip
-    check:
-      formula: "1d20 + #self.bab + #self.abilities.str.mod + #self.size.grappleMod"
-      against: "skill"                # Opposed check
-      againstFormula: "#target.tripDefense"  # Higher of STR or DEX + size mod
-    chain:
-      - trigger: "onSuccess"
-        actionId: "applyTrip"
-      - trigger: "onFailure"
-        actionId: "selfTripCheck"
+Weapon-based Trip is a distinct Specific Action that requires a weapon attack and reuses its existing attack and defense processes, defaulting the defense to touch AC. Instead of damage, a successful touch attack proceeds to an opposed ability check. The attacker checks Strength against the defender's Strength or Dexterity, with applicable size and stability modifiers; BAB is not added to this check. On success, apply Prone. On failure, the defender may attempt a counter-trip; a weapon user can drop the weapon to avoid being tripped. A weapon-based attempt does not itself provoke an AoO. Consult [SRD Trip](https://www.d20srd.org/srd/combat/specialAttacks.htm#trip) for the full rules, including mounted opponents.
 
-  - id: "applyTrip"
-    type: "effect"
-    effect:
-      effectUuid: "conditions.prone"
-      target: "target"
-
-  - id: "selfTripCheck"
-    type: "check"
-    check:
-      formula: "1d20 + #self.abilities.str.mod + #self.size.grappleMod"
-      against: "dc"
-      againstFormula: "#chain.tripResult"  # Previous chain step's total (runtime context)
-    chain:
-      - trigger: "onFailure"
-        actionId: "selfProne"
-
-  - id: "selfProne"
-    type: "effect"
-    effect:
-      effectUuid: "conditions.prone"
-      target: "self"
-```
+Design before implementation: decide how a trip-capable weapon exposes the action, how action execution and chain links cooperate, and how the opposed check, counter-trip and weapon-drop choices are presented. Trip replaces an attack rather than following a damaging hit. Integrate successful movement-ending AoOs with recorded positions: preserve same-position reactions, cancel later opportunities, and warn for GM correction when intervening play makes repositioning unsafe. Account for bonus-budget movement, movement history, action spending and Undo.
 
 ### Other Combat Maneuvers (Outlined)
 
@@ -1299,12 +1264,9 @@ AoO uses the same `ActionDataModel` with `activation: 'aoo'`. The weapon's attac
 - [ ] Support dragging an item action to the Foundry action bar and verify the resulting hotbar entry invokes the intended action.
 
 **Combat Maneuver Templates:**
-- [ ] Create `src/actions/maneuvers/Trip.mts` with complete action set
-- [ ] Implement Trip action: type 'check', activation 'standard', provokesAoO: true (unless Improved Trip)
-- [ ] Implement Trip formula: "1d20 + #self.bab + #self.abilities.str.mod + #self.size.grappleMod"
-- [ ] Chain onSuccess → applyTrip (prone condition)
-- [ ] Chain onFailure → selfTripCheck (attacker gets trip check vs result)
-- [ ] Chain selfTripCheck onFailure → selfProne (attacker gets knocked prone)
+- [ ] Design and implement weapon-based Trip as a Specific Action using the weapon's attack and defense processes, touch AC by default, and an opposed ability check instead of damage
+- [ ] Resolve success to Prone and support the optional counter-trip and weapon-drop choice; cover unarmed and mounted variants against the SRD
+- [ ] Integrate movement-ending AoO outcomes with historical positions, bonus budgets, action spending and Undo; warn when automatic correction is unsafe
 - [ ] Create `src/actions/maneuvers/BullRush.mts`
 - [ ] Implement Bull Rush action chain: force check, on success apply distance moved
 - [ ] Create `src/actions/maneuvers/Disarm.mts`
@@ -1314,7 +1276,7 @@ AoO uses the same `ActionDataModel` with `activation: 'aoo'`. The weapon's attac
 - [ ] Create `src/actions/maneuvers/Overrun.mts`
 - [ ] Implement Overrun action chain: option to avoid, on success prone + continue movement, on failure opposing trip check
 - [ ] Store maneuver templates in `src/actions/templates/maneuvers.json` or JavaScript
-- [ ] Test: Trip maneuver full chain: check roll → if success apply prone, if failure attacker check → if fail attacker prone
+- [ ] Test: Trip's touch attack, opposed checks, Prone result, counter-trip and weapon-drop choice; verify movement-ending AoO integration end-to-end
 
 **Default Action Templates:**
 - [ ] Create `src/actions/templates/weaponDefaults.mts`
