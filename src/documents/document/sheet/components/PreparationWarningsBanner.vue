@@ -6,6 +6,8 @@
     tabindex="0"
     :aria-label="localize('srd35e.COMMON.PreparationWarningsGoToTab')"
     @click="goToAlertsTab"
+    @keydown.enter.self.prevent="goToAlertsTab"
+    @keydown.space.self.prevent="goToAlertsTab"
   >
     <i class="fas fa-triangle-exclamation"></i>
     <span class="preparation-warnings-banner-summary">
