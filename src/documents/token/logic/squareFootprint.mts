@@ -13,6 +13,13 @@ function containsSquare(footprint: SquareFootprint, i: number, j: number): boole
     && j < footprint[3];
 }
 
+function footprintsOverlap(first: SquareFootprint, second: SquareFootprint): boolean {
+  return first[0] < second[2]
+    && second[0] < first[2]
+    && first[1] < second[3]
+    && second[1] < first[3];
+}
+
 function getClosestSquareOffsets(
   first: SquareFootprint,
   second: SquareFootprint
@@ -30,5 +37,10 @@ function getClosestSquareOffsets(
   return [{ i: i1, j: j1 }, { i: i2, j: j2 }];
 }
 
-export { containsSquare,getClosestSquareOffsets, validateSquareFootprint };
+export {
+  containsSquare,
+  footprintsOverlap,
+  getClosestSquareOffsets,
+  validateSquareFootprint,
+};
 export type { SquareFootprint };

@@ -3,6 +3,7 @@ import type { Creature } from '@actors/creature/Creature.mjs';
 import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 
 import { type Flanker, type FlankingToken, getFlankingPositions, isFlanking } from './flanking.mjs';
+import type { SquareFootprint } from './squareFootprint.mjs';
 import { areOpposed, getActorMeleeReaches } from './threatHighlights.mjs';
 
 function toFlanker(token: TokenSrd35e): Flanker | undefined {
@@ -51,6 +52,11 @@ function getSelectedFlankingHighlights(selectedToken: TokenSrd35e): GridOffset[]
   if (!canvas.grid.isSquare) return [];
   const selected = toFlanker(selectedToken);
   if (!selected) return [];
+  // Occupied footprints (excluding the selected token's own) reject candidates that would
+  // overlap another token — a candidate only partially blocked is still not a real destination.
+  const occupied: SquareFootprint[] = (canvas.tokens.placeables as TokenSrd35e[])
+    .filter(token => token !== selectedToken && !!token.actor && token.isVisible)
+    .map(token => canvas.grid.getOffsetRange(token.bounds));
   const highlights = new Map<string, GridOffset>();
   for (const enemyToken of canvas.tokens.placeables as TokenSrd35e[]) {
     if (
@@ -69,11 +75,12 @@ function getSelectedFlankingHighlights(selectedToken: TokenSrd35e): GridOffset[]
     const allies: Flanker[] = [];
     for (const token of canvas.tokens.placeables as TokenSrd35e[]) {
       if (token === selectedToken || token === enemyToken) continue;
+      if (!areOpposed(token.document.disposition, target.disposition)) continue;
       const ally = toFlanker(token);
       if (ally) allies.push(ally);
     }
     if (!allies.length) continue;
-    for (const square of getFlankingPositions(selected, target, allies)) {
+    for (const square of getFlankingPositions(selected, target, allies, occupied)) {
       highlights.set(`${square.i},${square.j}`, square);
     }
   }

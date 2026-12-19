@@ -1,5 +1,6 @@
 import { getMeleeReachResult, type MeleeReach } from './meleeThreat.mjs';
-import { type SquareFootprint, validateSquareFootprint } from './squareFootprint.mjs';
+import type { SquareFootprint } from './squareFootprint.mjs';
+import { footprintsOverlap, validateSquareFootprint } from './squareFootprint.mjs';
 import { areOpposed } from './threatHighlights.mjs';
 
 interface FlankingToken {
@@ -90,9 +91,16 @@ function isFlanking(attacker: Flanker, target: FlankingToken, allies: readonly F
  * never speculates about where an ally could move — `allies` must already be in position.
  * Reuses `isFlanking()` per candidate footprint rather than deriving new geometry: a bounded
  * brute-force search over the squares within melee range of `target`, the only region flanking
- * can matter in.
+ * can matter in. `occupied` (excluding the flanker's own current footprint) rejects a whole
+ * candidate if any part of it overlaps another occupied square — a multi-square candidate that's
+ * only partially blocked is still not a real destination.
  */
-function getFlankingPositions(flanker: Flanker, target: FlankingToken, allies: readonly Flanker[]): GridOffset[] {
+function getFlankingPositions(
+  flanker: Flanker,
+  target: FlankingToken,
+  allies: readonly Flanker[],
+  occupied: readonly SquareFootprint[] = []
+): GridOffset[] {
   validateSquareFootprint(flanker.footprint);
   validateSquareFootprint(target.footprint);
   const width = flanker.footprint[2] - flanker.footprint[0];
@@ -103,6 +111,7 @@ function getFlankingPositions(flanker: Flanker, target: FlankingToken, allies: r
   for (let i = target.footprint[0] - radius; i < target.footprint[2] + radius; i++) {
     for (let j = target.footprint[1] - radius; j < target.footprint[3] + radius; j++) {
       const candidate: SquareFootprint = [i, j, i + width, j + height];
+      if (occupied.some(footprint => footprintsOverlap(candidate, footprint))) continue;
       if (!isFlanking({ ...flanker, footprint: candidate }, target, allies)) continue;
       for (let ci = i; ci < i + width; ci++) {
         for (let cj = j; cj < j + height; cj++) {

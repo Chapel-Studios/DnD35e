@@ -90,6 +90,27 @@ describe('candidate flanking positions', () => {
     expect(getFlankingPositions(flanker('candidate', square(0, 0)), target, [])).toEqual([]);
   });
 
+  it('rejects a candidate position that would overlap an already-occupied square', () => {
+    const ally = flanker('ally', square(0, 1));
+    const positions = getFlankingPositions(flanker('candidate', square(0, 0)), target, [ally], [square(0, -1)]);
+    expect(positions.some(({ i, j }) => i === 0 && j === -1)).toBe(false);
+  });
+
+  it('rejects a whole multi-square candidate when only part of its footprint overlaps an occupied square', () => {
+    const ally = flanker('ally', square(0, 1));
+    const large = flanker('candidate', [0, 0, 2, 2], [{ ...medium, baseReach: 2 }]);
+    // Occupies a region overlapping the known-valid candidate footprint [-1, -2, 1, 0] (see the
+    // "includes every occupied square..." test below) along with its near alternates — none of
+    // those 4 cells may survive via a different placement, while an unrelated candidate further
+    // away still does.
+    const occupied = [[-2, -3, 1, 0]] as const;
+    const positions = getFlankingPositions(large, target, [ally], occupied);
+    for (const [i, j] of [[-1, -2], [-1, -1], [0, -2], [0, -1]]) {
+      expect(positions.some(square => square.i === i && square.j === j)).toBe(false);
+    }
+    expect(positions.some(square => square.i === 2 && square.j === -1)).toBe(true);
+  });
+
   it('includes every occupied square of a qualifying large-footprint candidate', () => {
     const ally = flanker('ally', square(0, 1));
     const large = flanker('candidate', [0, 0, 2, 2], [{ ...medium, baseReach: 2 }]);

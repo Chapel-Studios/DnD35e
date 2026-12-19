@@ -126,6 +126,29 @@ test('GM demotes a real melee diagnostic, reloads, promotes and resets its banne
   await expect(row).toHaveClass(/error/);
 });
 
+test('GM clicks the preparation warnings banner to jump to the Warnings tab', async ({ page }) => {
+  await gotoGame(page);
+  const uuid = await createItem(page, 'weapon', diagnosticWeapon());
+  const sheet = page.locator(await openDocumentSheet(page, uuid));
+  await expect(sheet.locator('.preparation-warnings-banner')).toBeVisible();
+  await expect(sheet.locator('[data-tab="preparation-warnings"]')).toHaveAttribute('aria-selected', 'false');
+  await dismissOverlays(page);
+  await sheet.locator('.preparation-warnings-banner-summary').click();
+  await expect(sheet.locator('[data-tab="preparation-warnings"]')).toHaveAttribute('aria-selected', 'true');
+  await expect(sheet.locator(`[data-warning-id="${WARNING_ID}"]`)).toBeVisible();
+});
+
+test('GM dismissing the preparation warnings banner does not also navigate to the Warnings tab', async ({ page }) => {
+  await gotoGame(page);
+  const uuid = await createItem(page, 'weapon', diagnosticWeapon());
+  const sheet = page.locator(await openDocumentSheet(page, uuid));
+  await expect(sheet.locator('.preparation-warnings-banner')).toBeVisible();
+  await dismissOverlays(page);
+  await sheet.locator('.preparation-warnings-banner-dismiss').click();
+  await expect(sheet.locator('.preparation-warnings-banner')).toHaveCount(0);
+  await expect(sheet.locator('[data-tab="preparation-warnings"]')).toHaveAttribute('aria-selected', 'false');
+});
+
 test('GM demotes one dismissed diagnostic without reopening the other, then promotes it back', async ({ page }) => {
   await gotoGame(page);
   const fixture = diagnosticWeapon();

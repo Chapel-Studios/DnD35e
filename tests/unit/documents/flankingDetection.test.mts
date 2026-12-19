@@ -132,4 +132,22 @@ describe('selected-token flanking square highlights', () => {
     setupCanvas(true, [selected, hiddenEnemy, ally]);
     expect(getSelectedFlankingHighlights(selected as never)).toEqual([]);
   });
+
+  it('excludes a flanking square already occupied by another visible token', () => {
+    const selected = makeToken('selected', 1, square(0, 0));
+    const enemy = makeToken('enemy', -1, square(0, 2));
+    const ally = makeToken('ally', 1, square(0, 3));
+    const blocker = makeToken('blocker', 0, square(0, 1));
+    setupCanvas(true, [selected, enemy, ally, blocker]);
+    const positions = getSelectedFlankingHighlights(selected as never);
+    expect(positions.some(({ i, j }) => i === 0 && j === 1)).toBe(false);
+  });
+
+  it('finds no highlights against one enemy when only other enemies are present, with no real ally', () => {
+    const selected = makeToken('selected', 1, square(0, 0));
+    const enemy = makeToken('enemy', -1, square(0, 2));
+    const otherEnemy = makeToken('otherEnemy', -1, square(5, 5));
+    setupCanvas(true, [selected, enemy, otherEnemy]);
+    expect(getSelectedFlankingHighlights(selected as never)).toEqual([]);
+  });
 });

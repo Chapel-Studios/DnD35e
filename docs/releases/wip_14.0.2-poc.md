@@ -18,9 +18,10 @@ remains an early, incomplete build for testing and feedback.
 - Threatened and flanking squares are now shown as small corner icon badges
   (configurable to any corner or the center) instead of a solid color
   overlay, and a square can show both at once.
-- Fixed a bug where running a plain `npm run build` could overwrite a locally
-  configured Foundry installation instead of only affecting an isolated
-  output directory.
+- Fixed a bug where a plain `npm run build` could wipe its entire output folder,
+  including locally installed packs and macros, before rebuilding. It still
+  writes directly into your configured Foundry installation as intended; use
+  `npm run build:dist` for a fully isolated build.
 
 ## Installation
 
