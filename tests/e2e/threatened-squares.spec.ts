@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 import type { AttackCardFlags } from '@source/dice/chatCards/attackRollCard/attackRollCard.mjs';
 
 import {
-  activateScene, controlToken, getGridHighlightData, panToPoint, placeToken, releaseAllTokens,
+  activateScene, controlToken, getSquareBadgeData, panToPoint, placeToken, releaseAllTokens,
 } from './helpers/canvas.mjs';
 import { createCombatForTokens, getCombatantActionEconomy } from './helpers/combat.mjs';
 import { clearWorld, createActiveEffect, createActor, updateDocument } from './helpers/documents.mjs';
@@ -20,7 +20,6 @@ import { closeAllSheets, openDocumentSheet } from './helpers/sheets.mjs';
 import { clickMovementAction, openTokenHud } from './helpers/tokenHud.mjs';
 import { dismissOverlays, openChatLog } from './helpers/ui.mjs';
 
-const LAYER = 'srd35e-threat';
 const ORANGE = 0xff9900;
 const RED = 0xff3333;
 const SCENE_NAME = 'Threat visualization test';
@@ -148,7 +147,7 @@ test('GM selects multiple sides and the overlay follows equipment, disposition, 
   await setSystemSetting(page, 'threatened-display-mode', 'onSelection');
   const friendly = await createFighter(page, 1, 200);
   const hostile = await createFighter(page, -1, 600);
-  const read = () => getGridHighlightData(page, LAYER);
+  const read = () => getSquareBadgeData(page);
   const readIndexedAttack = () => page.evaluate(async ({ actorUuid, weaponUuid }) => {
     const actor = await fromUuid<Creature>(actorUuid);
     if (!actor) throw new Error('Missing threat actor');
@@ -159,7 +158,8 @@ test('GM selects multiple sides and the overlay follows equipment, disposition, 
     isTopLevel: true, canBeUsedAsAoO: true, wieldedHand: 'mainHand',
   });
   await controlToken(page, friendly.tokenId);
-  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  // 8, not 9: hostile's own occupied square is excluded from its 3x3 threat ring (friendly is far away, not adjacent).
+  await expect.poll(async () => (await read()).positions).toHaveLength(8);
   expect((await read()).positions).toContain('700,600');
   expect((await read()).colors).toEqual([ORANGE]);
 
@@ -168,20 +168,21 @@ test('GM selects multiple sides and the overlay follows equipment, disposition, 
   await expect.poll(async () => (await read()).positions).toEqual([]);
   await updateDocument(page, hostile.weaponUuid, { 'system.equippedSlotIds': ['mainHand'] });
   await expect.poll(readIndexedAttack).toMatchObject({ wieldedHand: 'mainHand', canBeUsedAsAoO: true });
-  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  await expect.poll(async () => (await read()).positions).toHaveLength(8);
 
   await page.evaluate(id => canvas.tokens.get(id)?.control({ releaseOthers: false }), hostile.tokenId);
-  await expect.poll(async () => (await read()).positions).toHaveLength(18);
+  // 16, not 18: both tokens are selected, so each excludes its own occupied square from its own ring (8 + 8, no overlap).
+  await expect.poll(async () => (await read()).positions).toHaveLength(16);
   await controlToken(page, friendly.tokenId);
   await updateDocument(page, hostile.tokenUuid, { disposition: 0 });
   await expect.poll(async () => (await read()).positions).toEqual([]);
   await updateDocument(page, hostile.tokenUuid, { disposition: -1 });
-  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  await expect.poll(async () => (await read()).positions).toHaveLength(8);
 
   await setSystemSetting(page, 'threatened-show-squares', false);
   await expect.poll(async () => (await read()).positions).toEqual([]);
   await setSystemSetting(page, 'threatened-show-squares', true);
-  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  await expect.poll(async () => (await read()).positions).toHaveLength(8);
   await releaseAllTokens(page);
   await expect.poll(async () => (await read()).positions).toEqual([]);
 });
@@ -191,7 +192,7 @@ test('GM sees a Large reach weapon threaten from its favorable footprint edge wi
   const friendly = await createFighter(page, 1, 200);
   const hostile = await createFighter(page, -1, 600, { large: true, reach: true });
   await controlToken(page, friendly.tokenId);
-  const read = () => getGridHighlightData(page, LAYER);
+  const read = () => getSquareBadgeData(page);
   await expect.poll(async () => (await read()).positions).toContain('1100,600');
   expect((await read()).positions).toContain('1000,600');
   expect((await read()).positions).not.toContain('900,600');
@@ -556,7 +557,7 @@ test('GM sees red only for the available token-specific AoO pool, refreshing whe
     return combat.id;
   }, { sceneId, first: hostile.tokenId, second: secondId });
   await controlToken(page, friendly.tokenId);
-  const read = () => getGridHighlightData(page, LAYER);
+  const read = () => getSquareBadgeData(page);
   await expect.poll(async () => (await read()).colors).toEqual([ORANGE, RED].sort());
   const badge = page.locator(`.srd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
   const descriptions = await readThreatDescriptions(page);
@@ -603,7 +604,7 @@ test('GM applies Flat-Footed after pool refill and availability follows the effe
   await updateDocument(page, `Combat.${combatId}`, { round: 1, turn: 0 });
   await updateDocument(page, combatantUuid, { 'flags.srd35e.actionEconomy.actions.aoo': 1 });
   await controlToken(page, friendly.tokenId);
-  const read = () => getGridHighlightData(page, LAYER);
+  const read = () => getSquareBadgeData(page);
   const readPool = async () => (await getCombatantActionEconomy(page, encounter.combatId, encounter.combatantIds[0])).actions.aoo;
   const readCount = () => page.evaluate(async uuid => {
     const actor = await fromUuid<Creature>(uuid);
@@ -664,12 +665,13 @@ test('Player sees only orange and a hidden emitter never leaks its threatened sq
     const playerPage = await loginAs(context, 'player');
     await activateScene(playerPage, sceneName);
     await controlToken(playerPage, friendly.tokenId);
-    const read = () => getGridHighlightData(playerPage, LAYER);
+    const read = () => getSquareBadgeData(playerPage);
     const badge = playerPage.locator(`.srd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
     await expect.poll(async () => (await read()).positions).toEqual([]);
     await expect(badge).toHaveCount(0);
     await updateDocument(page, hostile.tokenUuid, { hidden: false });
-    await expect.poll(async () => (await read()).positions).toHaveLength(9);
+    // 7, not 9: friendly and hostile sit on adjacent squares, so both occupied squares are excluded from the 3x3 ring.
+    await expect.poll(async () => (await read()).positions).toHaveLength(7);
     expect((await read()).colors).toEqual([ORANGE]);
     await expect(badge).toHaveCSS('color', 'rgb(255, 153, 0)');
     await expect(gmBadge).toHaveAttribute('aria-label', availableDescription);
@@ -803,11 +805,12 @@ test('GM gets combat-only shading by default, can change its timing, and sees co
   const hostile = await createFighter(page, -1, 600);
   await controlToken(page, friendly.tokenId);
   const badge = page.locator(`.srd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
-  const read = () => getGridHighlightData(page, LAYER);
+  const read = () => getSquareBadgeData(page);
   await expect(badge).toBeVisible();
   expect((await read()).positions).toEqual([]);
   await setThreatTimingFromMenu(page, 'onSelection');
-  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  // 7, not 9: friendly and hostile sit on adjacent squares, so both occupied squares are excluded from the 3x3 ring.
+  await expect.poll(async () => (await read()).positions).toHaveLength(7);
   await setThreatTimingFromMenu(page, 'combatOnly');
   await expect.poll(async () => (await read()).positions).toEqual([]);
   await expect(badge).toBeVisible();
@@ -821,7 +824,7 @@ test('GM gets combat-only shading by default, can change its timing, and sees co
   }, { sceneId, tokenId: hostile.tokenId });
   expect((await read()).positions).toEqual([]);
   await page.evaluate(async id => { await game.combats.get(id)?.update({ round: 1, turn: 0 }); }, combatId);
-  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  await expect.poll(async () => (await read()).positions).toHaveLength(7);
   await page.evaluate(async id => { await game.combats.get(id)?.delete(); }, combatId);
   combatId = undefined;
   await expect.poll(async () => (await read()).positions).toEqual([]);
@@ -833,9 +836,10 @@ test('GM saves a placed token emitted-threat switch without changing the weapon 
   const friendly = await createFighter(page, 1, 500);
   const hostile = await createFighter(page, -1, 600);
   await controlToken(page, friendly.tokenId);
-  const read = () => getGridHighlightData(page, LAYER);
+  const read = () => getSquareBadgeData(page);
   const badge = page.locator(`.srd35e-threat-badge[data-token-id="${friendly.tokenId}"]`);
-  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  // 7, not 9: friendly and hostile sit on adjacent squares, so both occupied squares are excluded from the 3x3 ring.
+  await expect.poll(async () => (await read()).positions).toHaveLength(7);
   let sheet = page.locator(await openDocumentSheet(page, hostile.tokenUuid));
   const field = 'input[name="flags.srd35e.displayEmittedThreat"]';
   await expect(sheet.locator(field)).toBeChecked();
@@ -871,7 +875,7 @@ test('GM saves a placed token emitted-threat switch without changing the weapon 
   await expect.poll(readFlag).toBe(true);
   await controlToken(page, friendly.tokenId);
   await updateDocument(page, friendly.tokenUuid, { 'flags.srd35e.displayEmittedThreat': false });
-  await expect.poll(async () => (await read()).positions).toHaveLength(9);
+  await expect.poll(async () => (await read()).positions).toHaveLength(7);
   await expect(badge).toBeVisible();
 });
 
@@ -906,6 +910,7 @@ test('GM saves prototype emitted-threat defaults and only newly placed tokens in
   }), { first: hostile.tokenId, second: secondId });
   expect(flags.first).not.toBe(false);
   expect(flags.second).toBe(false);
-  await expect.poll(async () => (await getGridHighlightData(page, LAYER)).positions).toHaveLength(9);
-  expect((await getGridHighlightData(page, LAYER)).positions).not.toContain('1300,600');
+  // 7, not 9: friendly and hostile sit on adjacent squares, so both occupied squares are excluded from the 3x3 ring.
+  await expect.poll(async () => (await getSquareBadgeData(page)).positions).toHaveLength(7);
+  expect((await getSquareBadgeData(page)).positions).not.toContain('1300,600');
 });

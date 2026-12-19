@@ -53,7 +53,14 @@ function getSelectedFlankingHighlights(selectedToken: TokenSrd35e): GridOffset[]
   if (!selected) return [];
   const highlights = new Map<string, GridOffset>();
   for (const enemyToken of canvas.tokens.placeables as TokenSrd35e[]) {
-    if (enemyToken === selectedToken || !areOpposed(selected.disposition, enemyToken.document.disposition)) continue;
+    if (
+      enemyToken === selectedToken
+      || !enemyToken.isVisible
+      || !areOpposed(selected.disposition, enemyToken.document.disposition)
+    ) {
+      continue;
+    }
+    
     const target: FlankingToken = {
       tokenUuid: enemyToken.document.uuid,
       disposition: enemyToken.document.disposition,

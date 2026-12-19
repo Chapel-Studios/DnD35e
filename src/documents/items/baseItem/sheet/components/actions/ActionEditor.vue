@@ -62,7 +62,8 @@
 
       <slot name="append" />
 
-      <ActionChainBox />
+      <!-- Turned off until real uses are in place -->
+      <!-- <ActionChainBox /> -->
     </div>
   </li>
 </template>
@@ -80,7 +81,7 @@
   import { CheckBoxFormGroup, NumberFormGroup, SelectFormGroup } from '@vc/fields/index.mjs';
   import { computed, inject } from 'vue';
 
-  import ActionChainBox from './ActionChainBox.vue';
+  // import ActionChainBox from './ActionChainBox.vue';
   import ActionLinkHeader from './ActionLinkHeader.vue';
 
   const {

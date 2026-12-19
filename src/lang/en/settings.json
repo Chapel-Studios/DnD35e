@@ -244,10 +244,6 @@
         "LowerRight": "Lower right",
         "Center": "Center"
       },
-      "AutomateFlankingThreat": {
-        "Name": "Automate Flanking & Threat",
-        "Hint": "Automatically determine flanking and threat."
-      },
       "RandomizeHp": {
         "Name": "Randomize HP",
         "Hint": "Randomize NPC hit points."

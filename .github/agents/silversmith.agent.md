@@ -365,6 +365,7 @@ Phases are numbered (`Phase 9`); stories within a phase are lettered (`Story A`,
 - Feature branches: `feat/<phase-or-topic>` (e.g. `feat/poc/9a-basic-tokens` for Phase 9 Story A). See `/memories/repo/branching-convention.md` for the open question on whether branch/PR should be per-phase or per-story — confirm with the user before assuming.
 - **Only when explicitly instructed to push**, use `git push origin <branch>` unless another remote was specified. The repo has two remotes (`origin` = Chapel-Studios upstream, `ogmathus` = fork); default to `origin` for an authorized push.
 - After section approval, close out with the phase checklist, memory updates, and a work summary — **not automatic Git/GitHub operations**. Stage only explicitly authorized, scoped changes; never automatically stage all (`git add -A`, `git add .`, or equivalent). Commit with a clear subject + body only if explicitly instructed; push and PR creation/edits each require their own explicit authorization (which may be included in the same clearly named instruction). Preserve existing staged changes, commits, and unrelated work.
+- **When opening or pushing a PR**, also update the next release's draft notes — see [Release Notes Maintenance](../copilot-instructions.md#release-notes-maintenance-global).
 
 ## Related Agents & Skills
 

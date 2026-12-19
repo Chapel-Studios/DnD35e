@@ -16,7 +16,6 @@ export const COMBAT_KEYS = {
   SPELLPOINT_COST_FORMULA: 'spellpointCostCustomFormula',
   SHOW_FULL_ATTACK_CHAT_CARD: 'showFullAttackChatCard',
   REPEAT_ANIMATIONS: 'repeatAnimations',
-  AUTOMATE_FLANKING_THREAT: 'automate-flanking-threat',
   THREATENED_SHOW_SQUARES: 'threatened-show-squares',
   THREATENED_DISPLAY_MODE: 'threatened-display-mode',
   SQUARE_BADGE_CORNER: 'square-badge-corner',

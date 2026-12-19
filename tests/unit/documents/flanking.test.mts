@@ -50,6 +50,14 @@ describe('flanking eligibility', () => {
     expect(isFlanking(attacker, target, [flanker('ally', square(1, 0))])).toBe(true);
   });
 
+  it('counts every occupied square once the whole footprint threatens, not just squares that individually re-pass reach', () => {
+    // A large flanker's footprint as a whole is within reach of the target, but its farthest
+    // occupied square alone would fail a per-square reach re-check — the SRD's "any square it
+    // occupies counts for flanking" exception must still apply once the footprint threatens.
+    const attacker = flanker('attacker', [-3, -2, -1, 0], [{ ...medium, baseReach: 2 }]);
+    expect(isFlanking(attacker, target, [flanker('ally', [1, 1, 2, 2])])).toBe(true);
+  });
+
   it('does not use a far occupied square to bypass a large reach weapon dead zone', () => {
     const attacker = flanker('attacker', [0, 0, 2, 2], [{ ...reachWeapon, baseReach: 2, reachLength: 4 }]);
     const diagonalTarget = { ...target, footprint: square(2, 2) };

@@ -49,16 +49,19 @@ function squaresFlankTarget(
 }
 
 function threateningSquares(flanker: Flanker, target: SquareFootprint): GridOffset[] {
-  const result: GridOffset[] = [];
-  const reaches = flanker.reaches.filter(reach =>
+  // Reach/dead-zone eligibility is a whole-footprint property (closest-point distance), not a
+  // per-square one. Once any reach profile threatens the target as a whole, every square the
+  // flanker occupies counts for flanking geometry — the SRD's "any square it occupies counts"
+  // exception for creatures larger than one square. Re-testing reach on each individual square
+  // would wrongly drop a large creature's farther squares even though it threatens the target.
+  const threatens = flanker.reaches.some(reach =>
     getMeleeReachResult(flanker.footprint, target, reach) === 'inReach'
     && (reach.hasReach ? reach.reachLength : reach.baseReach) > 0);
+  if (!threatens) return [];
+  const result: GridOffset[] = [];
   for (let i = flanker.footprint[0]; i < flanker.footprint[2]; i++) {
     for (let j = flanker.footprint[1]; j < flanker.footprint[3]; j++) {
-      const square: SquareFootprint = [i, j, i + 1, j + 1];
-      if (reaches.some(reach => getMeleeReachResult(square, target, reach) === 'inReach')) {
-        result.push({ i, j });
-      }
+      result.push({ i, j });
     }
   }
   return result;

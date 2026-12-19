@@ -48,6 +48,7 @@ When an entry is fixed, set its status to `Resolved` with a link to the change r
 | [KI-007](#ki-007--hit-report-to-the-gm-fails) | Ammunition | Hit report to the GM fails | Accepted |
 | [KI-008](#ki-008--queued-shots-stack-was-deleted) | Ammunition | Queued shot's stack was deleted | Accepted |
 | [KI-009](#ki-009--recovery-undo-clicked-twice) | Ammunition | Recovery Undo clicked twice | Accepted |
+| [KI-010](#ki-010--retarget-button-intermittently-still-visible-after-a-historical-aoo-attack) | Attacks of Opportunity | Retarget button intermittently still visible after a historical AoO attack | Revisit |
 
 ---
 
@@ -157,3 +158,20 @@ Spec: [phase-10-basic-combat.md — Ammo recovery](migration-plan/poc/phase-10-b
 - **Recovery**: add the recovered quantity back to each affected stack.
 - **Why accepted**: only the active GM can Undo, the window is one round-trip, and each rendering disables its own button on click. Serializing Undo across renderings reintroduces the promise-queue machinery removed in the architecture review.
 - **Revisit when**: duplicate Undo is observed in practice.
+
+## Attacks of Opportunity (poc.10 Story G)
+
+Spec: [phase-10-basic-combat.md — Attacks of Opportunity](migration-plan/poc/phase-10-basic-combat.md#story-g--attacks-of-opportunity).
+
+### KI-010 — Retarget button intermittently still visible after a historical AoO attack
+
+- **Status**: Revisit
+- **Accepted**: poc.10 Story R PR feedback round, 2026-12-19
+- **Case**: the GM attacks the historical provoker from the AoO HUD without selecting a target or spending normal actions (`tests/e2e/threatened-squares.spec.ts` — "GM attacks the historical provoker..."). Observed intermittently (failed 2 of 3 consecutive full-suite runs; passed cleanly the other).
+- **Outcome**: the attack card's `[data-action="retarget"]` control is still present a few seconds after the attack resolves, where it's expected to have been removed.
+- **Signal**: only surfaces as an E2E assertion timeout; not reported from manual play.
+- **Recovery**: none observed needed in manual play; unconfirmed whether this is a cosmetic UI race or purely a test-timing artifact.
+- **Why not root-caused now**: discovered as a side effect of unrelated Story R PR-feedback work (flanking/threat badge fixes); not touched by that change. Chasing a non-reproducing intermittent failure wasn't a good use of time against a PR that didn't introduce it.
+- **Revisit when**: a player reports a stuck retarget button, or this failure is seen again while touching AoO/attack-card code.
+
+---

@@ -124,4 +124,12 @@ describe('selected-token flanking square highlights', () => {
     setupCanvas(false, [characterSelected, enemy, ally]);
     expect(getSelectedFlankingHighlights(characterSelected as never)).toEqual([]);
   });
+
+  it('does not reveal an invisible enemy\'s position through flanking squares', () => {
+    const selected = makeToken('selected', 1, square(0, 0));
+    const hiddenEnemy = { ...makeToken('enemy', -1, square(0, 2)), isVisible: false };
+    const ally = makeToken('ally', 1, square(0, 3));
+    setupCanvas(true, [selected, hiddenEnemy, ally]);
+    expect(getSelectedFlankingHighlights(selected as never)).toEqual([]);
+  });
 });

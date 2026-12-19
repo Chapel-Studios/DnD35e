@@ -119,7 +119,7 @@ function refreshThreatenedSquares(): void {
   // The existing per-token occupied-space badge already covers whether a selected token's
   // current square is threatened.
   const occupied: SquareFootprint[] = canvas.tokens.placeables
-    .filter(token => token.actor)
+    .filter(token => token.actor && token.isVisible)
     .map(token => canvas.grid.getOffsetRange(token.bounds));
 
   const badges = [...squareRoles.entries()]

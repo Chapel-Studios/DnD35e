@@ -265,6 +265,15 @@ describe('threatened-square icon badges', () => {
     expect(lastSquareBadges().some(badge => badge.i === 0 && badge.j === 1)).toBe(false);
   });
 
+  it('does not let an invisible occupant suppress a badge and reveal its position by absence', () => {
+    const { tokens } = setupCanvas();
+    vi.mocked(getSelectedFlankingHighlights).mockReturnValue([{ i: 0, j: 1 }]);
+    const hiddenOccupant = { ...makeToken('hidden-occupant', 0), bounds: [0, 1, 1, 2] as SquareFootprint, isVisible: false };
+    tokens.placeables = [...tokens.placeables, hiddenOccupant];
+    refreshThreatenedSquares();
+    expect(lastSquareBadges().some(badge => badge.i === 0 && badge.j === 1)).toBe(true);
+  });
+
   it('coalesces hooks, redraws settings changes, repositions badges on pan and cancels queued rendering on teardown', async () => {
     setupCanvas();
     const callbacks = new Map<string, (...args: unknown[]) => void>();

@@ -139,21 +139,34 @@ export async function getGridInfo (page: Page): Promise<{ size: number; distance
   });
 }
 
-/** Read the real rendered highlight layer, not a system-side geometry cache. */
-export async function getGridHighlightData (
-  page: Page,
-  name: string
-): Promise<{ positions: string[]; colors: number[] }> {
-  return page.evaluate(layerName => {
-    const layer = canvas.interface.grid.getHighlightLayer(layerName);
-    if (!layer) return { positions: [], colors: [] };
-    if (!('geometry' in layer)) throw new Error('Grid highlight layer has no rendered geometry');
-    const geometry = layer.geometry as { graphicsData: { fillStyle: { color: number } }[] };
-    return {
-      positions: [...layer.positions].sort(),
-      colors: [...new Set(geometry.graphicsData.map(shape => shape.fillStyle.color))].sort(),
-    };
-  }, name);
+/**
+ * Read the rendered per-square threat/flanking icon badges (Story R replaced the PIXI
+ * grid-highlight overlay with DOM badges — see `squareBadges.mts`). Converts each badge's
+ * `data-square` grid-offset key back into the same "x,y" world-pixel position string the
+ * old PIXI-layer helper returned, so existing assertions against literal coordinates still
+ * read naturally. `colors` collects each icon's resolved RGB, packed the same way the old
+ * PIXI fill color was (0xRRGGBB).
+ */
+export async function getSquareBadgeData (page: Page): Promise<{ positions: string[]; colors: number[] }> {
+  return page.evaluate(() => {
+    const canvas = (globalThis as any).canvas;
+    const positions: string[] = [];
+    const colors = new Set<number>();
+    for (const badge of document.querySelectorAll<HTMLElement>('.srd35e-square-badge')) {
+      const key = badge.dataset.square;
+      if (!key) continue;
+      const [i, j] = key.split(',').map(Number);
+      const { x, y } = canvas.grid.getTopLeftPoint({ i, j });
+      positions.push(`${x},${y}`);
+      for (const icon of badge.querySelectorAll<HTMLElement>('i')) {
+        const match = icon.style.color.match(/\d+/g);
+        if (!match) continue;
+        const [r, g, b] = match.map(Number);
+        colors.add((r << 16) | (g << 8) | b);
+      }
+    }
+    return { positions: positions.sort(), colors: [...colors].sort((a, b) => a - b) };
+  });
 }
 
 /**

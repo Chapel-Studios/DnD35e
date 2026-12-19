@@ -145,15 +145,6 @@ function registerCombatSettings(): void {
     default: SQUARE_BADGE_CORNER.UPPER_LEFT,
   });
 
-  game.settings.register(SYSTEM_ID, COMBAT_KEYS.AUTOMATE_FLANKING_THREAT, {
-    name: 'srd35e.SETTINGS.AutomateFlankingThreat.Name',
-    hint: 'srd35e.SETTINGS.AutomateFlankingThreat.Hint',
-    scope: 'world',
-    config: false,
-    type: Boolean,
-    default: false,
-  });
-
   game.settings.register(SYSTEM_ID, COMBAT_KEYS.RANDOMIZE_HP, {
     name: 'srd35e.SETTINGS.RandomizeHp.Name',
     hint: 'srd35e.SETTINGS.RandomizeHp.Hint',

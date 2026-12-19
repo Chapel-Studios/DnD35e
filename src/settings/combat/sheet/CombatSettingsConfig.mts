@@ -88,7 +88,6 @@ class CombatSettingsConfig extends VueSettingsBase {
       fields: [
         { key: COMBAT_KEYS.SHOW_FULL_ATTACK_CHAT_CARD, label: 'srd35e.SETTINGS.ShowFullAttackChatCard.Name', hint: 'srd35e.SETTINGS.ShowFullAttackChatCard.Hint', type: 'boolean' },
         { key: COMBAT_KEYS.REPEAT_ANIMATIONS, label: 'srd35e.SETTINGS.RepeatAnimations.Name', hint: 'srd35e.SETTINGS.RepeatAnimations.Hint', type: 'boolean' },
-        { key: COMBAT_KEYS.AUTOMATE_FLANKING_THREAT, label: 'srd35e.SETTINGS.AutomateFlankingThreat.Name', hint: 'srd35e.SETTINGS.AutomateFlankingThreat.Hint', type: 'boolean' },
         { key: COMBAT_KEYS.THREATENED_SHOW_SQUARES, label: 'srd35e.SETTINGS.ThreatenedShowSquares.Name', hint: 'srd35e.SETTINGS.ThreatenedShowSquares.Hint', type: 'boolean' },
         {
           key: COMBAT_KEYS.THREATENED_DISPLAY_MODE,
