@@ -5,6 +5,8 @@ applyTo: "tests/e2e/**"
 
 # Playwright E2E Testing — srd35e
 
+**Confirm before adding new E2E tests.** Never add a new spec file or a new `test(...)` block to an existing spec without first confirming the specific test(s) with the user — describe what you intend to test and wait for a go-ahead. E2E runs are slow and expensive (a multi-minute Foundry boot + run per attempt, often several iterations to land the right assertions), so get scope agreement before writing, not after. This does not restrict fixing, modifying, or running *existing* E2E tests.
+
 These tests drive a **real Foundry v14 instance** (started by `playwright.config.ts`'s `webServer`) against the built system. Tests authenticate via `/join`, drive sheets through Foundry's actual rendering pipeline, and assert against both DOM and document state.
 
 ## Helper Inventory (`tests/e2e/helpers/`)

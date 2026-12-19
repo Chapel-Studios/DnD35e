@@ -6,6 +6,10 @@ description: Step-by-step workflow for adding a new Playwright E2E spec. Use whe
 
 A repeatable recipe for adding Playwright E2E coverage. Pair with [`e2e-testing.instructions.md`](../../instructions/e2e-testing.instructions.md) for selector/idiom reference.
 
+## Confirm Before Writing
+
+**Never add a new spec file or a new `test(...)` block to an existing spec without confirming the specific test(s) with the user first.** State what you intend to test (the scenario, not the full code) and wait for a go-ahead before writing anything. Each E2E attempt costs a multi-minute Foundry boot + run, often repeated several times while assertions get corrected — that cost should be spent deliberately, not by default. This gate applies to *new* tests only; fixing, adjusting, or running existing E2E tests needs no extra confirmation beyond normal work.
+
 ## When to Reach for E2E (vs Unit)
 
 | Question | Test type |
