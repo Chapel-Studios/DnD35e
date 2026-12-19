@@ -47,3 +47,30 @@
     pointer-events: none;
   }
 }
+
+// Per-square threat/flanking icon badges (Story poc10R) — small, non-interactive markers placed
+// within a highlighted grid cell per the configured corner/center setting.
+.srd35e-square-badges {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-index-canvas) + 2);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.srd35e-square-badge {
+  position: absolute;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  // transform is set inline per-badge in squareBadges.mts, since it depends on the
+  // configured anchor corner (grows away from the anchor, not centered on it).
+  font-size: 12px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 80%));
+  pointer-events: auto;
+
+  i {
+    pointer-events: none;
+  }
+}

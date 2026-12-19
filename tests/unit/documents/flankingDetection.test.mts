@@ -1,4 +1,4 @@
-import { isTokenFlanking } from '@documents/token/logic/flankingDetection.mjs';
+import { getSelectedFlankingHighlights,isTokenFlanking } from '@documents/token/logic/flankingDetection.mjs';
 import type { MeleeReach } from '@documents/token/logic/meleeThreat.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,6 +13,7 @@ const square = (i: number, j: number) => [i, j, i + 1, j + 1] as const;
 const makeToken = (id: string, disposition: number, footprint: readonly number[], isCharacter = true) => ({
   actor: isCharacter ? { id, type: 'character' } : { id, type: 'npc' },
   bounds: footprint,
+  isVisible: true,
   document: { uuid: `Token.${id}`, disposition },
 });
 
@@ -74,5 +75,53 @@ describe('live token flanking detection', () => {
     // Only the attacker and target are placed — neither may serve as the other's ally.
     setupCanvas(true, [attacker, target]);
     expect(isTokenFlanking(attacker as never, target as never)).toBe(false);
+  });
+
+  it('does not reveal an invisible ally or attacker through flanking detection', () => {
+    const attacker = makeToken('attacker', 1, square(0, -1));
+    const target = makeToken('target', -1, square(0, 0));
+    const hiddenAlly = { ...makeToken('ally', 1, square(0, 1)), isVisible: false };
+    setupCanvas(true, [attacker, target, hiddenAlly]);
+    expect(isTokenFlanking(attacker as never, target as never)).toBe(false);
+    const hiddenAttacker = { ...attacker, isVisible: false };
+    const ally = makeToken('ally', 1, square(0, 1));
+    setupCanvas(true, [hiddenAttacker, target, ally]);
+    expect(isTokenFlanking(hiddenAttacker as never, target as never)).toBe(false);
+  });
+});
+
+describe('selected-token flanking square highlights', () => {
+  it('finds squares that would complete a flank against each opposed token, merging duplicates', () => {
+    const selected = makeToken('selected', 1, square(0, 0));
+    const enemy = makeToken('enemy', -1, square(0, 2));
+    const ally = makeToken('ally', 1, square(0, 3));
+    setupCanvas(true, [selected, enemy, ally]);
+    const positions = getSelectedFlankingHighlights(selected as never);
+    expect(positions.some(({ i, j }) => i === 0 && j === 1)).toBe(true);
+  });
+
+  it('returns nothing without any opposed token on the canvas', () => {
+    const selected = makeToken('selected', 1, square(0, 0));
+    setupCanvas(true, [selected]);
+    expect(getSelectedFlankingHighlights(selected as never)).toEqual([]);
+  });
+
+  it('returns nothing when no ally already threatens the opposed token', () => {
+    const selected = makeToken('selected', 1, square(0, 0));
+    const enemy = makeToken('enemy', -1, square(0, 2));
+    setupCanvas(true, [selected, enemy]);
+    expect(getSelectedFlankingHighlights(selected as never)).toEqual([]);
+  });
+
+  it('ignores a non-character selected token and non-square grids', () => {
+    const selected = makeToken('selected', 1, square(0, 0), false);
+    const enemy = makeToken('enemy', -1, square(0, 2));
+    const ally = makeToken('ally', 1, square(0, 3));
+    setupCanvas(true, [selected, enemy, ally]);
+    expect(getSelectedFlankingHighlights(selected as never)).toEqual([]);
+
+    const characterSelected = makeToken('selected', 1, square(0, 0));
+    setupCanvas(false, [characterSelected, enemy, ally]);
+    expect(getSelectedFlankingHighlights(characterSelected as never)).toEqual([]);
   });
 });

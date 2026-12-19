@@ -19,6 +19,7 @@ export const COMBAT_KEYS = {
   AUTOMATE_FLANKING_THREAT: 'automate-flanking-threat',
   THREATENED_SHOW_SQUARES: 'threatened-show-squares',
   THREATENED_DISPLAY_MODE: 'threatened-display-mode',
+  SQUARE_BADGE_CORNER: 'square-badge-corner',
   RANDOMIZE_HP: 'randomizeHp',
   ENFORCE_SINGLE_MATERIAL: 'enforceSingleMaterial',
   PLAYER_SELF_DEFENSE: 'playerSelfDefense',
@@ -38,4 +39,21 @@ export const THREAT_DISPLAY_MODE = {
 export const THREAT_DISPLAY_CHOICES = {
   [THREAT_DISPLAY_MODE.COMBAT_ONLY]: 'srd35e.SETTINGS.ThreatenedDisplayMode.CombatOnly',
   [THREAT_DISPLAY_MODE.ON_SELECTION]: 'srd35e.SETTINGS.ThreatenedDisplayMode.OnSelection',
+} as const;
+
+/** Where per-square threat/flanking icon badges sit within a highlighted grid cell (Story R). */
+export const SQUARE_BADGE_CORNER = {
+  UPPER_LEFT: 'upperLeft',
+  UPPER_RIGHT: 'upperRight',
+  LOWER_LEFT: 'lowerLeft',
+  LOWER_RIGHT: 'lowerRight',
+  CENTER: 'center',
+} as const;
+
+export const SQUARE_BADGE_CORNER_CHOICES = {
+  [SQUARE_BADGE_CORNER.UPPER_LEFT]: 'srd35e.SETTINGS.SquareBadgeCorner.UpperLeft',
+  [SQUARE_BADGE_CORNER.UPPER_RIGHT]: 'srd35e.SETTINGS.SquareBadgeCorner.UpperRight',
+  [SQUARE_BADGE_CORNER.LOWER_LEFT]: 'srd35e.SETTINGS.SquareBadgeCorner.LowerLeft',
+  [SQUARE_BADGE_CORNER.LOWER_RIGHT]: 'srd35e.SETTINGS.SquareBadgeCorner.LowerRight',
+  [SQUARE_BADGE_CORNER.CENTER]: 'srd35e.SETTINGS.SquareBadgeCorner.Center',
 } as const;

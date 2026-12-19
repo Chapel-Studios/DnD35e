@@ -81,5 +81,35 @@ function isFlanking(attacker: Flanker, target: FlankingToken, allies: readonly F
   });
 }
 
-export { isFlanking };
+/**
+ * All grid squares where occupying a footprint matching `flanker`'s size would complete a
+ * flank against `target`, given allies already in position and threatening it (Story R). This
+ * never speculates about where an ally could move — `allies` must already be in position.
+ * Reuses `isFlanking()` per candidate footprint rather than deriving new geometry: a bounded
+ * brute-force search over the squares within melee range of `target`, the only region flanking
+ * can matter in.
+ */
+function getFlankingPositions(flanker: Flanker, target: FlankingToken, allies: readonly Flanker[]): GridOffset[] {
+  validateSquareFootprint(flanker.footprint);
+  validateSquareFootprint(target.footprint);
+  const width = flanker.footprint[2] - flanker.footprint[0];
+  const height = flanker.footprint[3] - flanker.footprint[1];
+  const maxReach = Math.max(0, ...flanker.reaches.map(reach => reach.hasReach ? reach.reachLength : reach.baseReach));
+  const radius = Math.ceil(maxReach) + Math.max(width, height);
+  const squares = new Map<string, GridOffset>();
+  for (let i = target.footprint[0] - radius; i < target.footprint[2] + radius; i++) {
+    for (let j = target.footprint[1] - radius; j < target.footprint[3] + radius; j++) {
+      const candidate: SquareFootprint = [i, j, i + width, j + height];
+      if (!isFlanking({ ...flanker, footprint: candidate }, target, allies)) continue;
+      for (let ci = i; ci < i + width; ci++) {
+        for (let cj = j; cj < j + height; cj++) {
+          squares.set(`${ci},${cj}`, { i: ci, j: cj });
+        }
+      }
+    }
+  }
+  return [...squares.values()];
+}
+
+export { getFlankingPositions, isFlanking };
 export type { Flanker, FlankingToken };

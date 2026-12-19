@@ -1581,21 +1581,27 @@ The existing world-level `THREATENED_SHOW_SQUARES` setting gates the display. A 
 
 **Approved display controls**: Combat Settings > Automation contains the world-level timing choice, defaulting to **Only in combat**. Combat-only shading requires a started encounter for the viewed scene (or a scene-independent encounter); badges remain available outside combat. Token and prototype-token Identity settings contain the default-on **Display Emitted Threat** checkbox beside disposition. Native form submission saves `flags.srd35e.displayEmittedThreat`; prototype changes affect newly placed tokens without rewriting existing tokens. The flag filters visualization sources only and does not remove incoming warnings on that token or alter its weapon/action data.
 
-**Occupied-space indicator**: Selected tokens whose current footprint intersects an opposing threat also show a crossed-swords badge just above their artwork. Players see orange and the generic localized tooltip "Your current space is threatened." GMs see red only when an available opposing source actually reaches that token. Availability requires both a positive effective `aooCount` and remaining uses in the stored combatant pool, and is suppressed by Total Defense. Applying Flat-Footed after pool refill therefore suppresses GM availability without spending or refilling the pool; removing it restores availability only if uses remain. These restrictions do not remove orange threat geometry or change player warnings. GM tooltips and accessible labels explicitly distinguish available/unavailable AoOs and refresh when availability changes, including an already-open tooltip; players never receive availability text. The user chose tooltip/accessible-label differentiation without an additional visual marker. Each token is checked against its own opponents, not the combined highlight union, so mixed selections cannot warn about their own allied threats. Badges keep a readable screen size through pan/zoom and follow the overlay's visibility, world-setting and cleanup rules. Square highlights remain beneath token artwork.
+**Occupied-space indicator**: Selected tokens whose current footprint intersects an opposing threat also show a crossed-swords badge just above their artwork. Players see orange and the generic localized tooltip "Your current space is threatened." GMs see red only when an available opposing source actually reaches that token. Availability requires both a positive effective `aooCount` and remaining uses in the stored combatant pool, and is suppressed by Total Defense. Applying Flat-Footed after pool refill therefore suppresses GM availability without spending or refilling the pool; removing it restores availability only if uses remain. These restrictions do not remove orange threat geometry or change player warnings. GM tooltips and accessible labels explicitly distinguish available/unavailable AoOs and refresh when availability changes, including an already-open tooltip; players never receive availability text. The user chose tooltip/accessible-label differentiation without an additional visual marker. Each token is checked against its own opponents, not the combined highlight union, so mixed selections cannot warn about their own allied threats. Badges keep a readable screen size through pan/zoom and follow the overlay's visibility, world-setting and cleanup rules. This above-token occupied-space badge is unchanged by Story R; it is distinct from the per-square icon badges described below.
 
 **Threat-display follow-up validation**: 27 focused unit tests, two targeted real-Foundry GM/player E2E tests and isolated `build:dist` (including lint/typecheck) passed. Tests verify live updates to an open GM tooltip and accessible label as AoOs are exhausted, the absence of an extra text marker, and generic player labels even while the same threat is available to the GM. Total Defense application/removal suppresses/restores GM availability without changing threat geometry; player highlight and badge output remains unchanged. The Flat-Footed regression applies/removes the actual condition after pool refill, verifies the effective count suppresses/restores GM availability without changing geometry or remaining uses, and confirms that removing it after exhaustion does not refill the pool. AoO lookup is restricted to the viewed scene (or a scene-independent encounter); a regression test verifies that a matching token ID in another scene's active encounter cannot turn on-selection highlights or badges red.
 
 **Validation**: The initial overlay passed 73 targeted unit tests and the isolated `build:dist`. The occupied-space badge follow-up passed 27 focused badge/melee unit tests, another isolated build and five real-Foundry E2E tests. The final controls passed 37 focused threat/geometry/range unit tests, isolated `build:dist` (including lint/typecheck) and all eight real-Foundry E2E tests from a clean private world. Coverage includes combined selection, equipment/disposition/world-setting refresh, Large reach-weapon footprints and dead zones, token-specific AoO pools, player visibility, badge color/cleanup/tooltip/pan/zoom, timing dropdown persistence and combat start/end refresh without reselection, native token flag save/reopen, incoming warnings with emitted display disabled, and prototype inheritance. Foundry's native placed-token configuration releases selection for its preview; those tests explicitly reselect after saving. An earlier dual-client navigation failure did not recur in the clean full run. All Story Q implementation and combined verification are user-approved.
 
-### Flanking-bonus square highlighting (green)
+> **Superseded by Story R**: The full-square colored overlay described above (`canvas.interface.grid`'s `srd35e-threat` highlight layer, `layer.highlightPosition()`) was replaced by per-square icon badges — see below. `buildThreatHighlights()`/`getThreatenedTokenState()`'s square/color *resolution* logic (which square, which color, red-vs-orange GM availability) is unchanged and still the single source of truth; only the *rendering* of that result changed from a solid PIXI fill to a DOM icon badge. The occupied-space indicator above is untouched.
 
-In combat, when a token is selected, green highlights show positions where that token would complete a flank against an enemy with an ally **already in position and threatening that enemy**. Do not highlight positions that would require another creature to move into place. Evaluate positions per selected token, including its melee reach and token size; if its current position qualifies, highlight that too. The highlights are geometric guidance, not a new pathfinding system.
+### Per-square threat/flanking icon badges
 
-Story R replaces the current solid threat-square coloration with diagonal stripes: a square with only threat or only flanking alternates its color with clear space. When both apply, interleave flank color, clear space, threat color, clear space. Preserve the existing orange/red threat distinction and avoid obscuring the background. Green flank highlighting is combat-only; existing threat-display timing remains independently applicable to threat highlights.
+Diagonal striping (an earlier proposal to combine two highlight colors per square) was dropped in favor of reusing the already-shipped occupied-space badge technique: small, non-interactive DOM icon badges positioned over the canvas via `canvas.stage.toGlobal()`, rather than any PIXI fill, texture, or line-stroke geometry. This sidesteps the problem the stripe proposal was solving (two colors sharing one square) by giving each role its own icon instead of a shared fill.
+
+- **Threat**: any square `buildThreatHighlights()` resolves gets a `fa-swords` icon, colored orange (player-visible) or red (GM-only, when an opposing source has an AoO available right now) — the exact same color/availability resolution Story Q already shipped, just rendered as an icon instead of a fill.
+- **Flanking**: in combat, when a token is selected, `fa-people-arrows-left-right` icons (green) mark squares where that selected token would complete a flank against an enemy with an ally **already in position and threatening that enemy**. Do not highlight positions that would require another creature to move into place. Evaluated per selected token, including its melee reach and token size; if its current position qualifies, it's included. This is geometric guidance, not a new pathfinding system. Flanking badges are unconditionally combat-only — independent of the `THREATENED_DISPLAY_MODE` timing choice, which governs threat only.
+- **A square can carry multiple icons** (e.g. both threat and flanking at once), rendered side by side in the same badge. The icon-list design is intentionally open-ended — a future generic "hazard" icon (or others) can be added as another slot without reworking this mechanism. Nothing hazard-related is implemented this phase.
+
+**Placement**: Icons sit inside the square, not as a color wash — upper-left corner by default. A world setting (`SQUARE_BADGE_CORNER`, exposed in Combat Settings) lets the GM choose any of the four corners or the center instead, applying to every per-square badge.
 
 **The flanking bonus itself (+2 to melee attack rolls) is in scope for poc.10**. The attack roll dialog's existing Flanking checkbox is pre-checked when detection is reliable and remains manually overridable. For delayed AoOs, use historical positions where sufficient information is available; if flanking cannot be determined reliably, leave the checkbox for the player to set manually rather than guessing from current positions. Extended flanking abuse-prevention (e.g. Improved Uncanny Dodge negation) is out of scope, deferred alongside other flanking-sensitive feats/abilities.
 
-Highlights remain gated by the existing `THREATENED_SHOW_SQUARES` setting. Story R owns flanking geometry, the attack bonus and the striped threat/flanking visualization.
+Badges remain gated by the existing `THREATENED_SHOW_SQUARES` setting. Story R owns flanking geometry, the attack bonus and the per-square icon-badge visualization (including the now-shared rendering of threat squares).
 
 ---
 
@@ -1683,7 +1689,10 @@ This is the original phase inventory, not a finalized file plan for Stories O/G/
 | `src/documents/combat/CombatSrd35e.mts` | Custom Combat class; `_onStartTurn()` override resets action economy on turn advance, `_onStartRound()` override auto-applies Flat-Footed on combat's first round (§10.1) |
 | `src/documents/combat/CombatTrackerSrd35e.mts` | Custom `CombatTracker` (or template/hook injection, per Spike 2's verdict): action pips (§10.2) and Story U's ammo recovery controls |
 | `src/canvas/token/hud/` | Token HUD bottom row: Weapon Attacks (expandable list of weapon actions + Throw) and Combat Maneuvers (single Total Defense entry this phase; alpha.3 adds real maneuvers) controls |
-| `src/canvas/token/logic/threatenedSquares.mts` | Threatened-square (orange/red) + flanking-square (green) highlight computation, incl. `isFlanking()` geometry helper |
+| `src/documents/token/logic/threatenedSquares.mts` | Merges threat (orange/red) and flanking (green) square roles and renders them as per-square icon badges via `squareBadges.mts` |
+| `src/documents/token/logic/squareBadges.mts` | DOM icon-badge rendering for per-square threat/flanking markers (Story R), extensible to future roles (e.g. hazards); position follows the `SQUARE_BADGE_CORNER` setting |
+| `src/documents/token/logic/flanking.mts` | Pure flanking geometry: `isFlanking()` opposite-border/corner check and `getFlankingPositions()` candidate-square search |
+| `src/documents/token/logic/flankingDetection.mts` | Canvas glue: `isTokenFlanking()` (live attack-dialog detection) and `getSelectedFlankingHighlights()` (selected-token flank squares) |
 | `src/canvas/token/logic/highGround.mts` | `isOnHigherGround(attackerToken, targetToken)` — compares `TokenDocument#elevation` against `HIGH_GROUND_ELEVATION_SQUARES` (§10.7), converted via the same `convertToLocalizedDistance()` helper `isWithinReach()` uses |
 | `src/dice/templates/attack-roll-card.hbs` | Attack chat card template |
 | `src/dice/templates/resolution-card.hbs` | Resolution chat card template (§10.7/§10.8): final hit/miss verdict + applied Combat Status/Overrides summary + damage roll (auto-applied on a hit) + Undo button |
@@ -2189,14 +2198,15 @@ Multi-session GM authority and failover are deferred to the [post-release wishli
 ---
 
 ### Story R — Flanking
+**Status**: ✅ Complete. Implemented, automatically verified (unit tests + isolated `build:dist`), and user-approved across several live-testing rounds (anchor-corner growth direction, occupancy exclusion, badge margin).
 **User**: Player / GM
 
-**Delivers**: Flanking geometry, its melee attack bonus and striped threat/flanking position highlights. See [Flanking-bonus square highlighting](#flanking-bonus-square-highlighting-green) for the agreed interaction.
+**Delivers**: Flanking geometry, its melee attack bonus and per-square threat/flanking icon badges. See [Per-square threat/flanking icon badges](#per-square-threatflanking-icon-badges) for the agreed interaction.
 
-- [ ] Implement flanking eligibility and geometry, including an ally already threatening the target, supported token sizes and melee reach
-- [ ] Auto-detect the +2 melee attack modifier in the existing manually overridable dialog toggle; avoid guessing for delayed AoOs when historical information is insufficient
-- [ ] Replace solid threat highlights with diagonal colored/clear stripes and interleave threat and flank stripes on overlap; show flanking positions only for selected tokens in combat
-- [ ] Verify the bonus and highlights agree for flanking and non-flanking positions, including supported token sizes, reach and delayed AoOs
+- [x] Implement flanking eligibility and geometry, including an ally already threatening the target, supported token sizes and melee reach
+- [x] Auto-detect the +2 melee attack modifier in the existing manually overridable dialog toggle; avoid guessing for delayed AoOs when historical information is insufficient
+- [x] Replace the solid threat-square overlay and add flanking with per-square icon badges (extensible to future roles), with a GM-configurable corner/center position; show flanking badges only for selected tokens in combat
+- [x] Verify the bonus and badges agree for flanking and non-flanking positions, including supported token sizes, reach and delayed AoOs
 
 ---
 
@@ -2284,7 +2294,7 @@ $typed(slashing, 2d6) + $typed(fire, 1d6)
 
 #### Remaining work and execution order
 
-Story E is merged. Stories F, H, I, and J are complete. The former F → G delivery plan predates the split: O and Q are prerequisites for G; R owns flanking. Story P is deferred to alpha.3. The detailed sequence among remaining work has not been agreed. Story letters identify work, not delivery order. The uniform undo/Ctrl+Z architecture remains in the post-release wishlist.
+Story E is merged. Stories F, H, I, J, Q, V, and R are complete. The former F → G delivery plan predates the split: O and Q are prerequisites for G. Story P is deferred to alpha.3. The detailed sequence among remaining work has not been agreed. Story letters identify work, not delivery order. The uniform undo/Ctrl+Z architecture remains in the post-release wishlist.
 
 - **H first** establishes advisory/banner semantics consumed by F's ranged diagnostics. *(Complete.)*
 - **I second**: exposed Secret AE authoring on Character/Creature sheets (previously engine-ready but UI-gated to items only). *(Complete — no longer a Story J prerequisite now that J no longer touches secret resolution.)*
@@ -2318,7 +2328,7 @@ Story V (quick-access container drawing and item-count limits — follows F's co
 Story O (bonus-round foundation) ──┐
 Story Q (threat geometry) ─────────┴──► Story G (AoO detection/reactions)
 Story P (weapon trip and movement-ending AoO outcomes) — deferred to alpha.3
-Story R (flanking) — separately planned
+Story R (flanking) — complete
 ```
 
 Spikes 1, 2, and 3 (already resolved above) were fully independent research tasks that informed downstream scope. Historically, B and C could start simultaneously; A consumed B's action-economy shape; D joined the attack trigger, execution engine and attack card; E followed D with defense/resolution. G additionally needs B's movement foundation, O's bonus sequencing and Q's threat geometry; F supplies the ranged-provocation signal when its projectile execution work is complete. U consumes F's resolved ammunition outcomes. H and I were both structurally independent and are now complete.

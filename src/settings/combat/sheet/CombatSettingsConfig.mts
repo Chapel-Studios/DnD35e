@@ -11,7 +11,7 @@ import type { SettingsSection } from '../../core/index.mjs';
 import { SYSTEM_ID } from '../../shared.mjs';
 import { GenericSettingsApp } from '../../shared/sheet/index.mjs';
 import { saveSystemSettings } from '../../shared/systemSettings.mjs';
-import { COMBAT_KEYS, THREAT_DISPLAY_CHOICES } from '../constants.mjs';
+import { COMBAT_KEYS, SQUARE_BADGE_CORNER_CHOICES, THREAT_DISPLAY_CHOICES } from '../constants.mjs';
 
 // Foundry global UI reference
 declare const ui: typeof foundry.ui;
@@ -96,6 +96,13 @@ class CombatSettingsConfig extends VueSettingsBase {
           hint: 'srd35e.SETTINGS.ThreatenedDisplayMode.Hint',
           type: 'string',
           choices: Object.entries(THREAT_DISPLAY_CHOICES).map(([value, label]) => ({ value, label })),
+        },
+        {
+          key: COMBAT_KEYS.SQUARE_BADGE_CORNER,
+          label: 'srd35e.SETTINGS.SquareBadgeCorner.Name',
+          hint: 'srd35e.SETTINGS.SquareBadgeCorner.Hint',
+          type: 'string',
+          choices: Object.entries(SQUARE_BADGE_CORNER_CHOICES).map(([value, label]) => ({ value, label })),
         },
         { key: COMBAT_KEYS.RANDOMIZE_HP, label: 'srd35e.SETTINGS.RandomizeHp.Name', hint: 'srd35e.SETTINGS.RandomizeHp.Hint', type: 'boolean' },
       ],

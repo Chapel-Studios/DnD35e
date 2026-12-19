@@ -2,12 +2,12 @@ import { characterActorType } from '@actors/actorTypes.mjs';
 import type { Creature } from '@actors/creature/Creature.mjs';
 import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 
-import { type Flanker, type FlankingToken,isFlanking } from './flanking.mjs';
-import { getActorMeleeReaches } from './threatHighlights.mjs';
+import { type Flanker, type FlankingToken, getFlankingPositions, isFlanking } from './flanking.mjs';
+import { areOpposed, getActorMeleeReaches } from './threatHighlights.mjs';
 
 function toFlanker(token: TokenSrd35e): Flanker | undefined {
   const actor = token.actor;
-  if (actor?.type !== characterActorType) return undefined;
+  if (!token.isVisible || actor?.type !== characterActorType) return undefined;
   return {
     tokenUuid: token.document.uuid,
     disposition: token.document.disposition,
@@ -41,4 +41,36 @@ function isTokenFlanking(attackerToken: TokenSrd35e, targetToken: TokenSrd35e): 
   return isFlanking(attacker, target, allies);
 }
 
-export { isTokenFlanking };
+/**
+ * Squares (Story R) where `selectedToken` would complete a flank against some opposed token
+ * on the canvas, given an ally already in position and threatening that opponent. Scans every
+ * opposed token as a potential target and merges the resulting candidate squares. Callers gate
+ * this to combat + an actual selection; it does no gating of its own beyond grid/actor checks.
+ */
+function getSelectedFlankingHighlights(selectedToken: TokenSrd35e): GridOffset[] {
+  if (!canvas.grid.isSquare) return [];
+  const selected = toFlanker(selectedToken);
+  if (!selected) return [];
+  const highlights = new Map<string, GridOffset>();
+  for (const enemyToken of canvas.tokens.placeables as TokenSrd35e[]) {
+    if (enemyToken === selectedToken || !areOpposed(selected.disposition, enemyToken.document.disposition)) continue;
+    const target: FlankingToken = {
+      tokenUuid: enemyToken.document.uuid,
+      disposition: enemyToken.document.disposition,
+      footprint: canvas.grid.getOffsetRange(enemyToken.bounds),
+    };
+    const allies: Flanker[] = [];
+    for (const token of canvas.tokens.placeables as TokenSrd35e[]) {
+      if (token === selectedToken || token === enemyToken) continue;
+      const ally = toFlanker(token);
+      if (ally) allies.push(ally);
+    }
+    if (!allies.length) continue;
+    for (const square of getFlankingPositions(selected, target, allies)) {
+      highlights.set(`${square.i},${square.j}`, square);
+    }
+  }
+  return [...highlights.values()];
+}
+
+export { getSelectedFlankingHighlights, isTokenFlanking };

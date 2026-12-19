@@ -6,6 +6,13 @@ function validateSquareFootprint(footprint: SquareFootprint): void {
   }
 }
 
+function containsSquare(footprint: SquareFootprint, i: number, j: number): boolean {
+  return i >= footprint[0]
+    && j >= footprint[1]
+    && i < footprint[2]
+    && j < footprint[3];
+}
+
 function getClosestSquareOffsets(
   first: SquareFootprint,
   second: SquareFootprint
@@ -23,5 +30,5 @@ function getClosestSquareOffsets(
   return [{ i: i1, j: j1 }, { i: i2, j: j2 }];
 }
 
-export { getClosestSquareOffsets, validateSquareFootprint };
+export { containsSquare,getClosestSquareOffsets, validateSquareFootprint };
 export type { SquareFootprint };

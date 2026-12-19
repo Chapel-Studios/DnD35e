@@ -1,4 +1,4 @@
-import { type Flanker, type FlankingToken,isFlanking } from '@documents/token/logic/flanking.mjs';
+import { type Flanker, type FlankingToken, getFlankingPositions,isFlanking } from '@documents/token/logic/flanking.mjs';
 import type { MeleeReach } from '@documents/token/logic/meleeThreat.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -67,5 +67,31 @@ describe('flanking eligibility', () => {
     const attacker = flanker('attacker', square(0, -1));
     expect(() => isFlanking(attacker, { ...target, footprint: [0, 0, 0, 1] }, [])).toThrow(RangeError);
     expect(() => isFlanking({ ...attacker, reaches: [{ ...medium, baseReach: -1 }] }, target, [])).toThrow(RangeError);
+  });
+});
+
+describe('candidate flanking positions', () => {
+  it('finds a known-good position and excludes a known-bad one relative to a positioned ally', () => {
+    const ally = flanker('ally', square(0, 1));
+    const positions = getFlankingPositions(flanker('candidate', square(0, 0)), target, [ally]);
+    expect(positions.some(({ i, j }) => i === 0 && j === -1)).toBe(true);
+    expect(positions.some(({ i, j }) => i === 1 && j === 0)).toBe(false);
+  });
+
+  it('returns no positions without an ally already in place', () => {
+    expect(getFlankingPositions(flanker('candidate', square(0, 0)), target, [])).toEqual([]);
+  });
+
+  it('includes every occupied square of a qualifying large-footprint candidate', () => {
+    const ally = flanker('ally', square(0, 1));
+    const large = flanker('candidate', [0, 0, 2, 2], [{ ...medium, baseReach: 2 }]);
+    const positions = getFlankingPositions(large, target, [ally]);
+    for (const [i, j] of [[-1, -2], [-1, -1], [0, -2], [0, -1]]) {
+      expect(positions.some(square => square.i === i && square.j === j)).toBe(true);
+    }
+  });
+
+  it('rejects invalid footprints rather than silently returning no positions', () => {
+    expect(() => getFlankingPositions(flanker('candidate', [0, 0, 0, 1]), target, [])).toThrow(RangeError);
   });
 });
