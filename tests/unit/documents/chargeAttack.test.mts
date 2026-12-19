@@ -5,6 +5,7 @@ import { initializeBonusRoundBudget } from '@documents/combat/combatant/bonusRou
 import { canUseHandAttack, getActionEconomy, getHandBab, markChargedThisTurn, refundAction, resetActionEconomy, spendAction } from '@documents/combat/combatant/combatantActionEconomy.mjs';
 import type { CombatantSrd35e } from '@documents/combat/combatant/CombatantSrd35e.mjs';
 import { getWeaponActionChoices } from '@documents/token/hud/tokenHudActions.mjs';
+import { isTokenFlanking } from '@documents/token/logic/flankingDetection.mjs';
 import type { TokenSrd35e } from '@documents/token/TokenSrd35e.mjs';
 import type { FamiliarSchema } from '@helpers/formulae/types.mjs';
 import { WEAPON_ACTION_TYPE } from '@items/baseItem/actions/constants.mjs';
@@ -20,6 +21,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@items/baseItem/actions/logic/actionParticipant.mjs', () => ({
   participantToken: (participant: TokenSrd35e) => participant,
   participantActor: (participant: TokenSrd35e) => participant.actor,
+}));
+
+vi.mock('@documents/token/logic/flankingDetection.mjs', () => ({
+  isTokenFlanking: vi.fn(() => false),
 }));
 
 class TestWeaponAttack extends WeaponAttackDataModel {
@@ -240,6 +245,32 @@ describe('shared defensive fighting', () => {
     expect(toggle.createRollModifiers(false, MAIN_HAND_EQUIP_SLOT).attackModifiers).toEqual([]);
   });
 });
+
+describe('melee flanking detection (Story R)', () => {
+  afterEach(() => vi.mocked(isTokenFlanking).mockReset().mockReturnValue(false));
+
+  it('only auto-detects flanking once both an actor and target token are known', async () => {
+    const { token } = await buildCharge(6);
+    expect(createMeleeCombatModifiers(token, undefined, false).find(mod => mod.id === 'flanking')).toMatchObject({
+      checked: false, wasAutoDetected: true,
+    });
+    expect(isTokenFlanking).not.toHaveBeenCalled();
+  });
+
+  it('pre-checks Flanking when live detection succeeds, and applies the +2 bonus when checked', async () => {
+    const { token } = await buildCharge(6);
+    const targetToken = { document: { uuid: 'Token.target' } } as unknown as TokenSrd35e;
+    vi.mocked(isTokenFlanking).mockReturnValue(true);
+    const toggle = createMeleeCombatModifiers(token, targetToken, false).find(mod => mod.id === 'flanking')!;
+    expect(isTokenFlanking).toHaveBeenCalledWith(token, targetToken);
+    expect(toggle).toMatchObject({ checked: true, wasAutoDetected: true });
+    expect(toggle.createRollModifiers(true, MAIN_HAND_EQUIP_SLOT).attackModifiers).toEqual([
+      expect.objectContaining({ id: 'flanking', value: 2 }),
+    ]);
+    expect(toggle.createRollModifiers(false, MAIN_HAND_EQUIP_SLOT).attackModifiers).toEqual([]);
+  });
+});
+
 
 describe('charge attack spending', () => {
   it('promotes the second ordinary weapon attack to a full attack in post-execution', async () => {

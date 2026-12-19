@@ -7,6 +7,13 @@
 - **No automatic stage-all** (`git add -A`, `git add .`, or equivalent). Stage only explicitly authorized, scoped changes when instructed; preserve existing staged changes, commits, and unrelated work. The user will normally stage changes themselves as a showing of approving the code changes and part of their review of completed work.
 - See [SilverSmith branch/PR guidance](agents/silversmith.agent.md#branch--pull-request-conventions) and [branching conventions](repo-memory/branching-convention.md) for defaults that apply only after authorization.
 
+## Release Notes Maintenance (Global)
+
+- `docs/releases/<version>-poc.md` holds the notes for a published version. The **next, not-yet-tagged** patch version's file is the **in-progress draft**, named with a `wip_` prefix: current `package.json` `"version"` with the patch number incremented by one, e.g. `14.0.1` → `wip_14.0.2-poc.md`. Create it (matching the structure of the most recent published file) if it doesn't exist yet.
+- **Whenever a PR is opened or pushed**, add or update a terse, user-facing bullet under that draft's "What's changed" section summarizing the PR's change. No internal implementation detail, no PR numbers — match the tone of existing `docs/releases/*.md` files.
+- At actual release time, drop the `wip_` prefix (`git mv wip_14.0.2-poc.md 14.0.2-poc.md`) as part of finalizing the release — this is the one step that falls under the authorization gate below.
+- Editing the `wip_`-prefixed draft is ordinary documentation upkeep, not a release operation — it does not require the explicit-authorization gate above. Dropping the `wip_` prefix, tagging, or publishing still does.
+
 ## Project Overview
 FoundryVTT v14 game system for 3.5e. TypeScript 5.9, Vue 3.5, Vite, Pinia.
 - Public-facing descriptions and project prose must avoid the full trademarked game name and its ampersand abbreviation; use “3.5e,” “3.5 SRD System,” or the existing “DnD35e” project name as context appropriate.

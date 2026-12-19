@@ -51,9 +51,15 @@ const foundrySystemDir = foundryDataPath
 let buildOutDir = foundrySystemDir ? path.join(foundrySystemDir, 'srd35e') : path.resolve(__dirname, 'dist');
 
 // Replace Vite's built-in emptyOutDir with a mode-aware alternative.
-// Prod: hard-deletes the full output dir (mirrors emptyOutDir:true behaviour).
+// Dist: hard-deletes the full output dir (mirrors emptyOutDir:true behaviour) — safe only
+// because mode === 'dist' always redirects buildOutDir to the isolated repo-local dist/,
+// never a live Foundry install.
 // Watch: never touches packs, including stale ones held open by Foundry.
-// One-shot dev: preserves active packs and best-effort prunes stale ones.
+// One-shot dev/prod (both of which target the live Foundry dir when local.config.json is
+// set): preserves active packs and best-effort prunes stale ones. A bare `npm run build`
+// previously shared dist's destructive full-wipe despite targeting the same live directory
+// as `build:dev` — that wiped dev-only packs (macros-dev, dev-effects) with no way back,
+// since the production manifest never recreates them. Only an isolated dist build may wipe.
 export function cleanOutputDir (mode: string): Plugin {
   return {
     name: 'clean-output-dir',
@@ -61,7 +67,7 @@ export function cleanOutputDir (mode: string): Plugin {
     enforce: 'pre',
     async buildStart () {
       if (!(await fs.pathExists(buildOutDir))) return;
-      if (!this.meta.watchMode && (mode === 'production' || mode === 'dist')) {
+      if (!this.meta.watchMode && mode === 'dist') {
         await fs.emptyDir(buildOutDir);
         return;
       }

@@ -3,7 +3,7 @@
  */
 
 import { SYSTEM_ID } from '../shared.mjs';
-import { COMBAT_KEYS, COMBAT_MENU, THREAT_DISPLAY_CHOICES, THREAT_DISPLAY_MODE } from './constants.mjs';
+import { COMBAT_KEYS, COMBAT_MENU, SQUARE_BADGE_CORNER, SQUARE_BADGE_CORNER_CHOICES, THREAT_DISPLAY_CHOICES, THREAT_DISPLAY_MODE } from './constants.mjs';
 import {
   PARTY_MEMBER_DEATH_THRESHOLD_DEFAULT,
   STANDARD_ACTOR_DEATH_THRESHOLD_DEFAULT,
@@ -135,13 +135,14 @@ function registerCombatSettings(): void {
     default: THREAT_DISPLAY_MODE.COMBAT_ONLY,
   });
 
-  game.settings.register(SYSTEM_ID, COMBAT_KEYS.AUTOMATE_FLANKING_THREAT, {
-    name: 'srd35e.SETTINGS.AutomateFlankingThreat.Name',
-    hint: 'srd35e.SETTINGS.AutomateFlankingThreat.Hint',
+  game.settings.register(SYSTEM_ID, COMBAT_KEYS.SQUARE_BADGE_CORNER, {
+    name: 'srd35e.SETTINGS.SquareBadgeCorner.Name',
+    hint: 'srd35e.SETTINGS.SquareBadgeCorner.Hint',
     scope: 'world',
     config: false,
-    type: Boolean,
-    default: false,
+    type: String,
+    choices: SQUARE_BADGE_CORNER_CHOICES,
+    default: SQUARE_BADGE_CORNER.UPPER_LEFT,
   });
 
   game.settings.register(SYSTEM_ID, COMBAT_KEYS.RANDOMIZE_HP, {

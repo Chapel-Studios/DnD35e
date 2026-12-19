@@ -39,6 +39,10 @@
       "ThreatenedSpace": "Your current space is threatened.",
       "ThreatenedSpaceAoOAvailable": "Your current space is threatened. An opposing creature has an attack of opportunity available.",
       "ThreatenedSpaceAoOUnavailable": "Your current space is threatened. No opposing creature threatening this space currently has an attack of opportunity available.",
+      "ThreatenedSquare": "This square is threatened.",
+      "ThreatenedSquareAoOAvailable": "This square is threatened. An opposing creature has an attack of opportunity available against anyone here.",
+      "ThreatenedSquareAoOUnavailable": "This square is threatened. No opposing creature threatening it currently has an attack of opportunity available.",
+      "FlankingSquare": "Standing here would complete a flank against an enemy, with an ally already in position.",
       "BONUS_ROUND": {
         "Label": "Bonus Round",
         "Create": "Set Up Bonus Round",

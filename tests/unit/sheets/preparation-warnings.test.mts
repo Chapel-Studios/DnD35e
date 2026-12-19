@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { DocumentSheetStoreSymbol } from '@documents/document/index.mjs';
+import { DocumentSheetStoreSymbol, TabStoreSymbol } from '@documents/document/index.mjs';
 import { getPreparationWarningBannerState, preparationWarningKey, setPreparationWarningBanner } from '@documents/document/preparationWarningPreferences.mjs';
 import type { PreparationWarning } from '@documents/document/preparationWarnings.mjs';
 import { pushPreparationWarning, pushPreparationWarningToHosts } from '@documents/document/preparationWarnings.mjs';
@@ -18,6 +18,8 @@ import { computed, defineComponent, h, ref } from 'vue';
 
 vi.mock('@documents/document/index.mjs', () => ({
   DocumentSheetStoreSymbol: Symbol('documentSheet'),
+  TabStoreSymbol: Symbol('tabStore'),
+  preparationWarningsTab: { id: 'preparation-warnings' },
   defaultDetailsTab: {},
 }));
 
@@ -230,7 +232,8 @@ describe('preparation diagnostic prominence', () => {
     source.uuid = `Actor.hero.Item.${mode}`;
     source._preparationWarnings = [makeWarning(source.uuid)];
     const store = makeStore(mode);
-    const global = { provide: { [DocumentSheetStoreSymbol]: store } };
+    const activateTab = vi.fn();
+    const global = { provide: { [DocumentSheetStoreSymbol]: store, [TabStoreSymbol]: { activateTab } } };
     const tab = mount(PreparationWarningsTab, { global });
     const banner = mount(PreparationWarningsBanner, { global });
     expect(tab.find('summary .fa-ellipsis-vertical').exists()).toBe(true);
@@ -243,8 +246,12 @@ describe('preparation diagnostic prominence', () => {
     await tab.findAll('button')[0].trigger('click');
     await flushPromises();
     expect(banner.find('.preparation-warnings-banner').exists()).toBe(true);
+    await banner.find('.preparation-warnings-banner-summary').trigger('click');
+    expect(activateTab).toHaveBeenCalledWith('preparation-warnings');
+    activateTab.mockClear();
     await banner.get('button').trigger('click');
     expect(banner.find('.preparation-warnings-banner').exists()).toBe(false);
+    expect(activateTab).not.toHaveBeenCalled();
     await tab.findAll('button')[2].trigger('click');
     await flushPromises();
     expect(banner.find('.preparation-warnings-banner').exists()).toBe(true);

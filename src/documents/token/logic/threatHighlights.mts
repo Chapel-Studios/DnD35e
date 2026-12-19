@@ -5,9 +5,9 @@ import type { IMeleeWeaponAction } from '@items/physical/weapon/actions/WeaponAt
 import { getMeleeReachResult, getThreatenedSquares, type MeleeReach } from './meleeThreat.mjs';
 import type { SquareFootprint } from './squareFootprint.mjs';
 
-const THREAT_HIGHLIGHT_LAYER = 'srd35e-threat';
 const THREAT_COLOR = 0xff9900;
 const AVAILABLE_AOO_COLOR = 0xff3333;
+const FLANK_COLOR = 0x33cc33;
 
 interface ThreatEmitter {
   disposition: number | null;
@@ -79,9 +79,9 @@ export {
   areOpposed,
   AVAILABLE_AOO_COLOR,
   buildThreatHighlights,
+  FLANK_COLOR,
   getActorMeleeReaches,
   getThreatenedTokenState,
   THREAT_COLOR,
-  THREAT_HIGHLIGHT_LAYER,
 };
 export type { ThreatEmitter, ThreatenedTokenState, ThreatHighlight };

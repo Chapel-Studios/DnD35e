@@ -33,6 +33,9 @@ If a note grows past ~50 lines or sprouts diagrams, promote it to `docs/architec
 - [tsconfig-tests-include.md](tsconfig-tests-include.md) — `tests/**/*` must be in `tsconfig.json` `include`; `test:ci` must gate on typecheck
 - [test-decomposition-pattern.md](test-decomposition-pattern.md) — Three-layer (pure / narrow / round-trip) test split
 
+### Build & tooling
+- [build-production-mode-live-dev-wipe.md](build-production-mode-live-dev-wipe.md) — A bare `npm run build` used to destructively wipe the live Foundry dev install; verify builds in an isolated snapshot instead
+
 ### Process & workflow
 - [branching-convention.md](branching-convention.md) — Branch = phase, commit = story
 - [cross-cutting-refactor-strategy.md](cross-cutting-refactor-strategy.md) — Wave/group PR sequencing for repo-wide refactors

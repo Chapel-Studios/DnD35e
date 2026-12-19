@@ -33,6 +33,7 @@
       "Dismiss": "Dismiss",
       "PreparationWarningsSummary": "{count} preparation diagnostic(s)",
       "PreparationWarningsTab": "Warnings",
+      "PreparationWarningsGoToTab": "Go to the Warnings tab",
       "PreparationWarningManage": "Manage diagnostic banner",
       "PreparationWarningShowBanner": "Show banner",
       "PreparationWarningTabOnly": "Tab only",

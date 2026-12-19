@@ -2,21 +2,21 @@
 
 **Status**: 📋 Outlined (Prone condition, condition system, maneuver→condition pipeline)
 
-> **Milestone**: POC  
-> **Dependencies**: Phase 8 (Action System)  
-> **Goal**: Implement the Prone condition to prove the maneuver → condition → stat modification loop. Trip (a combat maneuver action chain in Phase 8) applies Prone; Prone modifies attack/AC values via Active Effect; standing up consumes a move action via TurnActionBudget.
+> **Milestone**: Alpha<br>
+> **Dependencies**: alpha.3 (Action System)<br>
+> **Goal**: Prove the maneuver → condition → stat modification loop. Trip (an alpha.3 combat maneuver) applies Prone; Prone modifies attack/AC values via Active Effect; standing up consumes a move action via TurnActionBudget.
 
 ---
 
-## 8.1 Why Prone in POC
+## 8.1 Why Prone in Alpha
 
-**Scope update**: [poc.10 Story P](../poc/phase-10-basic-combat.md#story-p--weapon-based-trip-and-action-chains) now plans weapon-based trip. Its detailed action-chain design remains open; other trip variants and further condition work remain in alpha.
+**Scope update**: All Trip variants, including weapon-based Trip previously planned in [poc.10 Story P](../poc/phase-10-basic-combat.md#story-p--weapon-based-trip-and-action-chains), are deferred to [alpha.3](phase-03-action-system.md#trip). The detailed action-chain design and opposed-check infrastructure remain open for the alpha reorganization.
 
-The POC includes the Trip combat maneuver (Phase 8, §7.7). For trip to be meaningful, the Prone condition must exist and affect combat stats. This phase proves the full pipeline:
+The alpha Trip maneuver needs Prone to exist and affect combat stats. This phase proves the full pipeline:
 
 ```
-Trip action chain (Phase 8)
-  → opposed check (attack vs Dex/Str)
+Trip action chain (alpha.3)
+  → melee touch attack, then opposed ability check on a hit
   → onSuccess → apply "Prone" condition AE to target
   → Prone AE modifies target stats (#target.defenses.*, attack penalties)
   → Standing up = move action (TurnActionBudget cost)

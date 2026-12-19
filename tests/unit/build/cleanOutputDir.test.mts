@@ -53,10 +53,24 @@ describe('output cleanup', () => {
     expect(remove.mock.calls.map(([target]) => path.basename(String(target)))).toEqual(['main.mjs', 'stale-pack']);
   });
 
-  it.each(['production', 'dist'])('still empties output in one-shot %s builds', async mode => {
+  it('still prunes stale packs in one-shot production builds, not a full wipe', async () => {
+    // Production (unlike dist) still targets the live Foundry directory when
+    // local.config.json is set — it must get the same protective treatment as development,
+    // not dist's destructive emptyDir (a bare `npm run build` previously wiped it).
     const { remove, emptyDir } = setup();
 
-    await cleanup(mode, false);
+    await cleanup('production', false);
+
+    expect(emptyDir).not.toHaveBeenCalled();
+    expect(remove.mock.calls.map(([target]) => path.basename(String(target)))).toEqual(['main.mjs', 'stale-pack']);
+  });
+
+  it('still empties output in one-shot dist builds', async () => {
+    // dist is the only mode that always redirects buildOutDir to the isolated repo-local
+    // dist/ — the only mode safe to wipe unconditionally.
+    const { remove, emptyDir } = setup();
+
+    await cleanup('dist', false);
 
     expect(emptyDir).toHaveBeenCalledOnce();
     expect(remove).not.toHaveBeenCalled();
